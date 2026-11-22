@@ -299,6 +299,10 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   the visual contract for each page (see its README); the persona
   journeys in `docs/user-journey.md` are the UX contract for console screens — build and test screens against them,
   and update the file in the same change when a journey changes.
+- **Brand:** `docs/brand/` is the brand reference (logo files, colours,
+  typography) for presentations, documentation, exports and the console logo
+  and favicon. Use its logo files, never a retyped wordmark; the console theme
+  stays `sap_horizon` (ADR-0010).
 - **Language:** code, comments, commit messages, specs and docs in English.
   The product UI must support Arabic RTL and English LTR as first-class
   directions.

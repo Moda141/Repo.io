@@ -4,6 +4,7 @@
 - [connectors/](connectors) — SAP C4C, SAP ERP, SQL Server, Excel/CSV
 - [deployment/](deployment) — Docker Compose, Kubernetes
 - [ui/](ui) — design system, screen catalog
+- [brand/](brand) — brand identity: logo files, colours, typography; the reference for presentations and documentation
 
 Agent kit and plan (source of truth together with the root `README.md` and `CLAUDE.md`):
 
