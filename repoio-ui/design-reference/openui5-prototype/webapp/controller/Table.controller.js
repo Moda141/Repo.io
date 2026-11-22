@@ -7,11 +7,10 @@ sap.ui.define([
 	"sap/m/ObjectStatus",
 	"sap/m/VBox",
 	"repoio/proto/util/gridTable",
-	"repoio/proto/util/semantic"
-], function (BaseController, MessageToast, Column, ColumnListItem, Text, ObjectStatus, VBox, Grid, Sem) {
+	"repoio/proto/util/semantic",
+	"repoio/proto/util/dq"
+], function (BaseController, MessageToast, Column, ColumnListItem, Text, ObjectStatus, VBox, Grid, Sem, DQ) {
 	"use strict";
-
-	var RESULT = Sem.GROUPS.outcome;
 
 	/* Source table (SAP Datasphere Data Builder table editor pattern). Read only; sample values from model/tables.json. */
 	return BaseController.extend("repoio.proto.controller.Table", {
@@ -24,7 +23,7 @@ sap.ui.define([
 			this._a = oEvent.getParameter("arguments");
 			// The data preview stays closed until the user opens it (Data preview button in the header)
 			this.viewModel().setProperty("/tb/preview", false);
-			Promise.all([this.data().dataLoaded(), C.getModel("tables").dataLoaded()]).then(function () { that._show(); });
+			Promise.all([this.data().dataLoaded(), C.getModel("tables").dataLoaded(), DQ.load(this)]).then(function (r) { that._dq = r[2]; that._show(); });
 		},
 
 		_show: function () {
@@ -42,12 +41,20 @@ sap.ui.define([
 					nullState: c.nullPct >= 20 ? "Error" : c.nullPct >= 5 ? "Warning" : "Success",
 					usedText: c.usedIn.length ? c.usedIn.map(function (u) { return u.repo; }).join(", ") : T("src.notUsed") };
 			});
-			var tests = X.tests.map(function (x) {
-				return { rule: ar ? x.ar : x.en, column: x.column || "—", result: x.result, resultText: T("tb.r." + x.result), state: RESULT[x.result][0], icon: RESULT[x.result][1],
-					failedText: x.failed > 0 ? n(x.failed) : "—", pctText: x.pct ? x.pct.toFixed(1) + "%" : "—", date: x.date,
-					pctNum: x.pct >= 0.1 ? x.pct.toFixed(1) : "<0.1", shareKpi: x.failed > 0, shareErr: x.failed < 0 };
+			/* The checks are this table's test cases (Data quality → Test cases, source-table level): one list, one result,
+			   each row opens its test and its last nightly run. */
+			var dqm = this._dq, mine = (dqm.getProperty("/tests") || []).filter(function (t) {
+				return t.level === "source" && t.source === a.source && t.schema === a.schema && t.table === a.table;
 			});
+			var tests = mine.map(function (t) {
+				var res = DQ.result(t), l = DQ.last(t), s = Sem.of("dq", res), share = l && l.checked ? l.failed / l.checked * 100 : null;
+				return { id: t.id, rule: DQ.name(that, t), column: t.column || "—", result: res, resultText: T("dq.res." + res), state: s[0], icon: s[1],
+					sevText: T("dq.sev." + t.severity), thText: T("dq.threshold", [t.threshold]),
+					failedText: l && l.failed > 0 ? n(l.failed) : "—", date: l ? l.d : "—", runId: l && l.run || "",
+					pctNum: share === null ? "" : share >= 0.1 ? share.toFixed(1) : "<0.1", shareKpi: !!(l && l.failed > 0 && share !== null), shareErr: false };
+			}).sort(function (x, y) { var o = { fail: 0, warn: 1, notRun: 2, pass: 3 }; return o[x.result] - o[y.result] || (x.id < y.id ? -1 : 1); });
 			this._tests = tests;
+			var lastRun = mine.map(function (t) { var l = DQ.last(t); return l ? l.d : ""; }).sort().pop() || tbl.profiled;
 			var cnt = function (r) { return tests.filter(function (x) { return x.result === r; }).length; },
 				failed = cnt("fail"), score = tbl.quality, target = D.getProperty("/target");
 			var deps = tbl.usedIn.map(function (u) {
@@ -85,7 +92,7 @@ sap.ui.define([
 					{ label: T("tb.target"), value: String(target), unit: "%", state: "None" },
 					{ label: T("tbl.sinceYesterday"), value: (score - X.trend[X.trend.length - 2] >= 0 ? "+" : "") + (score - X.trend[X.trend.length - 2]).toFixed(1), unit: "", state: score >= X.trend[X.trend.length - 2] ? "Success" : "Error" },
 					{ label: T("tbl.failedTests"), value: String(failed), unit: T("tb.ofN", [tests.length]), state: failed ? "Error" : "Success" },
-					{ label: T("tbl.lastRun"), value: tbl.profiled, unit: "", state: "None" }
+					{ label: T("tbl.lastRun"), value: lastRun, unit: "", state: "None" }
 				],
 				dims: X.dims.map(function (d) {
 					var st = Sem.quality(d.value),
@@ -151,6 +158,20 @@ sap.ui.define([
 		onColSearch: function (e) {
 			var q = (e.getParameter("newValue") || "").toLowerCase();
 			this.viewModel().setProperty("/tb/columns", this._cols.filter(function (c) { return !q || (c.label + " " + c.name + " " + c.termText).toLowerCase().indexOf(q) > -1; }));
+		},
+		/* Links to Data quality → Test cases */
+		onTest: function (e) { this.router().navTo("dqTest", { id: e.getSource().getBindingContext("view").getProperty("id") }); },
+		onTestRun: function (e) {
+			var id = e.getSource().getBindingContext("view").getProperty("runId");
+			if (id) { this.router().navTo("jobRun", { runId: id }); }
+		},
+		onTestsOpen: function () {
+			var a = this._a;
+			this.router().navTo("dqTests", { query: { tab: "source", where: a.source, q: a.table } });
+		},
+		onTestAdd: function () {
+			var a = this._a;
+			this.router().navTo("dqEdit", { id: "new", query: { mode: "builder", level: "source", table: a.source + "." + a.schema + "." + a.table } });
 		},
 		onTestFilter: function () {
 			var f = this.viewModel().getProperty("/tb/tf");

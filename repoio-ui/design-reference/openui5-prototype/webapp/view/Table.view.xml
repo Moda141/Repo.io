@@ -242,7 +242,7 @@
 						</VBox>
 						<VBox class="repoioTbCard" renderType="Bare">
 							<t:Table rows="{view>/tb/tests}" selectionMode="None" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{i18n>tbl.noTests}">
-								<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/tb/tests}.length, 15)) }"/></t:rowMode>
+								<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/tb/tests}.length, 15)) }" rowContentHeight="44"/></t:rowMode>
 								<t:extension>
 									<OverflowToolbar style="Clear">
 																			<Title text="{view>/tb/testsTitle}" level="H3" titleStyle="H5"/>
@@ -255,12 +255,17 @@
 																					<SegmentedButtonItem key="pass" text="{view>/tb/tc/pass}"/>
 																				</items>
 																			</SegmentedButton>
+																			<Button text="{i18n>tb.testAdd}" icon="sap-icon://add" type="Transparent" press=".onTestAdd"/>
+																			<Button text="{i18n>tb.testsOpen}" icon="sap-icon://action" type="Transparent" press=".onTestsOpen" tooltip="{i18n>tb.testsOpenTip}"/>
 																		</OverflowToolbar>
 								</t:extension>
 								<t:columns>
 									<t:Column minWidth="120">
 										<t:label><Label text="{i18n>tbl.rule}"/></t:label>
-										<t:template><Text text="{view>rule}" class="repoioGrName"/></t:template>
+										<t:template><VBox renderType="Bare">
+											<Link text="{view>rule}" press=".onTest" wrapping="false"/>
+											<Text text="{view>id} · {view>sevText}" class="repoioUmMuted" wrapping="false"/>
+										</VBox></t:template>
 									</t:Column>
 									<t:Column minWidth="120">
 										<t:label><Label text="{i18n>tbl.column}"/></t:label>
@@ -287,7 +292,10 @@
 									</t:Column>
 									<t:Column minWidth="120">
 										<t:label><Label text="{i18n>tbl.lastRun}"/></t:label>
-										<t:template><Text text="{view>date}" textDirection="LTR"/></t:template>
+										<t:template><VBox renderType="Bare">
+											<Link text="{view>date}" press=".onTestRun" enabled="{= !!${view>runId} }" textDirection="LTR"/>
+											<Text text="{view>runId}" class="repoioUmMuted repoioMono" textDirection="LTR" visible="{= !!${view>runId} }"/>
+										</VBox></t:template>
 									</t:Column>
 								</t:columns>
 							</t:Table>

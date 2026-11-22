@@ -76,7 +76,8 @@
 								<Label text="{view>label}"/>
 								<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioDqVal repoioPersonLine">
 									<core:Icon src="{view>icon}" visible="{= !!${view>icon} }" class="repoioExRowIcon" decorative="true"/>
-									<Text text="{view>value}" textDirection="{view>dir}"  wrapping="true"><customData><core:CustomData key="rc" value="{= ${view>mono} ? 'mono' : 'none' }" writeToDom="true"/></customData></Text>
+									<Text text="{view>value}" textDirection="{view>dir}"  wrapping="true" visible="{= !${view>nav} }"><customData><core:CustomData key="rc" value="{= ${view>mono} ? 'mono' : 'none' }" writeToDom="true"/></customData></Text>
+									<Link text="{view>value}" press=".onWhere" wrapping="true" visible="{view>nav}"/>
 									<Text text="{view>personLbl}" visible="{= !!${view>person} }"/>
 									<rc:PersonLink name="{view>person}" showName="true" visible="{= !!${view>person} }"/>
 								</HBox>

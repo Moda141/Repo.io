@@ -46,9 +46,10 @@ sap.ui.define([
 		_show: function (t) {
 			var that = this, T = this.text.bind(this), m = this._m, row = DQ.row(this, m, t), ck = DQ.check(m, t.check), w = DQ.where(this, t),
 				l = DQ.last(t), runs = t.runs || [], passed = runs.filter(function (r) { return r.pass >= t.threshold; }).length,
-				f = function (label, value, opt) { return Object.assign({ label: T(label), value: value, dir: "Inherit", person: "", personLbl: "" }, opt || {}); };
+				f = function (label, value, opt) { return Object.assign({ label: T(label), value: value, dir: "Inherit", person: "", personLbl: "", nav: false }, opt || {}); };
 			var fields = [
-				f("dq.d.where", w.text + " · " + w.sub, { icon: w.icon }),
+				// Where the test runs links back: the source table page, or the repository
+				f("dq.d.where", w.text + " · " + w.sub, { icon: w.icon, nav: true }),
 				f("dq.d.check", row.checkText, { icon: ck.icon }),
 				f("dq.d.rule", this._params(t), { mono: t.check === "pattern" || t.check === "python", dir: t.check === "pattern" || t.check === "python" ? "LTR" : "Inherit" }),
 				f("dq.d.ge", ck.ge, { mono: true, dir: "LTR" }),
@@ -156,6 +157,11 @@ sap.ui.define([
 			if (id) { this.router().navTo("quarantine", { id: id }); }
 		},
 		/* Each result comes from that night's dq_nightly_suite run: open the run itself (tasks, objects, messages) */
+		onWhere: function () {
+			var t = this._t;
+			if (t.level === "source") { this.router().navTo("table", { source: t.source, schema: t.schema, table: t.table }); }
+			else { this.router().navTo("repository", { repo: t.repo }); }
+		},
 		onRunLink: function (oEvent) {
 			var id = oEvent.getSource().getBindingContext("view").getProperty("runId");
 			if (id) { this.router().navTo("jobRun", { runId: id }); }

@@ -22,13 +22,15 @@ sap.ui.define([
 			DQ.load(this).then(function (m) {
 				that._m = m;
 				that._all = m.getProperty("/tests"); // shared with the detail page and the editor (new and changed tests show at once)
-				// Links from other pages: ?where=customer-master, ?result=fail
-				if (q.where || q.result) {
+				// Links from other pages: ?where=customer-master, ?result=fail, and from a table page
+				// ?tab=source&where=csv&q=school_list (that table's tests)
+				if (q.where || q.result || q.q) {
 					var f = EMPTY();
 					if (q.where) { f.where = [q.where]; }
 					if (q.result) { f.results = [q.result]; }
+					if (q.q) { f.q = q.q; }
 					that.viewModel().setProperty("/dq/f", f);
-					that.viewModel().setProperty("/dq/tab", "all");
+					that.viewModel().setProperty("/dq/tab", q.tab === "source" || q.tab === "repository" ? q.tab : "all");
 				}
 				that._refresh(true);
 			});

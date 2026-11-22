@@ -34,20 +34,23 @@ sap.ui.define([
 				var tests = that._m.getProperty("/tests"), edit = a.id !== "new" ? tests.filter(function (t) { return t.id === a.id; })[0] : null,
 					from = q.from ? tests.filter(function (t) { return t.id === q.from; })[0] : null, base = edit || from;
 				that._edit = edit;
+				that._q = q;
 				that._init(q.mode === "python" || (base && base.author === "python") ? "python" : "builder", base, !!edit);
 			});
 		},
 
 		_init: function (mode, base, isEdit) {
-			var that = this, T = this.text.bind(this), vm = this.viewModel(), m = this._m, ar = this.lang() === "ar",
+			var that = this, T = this.text.bind(this), vm = this.viewModel(), m = this._m, ar = this.lang() === "ar", q = this._q || {},
 				repos = this.data().getProperty("/repos"), tables = this.getOwnerComponent().getModel("tables").getProperty("/tables");
 			vm.setProperty("/dqe", {
 				mode: mode, isNew: !isEdit, cq: "", cur: {}, cols: [], palette: [],
 				title: isEdit ? T("dqe.titleEdit", [base.id]) : T("dqe.titleNew"),
 				crumb: isEdit ? base.id : T("dq.new"),
 				modeText: T("dq.author." + mode), modeIcon: mode === "python" ? "sap-icon://syntax" : "sap-icon://drag-and-drop",
-				level: base ? base.level : "repository", repo: base && base.repo ? base.repo : "customer-master",
-				tableKey: base && base.level === "source" ? base.source + "." + base.schema + "." + base.table : "c4c.sales.customer",
+				// A new test opened from a table page arrives on that table (?level=source&table=c4c.sales.customer)
+				level: base ? base.level : q.level === "source" && tables[q.table] ? "source" : "repository",
+				repo: base && base.repo ? base.repo : repos[q.repo] ? q.repo : "customer-master",
+				tableKey: base && base.level === "source" ? base.source + "." + base.schema + "." + base.table : tables[q.table] ? q.table : "c4c.sales.customer",
 				repoOpts: Object.keys(repos).map(function (k) { return { key: k, text: repos[k].name }; }),
 				tableOpts: Object.keys(tables).map(function (k) { var p = k.split("."); return { key: k, text: DQ.SRC[p[0]] + " · " + p[1] + "." + p[2] }; }),
 				lists: (m.getProperty("/refLists") || []).map(function (l) { return { key: l.key, text: (ar ? l.ar : l.en) + " (" + l.count + ")", systems: l.systems }; }),
