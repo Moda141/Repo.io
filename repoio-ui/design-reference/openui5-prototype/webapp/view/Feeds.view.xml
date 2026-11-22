@@ -1,0 +1,227 @@
+<mvc:View controllerName="repoio.proto.controller.Feeds"
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:rc="repoio.proto.control"
+	xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1" height="100%">
+	<!-- J13 Feeds: a community-style stream of what changes in the user's domains (README §2.7). Awareness only — every
+	     card opens the record, pair or workflow where the work happens; nothing here writes master data, requests or
+	     workflows, and the audit log stays the forensic record. Events and announcements are permission-filtered by the
+	     API (role→domain grants); follows and saved items are the user's preferences. -->
+	<ScrollContainer height="100%" vertical="true" horizontal="false" class="repoioFdScroll">
+		<FlexBox renderType="Bare" class="repoioFd">
+			<!-- Left rail: views, domain channels, links, set-up checklist -->
+			<VBox renderType="Bare" class="repoioFdRail">
+				<List mode="SingleSelectMaster" selectionChange=".onView" showSeparators="None" class="repoioFdNav" backgroundDesign="Transparent">
+					<CustomListItem app:key="activity" selected="{= ${view>/fd/view} === 'activity' }">
+						<HBox alignItems="Center" renderType="Bare" class="repoioFdNavItem"><core:Icon src="sap-icon://feed" decorative="true"/><Text text="{i18n>feed.nav.activity}"/></HBox>
+					</CustomListItem>
+					<CustomListItem app:key="announcements" selected="{= ${view>/fd/view} === 'announcements' }">
+						<HBox alignItems="Center" renderType="Bare" class="repoioFdNavItem"><core:Icon src="sap-icon://marketing-campaign" decorative="true"/><Text text="{i18n>feed.nav.announcements}"/></HBox>
+					</CustomListItem>
+				</List>
+				<VBox renderType="Bare" class="repoioFdRailSec">
+					<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+						<Title text="{i18n>feed.channels}" level="H3" titleStyle="H6"/>
+						<Link text="{i18n>feed.allDomains}" press=".onAllDomains" visible="{= !!${view>/fd/domain} }"/>
+					</HBox>
+					<VBox renderType="Bare" items="{path: 'view>/fd/channels', templateShareable: false}">
+						<HBox alignItems="Center" renderType="Bare" class="repoioFdChan">
+							<customData><core:CustomData key="sel" value="{= ${view>selected} ? 'on' : 'off' }" writeToDom="true"/></customData>
+							<Link text="# {view>text}" press=".onChannel" class="repoioFdChanName" tooltip="{view>count}"/>
+							<core:Icon src="sap-icon://circle-task-2" visible="{view>unread}" class="repoioFdDot" tooltip="{i18n>feed.unread}"/>
+							<ToggleButton icon="sap-icon://bell" pressed="{view>following}" press=".onFollowDomain" type="Transparent"
+								tooltip="{= ${view>following} ? ${i18n>feed.following} : ${i18n>feed.follow} }" class="repoioFdToggle"/>
+						</HBox>
+					</VBox>
+				</VBox>
+				<VBox renderType="Bare" class="repoioFdRailSec">
+					<Title text="{i18n>feed.links}" level="H3" titleStyle="H6"/>
+					<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="repoioFdChan">
+						<Link text="{i18n>nav.auditLog}" press=".onAudit"/><core:Icon src="sap-icon://arrow-right" class="repoioFdArrow" decorative="true"/>
+					</HBox>
+					<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="repoioFdChan">
+						<Link text="{i18n>feed.manageAnns}" press=".onManageAnns"/><core:Icon src="sap-icon://arrow-right" class="repoioFdArrow" decorative="true"/>
+					</HBox>
+				</VBox>
+				<VBox renderType="Bare" class="repoioFdRailSec repoioFdSetup">
+					<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
+						<Title text="{i18n>feed.setup}" level="H3" titleStyle="H6"/>
+						<HBox alignItems="Center" renderType="Bare"><Text text="{view>/fd/setupText}" class="repoioUmMuted"/><core:HTML content="{view>/fd/setupRing}"/></HBox>
+					</HBox>
+					<VBox renderType="Bare" items="{path: 'view>/fd/setup', templateShareable: false}">
+						<HBox alignItems="Center" renderType="Bare" class="repoioFdSetupItem">
+							<core:Icon src="{= ${view>done} ? 'sap-icon://sys-enter-2' : 'sap-icon://circle-task' }" decorative="true">
+								<core:customData><core:CustomData key="done" value="{= ${view>done} ? 'yes' : 'no' }" writeToDom="true"/></core:customData>
+							</core:Icon>
+							<Text text="{view>text}"/>
+						</HBox>
+					</VBox>
+				</VBox>
+			</VBox>
+
+			<!-- Main column -->
+			<VBox renderType="Bare" class="repoioFdMain">
+				<!-- Hero: what happens in your data, the tabs and the search -->
+				<VBox renderType="Bare" class="repoioFdCard repoioFdHeroCard">
+					<FlexBox renderType="Bare" alignItems="Center" class="repoioFdBanner">
+						<VBox renderType="Bare" class="repoioFdBannerText">
+							<Text text="{i18n>feed.banner.l1}" class="repoioFdBig"/>
+							<Text text="{i18n>feed.banner.l2}" class="repoioFdBig"/>
+						</VBox>
+						<VBox renderType="Bare" class="repoioFdStack">
+							<Text text="{i18n>feed.stack.merged}" class="repoioFdChip repoioFdChip1"/>
+							<Text text="{i18n>feed.stack.changed}" class="repoioFdChip repoioFdChip2"/>
+							<Text text="{i18n>feed.stack.requested}" class="repoioFdChip repoioFdChip3"/>
+							<Text text="{i18n>feed.stack.published}" class="repoioFdChip repoioFdChip4"/>
+						</VBox>
+						<HBox renderType="Bare" class="repoioFdTiles">
+							<core:Icon src="sap-icon://combine" class="repoioFdTile repoioFdTile1" decorative="true"/>
+							<core:Icon src="sap-icon://request" class="repoioFdTile repoioFdTile2" decorative="true"/>
+							<core:Icon src="sap-icon://workflow-tasks" class="repoioFdTile repoioFdTile3" decorative="true"/>
+							<core:Icon src="sap-icon://marketing-campaign" class="repoioFdTile repoioFdTile4" decorative="true"/>
+						</HBox>
+					</FlexBox>
+					<VBox renderType="Bare" class="repoioFdHeroBody">
+						<Title text="{view>/fd/heading}" level="H1" titleStyle="H3" wrapping="true"/>
+						<Text text="{view>/fd/sub}" class="repoioFdSub"/>
+					</VBox>
+					<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="repoioFdTabsRow" visible="{= ${view>/fd/view} === 'activity' }">
+						<IconTabHeader selectedKey="{view>/fd/tab}" select=".onTab" mode="Inline" backgroundDesign="Transparent" class="repoioFdTabs">
+							<items>
+								<IconTabFilter key="latest" text="{view>/fd/tabs/latest}"/>
+								<IconTabFilter key="important" text="{view>/fd/tabs/important}"/>
+								<IconTabFilter key="following" text="{view>/fd/tabs/following}"/>
+								<IconTabFilter key="saved" text="{view>/fd/tabs/saved}"/>
+							</items>
+						</IconTabHeader>
+						<SearchField value="{view>/fd/q}" liveChange=".onSearch" placeholder="{i18n>feed.search}" width="15rem" class="repoioFdSearch"/>
+					</HBox>
+				</VBox>
+
+				<!-- ACTIVITY -->
+				<VBox renderType="Bare" visible="{= ${view>/fd/view} === 'activity' }" class="repoioFdStream">
+					<!-- Since your last visit (where a community composer would be: Feeds is read only) -->
+					<HBox alignItems="Center" renderType="Bare" class="repoioFdCard repoioFdDigest">
+						<rc:PersonLink name="{feeds>/me}"/>
+						<VBox renderType="Bare" class="repoioFdDigestText">
+							<Text text="{view>/fd/digest}" class="repoioFdDigestMain"/>
+							<Text text="{view>/fd/lastVisitText}" class="repoioUmMuted"/>
+						</VBox>
+						<Select selectedKey="{view>/fd/type}" change=".onType" width="11rem" class="repoioFdType">
+							<core:Item key="" text="{i18n>feed.type.all}"/>
+							<core:Item key="golden" text="{i18n>feed.type.golden}"/>
+							<core:Item key="match" text="{i18n>feed.type.match}"/>
+							<core:Item key="request" text="{i18n>feed.type.request}"/>
+							<core:Item key="workflow" text="{i18n>feed.type.workflow}"/>
+						</Select>
+						<Button icon="sap-icon://complete" tooltip="{i18n>feed.markRead}" type="Transparent" press=".onMarkRead"/>
+					</HBox>
+
+					<!-- Pinned announcement on top of Latest -->
+					<VBox renderType="Bare" class="repoioFdList" items="{path: 'view>/fd/pinned', templateShareable: false}">
+						<VBox renderType="Bare" class="repoioFdCard repoioFdAnn repoioFdPinned">
+							<HBox alignItems="Center" renderType="Bare" class="repoioFdHead">
+								<Avatar src="{view>icon}" displaySize="XS" backgroundColor="Accent6" class="repoioFdSysAv" decorative="true"/>
+								<VBox renderType="Bare" class="repoioFdWho">
+									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
+										<Text text="{view>title}" class="repoioFdName"/>
+										<GenericTag text="{i18n>feed.pinned}" status="Information" design="StatusIconHidden" class="repoioFdTag"/>
+									</HBox>
+									<Text text="{view>windowText}" class="repoioUmMuted"/>
+								</VBox>
+							</HBox>
+							<Text text="{view>body}" class="repoioFdBody"/>
+						</VBox>
+					</VBox>
+
+					<!-- Event cards -->
+					<VBox renderType="Bare" class="repoioFdList" items="{path: 'view>/fd/cards', templateShareable: false}">
+						<VBox renderType="Bare" class="repoioFdCard repoioFdPost">
+							<customData><core:CustomData key="new" value="{= ${view>isNew} ? 'yes' : 'no' }" writeToDom="true"/></customData>
+							<HBox alignItems="Center" renderType="Bare" class="repoioFdHead">
+								<rc:PersonLink name="{view>actor}" visible="{= !${view>sys} }"/>
+								<Avatar src="sap-icon://synchronize" displaySize="XS" backgroundColor="Accent10" visible="{view>sys}" class="repoioFdSysAv" tooltip="{view>actorText}"/>
+								<VBox renderType="Bare" class="repoioFdWho">
+									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
+										<Text text="{view>actorText}" class="repoioFdName"/>
+										<Text text="· {view>ago}" class="repoioUmMuted"/>
+										<GenericTag text="{i18n>feed.new}" status="Information" design="StatusIconHidden" visible="{view>isNew}" class="repoioFdTag"/>
+									</HBox>
+									<Link text="{view>where}" press=".onDomainChip" class="repoioFdWhere"/>
+								</VBox>
+								<ToggleButton icon="sap-icon://bookmark" pressed="{view>saved}" press=".onSave" type="Transparent" class="repoioFdToggle"
+									tooltip="{= ${view>saved} ? ${i18n>feed.unsave} : ${i18n>feed.save} }"/>
+								<Button icon="sap-icon://overflow" type="Transparent" press=".onCardMenu" tooltip="{i18n>feed.more.actions}"/>
+							</HBox>
+							<Text text="{view>text}" class="repoioFdBody"/>
+							<!-- What it is about: opens the object -->
+							<HBox alignItems="Center" renderType="Bare" class="repoioFdObj">
+								<core:Icon src="{view>objIcon}" class="repoioFdObjIcon" decorative="true"/>
+								<VBox renderType="Bare" class="repoioFdObjMain">
+									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
+										<Link text="{view>objTitle}" press=".onOpen" class="repoioFdObjTitle"/>
+										<Text text="{view>objSub}" visible="{= !!${view>objSub} }" class="repoioUmMuted"/>
+									</HBox>
+									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioFdDiff" visible="{view>diff}">
+										<Text text="{view>field}" class="repoioMono repoioFdField" textDirection="LTR"/>
+										<Text text="{view>old}" class="repoioFdOld" textDirection="LTR"/>
+										<core:Icon src="{= ${view>/lang} === 'ar' ? 'sap-icon://arrow-left' : 'sap-icon://arrow-right' }" class="repoioFdDiffArrow" decorative="true"/>
+										<Text text="{view>new}" class="repoioFdNewVal" textDirection="LTR"/>
+									</HBox>
+									<Text text="{view>meta}" class="repoioUmMuted" wrapping="true"/>
+									<Text text="“{view>note}”" visible="{= !!${view>note} }" class="repoioFdNote"/>
+								</VBox>
+								<ObjectStatus text="{view>status}" state="{view>statusState}" visible="{= !!${view>status} }" inverted="true"/>
+							</HBox>
+							<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="repoioFdFoot">
+								<HBox alignItems="Center" renderType="Bare">
+									<Button text="{view>openText}" icon="sap-icon://action" type="Transparent" press=".onOpen"/>
+									<ToggleButton text="{= ${view>followRec} ? ${i18n>feed.followingRec} : ${i18n>feed.followRec} }" icon="sap-icon://add-favorite"
+										pressed="{view>followRec}" press=".onFollowRecord" type="Transparent" visible="{view>canFollowRec}"/>
+								</HBox>
+								<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine" visible="{= ${view>followers}.length > 0 }">
+									<rc:PersonGroup names="{view>followers}" title="{i18n>feed.followersTitle}"/>
+									<Text text="{view>followersText}" class="repoioUmMuted" wrapping="false"/>
+								</HBox>
+							</HBox>
+						</VBox>
+					</VBox>
+
+					<IllustratedMessage illustrationType="sapIllus-NoActivities" illustrationSize="Spot" visible="{view>/fd/empty}"
+						title="{view>/fd/emptyTitle}" description="{view>/fd/emptyText}" class="repoioFdCard"/>
+					<Button text="{view>/fd/moreText}" visible="{view>/fd/more}" press=".onMore" width="100%" class="repoioFdMore"/>
+					<HBox alignItems="Center" justifyContent="Center" renderType="Bare" visible="{view>/fd/end}" class="repoioFdEnd">
+						<core:Icon src="sap-icon://sys-enter-2" decorative="true"/><Text text="{i18n>feed.end}" class="repoioUmMuted"/>
+					</HBox>
+				</VBox>
+
+				<!-- ANNOUNCEMENTS: the same published announcements as Administration → Announcements and the Home strip -->
+				<VBox renderType="Bare" visible="{= ${view>/fd/view} === 'announcements' }" class="repoioFdStream">
+					<VBox renderType="Bare" class="repoioFdList" items="{path: 'view>/fd/anns', templateShareable: false}">
+						<VBox renderType="Bare" class="repoioFdCard repoioFdAnn">
+							<customData><core:CustomData key="active" value="{= ${view>active} ? 'yes' : 'no' }" writeToDom="true"/></customData>
+							<HBox alignItems="Center" renderType="Bare" class="repoioFdHead">
+								<rc:PersonLink name="{view>author}"/>
+								<VBox renderType="Bare" class="repoioFdWho">
+									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
+										<Text text="{view>authorText}" class="repoioFdName"/>
+										<Text text="· {view>ago}" class="repoioUmMuted"/>
+									</HBox>
+									<Text text="{view>windowText}" class="repoioUmMuted"/>
+								</VBox>
+								<GenericTag text="{view>typeText}" status="{view>typeState}" design="StatusIconHidden" class="repoioFdTag"/>
+								<GenericTag text="{i18n>feed.pinned}" status="Information" design="StatusIconHidden" visible="{view>pinned}" class="repoioFdTag"/>
+								<GenericTag text="{i18n>feed.ended}" status="None" design="StatusIconHidden" visible="{= !${view>active} }" class="repoioFdTag"/>
+							</HBox>
+							<HBox alignItems="Start" renderType="Bare" class="repoioFdAnnBody">
+								<core:Icon src="{view>icon}" class="repoioFdObjIcon" decorative="true"/>
+								<VBox renderType="Bare">
+									<Text text="{view>title}" class="repoioFdName"/>
+									<Text text="{view>body}" class="repoioFdBody"/>
+								</VBox>
+							</HBox>
+						</VBox>
+					</VBox>
+				</VBox>
+			</VBox>
+		</FlexBox>
+	</ScrollContainer>
+</mvc:View>

@@ -123,6 +123,10 @@
 			"dq": {
 				"type": "sap.ui.model.json.JSONModel",
 				"uri": "model/dq.json"
+			},
+			"feeds": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/feeds.json"
 			}
 		},
 		"resources": {
@@ -322,6 +326,11 @@
 					"target": "dqAlerts"
 				},
 				{
+					"name": "feeds",
+					"pattern": "feeds/:view:",
+					"target": "feeds"
+				},
+				{
 					"name": "page",
 					"pattern": "page/{key}",
 					"target": "placeholder"
@@ -487,6 +496,11 @@
 					"id": "dqEdit",
 					"name": "DqEditor",
 					"level": 4
+				},
+				"feeds": {
+					"id": "feeds",
+					"name": "Feeds",
+					"level": 1
 				},
 				"dqAlerts": {
 					"id": "dqAlerts",

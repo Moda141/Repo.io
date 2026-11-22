@@ -1697,3 +1697,101 @@ html[dir="rtl"] .repoioJdArrow { transform: scaleX(-1); }
 /* Ontology record-links preview: the grid fills the panel (38% of the stage) at any screen size; Auto row mode adds rows */
 .repoioOntoPreview .repoioOntoTableScroll.repoioTbGridBox { flex: 1 1 0; min-height: 0; height: auto !important; }
 .repoioDqeApp { gap: 0.25rem; margin-top: 0.5rem; }
+
+/* ---------- Feeds (J13): a community-style stream, read only ---------- */
+.repoioFdScroll { background: var(--sapBackgroundColor, #f5f6f7); }
+.repoioFd { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 1.25rem; padding: 1.25rem 1.5rem 2rem; max-width: 76rem; margin: 0 auto; box-sizing: border-box; }
+@media (max-width: 960px) { .repoioFd { grid-template-columns: 1fr; padding: 1rem; } .repoioFdRail { position: static !important; } }
+.repoioFdRail { position: sticky; top: 1rem; align-self: start; display: flex; flex-direction: column; gap: 0.25rem; }
+.repoioFdRailSec { border-top: 1px solid var(--sapGroup_TitleBorderColor, #d9d9d9); padding: 0.875rem 0.25rem 0.5rem; margin-top: 0.5rem; gap: 0.25rem; display: flex; flex-direction: column; }
+.repoioFdRailSec > .sapMFlexBox:first-child { margin-bottom: 0.25rem; }
+/* Views: the selected one is a dark pill */
+.repoioFdNav.sapMList .sapMLIB { border: none; border-radius: 0.5rem; margin-bottom: 0.125rem; background: transparent; min-height: 2.5rem; }
+.repoioFdNav.sapMList .sapMLIB.sapMLIBSelected { background: #1d2d3e !important; border-color: transparent !important; }
+.repoioFdNav.sapMList .sapMLIB.sapMLIBSelected .sapMText, .repoioFdNav.sapMList .sapMLIB.sapMLIBSelected .sapUiIcon { color: #fff !important; }
+.repoioFdNav.sapMList .sapMLIB:not(.sapMLIBSelected):hover { background: var(--sapList_Hover_Background, #eaecee) !important; }
+.repoioFdNav .sapMLIBContent { width: 100%; }
+.repoioFdNavItem { gap: 0.75rem; padding: 0 0.75rem; height: 2.5rem; }
+.repoioFdNavItem .sapUiIcon { font-size: 1rem; color: var(--sapContent_IconColor, #1d2d3e); }
+/* Domain channels */
+.repoioFdChan { gap: 0.375rem; min-height: 2rem; padding: 0 0.25rem 0 0.5rem; border-radius: 0.5rem; }
+.repoioFdChan[data-sel="on"] { background: var(--sapList_SelectionBackgroundColor, #ebf8ff); }
+.repoioFdChanName.sapMLnk { color: var(--sapTextColor, #1d2d3e); flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.repoioFdChan[data-sel="on"] .repoioFdChanName.sapMLnk { font-weight: 600; }
+.repoioFdDot.sapUiIcon { color: var(--sapNegativeElementColor, #d32030); font-size: 0.5rem; }
+/* Icon toggles (domain bell, bookmark): no button chrome; on = blue, off = muted */
+.repoioFdToggle .sapMBtnInner { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.repoioFdToggle .sapMBtnInner:not(.sapMToggleBtnPressed) .sapUiIcon { color: var(--sapContent_LabelColor, #556b82) !important; opacity: 0.6; }
+.repoioFdToggle .sapMBtnInner.sapMToggleBtnPressed .sapUiIcon { color: var(--sapButton_Emphasized_Background, #0070f2) !important; }
+.repoioFdToggle .sapMBtnInner:hover { background: var(--sapButton_Lite_Hover_Background, #eaecee) !important; }
+.repoioFdArrow.sapUiIcon { font-size: 0.75rem; color: var(--sapContent_LabelColor, #556b82); }
+html[dir="rtl"] .repoioFdArrow.sapUiIcon { transform: scaleX(-1); }
+.repoioFdSetup { gap: 0.375rem; }
+.repoioFdSetupItem { gap: 0.5rem; min-height: 1.75rem; padding-inline-start: 0.25rem; }
+.repoioFdSetupItem .sapUiIcon[data-done="yes"] { color: var(--sapPositiveElementColor, #30914c); }
+.repoioFdSetupItem .sapUiIcon[data-done="no"] { color: var(--sapContent_LabelColor, #556b82); }
+.repoioFdRing { display: block; margin-inline-start: 0.375rem; }
+/* Cards */
+.repoioFdMain { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.repoioFdStream { display: flex; flex-direction: column; gap: 1rem; }
+.repoioFdList { display: flex; flex-direction: column; gap: 1rem; }
+.repoioFdCard { background: var(--sapGroup_ContentBackground, #fff); border: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); border-radius: 1rem; box-sizing: border-box; }
+/* Hero */
+.repoioFdHeroCard { overflow: hidden; }
+.repoioFdBanner { position: relative; height: 11rem; overflow: hidden; padding: 0 2rem; gap: 2rem;
+	background:
+		radial-gradient(120% 140% at 0% 0%, transparent 52%, rgba(255, 168, 98, 0.55) 53%, rgba(255, 168, 98, 0.55) 60%, transparent 61%),
+		radial-gradient(140% 160% at 100% 0%, transparent 58%, rgba(120, 180, 255, 0.45) 59%, rgba(120, 180, 255, 0.45) 65%, transparent 66%),
+		linear-gradient(180deg, #fff6f2 0%, #f3f7ff 100%); }
+.repoioFdBannerText { z-index: 1; }
+.repoioFdBig.sapMText { font-size: 2.75rem; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; color: #1d2d3e; }
+.repoioFdStack { z-index: 1; gap: 0.1875rem; transform: rotate(-8deg); margin-inline-start: auto; margin-inline-end: 4.5rem; }
+html[dir="rtl"] .repoioFdStack { transform: rotate(8deg); }
+.repoioFdChip.sapMText { display: block; padding: 0.1875rem 0.875rem; border-radius: 0.5rem; font-weight: 700; font-size: 0.875rem; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.12); width: 8rem; text-align: center; }
+.repoioFdChip1.sapMText { background: #30914c; } .repoioFdChip2.sapMText { background: #0070f2; margin-inline-start: 0.75rem; }
+.repoioFdChip3.sapMText { background: #e76500; } .repoioFdChip4.sapMText { background: #7858ff; margin-inline-start: 0.75rem; }
+.repoioFdTiles { position: absolute; inset: 0; pointer-events: none; }
+.repoioFdTile.sapUiIcon { position: absolute; width: 2.5rem; height: 2.5rem; line-height: 2.5rem; font-size: 1.125rem; background: #fff; border-radius: 0.75rem; box-shadow: 0 3px 10px rgba(29,45,62,0.12); color: #1d2d3e; }
+.repoioFdTile1 { inset-inline-start: 50%; top: 1rem; transform: rotate(-10deg); color: #30914c !important; }
+.repoioFdTile2 { inset-inline-end: 1.25rem; top: 1.25rem; transform: rotate(8deg); color: #e76500 !important; }
+.repoioFdTile3 { inset-inline-end: 1.5rem; bottom: 1.25rem; transform: rotate(-6deg); color: #7858ff !important; }
+.repoioFdTile4 { inset-inline-start: 40%; bottom: 1rem; transform: rotate(10deg); color: #0070f2 !important; }
+@media (max-width: 1200px) { .repoioFdTile1, .repoioFdTile4 { display: none; } }
+@media (max-width: 700px) { .repoioFdStack, .repoioFdTiles { display: none; } .repoioFdBig.sapMText { font-size: 2rem; } }
+.repoioFdHeroBody { padding: 1.25rem 1.5rem 0.25rem; gap: 0.375rem; display: flex; flex-direction: column; }
+.repoioFdSub.sapMText { color: var(--sapContent_LabelColor, #556b82); font-size: 1rem; line-height: 1.5; }
+.repoioFdTabsRow { padding: 0 1rem 0 0.75rem; gap: 1rem; flex-wrap: wrap; }
+.repoioFdTabs.sapMITH { box-shadow: none; flex: 1 1 auto; min-width: 0; }
+.repoioFdSearch.sapMSF { margin-block: 0.5rem; }
+/* Since your last visit */
+.repoioFdDigest { padding: 0.875rem 1rem; gap: 0.875rem; }
+.repoioFdDigestText { flex: 1 1 auto; min-width: 0; background: var(--sapBackgroundColor, #f5f6f7); border-radius: 0.75rem; padding: 0.5rem 0.875rem; }
+.repoioFdDigestMain.sapMText { font-size: 0.9375rem; color: var(--sapTextColor, #1d2d3e); }
+/* Post */
+.repoioFdPost, .repoioFdAnn { padding: 1rem 1.25rem 0.5rem; gap: 0.625rem; display: flex; flex-direction: column; }
+.repoioFdPost[data-new="yes"] { box-shadow: inset 3px 0 0 var(--sapButton_Emphasized_Background, #0070f2); }
+html[dir="rtl"] .repoioFdPost[data-new="yes"] { box-shadow: inset -3px 0 0 var(--sapButton_Emphasized_Background, #0070f2); }
+.repoioFdHead { gap: 0.75rem; }
+.repoioFdHead .repoioPerson .sapFAvatar, .repoioFdSysAv.sapFAvatar { width: 2.5rem !important; height: 2.5rem !important; font-size: 0.875rem !important; }
+.repoioFdWho { flex: 1 1 auto; min-width: 0; }
+.repoioFdName.sapMText { font-weight: 700; font-size: 1rem; color: var(--sapTextColor, #1d2d3e); }
+.repoioFdWhere.sapMLnk { color: var(--sapContent_LabelColor, #556b82); font-size: 0.875rem; }
+.repoioFdTag.sapMGenericTag { margin-inline-start: 0.25rem; }
+.repoioFdBody.sapMText { font-size: 1rem; line-height: 1.55; color: var(--sapTextColor, #1d2d3e); }
+.repoioFdObj { gap: 0.875rem; align-items: flex-start; padding: 0.75rem 1rem; border: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); border-radius: 0.75rem; background: var(--sapBackgroundColor, #f7f8f9); }
+.repoioFdObjIcon.sapUiIcon { font-size: 1.125rem; width: 2.25rem; height: 2.25rem; line-height: 2.25rem; border-radius: 0.625rem; background: var(--sapGroup_ContentBackground, #fff); color: var(--sapContent_IconColor, #1d2d3e); flex: none; box-shadow: 0 0 0 1px var(--sapGroup_ContentBorderColor, #e5e5e5); }
+.repoioFdObjMain { flex: 1 1 auto; min-width: 0; gap: 0.25rem; display: flex; flex-direction: column; }
+.repoioFdObjTitle.sapMLnk { font-weight: 600; }
+.repoioFdDiff { gap: 0.5rem; }
+.repoioFdField.sapMText { font-size: 0.8125rem; padding: 0 0.375rem; border-radius: 0.25rem; background: var(--sapGroup_ContentBackground, #fff); box-shadow: 0 0 0 1px var(--sapGroup_ContentBorderColor, #e5e5e5); }
+.repoioFdOld.sapMText { text-decoration: line-through; color: var(--sapNegativeTextColor, #aa0808); }
+.repoioFdNewVal.sapMText { color: var(--sapPositiveTextColor, #256f3a); font-weight: 600; }
+.repoioFdDiffArrow.sapUiIcon { font-size: 0.75rem; color: var(--sapContent_LabelColor, #556b82); }
+.repoioFdNote.sapMText { font-style: italic; color: var(--sapContent_LabelColor, #556b82); }
+.repoioFdFoot { border-top: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); padding-top: 0.25rem; margin-top: 0.125rem; gap: 0.5rem; flex-wrap: wrap; }
+.repoioFdPinned { border-color: var(--sapInformationBorderColor, #0070f2); background: var(--sapInformationBackgroundColor, #f5faff); }
+.repoioFdAnn[data-active="no"] { opacity: 0.7; }
+.repoioFdAnnBody { gap: 0.875rem; padding-bottom: 0.75rem; }
+.repoioFdMore.sapMBtn .sapMBtnInner { border-radius: 0.75rem; height: 2.75rem; }
+.repoioFdEnd { gap: 0.5rem; padding: 0.5rem 0 1rem; }
+.repoioFdEnd .sapUiIcon { color: var(--sapPositiveElementColor, #30914c); }
