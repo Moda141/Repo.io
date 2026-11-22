@@ -1,12 +1,17 @@
 # repo.io brand identity
 
 - Status: **reference adopted** (2026-11-22, Mohamed)
-- Reference: [`repoio-brand-sheet.png`](repoio-brand-sheet.png). This sheet is the brand
-  reference for presentations, documentation and the console's logo and favicon.
-- Logo files: [`logo/`](logo), a vector redraw of the sheet's logo. Source:
+- References:
+  - [`reference/repoio-logo-master.png`](reference/repoio-logo-master.png): the
+    master logo (2026-11-22). It wins over the sheet wherever the two differ.
+  - [`reference/repoio-brand-sheet.png`](reference/repoio-brand-sheet.png): the
+    brand sheet, for colours, layouts and the style of slides and documents.
+  - [`imagery/hero-banner.jpg`](imagery/hero-banner.jpg): the approved hero image.
+    It is the console's Home banner and can be used as a cover image.
+- Logo files: [`logo/`](logo), a vector redraw fitted to the master. Source:
   [`source/gen-logo.js`](source/gen-logo.js).
 
-Scope: the brand covers the logo, presentations, documentation, the PDF and PPTX
+Scope: the brand covers the logo, presentations, documentation, the PDF and PPT
 exports of broadcasts (ADR-0003), the favicon and the sign-in / splash screens.
 **It does not re-theme the console.** The console stays on `sap_horizon` (Morning
 Horizon, ADR-0010). Brand colours are not injected into UI5 theme parameters
@@ -23,10 +28,16 @@ without a new ADR.
 | `logo/favicon.svg` (`favicon-32.png`, `favicon-180.png`) | Browser tab and bookmarks: the mark on a rounded Lavender Mist tile |
 
 Construction:
-- **Mark:** two rounded parallelograms rising to the right. The upper one runs from
-  Lavender to Violet; the lower, larger one runs from Indigo to Blue.
-- **Wordmark:** `repo.io` in a geometric sans. The dot is Violet; the rest is Ink, or
-  white on dark.
+- **Mark:** two rounded parallelograms rising to the right, about 33°. They were
+  fitted to the master with 97 % overlap.
+  - The upper one runs from magenta-violet `#C24EFB` to violet `#6A2EF7`.
+  - The lower, larger one runs from indigo `#2516FA` to blue `#2197FE`, with a
+    violet `#5B3EFC` tint at its left end.
+- **Wordmark:** `repo.io`, each letter fitted to the master. The dot is electric
+  violet `#6122FB`; the rest is Ink, or white on dark.
+- **Not in the redraw:** the master's two small details, the light bridge between the
+  pills and the inner shading of the lower pill. If a print vendor needs them, work
+  from the master PNG.
 
 The SVGs are outlined, so they need no font. Always use the files and never retype
 the wordmark.
@@ -51,7 +62,8 @@ Rules:
 | Lavender Mist | `#F2F0F8` | Light backgrounds, favicon tile, slide backgrounds |
 | Slate Gray | `#5B6472` | Secondary text, captions |
 | Deep Teal | `#0F3D3A` | Named on the sheet as the dark brand colour (see note) |
-| Ink | `#0A1A33` | Wordmark, headings, dark slide backgrounds, app-icon tile |
+| Ink | `#061235` | Wordmark (sampled from the master), headings, dark slide backgrounds, app-icon tile |
+| Electric Violet | `#6122FB` | The wordmark dot in the master logo |
 
 Brand gradient (from the sheet): `linear-gradient(135deg, #A855F7, #7C3AED, #5B21B6)`.
 Use it for one accent per page or slide: a bar, a divider or a cover band. Never use
@@ -59,14 +71,15 @@ it behind body text.
 
 Note on the dark colour: the sheet labels its first swatch "Deep Teal #0F3D3A".
 However, the wordmark, the app-icon tile and the dark cards on the sheet are drawn
-in a dark navy (sampled around `#02132B`). The logo files use **Ink `#0A1A33`** to
-match the drawn logo. Whether Deep Teal stays in the palette is an open question
+in a dark navy, and the master logo's wordmark is `#061235`. The logo files use
+**Ink `#061235`** to match the master. Whether Deep Teal stays in the palette is an open question
 (below).
 
 ## Typography
 
-- **Wordmark:** Outfit Bold (SIL Open Font License 1.1), outlined in the SVGs. The
-  sheet does not name its typeface; Outfit is the closest open match.
+- **Wordmark:** Outfit SemiBold (SIL Open Font License 1.1), outlined in the SVGs,
+  with each letter fitted to the master. The master does not name its typeface;
+  Outfit SemiBold is the closest open match by weight.
 - **Presentations and documentation (proposal):**
   - Headings: Outfit SemiBold or Bold.
   - Latin body text: Outfit Regular.
@@ -88,9 +101,12 @@ match the drawn logo. Whether Deep Teal stays in the palette is an open question
   - "From raw data to clear decisions."
   - "Building a trusted data foundation — Governance · Quality · Innovation."
   - An Arabic tagline is not defined yet.
-- **Imagery:** the sheet's photography and device mock-ups are illustrations of the
-  style, not assets. Do not reuse its photos of people, and never present its
-  dashboard mock-up as a product screenshot. Use real console screenshots.
+- **Imagery:**
+  - Use `imagery/hero-banner.jpg` for covers and banners.
+  - The sheet's other photography and device mock-ups illustrate the style; they
+    are not assets.
+  - Never present the sheet's dashboard mock-up as a product screenshot. Use real
+    console screenshots.
 
 ## Open questions (brand owner)
 

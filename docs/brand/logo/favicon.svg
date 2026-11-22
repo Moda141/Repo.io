@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-134 -160 1000 1000" width="512" height="512" role="img" aria-label="repo.io">
-<title>repo.io</title><defs>
-  <linearGradient id="favicona" x1="0" y1="0.3" x2="1" y2="0.7"><stop offset="0" stop-color="#A95FF7"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
-  <linearGradient id="faviconb" x1="0.85" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#4631E3"/><stop offset="0.5" stop-color="#4442EE"/><stop offset="1" stop-color="#2E5BFF"/></linearGradient>
-</defs><rect x="-134" y="-160" width="1000" height="1000" rx="220" fill="#F2F0F8"/>
-<path d="M301.7 48.8 Q341.3 18.4 379.6 50.5 L480.7 135.4 Q519.1 167.5 479.4 197.9 L222.3 395.2 Q182.7 425.6 144.4 393.5 L43.3 308.6 Q4.9 276.5 44.6 246.1 Z" fill="url(#favicona)"/><path d="M494.6 217.4 Q537.4 184.6 578.8 219.3 L676.8 301.6 Q718.2 336.3 675.3 369.1 L329.4 634.6 Q286.6 667.4 245.2 632.7 L147.2 550.4 Q105.8 515.7 148.7 482.9 Z" fill="url(#faviconb)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-28 -54 820 820" width="512" height="512" role="img" aria-label="repo.io">
+<title>repo.io</title><rect x="-28" y="-54" width="820" height="820" rx="180.4" fill="#F2F0F8"/>
+<defs>
+  <linearGradient id="ft" x1="0" y1="0.6" x2="1" y2="0.4"><stop offset="0" stop-color="#C24EFB"/><stop offset="0.5" stop-color="#9545FB"/><stop offset="1" stop-color="#6A2EF7"/></linearGradient>
+  <linearGradient id="fb" x1="0.7" y1="0" x2="0.45" y2="1"><stop offset="0" stop-color="#2516FA"/><stop offset="0.55" stop-color="#2D5DFC"/><stop offset="1" stop-color="#2197FE"/></linearGradient>
+  <linearGradient id="fl" x1="0" y1="0.5" x2="0.6" y2="0.5"><stop offset="0" stop-color="#5B3EFC" stop-opacity="0.95"/><stop offset="1" stop-color="#5B3EFC" stop-opacity="0"/></linearGradient>
+</defs><path d="M337.9 130.3 C370.1 109.0 418.8 113.7 446.2 140.7 L473.5 167.5 C501.0 194.5 497.2 233.9 465.1 255.2 L264.3 388.1 C232.1 409.4 183.4 404.7 156.0 377.7 L128.7 350.9 C101.2 323.9 105.0 284.5 137.1 263.2 Z" fill="url(#ft)"/><path d="M500.5 254.4 C533.5 232.6 583.6 237.4 611.9 265.2 L655.7 308.2 C683.9 336.0 680.0 376.6 647.0 398.4 L362.1 587.0 C329.1 608.8 279.0 604.0 250.7 576.2 L206.9 533.2 C178.7 505.4 182.6 464.8 215.6 443.0 Z" fill="url(#fb)"/><path d="M500.5 254.4 C533.5 232.6 583.6 237.4 611.9 265.2 L655.7 308.2 C683.9 336.0 680.0 376.6 647.0 398.4 L362.1 587.0 C329.1 608.8 279.0 604.0 250.7 576.2 L206.9 533.2 C178.7 505.4 182.6 464.8 215.6 443.0 Z" fill="url(#fl)"/>
 </svg>
