@@ -42,7 +42,85 @@
     "أحمد ناصر",
     "منى فاروق"
    ],
-   "id": "EV-48210"
+   "id": "EV-48210",
+   "likes": [],
+   "comments": []
+  },
+  {
+   "domain": "customers",
+   "repo": "customer-master",
+   "at": "2026-11-17 08:40",
+   "likes": [
+    "أحمد ناصر",
+    "هالة سمير",
+    "كريم فؤاد",
+    "منى فاروق",
+    "محمد"
+   ],
+   "ar": "تصحيح صيغة أرقام الموبايل في C4C اتطبّق على 1,240 عميل. لو لسه شايفين رقم بصيغة غلط في منطقتكم، ابعتوه هنا.",
+   "en": "The C4C mobile number format fix is live for 1,240 customers. If you still see a malformed number in your territory, post it here.",
+   "comments": [
+    {
+     "id": "C-901",
+     "by": "أحمد ناصر",
+     "at": "2026-11-17 08:55",
+     "ar": "تمام، هراجع القاهرة النهارده.",
+     "en": "Great, I'll check Cairo today.",
+     "likes": []
+    },
+    {
+     "id": "C-902",
+     "by": "محمد",
+     "at": "2026-11-17 09:10",
+     "ar": "@سارة عادل ممكن نضيف اختبار جودة على الصيغة عشان ميرجعش تاني؟",
+     "en": "@سارة عادل can we add a data quality test on the format so it doesn't come back?",
+     "likes": [
+      "سارة عادل",
+      "منى فاروق",
+      "أحمد ناصر"
+     ]
+    }
+   ],
+   "type": "post",
+   "actor": "سارة عادل",
+   "obj": null,
+   "followers": [],
+   "id": "PO-0720"
+  },
+  {
+   "domain": "customers",
+   "repo": "customer-master",
+   "at": "2026-11-16 19:05",
+   "likes": [
+    "هالة سمير",
+    "سارة عادل",
+    "كريم فؤاد"
+   ],
+   "obj": {
+    "kind": "pair",
+    "id": "MP-39013",
+    "title": "محمد منصور",
+    "route": "matches",
+    "args": {
+     "id": "MP-39013"
+    }
+   },
+   "ar": "دمجت محمد منصور بعد ما اتأكدت من المدرسة والموبايل. لو حد عنده معلومة إنهم شخصين مختلفين يقولي قبل بكرة.",
+   "en": "I merged Mohamed Mansour after checking the school and the mobile. If anyone knows they are two different people, tell me before tomorrow.",
+   "comments": [
+    {
+     "id": "C-903",
+     "by": "هالة سمير",
+     "at": "2026-11-16 19:40",
+     "ar": "نفس الشخص، كان عندي في مهام الميدان الشهر اللي فات.",
+     "en": "Same person — he was in my field tasks last month.",
+     "likes": []
+    }
+   ],
+   "type": "post",
+   "actor": "أحمد ناصر",
+   "followers": [],
+   "id": "PO-0719"
   },
   {
    "type": "match.merge",
@@ -65,7 +143,28 @@
    "followers": [
     "سارة عادل"
    ],
-   "id": "EV-48209"
+   "id": "EV-48209",
+   "likes": [],
+   "comments": [
+    {
+     "id": "C-906",
+     "by": "محمد",
+     "at": "2026-11-16 20:02",
+     "ar": "@أحمد ناصر الاتنين في نفس المدرسة؟",
+     "en": "@أحمد ناصر are both in the same school?",
+     "likes": []
+    },
+    {
+     "id": "C-907",
+     "by": "أحمد ناصر",
+     "at": "2026-11-16 20:15",
+     "ar": "أيوه، ونفس الموبايل كمان.",
+     "en": "Yes, and the same mobile too.",
+     "likes": [
+      "محمد"
+     ]
+    }
+   ]
   },
   {
    "type": "match.merge",
@@ -88,7 +187,12 @@
    "followers": [
     "أحمد ناصر"
    ],
-   "id": "EV-48208"
+   "id": "EV-48208",
+   "likes": [
+    "هالة سمير",
+    "منى فاروق"
+   ],
+   "comments": []
   },
   {
    "type": "match.released",
@@ -111,7 +215,11 @@
    "followers": [
     "هالة سمير"
    ],
-   "id": "EV-48207"
+   "id": "EV-48207",
+   "likes": [
+    "هالة سمير"
+   ],
+   "comments": []
   },
   {
    "type": "match.merge",
@@ -135,7 +243,11 @@
     "أحمد ناصر",
     "هالة سمير"
    ],
-   "id": "EV-48206"
+   "id": "EV-48206",
+   "likes": [
+    "هالة سمير"
+   ],
+   "comments": []
   },
   {
    "type": "request.submitted",
@@ -163,7 +275,11 @@
     "محمد",
     "سارة عادل"
    ],
-   "id": "EV-48205"
+   "id": "EV-48205",
+   "likes": [
+    "هالة سمير"
+   ],
+   "comments": []
   },
   {
    "type": "match.distinct",
@@ -188,7 +304,13 @@
     "منى فاروق",
     "هالة سمير"
    ],
-   "id": "EV-48204"
+   "id": "EV-48204",
+   "likes": [
+    "هالة سمير",
+    "محمد",
+    "كريم فؤاد"
+   ],
+   "comments": []
   },
   {
    "type": "match.distinct",
@@ -212,7 +334,11 @@
     "هالة سمير",
     "كريم فؤاد"
    ],
-   "id": "EV-48203"
+   "id": "EV-48203",
+   "likes": [
+    "منى فاروق"
+   ],
+   "comments": []
   },
   {
    "type": "request.submitted",
@@ -237,7 +363,38 @@
    "followers": [
     "هالة سمير"
    ],
-   "id": "EV-48202"
+   "id": "EV-48202",
+   "likes": [
+    "هالة سمير",
+    "أحمد ناصر"
+   ],
+   "comments": []
+  },
+  {
+   "domain": "products",
+   "repo": "catalog",
+   "at": "2026-11-14 11:20",
+   "likes": [
+    "نور الدين",
+    "محمد",
+    "سارة عادل",
+    "منى حسن"
+   ],
+   "obj": {
+    "kind": "workflow",
+    "id": "WF_BOOK_CREATE",
+    "title_en": "Book creation",
+    "title_ar": "إنشاء كتاب",
+    "route": "workflows",
+    "args": {}
+   },
+   "ar": "الإصدار 4 من workflow إنشاء الكتب نزل: بقى فيه فحص ISBN قبل الموافقة.",
+   "en": "Version 4 of the book creation workflow is out: it now checks the ISBN before approval.",
+   "comments": [],
+   "type": "post",
+   "actor": "كريم فوزي",
+   "followers": [],
+   "id": "PO-0718"
   },
   {
    "type": "golden.changed",
@@ -267,7 +424,11 @@
     "منى فاروق",
     "سارة عادل"
    ],
-   "id": "EV-48201"
+   "id": "EV-48201",
+   "likes": [
+    "كريم فؤاد"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -297,7 +458,11 @@
     "كريم فؤاد",
     "منى فاروق"
    ],
-   "id": "EV-48200"
+   "id": "EV-48200",
+   "likes": [
+    "هالة سمير"
+   ],
+   "comments": []
   },
   {
    "type": "match.merge",
@@ -318,7 +483,12 @@
    "segment": "callCenter",
    "domain": "customers",
    "followers": [],
-   "id": "EV-48199"
+   "id": "EV-48199",
+   "likes": [
+    "منى فاروق",
+    "هالة سمير"
+   ],
+   "comments": []
   },
   {
    "type": "match.rejected",
@@ -344,7 +514,9 @@
     "محمد",
     "سارة عادل"
    ],
-   "id": "EV-48198"
+   "id": "EV-48198",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "match.merge",
@@ -367,7 +539,47 @@
    "followers": [
     "هالة سمير"
    ],
-   "id": "EV-48197"
+   "id": "EV-48197",
+   "likes": [
+    "كريم فؤاد",
+    "هالة سمير"
+   ],
+   "comments": []
+  },
+  {
+   "domain": "vendors",
+   "repo": "vendor-master",
+   "at": "2026-11-13 10:00",
+   "likes": [
+    "عمر طارق"
+   ],
+   "ar": "@محمد محتاجين نتفق مين يوافق على تغيير الحسابات البنكية للموردين قبل ما نفعّل الـ workflow.",
+   "en": "@محمد we need to agree who approves vendor bank account changes before we switch the workflow on.",
+   "comments": [
+    {
+     "id": "C-904",
+     "by": "محمد",
+     "at": "2026-11-13 10:25",
+     "ar": "خلينا نخليها data owner الموردين ومعاه المالية كموافقة تانية.",
+     "en": "Let's make it the vendor data owner, with finance as the second approval.",
+     "likes": [
+      "هالة سمير"
+     ]
+    },
+    {
+     "id": "C-905",
+     "by": "عمر طارق",
+     "at": "2026-11-13 11:02",
+     "ar": "موافق، هحدّث الـ workflow.",
+     "en": "Agreed, I'll update the workflow.",
+     "likes": []
+    }
+   ],
+   "type": "post",
+   "actor": "هالة سمير",
+   "obj": null,
+   "followers": [],
+   "id": "PO-0717"
   },
   {
    "type": "match.released",
@@ -393,7 +605,9 @@
     "أحمد ناصر",
     "هالة سمير"
    ],
-   "id": "EV-48196"
+   "id": "EV-48196",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -422,7 +636,13 @@
    "followers": [
     "هالة سمير"
    ],
-   "id": "EV-48195"
+   "id": "EV-48195",
+   "likes": [
+    "سارة عادل",
+    "أحمد ناصر",
+    "هالة سمير"
+   ],
+   "comments": []
   },
   {
    "type": "match.released",
@@ -445,7 +665,13 @@
    "followers": [
     "محمد"
    ],
-   "id": "EV-48194"
+   "id": "EV-48194",
+   "likes": [
+    "هالة سمير",
+    "سارة عادل",
+    "كريم فؤاد"
+   ],
+   "comments": []
   },
   {
    "type": "request.submitted",
@@ -472,7 +698,12 @@
     "منى فاروق",
     "هالة سمير"
    ],
-   "id": "EV-48193"
+   "id": "EV-48193",
+   "likes": [
+    "منى فاروق",
+    "أحمد ناصر"
+   ],
+   "comments": []
   },
   {
    "type": "match.merge",
@@ -495,7 +726,9 @@
    "followers": [
     "محمد"
    ],
-   "id": "EV-48192"
+   "id": "EV-48192",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "match.rejected",
@@ -521,7 +754,30 @@
     "سارة عادل",
     "كريم فؤاد"
    ],
-   "id": "EV-48191"
+   "id": "EV-48191",
+   "likes": [],
+   "comments": []
+  },
+  {
+   "domain": "customers",
+   "repo": "schools",
+   "at": "2026-11-12 09:30",
+   "likes": [
+    "سارة عادل",
+    "طارق عبد الله",
+    "محمد",
+    "أحمد ناصر",
+    "هالة سمير",
+    "كريم فؤاد"
+   ],
+   "ar": "اختبارات جودة قائمة المدارس كلها ناجحة الأسبوع ده. شكرًا لفريق المدارس على التنضيف.",
+   "en": "All the school list quality tests passed this week. Thanks to the schools team for the clean-up.",
+   "comments": [],
+   "type": "post",
+   "actor": "منى فاروق",
+   "obj": null,
+   "followers": [],
+   "id": "PO-0716"
   },
   {
    "type": "match.released",
@@ -542,7 +798,9 @@
    "segment": "callCenter",
    "domain": "customers",
    "followers": [],
-   "id": "EV-48190"
+   "id": "EV-48190",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "request.submitted",
@@ -570,7 +828,12 @@
     "هالة سمير",
     "كريم فؤاد"
    ],
-   "id": "EV-48189"
+   "id": "EV-48189",
+   "likes": [
+    "محمد",
+    "كريم فؤاد"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -601,7 +864,9 @@
     "أحمد ناصر",
     "منى فاروق"
    ],
-   "id": "EV-48188"
+   "id": "EV-48188",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -632,7 +897,13 @@
     "كريم فؤاد",
     "سارة عادل"
    ],
-   "id": "EV-48187"
+   "id": "EV-48187",
+   "likes": [
+    "سارة عادل",
+    "منى فاروق",
+    "كريم فؤاد"
+   ],
+   "comments": []
   },
   {
    "type": "request.submitted",
@@ -655,7 +926,9 @@
    "step": "approval",
    "domain": "customers",
    "followers": [],
-   "id": "EV-48186"
+   "id": "EV-48186",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -682,7 +955,11 @@
    "cr": "",
    "domain": "customers",
    "followers": [],
-   "id": "EV-48185"
+   "id": "EV-48185",
+   "likes": [
+    "محمد"
+   ],
+   "comments": []
   },
   {
    "type": "request.submitted",
@@ -708,7 +985,11 @@
     "سارة عادل",
     "كريم فؤاد"
    ],
-   "id": "EV-48184"
+   "id": "EV-48184",
+   "likes": [
+    "محمد"
+   ],
+   "comments": []
   },
   {
    "type": "request.submitted",
@@ -736,7 +1017,27 @@
     "منى فاروق",
     "محمد"
    ],
-   "id": "EV-48183"
+   "id": "EV-48183",
+   "likes": [
+    "محمد"
+   ],
+   "comments": []
+  },
+  {
+   "domain": "stores",
+   "repo": "",
+   "at": "2026-11-10 13:15",
+   "likes": [
+    "محمد"
+   ],
+   "ar": "من أول ديسمبر، فتح أي فرع جديد هيمشي على workflow فتح متجر.",
+   "en": "From 1 December, every new branch opening goes through the store opening workflow.",
+   "comments": [],
+   "type": "post",
+   "actor": "ياسر جمال",
+   "obj": null,
+   "followers": [],
+   "id": "PO-0715"
   },
   {
    "type": "golden.changed",
@@ -765,7 +1066,12 @@
    "followers": [
     "هالة سمير"
    ],
-   "id": "EV-48182"
+   "id": "EV-48182",
+   "likes": [
+    "منى فاروق",
+    "أحمد ناصر"
+   ],
+   "comments": []
   },
   {
    "type": "workflow.inReview",
@@ -790,7 +1096,11 @@
     "هالة سمير",
     "محمد"
    ],
-   "id": "EV-48181"
+   "id": "EV-48181",
+   "likes": [
+    "محمد"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -820,7 +1130,9 @@
     "هالة سمير",
     "أحمد ناصر"
    ],
-   "id": "EV-48180"
+   "id": "EV-48180",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -850,7 +1162,9 @@
     "محمد",
     "منى فاروق"
    ],
-   "id": "EV-48179"
+   "id": "EV-48179",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -879,7 +1193,11 @@
    "followers": [
     "هالة سمير"
    ],
-   "id": "EV-48178"
+   "id": "EV-48178",
+   "likes": [
+    "محمد"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -906,7 +1224,13 @@
    "cr": "CR-2026-0388",
    "domain": "customers",
    "followers": [],
-   "id": "EV-48177"
+   "id": "EV-48177",
+   "likes": [
+    "هالة سمير",
+    "أحمد ناصر",
+    "محمد"
+   ],
+   "comments": []
   },
   {
    "type": "workflow.published",
@@ -930,7 +1254,9 @@
     "سارة عادل",
     "منى فاروق"
    ],
-   "id": "EV-48176"
+   "id": "EV-48176",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -957,7 +1283,9 @@
    "cr": "",
    "domain": "customers",
    "followers": [],
-   "id": "EV-48175"
+   "id": "EV-48175",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "workflow.inReview",
@@ -982,7 +1310,11 @@
     "أحمد ناصر",
     "كريم فؤاد"
    ],
-   "id": "EV-48174"
+   "id": "EV-48174",
+   "likes": [
+    "سارة عادل"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1009,7 +1341,13 @@
    "cr": "",
    "domain": "customers",
    "followers": [],
-   "id": "EV-48173"
+   "id": "EV-48173",
+   "likes": [
+    "أحمد ناصر",
+    "منى فاروق",
+    "كريم فؤاد"
+   ],
+   "comments": []
   },
   {
    "type": "workflow.inReview",
@@ -1031,7 +1369,9 @@
    "followers": [
     "محمد"
    ],
-   "id": "EV-48172"
+   "id": "EV-48172",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1060,7 +1400,11 @@
    "followers": [
     "كريم فؤاد"
    ],
-   "id": "EV-48171"
+   "id": "EV-48171",
+   "likes": [
+    "محمد"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1089,7 +1433,12 @@
    "followers": [
     "سارة عادل"
    ],
-   "id": "EV-48170"
+   "id": "EV-48170",
+   "likes": [
+    "كريم فؤاد",
+    "سارة عادل"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1120,7 +1469,11 @@
     "منى فاروق",
     "سارة عادل"
    ],
-   "id": "EV-48169"
+   "id": "EV-48169",
+   "likes": [
+    "هالة سمير"
+   ],
+   "comments": []
   },
   {
    "type": "workflow.published",
@@ -1143,7 +1496,9 @@
     "أحمد ناصر",
     "محمد"
    ],
-   "id": "EV-48168"
+   "id": "EV-48168",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1174,7 +1529,11 @@
     "كريم فؤاد",
     "محمد"
    ],
-   "id": "EV-48167"
+   "id": "EV-48167",
+   "likes": [
+    "سارة عادل"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1205,7 +1564,9 @@
     "أحمد ناصر",
     "كريم فؤاد"
    ],
-   "id": "EV-48166"
+   "id": "EV-48166",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1234,7 +1595,12 @@
    "followers": [
     "هالة سمير"
    ],
-   "id": "EV-48165"
+   "id": "EV-48165",
+   "likes": [
+    "سارة عادل",
+    "أحمد ناصر"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1261,7 +1627,12 @@
    "cr": "",
    "domain": "customers",
    "followers": [],
-   "id": "EV-48164"
+   "id": "EV-48164",
+   "likes": [
+    "محمد",
+    "هالة سمير"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1288,7 +1659,12 @@
    "cr": "CR-2026-0158",
    "domain": "customers",
    "followers": [],
-   "id": "EV-48163"
+   "id": "EV-48163",
+   "likes": [
+    "سارة عادل",
+    "أحمد ناصر"
+   ],
+   "comments": []
   },
   {
    "type": "workflow.published",
@@ -1308,7 +1684,11 @@
    "writeback": true,
    "repo": "",
    "followers": [],
-   "id": "EV-48162"
+   "id": "EV-48162",
+   "likes": [
+    "هالة سمير"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1340,7 +1720,12 @@
     "هالة سمير",
     "كريم فؤاد"
    ],
-   "id": "EV-48161"
+   "id": "EV-48161",
+   "likes": [
+    "سارة عادل",
+    "أحمد ناصر"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1370,7 +1755,11 @@
     "منى فاروق",
     "كريم فؤاد"
    ],
-   "id": "EV-48160"
+   "id": "EV-48160",
+   "likes": [
+    "محمد"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1399,7 +1788,9 @@
    "followers": [
     "سارة عادل"
    ],
-   "id": "EV-48159"
+   "id": "EV-48159",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1431,7 +1822,13 @@
     "أحمد ناصر",
     "هالة سمير"
    ],
-   "id": "EV-48158"
+   "id": "EV-48158",
+   "likes": [
+    "أحمد ناصر",
+    "محمد",
+    "منى فاروق"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1462,7 +1859,12 @@
     "محمد",
     "منى فاروق"
    ],
-   "id": "EV-48157"
+   "id": "EV-48157",
+   "likes": [
+    "كريم فؤاد",
+    "منى فاروق"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1489,7 +1891,13 @@
    "cr": "",
    "domain": "customers",
    "followers": [],
-   "id": "EV-48156"
+   "id": "EV-48156",
+   "likes": [
+    "أحمد ناصر",
+    "سارة عادل",
+    "هالة سمير"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1521,7 +1929,9 @@
     "هالة سمير",
     "محمد"
    ],
-   "id": "EV-48155"
+   "id": "EV-48155",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1551,7 +1961,12 @@
     "محمد",
     "منى فاروق"
    ],
-   "id": "EV-48154"
+   "id": "EV-48154",
+   "likes": [
+    "محمد",
+    "كريم فؤاد"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1578,7 +1993,11 @@
    "cr": "CR-2026-0567",
    "domain": "customers",
    "followers": [],
-   "id": "EV-48153"
+   "id": "EV-48153",
+   "likes": [
+    "محمد"
+   ],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1609,7 +2028,9 @@
     "أحمد ناصر",
     "سارة عادل"
    ],
-   "id": "EV-48152"
+   "id": "EV-48152",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1640,7 +2061,9 @@
     "سارة عادل",
     "أحمد ناصر"
    ],
-   "id": "EV-48151"
+   "id": "EV-48151",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1672,7 +2095,9 @@
     "كريم فؤاد",
     "سارة عادل"
    ],
-   "id": "EV-48150"
+   "id": "EV-48150",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "golden.changed",
@@ -1703,7 +2128,12 @@
     "أحمد ناصر",
     "محمد"
    ],
-   "id": "EV-48149"
+   "id": "EV-48149",
+   "likes": [
+    "كريم فؤاد",
+    "منى فاروق"
+   ],
+   "comments": []
   },
   {
    "type": "workflow.published",
@@ -1726,7 +2156,12 @@
     "هالة سمير",
     "سارة عادل"
    ],
-   "id": "EV-48148"
+   "id": "EV-48148",
+   "likes": [
+    "منى فاروق",
+    "سارة عادل"
+   ],
+   "comments": []
   },
   {
    "type": "workflow.published",
@@ -1751,7 +2186,12 @@
     "أحمد ناصر",
     "سارة عادل"
    ],
-   "id": "EV-48147"
+   "id": "EV-48147",
+   "likes": [
+    "منى فاروق",
+    "كريم فؤاد"
+   ],
+   "comments": []
   },
   {
    "type": "workflow.published",
@@ -1776,7 +2216,9 @@
     "أحمد ناصر",
     "محمد"
    ],
-   "id": "EV-48146"
+   "id": "EV-48146",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "workflow.published",
@@ -1796,7 +2238,12 @@
    "writeback": false,
    "repo": "",
    "followers": [],
-   "id": "EV-48145"
+   "id": "EV-48145",
+   "likes": [
+    "كريم فؤاد",
+    "سارة عادل"
+   ],
+   "comments": []
   },
   {
    "type": "workflow.published",
@@ -1818,7 +2265,9 @@
    "followers": [
     "أحمد ناصر"
    ],
-   "id": "EV-48144"
+   "id": "EV-48144",
+   "likes": [],
+   "comments": []
   },
   {
    "type": "workflow.published",
@@ -1843,7 +2292,11 @@
     "سارة عادل",
     "منى فاروق"
    ],
-   "id": "EV-48143"
+   "id": "EV-48143",
+   "likes": [
+    "محمد"
+   ],
+   "comments": []
   },
   {
    "type": "workflow.retired",
@@ -1866,7 +2319,109 @@
     "هالة سمير",
     "محمد"
    ],
-   "id": "EV-48142"
+   "id": "EV-48142",
+   "likes": [
+    "محمد",
+    "منى فاروق"
+   ],
+   "comments": []
+  }
+ ],
+ "notifications": [
+  {
+   "id": "N-311",
+   "group": "needs",
+   "kind": "approval",
+   "actor": "أحمد ناصر",
+   "at": "2026-11-17 08:12",
+   "unread": true,
+   "args": [
+    "CR-2026-0601"
+   ],
+   "about": "أحمد محمود السيد",
+   "target": {
+    "route": "matches",
+    "args": {
+     "id": "CR-2026-0601"
+    }
+   }
+  },
+  {
+   "id": "N-310",
+   "group": "needs",
+   "kind": "assigned",
+   "actor": "سارة عادل",
+   "at": "2026-11-16 16:30",
+   "unread": true,
+   "args": [
+    "MP-40109"
+   ],
+   "about": "سارة عبد الرحمن سالم ↔ سارة عبد الرحمن سالمى",
+   "target": {
+    "route": "matches",
+    "args": {
+     "id": "MP-40109"
+    }
+   }
+  },
+  {
+   "id": "N-309",
+   "group": "needs",
+   "kind": "conflict",
+   "actor": "",
+   "at": "2026-11-16 11:05",
+   "unread": false,
+   "args": [
+    "CR-2026-0676"
+   ],
+   "about": "محمد حسن منصور",
+   "target": {
+    "route": "goldenRecord",
+    "args": {
+     "repo": "customer-master",
+     "id": "GR-C-475999"
+    }
+   }
+  },
+  {
+   "id": "N-308",
+   "group": "talk",
+   "kind": "reply",
+   "actor": "أحمد ناصر",
+   "at": "2026-11-16 20:15",
+   "unread": true,
+   "args": [],
+   "target": {
+    "item": "EV-48209",
+    "comment": "C-907"
+   }
+  },
+  {
+   "id": "N-307",
+   "group": "talk",
+   "kind": "likes",
+   "actor": "سارة عادل",
+   "at": "2026-11-17 09:20",
+   "unread": true,
+   "args": [
+    3
+   ],
+   "target": {
+    "item": "PO-0720",
+    "comment": "C-902"
+   }
+  },
+  {
+   "id": "N-306",
+   "group": "talk",
+   "kind": "mention",
+   "actor": "هالة سمير",
+   "at": "2026-11-13 10:00",
+   "unread": false,
+   "args": [],
+   "target": {
+    "item": "PO-0717"
+   }
   }
  ]
 }

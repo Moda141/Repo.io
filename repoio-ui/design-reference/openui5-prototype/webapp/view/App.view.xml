@@ -29,7 +29,9 @@
 				</Text>
 				<Button id="inboxBtn" icon="sap-icon://inbox" text="4" type="Transparent" tooltip="{i18n>shell.inbox}"
 					ariaLabel="{i18n>shell.inbox}" press=".onInbox"/>
-				<Button id="bellBtn" icon="sap-icon://bell" type="Transparent" tooltip="{i18n>shell.notifications}" ariaLabel="{i18n>shell.notifications}" press=".onNotifications"/>
+				<Button id="bellBtn" icon="sap-icon://bell" type="Transparent" tooltip="{i18n>shell.notifications}" ariaLabel="{i18n>shell.notifications}" press=".onNotifications" ariaHasPopup="Dialog">
+					<customData><BadgeCustomData id="bellBadge" key="badge" value="" visible="false" animation="Update"/></customData>
+				</Button>
 				<!-- Help: guided tours (platform tour for the user's roles, the current page's tour, preview as another role) and the user guide -->
 				<MenuButton id="helpBtn" icon="sap-icon://sys-help" type="Transparent" tooltip="{i18n>help.title}" ariaLabel="{i18n>help.title}">
 					<menu>

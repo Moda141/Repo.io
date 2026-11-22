@@ -1789,6 +1789,37 @@ html[dir="rtl"] .repoioFdPost[data-new="yes"] { box-shadow: inset -3px 0 0 var(-
 .repoioFdDiffArrow.sapUiIcon { font-size: 0.75rem; color: var(--sapContent_LabelColor, #556b82); }
 .repoioFdNote.sapMText { font-style: italic; color: var(--sapContent_LabelColor, #556b82); }
 .repoioFdFoot { border-top: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); padding-top: 0.25rem; margin-top: 0.125rem; gap: 0.5rem; flex-wrap: wrap; }
+.repoioFdBody.sapMFT { font-size: 1rem; line-height: 1.55; color: var(--sapTextColor, #1d2d3e); white-space: pre-wrap; overflow-wrap: anywhere; }
+.repoioFdMention { color: var(--sapLinkColor, #0064d9); font-weight: 600; }
+/* Discussions (ADR-0012): composer, like, thread */
+.repoioFdComposer { padding: 0.875rem 1rem 0.625rem; gap: 0.5rem; display: flex; flex-direction: column; }
+.repoioFdComposeRow { gap: 0.75rem; }
+.repoioFdComposeRow > .repoioPerson .sapFAvatar, .repoioFdCmt > .repoioPerson .sapFAvatar { width: 2.25rem !important; height: 2.25rem !important; font-size: 0.8125rem !important; }
+.repoioFdCmt > .repoioPerson .sapFAvatar { width: 2rem !important; height: 2rem !important; font-size: 0.75rem !important; }
+.repoioFdFeedInput.sapMFeedIn { flex: 1 1 auto; min-width: 0; padding: 0 !important; }
+.repoioFdFeedInput .sapMFeedInFigure { display: none; }
+.repoioFdFeedInput .sapMFeedInContainer { border-radius: 0.75rem; background: var(--sapBackgroundColor, #f5f6f7); }
+.repoioFdComposeOpts { gap: 0.5rem; padding-inline-start: 3rem; }
+.repoioFdComposeHint.sapMText { font-size: 0.8125rem; flex: 1 1 14rem; }
+.repoioFdLike .sapMBtnInner.sapMToggleBtnPressed, .repoioFdCmtBtn .sapMBtnInner.sapMToggleBtnPressed { background: transparent !important; border-color: transparent !important; text-shadow: none; }
+.repoioFdLike .sapMBtnInner.sapMToggleBtnPressed, .repoioFdLike .sapMBtnInner.sapMToggleBtnPressed .sapUiIcon, .repoioFdLike .sapMBtnInner.sapMToggleBtnPressed .sapMBtnContent { color: var(--sapNegativeElementColor, #e90b0b) !important; }
+.repoioFdCmtBtn .sapMBtnInner.sapMToggleBtnPressed, .repoioFdCmtBtn .sapMBtnInner.sapMToggleBtnPressed .sapUiIcon, .repoioFdCmtBtn .sapMBtnInner.sapMToggleBtnPressed .sapMBtnContent { color: var(--sapButton_Emphasized_Background, #0070f2) !important; }
+.repoioFdLike .sapMBtnInner:hover, .repoioFdCmtBtn .sapMBtnInner:hover { background: var(--sapButton_Lite_Hover_Background, #eaecee) !important; }
+.repoioFdThread { gap: 0.625rem; display: flex; flex-direction: column; border-top: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); padding: 0.75rem 0 0.5rem; }
+.repoioFdThread > .repoioFdList { gap: 0.625rem; }
+.repoioFdCmt { gap: 0.625rem; border-radius: 0.75rem; transition: background-color 0.6s; }
+.repoioFdCmtMain { flex: 1 1 auto; min-width: 0; gap: 0.125rem; display: flex; flex-direction: column; }
+.repoioFdBubble { align-self: flex-start; max-width: 100%; box-sizing: border-box; background: var(--sapBackgroundColor, #f5f6f7); border-radius: 0.875rem; padding: 0.5rem 0.875rem; gap: 0.125rem; display: flex; flex-direction: column; }
+.repoioFdBubble .repoioFdName.sapMText { font-size: 0.875rem; }
+.repoioFdBubble .sapMFT { font-size: 0.9375rem; line-height: 1.5; color: var(--sapTextColor, #1d2d3e); white-space: pre-wrap; overflow-wrap: anywhere; }
+.repoioFdCmtActs { gap: 0.875rem; padding-inline-start: 0.875rem; font-size: 0.8125rem; }
+.repoioFdCmtActs .sapMLnk, .repoioFdCmtActs .sapMText { font-size: 0.8125rem; }
+.repoioFdCmtLike[data-liked="yes"].sapMLnk { color: var(--sapNegativeTextColor, #aa0808); font-weight: 600; }
+.repoioFdFlash, .repoioFdFlash .repoioFdBubble { background-color: var(--sapInformationBackgroundColor, #e1f4ff) !important; }
+/* Notification tray (shell bell) */
+.repoioTray .sapMNLGroup .sapMNLGroupTitle { font-size: 0.875rem; }
+.repoioTray .sapMLIB.sapMNLI { padding-block: 0.25rem; }
+.repoioTray .sapMNLIItem .sapMNLIDescription { color: var(--sapContent_LabelColor, #556b82); }
 .repoioFdPinned { border-color: var(--sapInformationBorderColor, #0070f2); background: var(--sapInformationBackgroundColor, #f5faff); }
 .repoioFdAnn[data-active="no"] { opacity: 0.7; }
 .repoioFdAnnBody { gap: 0.875rem; padding-bottom: 0.75rem; }

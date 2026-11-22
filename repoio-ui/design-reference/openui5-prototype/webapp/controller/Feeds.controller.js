@@ -15,14 +15,18 @@ sap.ui.define([
 
 	/* J13 Feeds — the awareness layer (README §2.7). A community-style stream of what changed in the user's domains:
 	   record changes, match decisions, change requests, workflow versions; and the published announcements.
-	   Read only: nothing here changes master data, requests or workflows — every card opens the object where the work
-	   happens, and the audit log stays the forensic record. Events come from GET /feeds/activity (the `activity`
+	   Awareness, never authority: nothing here changes master data, requests or workflows — every card opens the object
+	   where the work happens, and the audit log stays the forensic record. Posts, comments, likes and mentions (ADR-0012)
+	   are conversation only (POST /feeds/posts, /feeds/{target}/comments, /feeds/{target}/reactions; domain-scoped). Events come from GET /feeds/activity (the `activity`
 	   read-model, permission-filtered server-side by role→domain grants); follows and saved items are per-user
 	   preferences (PUT /feeds/preferences). Sample values: model/feeds.json (tools/gen-feeds.py). */
 	return BaseController.extend("repoio.proto.controller.Feeds", {
 		onInit: function () {
-			this.viewModel().setProperty("/fd", { view: "activity", tab: "latest", domain: "", q: "", type: "", shown: PAGE, cards: [], anns: [] });
+			this.viewModel().setProperty("/fd", { view: "activity", tab: "latest", domain: "", q: "", type: "", shown: PAGE, cards: [], anns: [], post: { domain: "", text: "" } });
+			this._threads = {}; this._drafts = {}; this._seq = 1000;
 			this.router().getRoute("feeds").attachPatternMatched(this._onMatched, this);
+			// The shell's notification tray opens a post or comment here (also when Feeds is already on screen)
+			sap.ui.getCore().getEventBus().subscribe("repoio.feeds", "focus", function () { if (this._prefs) { this._takeFocus(); } }, this);
 		},
 		_onMatched: function (oEvent) {
 			var that = this, C = this.getOwnerComponent(), v = (oEvent.getParameter("arguments") || {}).view;
@@ -35,7 +39,25 @@ sap.ui.define([
 				that.viewModel().setProperty("/fd/view", v === "announcements" || v === "saved" ? v : "activity");
 				if (v === "saved") { that.viewModel().setProperty("/fd/tab", "saved"); that.viewModel().setProperty("/fd/view", "activity"); }
 				that._render(true);
+				that._takeFocus();
 			});
+		},
+		/* A target from the notification tray: {item, comment} → show the card, open its thread, scroll to it */
+		_takeFocus: function () {
+			var C = this.getOwnerComponent(), t = C._feedFocus, vm = this.viewModel(), that = this;
+			if (!t) { return; }
+			delete C._feedFocus;
+			Object.assign(vm.getProperty("/fd"), { view: "activity", tab: "latest", domain: "", type: "", q: "" });
+			var i = (this._F().getProperty("/events") || []).map(function (e) { return e.id; }).indexOf(t.item);
+			if (i < 0) { return; }
+			this._threads[t.item] = true; this._focusCmt = t.comment || "";
+			this._render(true);
+			if (i >= vm.getProperty("/fd/shown")) { vm.setProperty("/fd/shown", (Math.floor(i / PAGE) + 1) * PAGE); this._render(false); }
+			setTimeout(function () {
+				var root = that.getView().getDomRef(), el = root && (t.comment && root.querySelector("[data-cmt='" + t.comment + "']") || root.querySelector("[data-card='" + t.item + "']"));
+				if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("repoioFdFlash"); setTimeout(function () { el.classList.remove("repoioFdFlash"); }, 2400); }
+				that._focusCmt = "";
+			}, 400);
 		},
 
 		/* ---------- helpers ---------- */
@@ -51,20 +73,58 @@ sap.ui.define([
 		_domains: function () { return this.data().getProperty("/domains") || []; },
 		_dom: function (id) { return this._domains().filter(function (d) { return d.id === id; })[0]; },
 		_person: function (n) { var p = people.get(n); return p && this.lang() !== "ar" ? p.en : n; },
-		_follows: function (e) { return this._prefs.domains.indexOf(e.domain) > -1 || this._prefs.records.indexOf(e.obj.id) > -1; },
+		_follows: function (e) { return this._prefs.domains.indexOf(e.domain) > -1 || (!!e.obj && this._prefs.records.indexOf(e.obj.id) > -1); },
+		_me: function () { return this._F().getProperty("/me"); },
+		_esc: function (s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); },
+		/* Plain text → FormattedText HTML: escaped first, then @mentions of people in the directory highlighted (ADR-0012:
+		   text only, no markup from the author). Mentions are stored with the directory name and shown in the UI language. */
+		_rich: function (s) {
+			var that = this, tag = function (n) { return "<strong class=\"repoioFdMention\">@" + that._esc(that._person(n)) + "</strong>"; };
+			return this._esc(s).replace(/@([^\s@،,.?؟!:]+)(\s[^\s@،,.?؟!:]+)?/g, function (m, a, b) {
+				if (b && people.get(a + b)) { return tag(a + b); }
+				return people.get(a) ? tag(a) + (b || "") : m;
+			}).replace(/\n/g, "<br>");
+		},
+		/* What the user typed → stored text: "@Sara Adel" (English label) becomes "@سارة عادل" (the directory name) */
+		_canon: function (s) {
+			people.names().forEach(function (n) { var p = people.get(n); if (p.en) { s = s.split("@" + p.en).join("@" + n); } });
+			return s;
+		},
+		_mentions: function (s) {
+			return people.names().filter(function (n) { return s.indexOf("@" + n) > -1; }).filter(function (n, i, a) {
+				return !a.some(function (m) { return m !== n && m.indexOf(n) === 0 && s.indexOf("@" + m) > -1; });
+			});
+		},
 
-		/* One event → one card */
+		/* One event or post → one card. Likes and comments live in the page session (ADR-0012: POST /feeds/{target}/…). */
 		_card: function (e) {
-			var T = this.text.bind(this), ar = this.lang() === "ar", d = this._dom(e.domain), repo = this.data().getProperty("/repos/" + e.repo),
-				o = e.obj, sys = !e.actor, title = o.title || (ar ? o.title_ar : o.title_en), c = {
+			var that = this, T = this.text.bind(this), ar = this.lang() === "ar", d = this._dom(e.domain), repo = this.data().getProperty("/repos/" + e.repo),
+				me = this._me(), likes = e.likes || [], cms = e.comments || [], post = e.type === "post", live = cms.filter(function (x) { return !x.deleted; }).length,
+				o = e.obj || {}, sys = !e.actor, title = o.title || (ar ? o.title_ar : o.title_en), c = {
 					id: e.id, type: e.type, actor: e.actor, sys: sys, actorText: sys ? T("feed.system") : this._person(e.actor),
-					ago: this._ago(e.at), at: e.at, isNew: e.at > this._prefs.lastVisit,
+					ago: this._ago(e.at), at: e.at, isNew: e.at > this._prefs.lastVisit && e.actor !== me,
 					where: T("feed.in", [this.domainName(d)]) + (repo ? " · " + repo.name : ""), domain: e.domain, domIcon: d ? d.icon : "",
-					objIcon: KIND[o.kind], objTitle: title, objSub: o.sub || "", objId: o.id, objKind: o.kind,
-					openText: T("feed.open." + o.kind), saved: this._prefs.saved.indexOf(e.id) > -1, followRec: this._prefs.records.indexOf(o.id) > -1,
-					canFollowRec: o.kind === "record", followers: e.followers || [], followersText: e.followers && e.followers.length ? T("feed.followersN", [e.followers.length]) : "",
-					diff: false, status: "", statusState: "None", meta: "", note: e.note || ""
+					hasObj: !!e.obj, objIcon: KIND[o.kind] || "", objTitle: title || "", objSub: o.sub || "", objId: o.id || "", objKind: o.kind || "",
+					openText: o.kind ? T("feed.open." + o.kind) : "", saved: this._prefs.saved.indexOf(e.id) > -1, followRec: !!o.id && this._prefs.records.indexOf(o.id) > -1,
+					canFollowRec: o.kind === "record", diff: false, status: "", statusState: "None", meta: "", note: e.note || "",
+					isPost: post, mine: post && e.actor === me, deleted: !!e.deleted,
+					liked: likes.indexOf(me) > -1, likers: likes, likesText: likes.length === 1 ? T("feed.likes1") : likes.length ? T("feed.likesN", [likes.length]) : "",
+					commentsText: live === 1 ? T("feed.comments1") : live ? T("feed.commentsN", [live]) : T("feed.comment"),
+					thread: !!this._threads[e.id], draft: this._drafts[e.id] || "", meInitials: (people.get(me) || {}).initials || "",
+					comments: cms.map(function (x) {
+						var n = (x.likes || []).length;
+						return { id: x.id, item: e.id, by: x.by, byText: that._person(x.by), ago: that._ago(x.at), deleted: !!x.deleted,
+							html: x.deleted ? "<em>" + that._esc(T("feed.deletedComment")) + "</em>" : that._rich(ar ? x.ar : x.en),
+							liked: (x.likes || []).indexOf(me) > -1, likeText: n ? T("feed.likeN", [n]) : T("feed.like"), mine: x.by === me && !x.deleted,
+							focus: that._focusCmt === x.id };
+					})
 				};
+			if (post) {
+				c.text = e.deleted ? T("feed.deletedPost") : ar ? e.ar : e.en;
+				c.html = e.deleted ? "<em>" + this._esc(c.text) + "</em>" : this._rich(c.text);
+				c.meta = c.hasObj ? o.id : "";
+				return c;
+			}
 			switch (e.type.split(".")[0]) {
 				case "golden":
 					c.text = T("feed.e.golden", [e.field, T("feed.src." + e.source)]);
@@ -87,6 +147,7 @@ sap.ui.define([
 					c.status = T("feed.wf." + e.type.split(".")[1]); c.statusState = e.type === "workflow.retired" ? "None" : e.type === "workflow.inReview" ? "Warning" : "Success";
 					c.meta = o.id + " · " + T("feed.steps", [e.steps]) + (e.writeback ? " · " + T("feed.writeback") : "");
 			}
+			c.html = this._esc(c.text);
 			return c;
 		},
 
@@ -109,6 +170,7 @@ sap.ui.define([
 			var that = this, T = this.text.bind(this), vm = this.viewModel(), fd = vm.getProperty("/fd"), F = this._F(),
 				all = F.getProperty("/events") || [], q = (fd.q || "").trim().toLowerCase(), p = this._prefs;
 			if (bReset) { vm.setProperty("/fd/shown", PAGE); fd.shown = PAGE; }
+			(fd.cards || []).forEach(function (c) { if (c.draft) { that._drafts[c.id] = c.draft; } else { delete that._drafts[c.id]; } });
 			var list = all.filter(function (e) {
 				if (fd.domain && e.domain !== fd.domain) { return false; }
 				if (fd.type && e.type.split(".")[0] !== fd.type) { return false; }
@@ -129,6 +191,8 @@ sap.ui.define([
 				empty: list.length === 0,
 				emptyTitle: fd.tab === "saved" ? T("feed.empty.saved") : fd.tab === "following" ? T("feed.empty.following") : dom ? T("feed.empty.domain", [this.domainName(dom)]) : T("feed.empty.all"),
 				emptyText: fd.tab === "saved" ? T("feed.empty.savedText") : fd.tab === "following" ? T("feed.empty.followingText") : T("feed.empty.text"),
+				post: { domain: fd.domain || (fd.post && fd.post.domain) || p.domains[0] || "customers", text: (fd.post && fd.post.text) || "" },
+				meInitials: (people.get(this._me()) || {}).initials || "",
 				heading: fd.view === "announcements" ? T("feed.annsN", [anns.filter(function (a) { return a.active; }).length]) : dom ? this.domainName(dom) : T("feed.hero.heading"),
 				sub: fd.view === "announcements" ? T("feed.anns.sub") : dom ? T("feed.hero.subDomain", [this.domainName(dom)]) : T("feed.hero.sub"),
 				digest: fresh.length ? T("feed.digest", [fresh.length, cnt("match"), cnt("request"), cnt("golden")]) : T("feed.digestNone"),
@@ -202,7 +266,7 @@ sap.ui.define([
 		_event: function (id) { return (this._F().getProperty("/events") || []).filter(function (e) { return e.id === id; })[0]; },
 		onOpen: function (oEvent) {
 			var e = this._event(this._ctx(oEvent).id);
-			this.router().navTo(e.obj.route, e.obj.args);
+			if (e.obj) { this.router().navTo(e.obj.route, e.obj.args); }
 		},
 		onSave: function (oEvent) {
 			var id = this._ctx(oEvent).id, a = this._prefs.saved, i = a.indexOf(id);
@@ -228,16 +292,69 @@ sap.ui.define([
 			items.push(new MenuItem({ text: T(following ? "feed.unfollowDomainX" : "feed.followDomainX", [this.domainName(d)]), icon: "sap-icon://bell",
 				press: function () { var a = that._prefs.domains, i = a.indexOf(c.domain); if (i > -1) { a.splice(i, 1); } else { a.push(c.domain); } that._render(false); } }));
 			items.push(new MenuItem({ text: T("feed.copyLink"), icon: "sap-icon://chain-link", press: function () {
-				var e = that._event(c.id), url = location.href.split("#")[0] + "#" + that.router().getURL(e.obj.route, e.obj.args);
+				var e = that._event(c.id), url = location.href.split("#")[0] + "#" + (e.obj ? that.router().getURL(e.obj.route, e.obj.args) : that.router().getURL("feeds", {}));
 				try { navigator.clipboard.writeText(url); } catch (x) { /* clipboard blocked */ }
 				MessageToast.show(T("feed.t.copied"));
 			} }));
 			items.push(new MenuItem({ text: T("feed.inAudit"), icon: "sap-icon://history", press: function () { that.router().navTo("audit"); } }));
+			if (c.mine && !c.deleted) {
+				items.push(new MenuItem({ text: T("feed.deletePost"), icon: "sap-icon://delete", startsSection: true, press: function () {
+					that._event(c.id).deleted = true; MessageToast.show(T("feed.t.deleted")); that._render(false);
+				} }));
+			}
 			if (this._menu) { this._menu.destroy(); }
 			this._menu = new Menu({ items: items });
 			this.getView().addDependent(this._menu);
 			this._menu.openBy(oEvent.getSource());
 		},
-		onPerson: function (oEvent) { this.openPerson(this._ctx(oEvent).actor || this._ctx(oEvent).author, oEvent.getSource()); }
+		onPerson: function (oEvent) { this.openPerson(this._ctx(oEvent).actor || this._ctx(oEvent).author, oEvent.getSource()); },
+
+		/* ---------- discussions (ADR-0012): conversation only — nothing here changes data, requests or workflows ---------- */
+		_mentionToast: function (s) {
+			var that = this, m = this._mentions(s).filter(function (n) { return n !== that._me(); });
+			if (m.length) { MessageToast.show(this.text("feed.t.mentioned", [m.map(function (n) { return that._person(n); }).join("، ")])); }
+		},
+		/* Composer: a post to one domain channel (the caller needs the feed.post permission and a grant on the domain) */
+		onPost: function (oEvent) {
+			var v = this._canon((oEvent.getParameter("value") || "").trim()), vm = this.viewModel(), dom = vm.getProperty("/fd/post/domain"), F = this._F();
+			if (!v) { return; }
+			var ev = F.getProperty("/events");
+			ev.unshift({ id: "PO-" + (++this._seq), type: "post", actor: this._me(), domain: dom, repo: "", at: F.getProperty("/now"), ar: v, en: v,
+				obj: null, likes: [], comments: [], followers: [] });
+			vm.setProperty("/fd/post/text", "");
+			MessageToast.show(this.text("feed.t.posted", [this.domainName(this._dom(dom))]));
+			this._mentionToast(v);
+			Object.assign(vm.getProperty("/fd"), { tab: "latest", type: "", q: "" });
+			this._render(true);
+		},
+		_toggle: function (a) { var me = this._me(), i = a.indexOf(me); if (i > -1) { a.splice(i, 1); } else { a.push(me); } return i < 0; },
+		onLike: function (oEvent) { this._toggle(this._event(this._ctx(oEvent).id).likes); this._render(false); },
+		onThread: function (oEvent) {
+			var id = this._ctx(oEvent).id; this._threads[id] = !this._threads[id]; this._render(false);
+			if (this._threads[id]) { this._focusInput(id); }
+		},
+		_focusInput: function (id) {
+			var root = this.getView().getDomRef();
+			setTimeout(function () { var el = root && root.querySelector("[data-card='" + id + "'] .repoioFdReply textarea"); if (el) { el.focus(); } }, 150);
+		},
+		onComment: function (oEvent) {
+			var c = this._ctx(oEvent), v = this._canon((oEvent.getParameter("value") || "").trim()), e = this._event(c.id), F = this._F();
+			if (!v) { return; }
+			e.comments.push({ id: "C-" + (++this._seq), by: this._me(), at: F.getProperty("/now"), ar: v, en: v, likes: [] });
+			delete this._drafts[c.id]; c.draft = "";
+			this._mentionToast(v);
+			this._render(false);
+		},
+		_comment: function (x) { return this._event(x.item).comments.filter(function (m) { return m.id === x.id; })[0]; },
+		onLikeComment: function (oEvent) { this._toggle(this._comment(this._ctx(oEvent)).likes); this._render(false); },
+		onReply: function (oEvent) {
+			var x = this._ctx(oEvent), card = (this.viewModel().getProperty("/fd/cards") || []).filter(function (c) { return c.id === x.item; })[0];
+			this._drafts[x.item] = x.by === this._me() ? "" : "@" + this._person(x.by) + " ";
+			if (card) { card.draft = this._drafts[x.item]; }
+			this._render(false);
+			this._focusInput(x.item);
+		},
+		/* Authors delete their own; a placeholder keeps the thread readable (admins can hide any — moderation, audited) */
+		onDeleteComment: function (oEvent) { this._comment(this._ctx(oEvent)).deleted = true; MessageToast.show(this.text("feed.t.deleted")); this._render(false); }
 	});
 });

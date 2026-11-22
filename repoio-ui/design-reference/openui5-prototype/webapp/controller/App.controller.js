@@ -16,9 +16,18 @@ sap.ui.define([
 	"repoio/proto/util/tour",
 	"repoio/proto/util/access",
 	"repoio/proto/controller/BaseController",
-	"sap/ui/core/routing/HashChanger"
+	"sap/ui/core/routing/HashChanger",
+	"sap/m/NotificationList",
+	"sap/m/NotificationListGroup",
+	"sap/m/NotificationListItem",
+	"sap/m/Button",
+	"sap/m/Bar",
+	"sap/m/IllustratedMessage",
+	"repoio/proto/util/people",
+	"repoio/proto/control/PersonLink"
 ], function (Controller, NavigationListItem, NavigationListGroup, ResponsivePopover, VBox, HBox, Avatar, Title, Text, Label, ObjectStatus, List,
-	StandardListItem, MessageToast, Tour, Access, BaseController, HashChanger) {
+	StandardListItem, MessageToast, Tour, Access, BaseController, HashChanger, NotificationList, NotificationListGroup, NotificationListItem,
+	Button, Bar, IllustratedMessage, people, PersonLink) {
 	"use strict";
 
 	return Controller.extend("repoio.proto.controller.App", {
@@ -36,6 +45,7 @@ sap.ui.define([
 			}.bind(this));
 			this.getOwnerComponent().getRouter().attachRouteMatched(this._onRouteMatched, this);
 			this._watchScrollAreas();
+			Promise.all([this.getOwnerComponent().getModel("feeds").dataLoaded(), this.getOwnerComponent().bundleReady]).then(this._syncBell.bind(this));
 		},
 
 		/* Side panels inside a page (models, users, settings, folders) stay in place while the page scrolls: CSS makes them
@@ -224,8 +234,93 @@ sap.ui.define([
 		},
 
 		/* Notifications open Feeds: the awareness stream (README §2.7). */
-		onNotifications: function () {
-			this.getOwnerComponent().getRouter().navTo("feeds");
+		/* ---------- Notification tray (ADR-0012) ----------
+		   Personal and actionable: "Needs you" (an approval waiting for me, a pair assigned to me, a write-back conflict on my
+		   request) and "Conversations" (replies, mentions, likes on my posts and comments). GET /notifications (unread first,
+		   permission-filtered), POST /notifications/read. Announcements are not repeated here. Sample: feeds.json /notifications;
+		   read state lives in the page session. */
+		_notes: function () { return this.getOwnerComponent().getModel("feeds").getProperty("/notifications") || []; },
+		_syncBell: function () {
+			var n = this._notes().filter(function (x) { return x.unread; }).length, b = this.byId("bellBtn"), t = this._t.bind(this);
+			var d = this.byId("bellBadge"); if (d) { d.setValue(String(n)); d.setVisible(n > 0); }
+			b.unbindProperty("tooltip"); b.setTooltip(n ? t("tray.tipN", [n]) : t("shell.notifications"));
+		},
+		_t: function (k, a) { return this.getOwnerComponent().bundle.getText(k, a); },
+		_noteAgo: function (s) {
+			var F = this.getOwnerComponent().getModel("feeds"), ts = function (x) { return new Date(x.replace(" ", "T")).getTime(); },
+				m = Math.round((ts(F.getProperty("/now")) - ts(s)) / 60000);
+			if (m < 60) { return this._t("feed.ago.m", [Math.max(m, 1)]); }
+			if (m < 1440) { return this._t("feed.ago.h", [Math.round(m / 60)]); }
+			return m < 10080 ? this._t("feed.ago.d", [Math.round(m / 1440)]) : s.slice(0, 10);
+		},
+		/* The words of the post or comment a conversation notification is about (one line in the tray) */
+		_noteExcerpt: function (tg) {
+			var ar = this._lang() === "ar", e = (this.getOwnerComponent().getModel("feeds").getProperty("/events") || []).filter(function (x) { return x.id === tg.item; })[0];
+			if (!e) { return ""; }
+			var c = tg.comment ? (e.comments || []).filter(function (x) { return x.id === tg.comment; })[0] : e;
+			var s = c ? (ar ? c.ar : c.en) : "";
+			if (!s && e.obj) { s = e.obj.title || (ar ? e.obj.title_ar : e.obj.title_en); }
+			// @mentions are stored with the directory name; show them in the UI language
+			if (!ar) { people.names().forEach(function (n) { s = s.split("@" + n).join("@" + PersonLink.label(n)); }); }
+			return s.length > 110 ? s.slice(0, 107) + "…" : s;
+		},
+		_noteItem: function (x) {
+			var that = this, p = people.get(x.actor), who = x.actor ? PersonLink.label(x.actor) : this._t("feed.system"),
+				ids = x.args.map(function (a) { return typeof a === "string" ? "\u2066" + a + "\u2069" : a; }), // IDs stay LTR inside Arabic
+				args = x.kind === "likes" ? [who, x.args[0] - 1] : [who].concat(ids);
+			if (x.kind === "conflict") { args = ids; }
+			return new NotificationListItem({
+				title: this._t("tray.k." + x.kind + (x.kind === "likes" && x.args[0] < 2 ? "1" : ""), args),
+				description: x.group === "needs" ? x.about || "" : this._noteExcerpt(x.target),
+				datetime: this._noteAgo(x.at), unread: x.unread, showCloseButton: false, truncate: false, hideShowMoreButton: true,
+				authorInitials: p ? p.initials : "", authorAvatarColor: "Accent6",
+				authorPicture: p ? "" : x.kind === "conflict" ? "sap-icon://error" : "sap-icon://bell",
+				priority: x.kind === "conflict" ? "High" : x.group === "needs" ? "Medium" : "None",
+				press: function () { that._openNote(x); }
+			}).addStyleClass("repoioTrayItem");
+		},
+		_openNote: function (x) {
+			var C = this.getOwnerComponent(), R = C.getRouter();
+			x.unread = false; this._syncBell();
+			if (this._tray) { this._tray.close(); }
+			if (x.target.route) { R.navTo(x.target.route, x.target.args); return; }
+			// A post or comment: Feeds shows the card with its thread open and scrolls to it
+			C._feedFocus = x.target;
+			R.navTo("feeds", {});
+			sap.ui.getCore().getEventBus().publish("repoio.feeds", "focus");
+		},
+		_trayContent: function () {
+			var that = this, t = this._t.bind(this), N = this._notes(), list = new NotificationList({ showNoData: false });
+			[["needs", "sap-icon://task"], ["talk", "sap-icon://discussion"]].forEach(function (g) {
+				var items = N.filter(function (x) { return x.group === g[0]; }).sort(function (a, b) { return (b.unread - a.unread) || (a.at < b.at ? 1 : -1); });
+				if (!items.length) { return; }
+				list.addItem(new NotificationListGroup({ title: t("tray." + g[0]) + " (" + items.length + ")", showItemsCounter: false, showCloseButton: false, autoPriority: false,
+					collapsed: false, enableCollapseButtonWhenEmpty: false, items: items.map(that._noteItem.bind(that)) }));
+			});
+			return N.length ? [list] : [new IllustratedMessage({ illustrationType: "sapIllus-NoNotifications", illustrationSize: "Spot", title: t("tray.empty") })];
+		},
+		onNotifications: function (oEvent) {
+			var that = this, t = this._t.bind(this), oBtn = oEvent.getSource();
+			if (this._tray && this._tray.isOpen()) { this._tray.close(); return; }
+			if (this._tray) { this._tray.destroy(); }
+			var unread = this._notes().filter(function (x) { return x.unread; }).length;
+			this._tray = new ResponsivePopover({
+				title: t("tray.title"), placement: "Bottom", contentWidth: "26rem", contentHeight: "auto", showHeader: true,
+				customHeader: new Bar({
+					contentLeft: [new Title({ text: t("tray.title"), level: "H2" }), new Text({ text: unread ? t("tray.unreadN", [unread]) : "" }).addStyleClass("repoioUmMuted")],
+					contentRight: [new Button({ text: t("tray.markAll"), type: "Transparent", enabled: unread > 0, press: function () {
+						that._notes().forEach(function (x) { x.unread = false; });
+						that._syncBell(); that._tray.close(); MessageToast.show(t("tray.t.allRead"));
+					} })]
+				}),
+				content: this._trayContent(),
+				endButton: new Button({ text: t("tray.openFeeds"), icon: "sap-icon://feed", type: "Transparent", press: function () {
+					that._tray.close(); that.getOwnerComponent().getRouter().navTo("feeds", {});
+				} }),
+				afterClose: function () { oBtn.focus(); }
+			}).addStyleClass("repoioTray");
+			this.getView().addDependent(this._tray);
+			this._tray.openBy(oBtn);
 		},
 
 		_lang: function () { return sap.ui.getCore().getConfiguration().getLanguage().indexOf("ar") === 0 ? "ar" : "en"; },
