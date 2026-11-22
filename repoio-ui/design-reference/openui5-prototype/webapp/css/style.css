@@ -1826,3 +1826,27 @@ html[dir="rtl"] .repoioFdPost[data-new="yes"] { box-shadow: inset -3px 0 0 var(-
 .repoioFdMore.sapMBtn .sapMBtnInner { border-radius: 0.75rem; height: 2.75rem; }
 .repoioFdEnd { gap: 0.5rem; padding: 0.5rem 0 1rem; }
 .repoioFdEnd .sapUiIcon { color: var(--sapPositiveElementColor, #30914c); }
+/* Decision optimisation dialogs (ADR-0013): thresholds, blocking, auto-assign, clusters */
+.repoioOptBody { padding: 1rem 1.25rem; gap: 0.875rem; display: flex; flex-direction: column; }
+.repoioOptInputs { gap: 0.75rem 1rem; }
+.repoioOptInputs > .sapMVBox, .repoioOptInputs > div { gap: 0.25rem; display: flex; flex-direction: column; }
+.repoioOptCols { gap: 1rem 1.5rem; }
+.repoioOptCol { flex: 1 1 24rem; min-width: 0; gap: 0.5rem; display: flex; flex-direction: column; }
+.repoioOptKpis { gap: 0.75rem; }
+.repoioOptKpi { flex: 1 1 11rem; min-width: 0; padding: 0.625rem 0.875rem; border: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); border-radius: 0.75rem; gap: 0.125rem; display: flex; flex-direction: column; }
+.repoioOptKpiWide { flex-basis: 16rem; }
+.repoioOptBig.sapMObjectNumber .sapMObjectNumberText { font-size: 1.5rem; font-weight: 700; }
+.repoioOptBig.sapMObjectNumber .sapMObjectNumberUnit { font-size: 0.875rem; }
+.repoioClList { gap: 0.75rem; padding: 0.5rem 0 0; display: flex; flex-direction: column; }
+.repoioClRow { gap: 0.875rem; width: 100%; padding: 0.625rem 0.5rem; }
+.repoioClMain { flex: 1 1 auto; min-width: 0; gap: 0.125rem; display: flex; flex-direction: column; }
+.repoioClGraphCol { align-items: center; }
+.repoioClSvg { display: block; margin: 0 auto; }
+.repoioClLegend { gap: 0.25rem 1rem; justify-content: center; font-size: 0.8125rem; }
+.repoioClLegend .sapMHBox { gap: 0.375rem; }
+.repoioClPos.sapMText { color: #30914c; font-weight: 700; }
+.repoioClNeg.sapMText { color: #d22020; font-weight: 700; }
+.repoioClMust.sapMText { color: #0064d9; font-weight: 700; }
+.repoioClLetter.sapMText { font-weight: 700; }
+.repoioOptBigText.sapMText { font-size: 1.5rem; font-weight: 700; color: var(--sapTextColor, #1d2d3e); }
+.repoioNoWrap.sapMObjStatus, .repoioNoWrap .sapMObjStatusText { white-space: nowrap; }

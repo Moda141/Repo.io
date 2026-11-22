@@ -90,9 +90,30 @@
 								<IconTabFilter key="requests" text="{i18n>md.tab.requests}" count="{view>/md/count/requests}"/>
 								<IconTabFilter key="second" text="{i18n>md.tab.second}" count="{view>/md/count/second}"/>
 								<IconTabFilter key="decided" text="{i18n>md.tab.decided}" count="{view>/md/count/decided}"/>
+								<IconTabFilter key="clusters" text="{i18n>opt.cl.tab}" count="{view>/md/count/clusters}"/>
 							</items>
 						</IconTabHeader>
-						<Table id="mdTable" items="{view>/md/rows}" mode="{= ${view>/md/tab} === 'pairs' ? 'MultiSelect' : 'None' }" selectionChange=".onSelectRows"
+						<!-- Clusters (ADR-0013 §4): conflicting components of the pair graph, where simple joining would chain records -->
+						<VBox renderType="Bare" visible="{= ${view>/md/tab} === 'clusters' }" class="repoioClList">
+							<MessageStrip text="{i18n>opt.cl.intro}" type="Information" showIcon="true"/>
+							<List items="{path: 'view>/md/cl', templateShareable: false}" noDataText="{i18n>opt.cl.none}" class="repoioClItems">
+								<CustomListItem type="Navigation" press=".onCluster" highlight="{= ${view>done} ? 'Success' : 'Warning' }">
+									<HBox alignItems="Center" renderType="Bare" class="repoioClRow">
+										<core:Icon src="sap-icon://overlay" class="repoioFdObjIcon" decorative="true"/>
+										<VBox renderType="Bare" class="repoioClMain">
+											<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
+												<Text text="{view>title}" class="repoioGrName"/>
+												<Text text="{view>id}" class="repoioUmMuted repoioMono" textDirection="LTR"/>
+											</HBox>
+											<Text text="{view>names}" class="repoioUmMuted"/>
+											<Text text="{view>summary}"/>
+										</VBox>
+										<ObjectStatus text="{view>stateText}" state="{= ${view>done} ? 'Success' : 'Warning' }" inverted="true"/>
+									</HBox>
+								</CustomListItem>
+							</List>
+						</VBox>
+						<Table id="mdTable" items="{view>/md/rows}" visible="{= ${view>/md/tab} !== 'clusters' }" mode="{= ${view>/md/tab} === 'pairs' ? 'MultiSelect' : 'None' }" selectionChange=".onSelectRows"
 							fixedLayout="false" popinLayout="GridSmall" class="repoioDenseTable repoioMdTable" noDataText="{view>/md/noData}" sticky="ColumnHeaders,HeaderToolbar">
 							<headerToolbar>
 								<OverflowToolbar style="Clear">
@@ -105,6 +126,8 @@
 									<Button text="{view>/md/batchText}" type="Emphasized" visible="{= ${view>/md/tab} === 'pairs' }" enabled="{view>/md/batchOk}"
 										tooltip="{view>/md/batchWhy}" press=".onBatch"/>
 									<Button text="{i18n>md.a.assignMe}" type="Transparent" visible="{= ${view>/md/tab} === 'pairs' }" enabled="{= ${view>/md/selCount} > 0 }" press=".onAssignMe"/>
+									<Button text="{i18n>opt.as.btn}" icon="sap-icon://simulate" type="Transparent" visible="{= ${view>/md/tab} === 'pairs' || ${view>/md/tab} === 'requests' }"
+										tooltip="{i18n>opt.as.btnTip}" press=".onAutoAssign"/>
 								</OverflowToolbar>
 							</headerToolbar>
 							<columns>
@@ -149,7 +172,7 @@
 								</ColumnListItem>
 							</items>
 						</Table>
-						<Text text="{i18n>md.keys}" class="repoioUmMuted repoioMrFoot"/>
+						<Text text="{i18n>md.keys}" class="repoioUmMuted repoioMrFoot" visible="{= ${view>/md/tab} !== 'clusters' }"/>
 					</VBox>
 				</f:content>
 			</f:DynamicPage>

@@ -104,6 +104,7 @@
 											<OverflowToolbar style="Clear">
 												<Title text="{i18n>mr.blk.title}" level="H3"/>
 												<ToolbarSpacer/>
+												<Button text="{i18n>opt.bs.btn}" icon="sap-icon://simulate" type="Transparent" press=".onSuggestBlocking" tooltip="{i18n>opt.bs.btnTip}"/>
 												<Button text="{i18n>mr.blk.add}" icon="sap-icon://add" press=".onAddBlk"/>
 											</OverflowToolbar>
 										</headerToolbar>
@@ -165,6 +166,8 @@
 											<OverflowToolbar style="Clear">
 												<Title text="{path: 'view>/mr/m/segCount', formatter: '.segTitle'}" level="H3"/>
 												<ToolbarSpacer/>
+												<Button text="{i18n>opt.ts.btn}" icon="sap-icon://simulate" type="Transparent" press=".onSuggestThresholds" tooltip="{i18n>opt.ts.btnTip}"
+													enabled="{= ${view>/mr/m/segCount} > 0 }"/>
 												<Button text="{i18n>mr.seg.add}" icon="sap-icon://add" press=".onAddSeg" enabled="{= !!${view>/mr/m/segmentBy} }"/>
 											</OverflowToolbar>
 										</headerToolbar>
@@ -175,7 +178,7 @@
 											<Column hAlign="End" width="7rem"><Text text="{i18n>mr.seg.review}"/></Column>
 											<Column hAlign="End" width="7rem"><Text text="{i18n>mr.seg.request}"/></Column>
 											<Column minScreenWidth="Tablet" demandPopin="true" width="11rem"><Text text="{i18n>mr.seg.scope}"/></Column>
-											<Column hAlign="End" width="5.5rem"><Text text="{i18n>jr.col.actions}" class="sapUiInvisibleText"/></Column>
+											<Column hAlign="End" width="8rem"><Text text="{i18n>jr.col.actions}" class="sapUiInvisibleText"/></Column>
 										</columns>
 										<items>
 											<ColumnListItem>
@@ -193,6 +196,7 @@
 												<ObjectStatus text="{view>requestText}" state="{= ${view>requestOwn} ? 'Information' : 'None' }"/>
 												<Text text="{view>scopeText}"/>
 												<HBox justifyContent="End">
+													<Button icon="sap-icon://simulate" type="Transparent" tooltip="{i18n>opt.ts.btnTip}" press=".onSuggestThresholds"/>
 													<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>common.edit}" press=".onEditSeg"/>
 													<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>mr.remove}" enabled="{view>canDelete}" press=".onDelSeg"/>
 												</HBox>

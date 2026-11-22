@@ -11,8 +11,11 @@ sap.ui.define([
 	"sap/m/TextArea",
 	"sap/m/Text",
 	"sap/ui/core/Item",
-	"sap/ui/layout/form/SimpleForm"
-], function (BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm) {
+	"sap/ui/layout/form/SimpleForm",
+	"sap/ui/core/Fragment",
+	"repoio/proto/util/optimise",
+	"repoio/proto/util/people"
+], function (BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people) {
 	"use strict";
 
 	var FIELDS = ["name", "mobile_1", "mobile_2", "whatsapp", "email", "account_type", "state_id", "main_territory_id", "territory_1_id", "final_subject",
@@ -39,7 +42,7 @@ sap.ui.define([
 		_onMatched: function (oEvent) {
 			var that = this, a = oEvent.getParameter("arguments") || {}, q = a["?query"] || {},
 				oS = this.getOwnerComponent().getModel("stewardship"), oR = this.getOwnerComponent().getModel("rules");
-			Promise.all([oS.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null]).then(function () {
+			Promise.all([oS.dataLoaded(), oR.dataLoaded(), this.getOwnerComponent().getModel("optimise").dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null]).then(function () {
 				if (!that._q) {
 					var d = JSON.parse(JSON.stringify(oS.getData()));
 					that._cfg = d;
@@ -135,7 +138,7 @@ sap.ui.define([
 		_refresh: function () {
 			var that = this, vm = this.viewModel(), tab = vm.getProperty("/md/tab"), q = this._q, T = this.text.bind(this), me = this._me(), sla = this._cfg.slaDays,
 				checked = this._checked || {};
-			var src = tab === "pairs" ? q.pairs.filter(function (i) { return i.state === "open"; }) : q[tab];
+			var src = tab === "pairs" ? q.pairs.filter(function (i) { return i.state === "open"; }) : tab === "clusters" ? [] : q[tab];
 			var rows = src.filter(function (i) { return that._match(i, tab); }).map(function (it) {
 				var age = it.age || 0, over = age > sla, r = { id: it.id, kind: it.kind, navigated: it.id === that._openId, checked: !!checked[it.id], flags: [], p1: "", p2: "", c2t: "", p5: "" };
 				if (tab === "decided") {
@@ -166,7 +169,8 @@ sap.ui.define([
 			});
 			rows.forEach(function (r) { r.short = [r.c2, r.c5].filter(Boolean).join(" · "); });
 			vm.setProperty("/md/rows", rows);
-			vm.setProperty("/md/count", { pairs: q.pairs.filter(function (i) { return i.state === "open"; }).length, requests: q.requests.length, second: q.second.length, decided: q.decided.length });
+			vm.setProperty("/md/count", { pairs: q.pairs.filter(function (i) { return i.state === "open"; }).length, requests: q.requests.length, second: q.second.length, decided: q.decided.length,
+				clusters: this._clusters() });
 			vm.setProperty("/md/listTitle", T("md.list." + tab, [rows.length]));
 			vm.setProperty("/md/noData", T("md.none." + tab));
 			vm.setProperty("/md/col2", T("md.col2." + tab));
@@ -248,6 +252,145 @@ sap.ui.define([
 			Object.keys(this._checked || {}).forEach(function (id) { if (that._checked[id]) { that._find(id).it.assigned = that._me(); n++; } });
 			this._refresh();
 			MessageToast.show(this.text("md.t.assigned", [n]));
+		},
+
+		/* ---------- decision optimisation (ADR-0013): proposals from the API; people apply them ---------- */
+		_opt: function () { return this.getOwnerComponent().getModel("optimise"); },
+		_frag: function (name) {
+			var that = this;
+			this._frags = this._frags || {};
+			if (!this._frags[name]) {
+				this._frags[name] = Fragment.load({ id: this.getView().getId(), name: "repoio.proto.fragment." + name, controller: this }).then(function (d) {
+					that.getView().addDependent(d); return d;
+				});
+			}
+			return Promise.all([this._frags[name], this._opt().dataLoaded()]).then(function (a) { return a[0]; });
+		},
+		onOptClose: function (oEvent) { oEvent.getSource().getParent().close(); },
+
+		/* §2 Auto-assign: open pairs and stopped requests that nobody holds */
+		onAutoAssign: function () {
+			var that = this;
+			this._frag("AssignProposal").then(function (d) { that._assignCompute(); d.open(); });
+		},
+		_assignCompute: function () {
+			var that = this, vm = this.viewModel(), T = this.text.bind(this), q = this._q, sla = this._cfg.slaDays, stewards = this._opt().getProperty("/stewards"),
+				items = q.pairs.filter(function (i) { return i.state === "open"; }).concat(q.requests).map(function (it) {
+					return { id: it.id, it: it, assigned: it.assigned || "", age: it.age || 0, prob: it.prob, requester: it.requester || "",
+						recordIds: (it.records || []).map(function (r) { return r.id; }) };
+				}),
+				res = Opt.assign(items, stewards, sla, "customers"), dom = function (ids) { return ids.map(function (id) { return that.domainName((that.data().getProperty("/domains") || []).filter(function (x) { return x.id === id; })[0]) || id; }).join(that.lang() === "ar" ? "، " : ", "); },
+				risk = function (list) { return list.filter(function (x) { return !x.assigned && x.age >= sla - 1; }).length; },
+				assignable = res.proposals.filter(function (p) { return p.to; });
+			this._asRes = res;
+			var after = items.map(function (x) { var p = res.proposals.filter(function (y) { return y.item === x; })[0]; return { assigned: x.assigned || (p && p.to), age: x.age }; });
+			vm.setProperty("/md/as", {
+				intro: T("opt.as.intro", [sla]),
+				n: String(res.proposals.length), nText: T("opt.as.nText", [items.length - res.proposals.length]),
+				riskBefore: String(risk(items)), riskAfter: String(risk(after)), riskText: T("opt.as.riskText", [sla]),
+				left: String(res.proposals.length - assignable.length), assignable: assignable.length,
+				applyText: T("opt.as.apply", [assignable.length]), rowsTitle: T("opt.as.rows", [res.proposals.length]),
+				stewards: stewards.map(function (s) {
+					var b = res.before[s.name] || 0, a = res.after[s.name] || 0, grant = s.domains.indexOf("customers") > -1;
+					return { name: s.name, domainsText: dom(s.domains), pct: s.capacity ? Math.min(100, a / s.capacity * 100) : 0,
+						loadText: T("opt.as.loadText", [a, s.capacity]), addText: a > b ? T("opt.as.add", [a - b]) : "",
+						state: a >= s.capacity ? "Warning" : "Success",
+						statusText: s.ooo ? T("opt.as.ooo") : !grant ? T("opt.as.noGrant") : a >= s.capacity ? T("opt.as.full") : T("opt.as.available"),
+						statusState: s.ooo || !grant ? "None" : a >= s.capacity ? "Warning" : "Success",
+						statusIcon: s.ooo ? "sap-icon://general-leave-request" : !grant ? "sap-icon://locked" : "" };
+				}),
+				rows: res.proposals.map(function (p) {
+					var it = p.item.it, over = p.item.age > sla, due = p.item.age >= sla - 1;
+					return { title: that._names(it), sub: it.id + (it.kind === "request" ? " · " + T("opt.as.request") : ""), to: p.to,
+						ageText: over ? T("md.ageOver", [p.item.age]) : T("md.age", [p.item.age]), ageState: over ? "Error" : due ? "Warning" : "None",
+						highlight: over ? "Error" : due ? "Warning" : "None",
+						why: p.reasons.map(function (r) { return T("opt.as.r." + r, [p.item.requester ? that.personLabel(p.item.requester) : ""]); }).join(" · ") };
+				})
+			});
+		},
+		onAssignApply: function () {
+			var n = 0;
+			this._asRes.proposals.forEach(function (p) { if (p.to) { p.item.it.assigned = p.to; n++; } });
+			this.byId("asDlg").close();
+			this._refresh();
+			MessageToast.show(this.text("opt.as.applied", [n]));
+		},
+
+		/* §4 Clusters: conflicting components (simple joining would chain records together) */
+		_clusters: function () {
+			var that = this, T = this.text.bind(this), comps = this._opt().getProperty("/clusters") || [];
+			this._clDone = this._clDone || {};
+			this.viewModel().setProperty("/md/cl", comps.map(function (c) {
+				var best = Opt.cluster(c), k = Object.keys(best.labels.reduce(function (o, l) { o[l] = 1; return o; }, {})).length;
+				return { id: c.id, title: that._t(c), names: c.records.map(function (r) { return r.name; }).join(" · "),
+					summary: T("opt.cl.summary", [c.records.length, k, that._segText(c.segment)]), done: !!that._clDone[c.id],
+					stateText: that._clDone[c.id] ? T("opt.cl.sent") : T("opt.cl.conflict") };
+			}));
+			return comps.filter(function (c) { return !that._clDone[c.id]; }).length;
+		},
+		onCluster: function (oEvent) {
+			var that = this, id = oEvent.getSource().getBindingContext("view").getProperty("id");
+			this._frag("ClusterResolve").then(function (d) { that._clusterShow(id); d.open(); });
+		},
+		_clusterShow: function (id) {
+			var that = this, T = this.text.bind(this), vm = this.viewModel(), c = (this._opt().getProperty("/clusters") || []).filter(function (x) { return x.id === id; })[0],
+				s = this._seg(c.segment), m = this._model(), review = s && s.own && s.own.review !== undefined ? s.own.review : m.consolidation.review,
+				best = Opt.cluster(c), clo = Opt.closure(c, review), letter = function (i) { return String.fromCharCode(65 + i); },
+				norm = function (lab) { var map = {}, n = 0; return lab.map(function (l) { if (map[l] === undefined) { map[l] = ++n; } return map[l]; }); },
+				bl = norm(best.labels), cl = norm(clo), nB = Math.max.apply(null, bl), nC = Math.max.apply(null, cl),
+				states = ["Indication05", "Indication04", "Indication06", "Indication07", "Indication08"],
+				key = function (a, b) { return Math.min(a, b) + "-" + Math.max(a, b); },
+				must = {}, cannot = {};
+			(c.must || []).forEach(function (p) { must[key(p[0], p[1])] = 1; });
+			(c.cannot || []).forEach(function (p) { cannot[key(p[0], p[1])] = 1; });
+			this._clOpen = { c: c, labels: bl };
+			vm.setProperty("/md/clx", {
+				title: c.id + " · " + this._t(c), why: (this.lang() === "ar" ? c.whyAr : c.whyEn) + " " + T("opt.cl.whyTail", [review.toFixed(2)]),
+				closureN: String(nC), closureUnit: T(nC === 1 ? "opt.cl.record1" : "opt.cl.recordN"), bestN: String(nB), bestUnit: T(nB === 1 ? "opt.cl.record1" : "opt.cl.recordN"),
+				done: !!this._clDone[c.id], svg: this._clusterSvg(c, bl),
+				records: c.records.map(function (r, i) {
+					return { letter: letter(i), name: r.name, sub: r.id + " · " + that._srcName(r.src) + " · " + r.info, clusterText: T("opt.cl.clusterN", [bl[i]]),
+						clusterState: states[(bl[i] - 1) % states.length] };
+				}),
+				pairs: c.edges.map(function (e) {
+					var same = bl[e.a] === bl[e.b], k = key(e.a, e.b), fixed = must[k] ? T("opt.cl.fixedMust") : cannot[k] ? T("opt.cl.fixedCannot") : "";
+					return { pair: letter(e.a) + "–" + letter(e.b), prob: e.prob.toFixed(3), weight: (e.w > 0 ? "+" : "") + e.w.toFixed(1),
+						closure: e.prob >= review ? T("opt.cl.joined") : "—",
+						decision: (same ? T("opt.cl.same") : T("opt.cl.distinct")) + (fixed ? " · " + fixed : ""),
+						state: same ? "Success" : "Information", icon: same ? "sap-icon://combine" : "sap-icon://split",
+						highlight: e.prob >= review && !same ? "Warning" : "None" };
+				})
+			});
+		},
+		/* Small circular graph of the component (decorative; the tables carry the same information) */
+		_clusterSvg: function (c, labels) {
+			var n = c.records.length, W = 340, H = 260, cx = W / 2, cy = H / 2 - 6, R = 88, pos = [], esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); },
+				fills = ["#d1efff", "#ffe8c4", "#e5daf9", "#d5f4e3", "#fde2ee"], strokes = ["#0064d9", "#c35500", "#7a3ec7", "#188918", "#c0399f"], out = [];
+			for (var i = 0; i < n; i++) { var a = -Math.PI / 2 + i * 2 * Math.PI / n; pos.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); }
+			var key = function (a, b) { return Math.min(a, b) + "-" + Math.max(a, b); }, must = {}, cannot = {};
+			(c.must || []).forEach(function (p) { must[key(p[0], p[1])] = 1; });
+			(c.cannot || []).forEach(function (p) { cannot[key(p[0], p[1])] = 1; });
+			c.edges.forEach(function (e) {
+				var p = pos[e.a], q = pos[e.b], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, k = key(e.a, e.b), pos_ = e.w > 0;
+				out.push("<line x1='" + p[0].toFixed(1) + "' y1='" + p[1].toFixed(1) + "' x2='" + q[0].toFixed(1) + "' y2='" + q[1].toFixed(1) + "' stroke='" + (pos_ ? "#30914c" : "#d22020") +
+					"' stroke-width='" + (1 + Math.min(Math.abs(e.w), 9) / 2.2).toFixed(1) + "'" + (pos_ ? "" : " stroke-dasharray='5 4'") + " stroke-opacity='0.75'/>");
+				var lbl = (e.w > 0 ? "+" : "") + e.w.toFixed(1) + (must[k] ? " =" : cannot[k] ? " ≠" : "");
+				out.push("<text x='" + mx.toFixed(1) + "' y='" + (my - 4).toFixed(1) + "' text-anchor='middle' font-size='11' fill='#32363a' paint-order='stroke' stroke='#fff' stroke-width='3' direction='ltr'>" + esc(lbl) + "</text>");
+			});
+			pos.forEach(function (p, i) {
+				var g = (labels[i] - 1) % fills.length;
+				out.push("<circle cx='" + p[0].toFixed(1) + "' cy='" + p[1].toFixed(1) + "' r='17' fill='" + fills[g] + "' stroke='" + strokes[g] + "' stroke-width='2'/>");
+				out.push("<text x='" + p[0].toFixed(1) + "' y='" + (p[1] + 4).toFixed(1) + "' text-anchor='middle' font-size='13' font-weight='700' fill='" + strokes[g] + "'>" + String.fromCharCode(65 + i) + "</text>");
+				out.push("<text x='" + p[0].toFixed(1) + "' y='" + (p[1] + (p[1] > cy ? 32 : -24)).toFixed(1) + "' text-anchor='middle' font-size='11' fill='#556b82'>" + esc(c.records[i].name) + "</text>");
+			});
+			return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + W + " " + H + "' width='100%' style='max-width:" + W + "px' role='img' aria-hidden='true' class='repoioClSvg'>" + out.join("") + "</svg>";
+		},
+		onClusterAccept: function () {
+			var o = this._clOpen, n = o.c.edges.length;
+			this._clDone[o.c.id] = true;
+			this.byId("clDlg").close();
+			this._refresh();
+			MessageToast.show(this.text("opt.cl.accepted", [n, o.c.id]));
 		},
 
 		/* ---------- one item: the comparison ---------- */
