@@ -18,7 +18,7 @@
 					tooltip="{view>/shell/backTip}" ariaLabel="{view>/shell/backTip}">
 					<layoutData><OverflowToolbarLayoutData priority="NeverOverflow"/></layoutData>
 				</Button>
-				<Image src="img/logo.png" height="1.75rem" alt="Repo.io" press=".onHome" class="repoioLogo" decorative="false"/>
+				<Image src="img/logo.svg" height="1.75rem" alt="repo.io" press=".onHome" class="repoioLogo" decorative="false"/>
 				<SearchField id="navSearch" width="22rem" class="repoioNavSearch" placeholder="{i18n>shell.navSearch}"
 					liveChange=".onNavSearch" search=".onNavSearch" ariaLabel="{i18n>shell.navSearch}">
 					<layoutData><OverflowToolbarLayoutData priority="Low" shrinkable="true" minWidth="10rem"/></layoutData>
