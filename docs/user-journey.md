@@ -598,6 +598,15 @@ limits are configurable and enforced at the API, not just the UI.
 5. Nothing here replaces the audit log (forensic) or the notification
    tray (personal, actionable) — Feeds is the awareness layer, backed
    by existing platform events, no new event pipeline.
+6. A steward posts an update to a domain channel ("C4C phone fix rolled
+   out — please re-check your territories"), or comments on an event
+   ("why was this merged?") and @mentions a colleague; others like or
+   reply (ADR-0012). Nothing posted changes data: to act, the card opens
+   the record, pair, request or workflow.
+7. The mentioned colleague sees a badge on the bell; the tray lists
+   *Needs you* (approvals, assigned pairs) and *Conversations* (replies,
+   mentions, reactions); an item opens the post with its thread, or the
+   object; "Open Feeds" opens the stream.
 
 *Edge cases:* a grant is revoked → events from that domain disappear
 from the feed on the next load; an announcement past its window

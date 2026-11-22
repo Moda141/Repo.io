@@ -395,6 +395,20 @@ trail.**
   forensic record of state changes; the notification tray remains the
   personal, actionable channel (approval needed, request rejected).
   Nothing in Feeds can mutate master data, requests or workflows.
+- **Discussions (ADR-0012).** Users with `feed.post` can post an update
+  to a domain channel, comment on a post or an activity event, like, and
+  @mention a colleague. Posts, comments, reactions and mentions live in
+  control-plane tables (`feed_post`, `feed_comment`, `feed_reaction`,
+  `feed_mention`), are visible only with a grant on the channel's domain,
+  are text only, and never change master data or decisions — cards link
+  to the object's own page for any action. Create / edit / delete /
+  moderation are audited (not the text).
+- **Notification tray (ADR-0012).** The top-bar bell shows the unread
+  count and opens the personal tray: *Needs you* (approval waiting,
+  pair assigned, write-back conflict) and *Conversations* (replies,
+  comments on my posts, mentions, grouped reactions). Produced by the
+  same projection as `activity`; each item opens its target; "Open
+  Feeds" opens the stream.
 
 ### 2.8 Analytics — reports, studio and broadcasts
 

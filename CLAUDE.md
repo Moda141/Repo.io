@@ -242,7 +242,9 @@ rule has a reason — understand it, then follow it.
     and announcement APIs are permission-filtered server-side; nothing
     in Feeds or on the Home strip writes master data, requests or
     workflows, and the audit trail — not the feed — stays the forensic
-    record.
+    record. Posts, comments, likes and mentions (ADR-0012) are
+    conversation only, domain-scoped server-side, and the personal
+    notification tray is fed by the same projection.
 
 ## 7. Verification protocol
 
@@ -288,7 +290,8 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   from Entra ID or SuccessFactors, roles on Department, Team or User;
   ADR-0010: console theme Morning Horizon, `sap_horizon`;
   ADR-0011 (proposed): Splink matching is incremental, blocked on
-  precomputed equality keys and measured against latency targets).
+  precomputed equality keys and measured against latency targets;
+  ADR-0012: discussions in Feeds and the personal notification tray).
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
   config or commands.

@@ -43,7 +43,9 @@
    remains the forensic source. Backed by a control-plane activity
    table fed from existing platform events (CR transitions,
    `changes.<entity>` topics, match confirmations) — no new event
-   pipeline. [J13]
+   pipeline. Discussions (ADR-0012): a composer to post an update to a
+   domain channel, likes and comment threads on posts and activity
+   events, @mentions; conversation only, never a data action. [J13]
 
 4. **Business operation**
    - **Favorites** — *personal shortcuts: filtered views over the same
@@ -348,9 +350,12 @@
 
 ### Components
 
-- **Notification tray** — a top-bar tray for personal events (request
-  approved / rejected, assigned to me, write-back conflict raised);
-  operational alert *rules* stay in Data Quality → Alerts.
+- **Notification tray** — a top-bar tray for personal events, two groups
+  (ADR-0012): *Needs you* (approval waiting, pair assigned, write-back
+  conflict on my request) and *Conversations* (replies and comments on
+  my posts, mentions, grouped likes); unread count on the bell; each
+  item opens its target; "Open Feeds". Operational alert *rules* stay in
+  Data Quality → Alerts.
 - **Collapsible sidebar, RTL-first** — Business operation holds 17 pages
   under 8 groups; the SideNavigation must collapse to group level and
   both Arabic RTL and English LTR must pass on every screen.
