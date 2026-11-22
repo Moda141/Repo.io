@@ -99,6 +99,10 @@ generated, the busiest blocking key, duration and consumer lag. They are
 shown in Data jobs → Streams and drive alerts (a batch over target, a
 comparison count over budget, lag growing).
 
+Amended by ADR-0013: within the budget, the rule set is *chosen* by
+budgeted maximum coverage of labelled true pairs (Suggest blocking), not
+only checked.
+
 ## Considered and rejected
 
 - **Spark Real-Time Mode (4.3, ~100 ms)** for matching: the latency need is

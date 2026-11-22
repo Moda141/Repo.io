@@ -166,6 +166,14 @@ Expectations), Splink match, survivorship.
       ≤ 2 min, micro-batch ≤ 30 s p95, form duplicate check ≤ 1 s p95,
       full re-match of 1 M ≤ 1 h) — targets confirmed with the business
       owner; a missed target comes with a measured cause and a fix plan.
+- [ ] **Decision optimisation (ADR-0013):** model scores calibrated on the
+      labelled pairs; cost-based threshold suggestion per segment (costs
+      and capacity from the business owner); blocking rule set chosen by
+      budgeted coverage in the training job; cluster resolution per
+      touched component (correlation clustering, must/cannot-links from
+      steward decisions) — a shared-phone chain A≈B, B≈C, A≠C is split
+      and flagged as a conflict, never auto-merged. Solver inputs, result
+      and objective are audited.
 - [ ] Known-duplicate test pair merges; known-distinct pair does not.
 - [ ] Job restart from checkpoint produces no duplicate golden rows.
 - [ ] End-to-end dev run: event → raw → staged → matched → golden with
@@ -236,6 +244,14 @@ pages, Golden Record, Change Requests, Pipeline runs, Templates catalog.
 - [ ] Editing an existing relationship (attributes, endpoints) or
       retiring it submits a change request — no direct write path and
       no delete button, verified by attempting both at the API.
+- [ ] Models & rules: Suggest thresholds (costs, calibration, cost curve,
+      expected wrong merges / missed duplicates / reviews per day) and
+      Suggest blocking (recall ceiling vs comparison budget) change only
+      the draft model version. Match detection: Auto-assign proposal
+      (grants, segregation of duties, capacity, SLA as constraints)
+      applied by a steward lead; Clusters tab lists conflicts with the
+      suggested split, accepted through normal match decisions
+      (ADR-0013).
 - [ ] Existing API contracts preserved — no endpoint changes required by
       the UI migration (any needed change goes through `repoio-spec`).
 - [ ] No business rules or entity definitions introduced in the UI.

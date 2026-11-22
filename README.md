@@ -37,6 +37,7 @@ Migrate screen by screen, but OpenUI5 is the final frontend architecture.
 | Event bus             | **Apache Kafka** (Redpanda in dev)                   | `docker/kafka/`                    |
 | Stream processing     | **Apache Spark** Structured Streaming                | `repoio-stream/` *(new)*           |
 | Catalog + storage     | **Apache Iceberg v3** REST catalog + Index + Table | `repoio-catalog/` *(new)*          |
+| Decision optimisation | **Google OR-Tools** (CP-SAT) — thresholds, steward assignment, blocking selection, cluster resolution (ADR-0013) | `repoio-stream/`, `repoio-service/` |
 | Ontology / semantics  | **Apache Jena** (RDF, OWL/RDFS, SPARQL, SHACL, inference) | `repoio-ontology/` *(new)*       |
 | Query engines         | Trino, Spark SQL (ad-hoc)                            | —                                  |
 | REST / GraphQL app    | **Dropwizard 4** (Java 17), JDBI3, Jersey            | `repoio-service/`                  |

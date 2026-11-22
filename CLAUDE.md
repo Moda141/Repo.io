@@ -92,6 +92,7 @@ introduce a parallel technology without an approved ADR.
 | Console shell | **sap.tnt.ToolPage + sap.tnt.ToolHeader + sap.tnt.SideNavigation (with search)** — theme **sap_horizon** (Morning Horizon, light; ADR-0010) |
 | Entity matching | **Splink** |
 | Data quality | **Great Expectations** |
+| Decision optimisation | **Google OR-Tools** (CP-SAT) — cost-based thresholds, steward assignment, blocking selection, cluster resolution (ADR-0013) |
 | Workflow engine | **Flowable** (behind an adapter) |
 | Ontology | **Apache Jena** (Fuseki, TDB2, SHACL, bounded reasoning) |
 | Broadcast export rendering | **Node** worker: ECharts server-side rendering, headless Chromium (PDF), `pptxgenjs`, `exceljs` (ADR-0003); mail via corporate SMTP relay |
@@ -116,6 +117,11 @@ Explicit traps to avoid:
   that call the isolated workers, never to BPMN `scriptTask`.
 - **Splink owns matching, Great Expectations owns DQ.** Do not hand-roll
   either, and do not embed matching logic into ingestion.
+- **Optimisation suggests, people decide** (ADR-0013). OR-Tools proposes
+  thresholds, blocking sets, assignments and cluster splits; it never
+  publishes a model, merges records or overrides a steward. Grants and
+  segregation of duties are hard constraints. Solvers run server-side,
+  never in the browser.
 - **Jena reasoning is deliberately bounded.** Never promise or attempt full
   OWL 2 DL reasoning; keep the reasoner behind an adapter.
 - **Iceberg is pinned to spec v3.** The v3 features used: deletion vectors
@@ -291,7 +297,9 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   ADR-0010: console theme Morning Horizon, `sap_horizon`;
   ADR-0011 (proposed): Splink matching is incremental, blocked on
   precomputed equality keys and measured against latency targets;
-  ADR-0012: discussions in Feeds and the personal notification tray).
+  ADR-0012: discussions in Feeds and the personal notification tray;
+  ADR-0013: decision optimisation in matching with OR-Tools — suggestions
+  only).
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
   config or commands.
