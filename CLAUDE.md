@@ -99,6 +99,7 @@ introduce a parallel technology without an approved ADR.
 | AI agent interface | **MCP** server (JDK) |
 | Scheduler | **Apache Airflow 3.4** (patch pinned at M2); DAGs in `dags/<domain>/<repository>/<kind>/` folders (ADR-0005) |
 | Metadata store | Postgres 15 (control plane) + Iceberg (data plane) |
+| Search | **OpenSearch** (pinned, `repoio-shaded-deps`) — metadata + discovery-only golden-record search projection, Arabic analyser (ADR-0014) |
 
 Explicit traps to avoid:
 
@@ -211,6 +212,10 @@ rule has a reason — understand it, then follow it.
     plane (see §2). Adding a "quick" secondary index on Postgres or
     Elasticsearch for golden records re-creates the exact problem the
     Iceberg Index is meant to remove — raise it instead of doing it.
+    The one approved exception is the **search projection** (ADR-0014):
+    OpenSearch holds display fields only, to *find* a master ID; it is fed
+    from `changes.<entity>`, rebuildable from Iceberg, permission-filtered
+    in the query, and nothing ever serves or decides on a value from it.
 13. **Connection tokens are secret-store material, never database
     columns.** The `connections` registry holds references; Vault / Azure
     Key Vault holds the tokens (see the `repoio-integrations` skill). A
@@ -299,8 +304,8 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   precomputed equality keys and measured against latency targets;
   ADR-0012: discussions in Feeds and the personal notification tray;
   ADR-0013: decision optimisation in matching with OR-Tools — suggestions
-  only; ADR-0014 (proposed): global search in the top bar, back end to be
-  decided).
+  only; ADR-0014: global search in the top bar on OpenSearch, with a
+  discovery-only golden-record search projection).
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
   config or commands.

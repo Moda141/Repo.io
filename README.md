@@ -619,6 +619,12 @@ keyed on columns we choose. For MDM, the natural key is `master_id` (or
 Rolling our own secondary index on Postgres or Elasticsearch would double
 the storage and introduce consistency lag. The Iceberg Index removes that.
 
+Text search is a different job and gets its own component. OpenSearch
+answers "which master ID is *Ahmed Mahmoud* on 0100…?" for the top-bar search
+(ADR-0014). It holds a discovery-only projection fed from `changes.<entity>`
+and rebuildable from Iceberg. Every read of a record still goes through the
+Iceberg path above.
+
 ---
 
 ## 6. What goes where — module-by-module

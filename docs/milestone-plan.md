@@ -126,6 +126,11 @@ ingest for SAP C4C.
       `raw_customer` table.
 - [ ] Replay of the same event creates no duplicate logical record.
 - [ ] No connector credentials committed; secrets via environment.
+- [ ] **Search (ADR-0014):** OpenSearch pinned and in compose; metadata
+      (domains, repositories, sources, tables, columns, tests, workflows,
+      reports, glossary, people) indexed from the control plane; the
+      Arabic analyser (hamza, taa marbuta, alef maqsura, diacritics,
+      tatweel, Arabic-Indic digits, edge n-grams) versioned as config.
 
 **Exit gate:** "docker-compose up brings up Kafka+Iceberg; C4C events land
 raw" — demonstrated, plus the benchmark harness output.
@@ -174,6 +179,12 @@ Expectations), Splink match, survivorship.
       steward decisions) — a shared-phone chain A≈B, B≈C, A≠C is split
       and flagged as a conflict, never auto-merged. Solver inputs, result
       and objective are audited.
+- [ ] **Golden-record search projection (ADR-0014):** a consumer of
+      `changes.<entity>` writes display fields only (name tokens, master
+      ID and source keys, normalised phones, city, segment, domain; no
+      clear national ID, address or email); a rebuild job from Iceberg
+      reconciles by count and checksum; change-to-searchable lag measured
+      against 10 s; role→domain grants applied inside the query.
 - [ ] Known-duplicate test pair merges; known-distinct pair does not.
 - [ ] Job restart from checkpoint produces no duplicate golden rows.
 - [ ] End-to-end dev run: event → raw → staged → matched → golden with
@@ -252,6 +263,11 @@ pages, Golden Record, Change Requests, Pipeline runs, Templates catalog.
       applied by a steward lead; Clusters tab lists conflicts with the
       suggested split, accepted through normal match decisions
       (ADR-0013).
+- [ ] Global search in the shell (ADR-0014): results panel under the
+      top-bar field (type chips, best four per type, Show all, recent
+      searches, browse by type, `/` and keyboard), on `GET /search`;
+      opening a result reads the object from its own API, never from
+      the index.
 - [ ] Existing API contracts preserved — no endpoint changes required by
       the UI migration (any needed change goes through `repoio-spec`).
 - [ ] No business rules or entity definitions introduced in the UI.
