@@ -50,7 +50,12 @@ origin, which has **no default**, and the rest of the form follows from it:
   connections; file uploads are the Excel origin), then a table its catalog
   discovered, then a column of that table (a column feeds at most one list);
   the English name starts from the column label. A source outside SAP
-  becomes a system of the list, with its own code column in the template;
+  becomes a system of the list, with its own code column in the template.
+  A list can have **several sources, one column per system** (governorate
+  is held by C4C, S/4HANA and SuccessFactors, each with its own codes):
+  more are added when the list is created or later with *Add source*. The
+  list keeps one master code per value, and each system's code is matched
+  to it through the template's `code_<system>` column (crosswalk, §3);
 - **Excel upload** → names and domain.
 
 Then the hierarchy kind (flat, under a parent list, levels). The list code
