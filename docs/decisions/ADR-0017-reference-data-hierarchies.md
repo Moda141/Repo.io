@@ -43,10 +43,17 @@ A list has:
 ### 1a. Where values come from: the source system or an Excel upload
 
 Every list has exactly one **origin**, and values enter a list only through
-it. Nobody types a value into the console. When a steward creates a list
-(code, names, domains, systems, hierarchy kind), the origin has **no
-default**: they choose source system (with the system and its
-`schema.table.column`; a column feeds at most one list) or Excel upload.
+it. Nobody types a value into the console. Creating a list starts with the
+origin, which has **no default**, and the rest of the form follows from it:
+- **source system** → the system, then a table of it, then a column of that
+  table (a column feeds at most one list); the names and domain come from
+  the model field the column maps to and can be edited;
+- **Excel upload** → names and domain.
+
+Then the hierarchy kind (flat, under a parent list, levels). The list code
+is generated from the English name. A source list is valid in its source
+system; an Excel list in the systems of its domains, and the file's
+`systems` column narrows a value.
 
 1. **Source system.** The list follows a source column (and its text table
    where the system has one, for names). Each sync profiles the column and
