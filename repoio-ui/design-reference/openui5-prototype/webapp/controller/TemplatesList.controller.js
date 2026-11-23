@@ -76,7 +76,8 @@ sap.ui.define([
 		},
 		_scopeText: function (t) {
 			var w = t.draft || t;
-			return (w.accountType ? this._valText(this._scopeList(t.domain), w.accountType) : this.text("ts.scopeAll")) + " · " + ((w.target || t.target) === "erp" ? "SAP ERP" : "SAP C4C");
+			var tg = w.target || t.target, scoped = (this._T().scopeSystems || []).indexOf(tg) >= 0;
+			return (scoped ? (w.accountType ? this._valText(this._scopeList(t.domain), w.accountType) : this.text("ts.scopeAll")) + " · " : "") + (tg === "erp" ? "SAP ERP" : "SAP C4C");
 		},
 		onOpen: function (oEvent) {
 			var o = oEvent.getSource().getBindingContext("tl").getObject();
@@ -99,9 +100,13 @@ sap.ui.define([
 		onNewScope: function () {
 			var T = this._T(), m = this.byId("ntDialog").getModel("nt"), d = m.getData(), that = this, list = this._scopeList(d.domain),
 				S = new Tpl.Studio(T, d.domain), field = T.scope[d.domain];
-			var items = (d.type === "create" ? [] : [{ key: "", text: this.text("ts.scopeAll") }]).concat(list ? S.values(list, d.target).map(function (v) { return { key: v.code, text: that._valText(list, v.code) }; }) : []);
+			var scoped = (T.scopeSystems || []).indexOf(d.target) >= 0;
+			m.setProperty("/scoped", scoped);
+			m.setProperty("/scopeNote", scoped ? this.text("nt.scopeHint") : this.text("ts.scopeErp", [S.label(field, this.lang())]));
+			var items = !scoped ? [] : (d.type === "create" ? [] : [{ key: "", text: this.text("ts.scopeAll") }]).concat(list ? S.values(list, d.target).map(function (v) { return { key: v.code, text: that._valText(list, v.code) }; }) : []);
 			m.setProperty("/scopes", items);
 			m.setProperty("/scopeLabel", S.label(field, this.lang()));
+			if (!scoped) { m.setProperty("/scope", ""); return; }
 			if (!items.some(function (i) { return i.key === d.scope; })) { m.setProperty("/scope", items.length ? items[0].key : ""); }
 		},
 		onNewType: function (oEvent) {
@@ -116,11 +121,14 @@ sap.ui.define([
 			var T = this._T(), m = this.byId("ntDialog").getModel("nt"), d = m.getData(), S = new Tpl.Studio(T, d.domain),
 				type = T.types.filter(function (t) { return t.key === d.type; })[0], n = 1, id;
 			do { id = "TPL_" + d.domain.replace(/s$/, "").toUpperCase() + "_" + d.type.toUpperCase() + (n > 1 ? "_" + n : ""); n++; } while (T.templates.some(function (t) { return t.id === id; }));
+			// ERP keeps the account type on the form (ADR-0015 §1a): a create starter gets the field
+			var starter = S.starter(d.type), field = T.scope[d.domain];
+			if (d.type === "create" && field && !S.scoped({ target: d.target }) && starter.length && !S.onForm({ sections: starter })[field]) { starter[0].fields.splice(2, 0, { path: field }); }
 			var wfs = T.workflows.filter(function (w) { return w.domain === d.domain && (!w.writeback || w.writeback === d.target) && (!type.secondApproval || w.secondApproval); });
 			T.templates.unshift({
 				id: id, domain: d.domain, type: d.type, target: d.target, accountType: d.scope, en: d.en, ar: d.ar, descEn: "", descAr: "", status: "draft", version: 1, owner: T.me, approver: "",
 				updated: this.getOwnerComponent().getModel("users").getProperty("/now") ? this.getOwnerComponent().getModel("users").getProperty("/now").replace("T", " ").slice(0, 16) : "",
-				sections: S.starter(d.type),
+				sections: starter,
 				settings: { matchCheck: !!type.matchDefault, matchFields: type.matchDefault ? ["name", "mobile"] : [], attachments: type.secondApproval ? [d.domain === "vendors" ? "bank" : "tax"] : [],
 					workflows: wfs.length === 1 ? [wfs[0].id] : [] },
 				usage: { requests: 0, rejected: 0, corrected: [] }, history: [], isNew: true

@@ -18,7 +18,7 @@
 						<items><SegmentedButtonItem key="c4c" text="SAP C4C"/><SegmentedButtonItem key="erp" text="SAP ERP"/></items>
 					</SegmentedButton>
 				</VBox>
-				<VBox>
+				<VBox visible="{nt>/scoped}">
 					<Label text="{nt>/scopeLabel}" labelFor="ntScope" required="{= ${nt>/type} === 'create' }"/>
 					<Select id="ntScope" width="100%" selectedKey="{nt>/scope}" items="{nt>/scopes}" forceSelection="false">
 						<core:Item key="{nt>key}" text="{nt>text}"/>
@@ -33,11 +33,11 @@
 					<Input id="ntEn" value="{nt>/en}" textDirection="LTR" valueLiveUpdate="true"/>
 				</VBox>
 			</l:Grid>
-			<Text text="{i18n>nt.scopeHint}" class="repoioMuted sapUiTinyMarginTop"/>
+			<Text text="{nt>/scopeNote}" class="repoioMuted sapUiTinyMarginTop"/>
 			<MessageStrip text="{nt>/hint}" type="Information" showIcon="true" class="sapUiSmallMarginTop"/>
 		</VBox>
 		<beginButton>
-			<Button id="ntCreate" text="{i18n>nt.create}" type="Emphasized" press=".onNewCreate" enabled="{= !!${nt>/type} &amp;&amp; !!${nt>/ar} &amp;&amp; !!${nt>/en} &amp;&amp; (${nt>/type} !== 'create' || !!${nt>/scope}) }"/>
+			<Button id="ntCreate" text="{i18n>nt.create}" type="Emphasized" press=".onNewCreate" enabled="{= !!${nt>/type} &amp;&amp; !!${nt>/ar} &amp;&amp; !!${nt>/en} &amp;&amp; (${nt>/type} !== 'create' || !${nt>/scoped} || !!${nt>/scope}) }"/>
 		</beginButton>
 		<endButton><Button text="{i18n>common.cancel}" press=".onNewCancel"/></endButton>
 	</Dialog>

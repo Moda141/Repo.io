@@ -129,6 +129,9 @@ sap.ui.define([
 			m.setProperty("/editable", editable);
 			// Target system and account type: set by the author (ADR-0015 §1a)
 			var that = this, sl = this._scopeList(), isCreate = t.type === "create";
+			var scoped = this.S.scoped(w);
+			m.setProperty("/scoped", scoped);
+			m.setProperty("/scopeNote", this.S.scope && !scoped ? this.text("ts.scopeErp", [this.L(this.S.scope)]) : "");
 			m.setProperty("/scopeLabel", this.S.scope ? this.L(this.S.scope) : "");
 			m.setProperty("/scopeRequired", isCreate);
 			m.setProperty("/scopeItems", (isCreate ? [] : [{ key: "", text: this.text("ts.scopeAll") }]).concat(sl ? this.S.values(sl, w.target).map(function (v) { return { key: v.code, text: that._valText(sl, v.code) }; }) : []));
@@ -173,7 +176,7 @@ sap.ui.define([
 			var w = this._w, items;
 			this._state();
 			items = this._m.getProperty("/scopeItems");
-			if (w.accountType && !items.some(function (i) { return i.key === w.accountType; })) { w.accountType = ""; this._m.setProperty("/w/accountType", ""); }
+			if (w.accountType && (!this.S.scoped(w) || !items.some(function (i) { return i.key === w.accountType; }))) { w.accountType = ""; this._m.setProperty("/w/accountType", ""); }
 			this._pv = null;
 			this._rec = null;
 			if (this._m.getProperty("/mode") === "preview") { this._resetValues(); }
@@ -196,7 +199,7 @@ sap.ui.define([
 				box.addItem(new Title({ text: ar ? g.ar : g.en, level: "H6" }).addStyleClass("repoioTsGroup"));
 				var list = new List({ showSeparators: "None" }).addStyleClass("repoioTsPal");
 				fs.forEach(function (f) {
-					var fixed = f.path === that.S.scope && !!that._w.accountType, on = !!onForm[f.path] || fixed;
+					var fixed = f.path === that.S.scope && that.S.scoped(that._w) && !!that._w.accountType, on = !!onForm[f.path] || fixed;
 					var it = new CustomListItem({
 						content: [new HBox(bare({
 							alignItems: "Center", items: [
@@ -516,7 +519,7 @@ sap.ui.define([
 				this._row(this.text("ts.p.match"), new Switch({ customTextOn: " ", customTextOff: " ", state: !!st.matchCheck, enabled: editable, change: function (e) { st.matchCheck = e.getParameter("state"); if (st.matchCheck && !st.matchFields.length) { st.matchFields = matchable.slice(0, 2); } that._changed(); } }), this.text("ts.p.matchHint")),
 				this._row(this.text("ts.p.matchFields"), new MultiComboBox({ width: "100%", editable: editable && st.matchCheck, selectedKeys: st.matchFields || [],
 					items: matchable.map(function (p) { return new Item({ key: p, text: that.L(p) }); }), selectionFinish: function (e) { st.matchFields = e.getSource().getSelectedKeys(); that._changed(true); } }),
-					this.text("ts.p.matchScope", [w.accountType ? this._valText(this._scopeList(), w.accountType) : this.text("ts.scopeAll")]))
+					this.text("ts.p.matchScope", [this.S.scoped(w) && w.accountType ? this._valText(this._scopeList(), w.accountType) : this.text("ts.scopeRequest", [this.L(this.S.scope || "name")])]))
 			] })).addStyleClass("repoioTsPropGroup"));
 			// Attachments, workflows, write-back
 			var wfs = T.workflows.filter(function (x) { return x.domain === dom && (!x.writeback || x.writeback === w.target || (st.workflows || []).indexOf(x.id) >= 0); });
@@ -594,7 +597,7 @@ sap.ui.define([
 			}
 		},
 		_pickRecord: function () {
-			var that = this, lang = this._m.getProperty("/pLang"), scope = this.S.scope, kind = this._w.accountType,
+			var that = this, lang = this._m.getProperty("/pLang"), scope = this.S.scope, kind = this.S.scoped(this._w) && this._w.accountType,
 				recs = (this._T().records[this._t.domain] || []).filter(function (r) { return !kind || r[scope] === kind; });
 			var dlg = new SelectDialog({
 				title: this.text("ts.pv.pick"), noDataText: this.text("ts.pv.noRecords"),
@@ -633,7 +636,7 @@ sap.ui.define([
 				new Text({ text: lang === "ar" ? w.descAr : w.descEn, visible: !!(lang === "ar" ? w.descAr : w.descEn) }).addStyleClass("repoioMuted")
 			] })).addStyleClass("repoioTsFormHead"));
 			var sl = this._scopeList();
-			form.addItem(new Text({ text: this._pt("ts.pv.fixed", [this._sysName(w.target)]) + (this.S.scope ? " · " + this.L(this.S.scope, null, lang) + ": " + (w.accountType ? this._valText(sl, w.accountType, lang) : this._pt("ts.scopeAll")) : "") }).addStyleClass("repoioTsPvFixed"));
+			form.addItem(new Text({ text: this._pt("ts.pv.fixed", [this._sysName(w.target)]) + (this.S.scoped(w) ? " · " + this.L(this.S.scope, null, lang) + ": " + (w.accountType ? this._valText(sl, w.accountType, lang) : this._pt("ts.scopeAll")) : "") }).addStyleClass("repoioTsPvFixed"));
 			if (type.target) {
 				var r = this._rec;
 				form.addItem(new VBox(bare({ items: [
@@ -854,7 +857,7 @@ sap.ui.define([
 			}
 			if (this._w.settings.matchCheck) {
 				items.push(new Title({ text: this.text("ts.tr.matches"), level: "H5" }).addStyleClass("sapUiSmallMarginTop"));
-				items.push(new Text({ text: this.text("ts.tr.scope", [this._w.accountType ? this._valText(this._scopeList(), this._w.accountType) : this.text("ts.scopeAll")]) }).addStyleClass("repoioMuted"));
+				items.push(new Text({ text: this.text("ts.tr.scope", [this.S.scoped(this._w) && this._w.accountType ? this._valText(this._scopeList(), this._w.accountType) : this.text("ts.scopeRequest", [this.L(this.S.scope || "name")])]) }).addStyleClass("repoioMuted"));
 				if (!res.matches.length) { items.push(new Text({ text: this.text("ts.tr.noMatches") })); }
 				else {
 					var ml = new List({ showSeparators: "Inner" });

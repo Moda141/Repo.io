@@ -9,6 +9,9 @@
   "customers": "accountType",
   "vendors": "vendorGroup"
  },
+ "scopeSystems": [
+  "c4c"
+ ],
  "identifiers": [
   "mobile",
   "phone2",
@@ -2602,11 +2605,11 @@
    "domain": "customers",
    "type": "create",
    "target": "erp",
-   "accountType": "03",
-   "en": "Customer – create distributor",
-   "ar": "إنشاء عميل: موزّع",
-   "descEn": "A new distributor in ERP, with tax data and a credit limit.",
-   "descAr": "موزّع جديد في ERP مع البيانات الضريبية وحد الائتمان.",
+   "accountType": "",
+   "en": "Customer – create in ERP",
+   "ar": "إنشاء عميل في ERP",
+   "descEn": "A new ERP customer (distributors, one-time customers), with tax data and a credit limit. ERP validates the account type.",
+   "descAr": "عميل جديد في ERP (موزعون وعملاء لمرة واحدة) مع البيانات الضريبية وحد الائتمان. يتحقق ERP من نوع الحساب.",
    "status": "published",
    "version": 2,
    "owner": "سارة عادل",
@@ -2623,6 +2626,10 @@
       },
       {
        "path": "nameEn"
+      },
+      {
+       "path": "accountType",
+       "def": "03"
       },
       {
        "path": "taxNumber",
@@ -2854,11 +2861,11 @@
    "domain": "customers",
    "type": "change",
    "target": "erp",
-   "accountType": "01",
-   "en": "Customer – extend bookshop to sales areas",
-   "ar": "توسيع مكتبة إلى مناطق مبيعات",
-   "descEn": "Add divisions or channels to an existing bookshop, one row per sales area.",
-   "descAr": "إضافة أقسام أو قنوات لمكتبة قائمة، صف لكل منطقة مبيعات.",
+   "accountType": "",
+   "en": "Customer – extend to sales areas",
+   "ar": "توسيع العميل إلى مناطق مبيعات",
+   "descEn": "Add divisions or channels to an existing customer, one row per sales area.",
+   "descAr": "إضافة أقسام أو قنوات لعميل قائم، صف لكل منطقة مبيعات.",
    "status": "draft",
    "version": 1,
    "owner": "محمد",
@@ -3047,11 +3054,11 @@
    "domain": "vendors",
    "type": "create",
    "target": "erp",
-   "accountType": "PRN",
-   "en": "Vendor – create printing house",
-   "ar": "إنشاء مورد: مطبعة",
-   "descEn": "A new printing house.",
-   "descAr": "مطبعة جديدة.",
+   "accountType": "",
+   "en": "Vendor – create",
+   "ar": "إنشاء مورد",
+   "descEn": "A new printing house, paper supplier or service vendor.",
+   "descAr": "مطبعة أو مورد ورق أو مورد خدمات جديد.",
    "status": "published",
    "version": 4,
    "owner": "هالة سمير",
@@ -3068,6 +3075,9 @@
       },
       {
        "path": "nameEn"
+      },
+      {
+       "path": "vendorGroup"
       },
       {
        "path": "taxNumber"

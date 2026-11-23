@@ -42,10 +42,13 @@ sap.ui.define([], function () {
 			}, this);
 		}, this);
 		this.scope = (T.scope || {})[domain];
+		this.scopeSystems = T.scopeSystems || [];
 		this.type = (T.types || []).filter(function (t) { return t.key; }).reduce(function (m, t) { m[t.key] = t; return m; }, {});
 	};
 
 	Studio.prototype = {
+		/* Does this template fix the account type? Only for target systems that validate by it (C4C), ADR-0015 §1a */
+		scoped: function (tpl) { return !!this.scope && this.scopeSystems.indexOf(tpl.target) >= 0; },
 		def: function (path, arrayPath) { return this._defs[arrayPath ? arrayPath + "/" + path : path]; },
 		label: function (path, lang, arrayPath) { var d = this.def(path, arrayPath); return d ? (lang === "ar" ? d.ar : d.en) : path; },
 		widgets: function (path, arrayPath) {
@@ -97,8 +100,9 @@ sap.ui.define([], function () {
 			if (!tpl.en || !tpl.ar) { add("error", "ts.chk.name"); }
 			if (!(tpl.settings.workflows || []).length) { add("error", "ts.chk.noWorkflow"); }
 			// The author fixes the target system and the account type (ADR-0015 §1a)
-			if (type.key === "create" && this.scope && !tpl.accountType) { add("error", "ts.chk.noAccountType", [this.scope]); }
-			if (tpl.accountType && onForm[this.scope]) { add("error", "ts.chk.scopeOnForm", [this.scope], onForm[this.scope]); }
+			var scoped = this.scoped(tpl), fixed = scoped && !!tpl.accountType;
+			if (type.key === "create" && scoped && !tpl.accountType) { add("error", "ts.chk.noAccountType", [this.scope]); }
+			if (fixed && onForm[this.scope]) { add("error", "ts.chk.scopeOnForm", [this.scope], onForm[this.scope]); }
 			(tpl.settings.workflows || []).forEach(function (id) {
 				var wf = self.T.workflows.filter(function (w) { return w.id === id; })[0];
 				if (wf && wf.writeback && wf.writeback !== tpl.target) { add("error", "ts.chk.wfTarget", [id, wf.writeback, tpl.target]); }
@@ -107,7 +111,7 @@ sap.ui.define([], function () {
 			if (type.allRequired) {
 				(this.T.schema[this.domain] || []).forEach(function (g) {
 					g.fields.forEach(function (f) {
-						if (f.required && !onForm[f.path] && !(f.path === self.scope && tpl.accountType)) { add("error", "ts.chk.missingRequired", [f.path]); }
+						if (f.required && !onForm[f.path] && !(f.path === self.scope && fixed)) { add("error", "ts.chk.missingRequired", [f.path]); }
 					});
 				});
 			}
@@ -164,7 +168,7 @@ sap.ui.define([], function () {
 		   values: { path: value }, arrays as [{ col: value, _existing, _block }]. Returns { errors: [{ key, args }], matches }. */
 		testSubmit: function (tpl, values, record) {
 			values = Object.assign({}, values);
-			if (this.scope && tpl.accountType) { values[this.scope] = tpl.accountType; }
+			if (this.scoped(tpl) && tpl.accountType) { values[this.scope] = tpl.accountType; }
 			var self = this, errors = [], onForm = this.onForm(tpl), type = this.type[tpl.type] || {},
 				err = function (key, args) { errors.push({ key: key, args: args || [] }); },
 				empty = function (v) { return v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length); };

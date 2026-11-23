@@ -1988,3 +1988,4 @@ html[dir="rtl"] .repoioFdPost[data-new="yes"] { box-shadow: inset -3px 0 0 var(-
 .repoioTsColOpts { gap: 0 0.5rem; padding-inline-start: 2rem; }
 .repoioTsPvTable { overflow-x: auto; }
 .repoioTsPvTable .sapMSlt, .repoioTsPvTable .sapMComboBox, .repoioTsPvTable .sapMInputBase { min-width: 9.5rem; }
+.repoioTsScopeNote.sapMText { margin-top: 0.5rem; font-size: var(--sapFontSmallSize, 0.75rem); }
