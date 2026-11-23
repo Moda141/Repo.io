@@ -282,7 +282,9 @@
    - **Integration Hub**
      - **(→) Connections** *(was "Data source")* — one registry entry per
        external system Repo.io calls (SAP C4C, SAP ERP / HANA, SQL
-       Server, CSV / Excel): endpoint, auth method, token stored once in
+       Server, CSV / Excel, and REST API (custom) for any system with only a
+       REST API — resources, paging, write-back per resource; ADR-0016):
+       endpoint, auth method, token stored once in
        the secret store, health checks, used by, history; feeds
        ingestion and write-back from the same record. Data platforms
        that read golden records are not registered here (ADR-0006). [J9]

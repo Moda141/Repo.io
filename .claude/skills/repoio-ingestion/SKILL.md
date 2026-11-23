@@ -92,3 +92,13 @@ per entity. Downstream stages subscribe; they never call connectors.
 - Mocking the Kafka producer in tests so failures can never be caught.
 - Hardcoding SAP endpoint URLs or credentials in DAG code.
 - Inventing new topic names instead of `raw.<entity>`.
+
+## Generic REST connector (ADR-0016)
+
+A `rest_api` connection's resources are read by one generic connector in
+`ingestion/src/metadata` through an Airflow pull DAG: GET path, records
+JSONPath, key field, paging (page / offset / cursor / next link) and an
+*updated since* high-water mark per resource. Records land in
+`raw.<entity>` with the source key; nested objects flatten to dotted
+columns, arrays to child resources. No business logic or matching in the
+connector, and no scripting in its configuration.

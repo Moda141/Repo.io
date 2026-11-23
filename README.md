@@ -304,15 +304,23 @@ Admins register the external systems Repo.io calls as **connections** in
 the control plane instead of editing environment variables per deploy.
 
 - `connections` registry (Postgres control plane): name, type (`sap_c4c`,
-  `sap_erp` (HANA), `sqlserver`, file upload — systems Repo.io calls),
-  endpoint URL, auth method, secret reference, status, health.
+  `sap_erp` (HANA), `sqlserver`, file upload, `rest_api` — systems Repo.io
+  calls), endpoint URL, auth method, secret reference, status, health.
+- **REST API (custom)** (ADR-0016): for a system with a REST API and no
+  dedicated connector — base URL, OAuth 2.0 client credentials / API key /
+  bearer / basic (secrets in the secret store), health path, resources
+  (GET path, records JSONPath, key, entity, paging, *updated since*),
+  optional write-back per resource (method, path template, idempotency
+  header, read before write). Resources behave like source tables
+  (mapping, profiling, DQ, template studio). Configuration only — no
+  scripting; HTTPS, egress allowlist, limits.
 - **Tokens are never stored in Postgres.** Secrets live in the secret
   store (Vault / Azure Key Vault); the registry holds only a reference and
   a masked hint for display.
 - Admin UI (OpenUI5, Admin area): create/edit/test connections, view
   health status, and an audit trail of every connection change. RBAC
   action: `administer connections`, separate from other admin grants.
-- Source connections (C4C, ERP, SQL Server) feed the ingestion connectors
+- Source connections (C4C, ERP, SQL Server, REST API) feed the ingestion connectors
   and the write-back adapters.
 - Data platforms (Databricks, Snowflake, Data Fabric):
   1. **Federation (preferred for serving)** — the platform reads Repo.io

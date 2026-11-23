@@ -10,7 +10,8 @@ description: Use when working on Repo.io connections and source write-back — t
 - **Connections registry** (Postgres control plane): name, type, endpoint
   URL, auth method, secret reference, status, health. Types are the
   systems Repo.io calls: `sap_c4c`, `sap_erp` (HANA), `sqlserver`, file
-  upload. Data platforms reading golden records are **not** connections
+  upload, and `rest_api` — a generic REST API connection for systems with
+  no dedicated connector (ADR-0016). Data platforms reading golden records are **not** connections
   (ADR-0006).
 - **Connections admin UI** (OpenUI5, Admin area): create/edit/test
   connections, health status, audit trail.
@@ -46,6 +47,17 @@ description: Use when working on Repo.io connections and source write-back — t
    directly from the Iceberg REST catalog (zero-copy). Build a
    per-platform export pipeline only when federation is impossible and
    the reason is documented.
+
+5. **REST API connections are configuration, not code** (ADR-0016).
+   Base URL, auth scheme (OAuth 2.0 client credentials, API key, bearer,
+   basic; secrets by reference), health path, resources (GET path,
+   records JSONPath, key, entity, paging, *updated since*) and optional
+   write-back per resource (method, path template, idempotency header,
+   read before write). No scripting or templating language; HTTPS only;
+   hosts on an admin-maintained egress allowlist; timeouts, rate limits,
+   response-size and page caps; bodies never logged. Anything a
+   connection cannot express needs a dedicated connector, decided on its
+   own.
 
 ## Write-back flow (the happy path to implement)
 

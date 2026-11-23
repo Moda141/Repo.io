@@ -474,8 +474,12 @@ bulk-upload change requests.
 1. The Admin (holding `administer connections`) opens the
    **Connections hub** in the Admin area.
 2. Register a connection: name, type (`sap_c4c`, `sap_erp`,
-   `sqlserver`, file upload — systems Repo.io calls; ADR-0006), endpoint
-   URL, auth method.
+   `sqlserver`, file upload, or **REST API (custom)** for a system with
+   only a REST API — ADR-0016; systems Repo.io calls, ADR-0006), endpoint
+   URL, auth method. For a REST API the admin also lists its resources
+   (path, records path, key, entity, paging, *updated since*) and, if
+   needed, write-back per resource; Test connection samples each resource
+   and shows its columns like a source table.
 3. The token is **entered once and stored in the secret store** (Vault
    / Azure Key Vault); the registry keeps only a reference and a masked
    hint. Token material never appears in the UI again, in Postgres, or

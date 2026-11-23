@@ -495,8 +495,16 @@ federation (Databricks, Snowflake, Data Fabric).
 exist first, since write-back is workflow-driven)
 
 - [ ] `connections` registry in the Postgres control plane: name, type
-      (`sap_c4c`, `sap_erp`, `sqlserver`, `databricks`, `snowflake`,
-      `data_fabric`, …), endpoint URL, auth method, status, health.
+      (`sap_c4c`, `sap_erp`, `sqlserver`, `rest_api`, file upload),
+      endpoint URL, auth method, status, health. (Data platforms reading
+      golden records are not connections — ADR-0006.)
+- [ ] **REST API (custom)** connection type (ADR-0016): form with base URL,
+      auth (OAuth 2.0 client credentials, API key, bearer, basic — secrets
+      in the secret store), health path, resources (path, records
+      JSONPath, key, entity, paging, *updated since*); Test connection
+      checks auth + health + one sample page per resource and infers the
+      columns; generic REST write-back adapter (allowlist, idempotency
+      header, read before write); egress allowlist; no scripting.
 - [ ] **Token storage verified by direct table inspection: no token
       material in Postgres anywhere** — secrets in Vault / Azure Key
       Vault; registry holds references (+ masked display hint only).
