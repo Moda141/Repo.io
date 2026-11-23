@@ -1,8 +1,9 @@
-# Logo concepts: "Trusted Layer" (2026-11-23, not adopted)
+# Logo concepts: "Trusted Layer" (2026-11-23) — B adopted
 
-These are proposals and **not** the brand. The adopted logo is the master in
-[`../reference/repoio-logo-master.png`](../reference/repoio-logo-master.png),
-drawn in [`../logo/`](../logo).
+Concept **B (rising layers) was adopted** on 2026-11-23 and now lives in
+[`../logo/`](../logo). A and C stay here as the record of the choice. The previous
+two-pill logo is the 2026-11-22 master in
+[`../reference/repoio-logo-master.png`](../reference/repoio-logo-master.png).
 
 The concepts explore the layered idea of the Gemini draft without its
 stacked-diamond look, which is close to Databricks:

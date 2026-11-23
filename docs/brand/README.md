@@ -1,15 +1,19 @@
 # repo.io brand identity
 
-- Status: **reference adopted** (2026-11-22, Mohamed)
+- Status: **adopted** (2026-11-22, Mohamed). Logo updated 2026-11-23: the
+  "rising layers" mark (concept B in [`concepts/`](concepts)) with the tagline
+  **Trusted Layer**.
 - References:
+  - [`logo/`](logo): the logo is defined by these vector files.
   - [`reference/repoio-logo-master.png`](reference/repoio-logo-master.png): the
-    master logo (2026-11-22). It wins over the sheet wherever the two differ.
+    2026-11-22 master. It is still the source of the wordmark's letter shapes;
+    its two-pill mark is retired.
   - [`reference/repoio-brand-sheet.png`](reference/repoio-brand-sheet.png): the
     brand sheet, for colours, layouts and the style of slides and documents.
-  - [`imagery/hero-banner.jpg`](imagery/hero-banner.jpg): the approved hero image.
-    It is the console's Home banner and can be used as a cover image.
-- Logo files: [`logo/`](logo), a vector redraw fitted to the master. Source:
-  [`source/gen-logo.js`](source/gen-logo.js).
+  - [`imagery/hero-banner.jpg`](imagery/hero-banner.jpg): the approved hero image,
+    with the current logo and tagline. It is the console's Home banner and can be
+    used as a cover image.
+- Source of the logo files: [`source/gen-logo.js`](source/gen-logo.js).
 
 Scope: the brand covers the logo, presentations, documentation, the PDF and PPT
 exports of broadcasts (ADR-0003), the favicon and the sign-in / splash screens.
@@ -23,21 +27,28 @@ without a new ADR.
 |------|-----|
 | `logo/logo.svg` (`logo.png`, `logo@1200w.png`) | Primary lockup on light backgrounds (white, Lavender Mist): console shell, documents, slides |
 | `logo/logo-on-dark.svg` (`logo-on-dark.png`, `logo-on-dark@1200w.png`) | Lockup on Ink or dark imagery: title and closing slides, dark covers |
+| `logo/logo-tagline.svg` (`logo-tagline.png`, `logo-tagline@1200w.png`) | Lockup with "Trusted Layer" on light backgrounds: covers, title slides, document title pages, sign-in |
+| `logo/logo-tagline-on-dark.svg` (`logo-tagline-on-dark.png`, `logo-tagline-on-dark@1200w.png`) | The same on Ink or dark imagery |
+| `logo/logo-tagline-on-image.svg` (`logo-tagline-on-image@1200w.png`) | The same on light photographs: the source layers are stronger and have no gaps, because a photo has no single background colour |
 | `logo/mark.svg` (`mark-512.png`) | The mark alone where the name is already present, or space is tight (square avatars) |
 | `logo/app-icon.svg` (`app-icon-512.png`, `app-icon-1024.png`) | App icon: the mark on a rounded Ink tile |
 | `logo/favicon.svg` (`favicon-32.png`, `favicon-180.png`) | Browser tab and bookmarks: the mark on a rounded Lavender Mist tile |
 
 Construction:
-- **Mark:** two rounded parallelograms rising to the right, about 33°. They were
-  fitted to the master with 97 % overlap.
-  - The upper one runs from magenta-violet `#C24EFB` to violet `#6A2EF7`.
-  - The lower, larger one runs from indigo `#2516FA` to blue `#2197FE`, with a
-    violet `#5B3EFC` tint at its left end.
-- **Wordmark:** `repo.io`, each letter fitted to the master. The dot is electric
-  violet `#6122FB`; the rest is Ink, or white on dark.
-- **Not in the redraw:** the master's two small details, the light bridge between the
-  pills and the inner shading of the lower pill. If a print vendor needs them, work
-  from the master PNG.
+- **Mark ("rising layers"):** three equal rounded parallelograms rising to the
+  right at 33°, stacked with a small gap. It reads as "a trusted layer over the
+  sources", and it stays clear at 16 px.
+  - The two lower **source layers** are muted: `#DCD8F3` and `#B9B0EE` on light,
+    `#2B3566` and `#3D4A8A` on dark, `#BDB2F3` and `#9585F0` on photographs.
+  - The top **golden layer** carries the brand gradient: magenta-violet `#C24EFB`,
+    then violet `#5B3EFC`, then blue `#2197FE`.
+  - The gaps are drawn in the background colour (white, Ink or Lavender Mist).
+- **Wordmark:** `repo.io`, each letter fitted to the 2026-11-22 master. The dot is
+  electric violet `#6122FB`; the rest is Ink, or white on dark.
+- **Tagline:** "Trusted Layer" in Outfit Medium with light tracking, left-aligned
+  with the wordmark. It is Slate Ink `#3E4C7A` on light and `#AEB6D9` on dark.
+- **Avoid the stacked-diamond look.** The isometric layers of the Gemini draft
+  resemble Databricks' mark (concept A). Keep the layers rising and pill-shaped.
 
 The SVGs are outlined, so they need no font. Always use the files and never retype
 the wordmark.
@@ -96,11 +107,10 @@ in a dark navy, and the master logo's wordmark is `#061235`. The logo files use
   Slate Gray.
 - **Documents:** the `logo` lockup at the top of the first page. Use Ink headings,
   with Violet for links and callouts.
-- **Taglines (from the sheet):**
-  - "Data in motion."
-  - "From raw data to clear decisions."
-  - "Building a trusted data foundation — Governance · Quality · Innovation."
-  - An Arabic tagline is not defined yet.
+- **Tagline: "Trusted Layer"** (2026-11-23). It replaces the sheet's "Data in
+  motion". The longer line "Building a trusted data foundation — Governance ·
+  Quality · Innovation" still works as a subtitle on covers. An Arabic tagline is
+  not defined yet.
 - **Imagery:**
   - Use `imagery/hero-banner.jpg` for covers and banners.
   - The sheet's other photography and device mock-ups illustrate the style; they
@@ -113,4 +123,5 @@ in a dark navy, and the master logo's wordmark is `#061235`. The logo files use
 1. Dark brand colour: Deep Teal `#0F3D3A` as labelled, or the navy Ink the logo is
    drawn in? The logo files use Ink until this is decided.
 2. Confirm Outfit as the brand typeface, or name the sheet's typeface.
-3. The Arabic tagline, and whether the wordmark gets an Arabic lockup.
+3. The Arabic tagline (for "Trusted Layer"), and whether the wordmark gets an Arabic
+   lockup.
