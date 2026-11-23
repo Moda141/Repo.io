@@ -171,9 +171,10 @@ with this customer's values on the traced columns.
    template; fields validate against the `repoio-spec` entity schema,
    and reference-list fields are dropdowns served by the
    (domain, template's target system) reference-data API — governed
-   values are never free-typed. The target system and the account type
-   come from the template (the author set them); the requester does not
-   choose them (ADR-0015).
+   values are never free-typed. The target system comes from the template,
+   and so does the account type for a C4C template; the requester does not
+   choose them. On an ERP template the account type is a field of the form
+   (ADR-0015).
 4. **Duplicate check** (creation templates with `match_check` enabled):
    the form surfaces potential matches against existing golden records —
    similar names within the template's account type, and the same phone,
@@ -316,9 +317,10 @@ history (unmerge is a governed change, not an undo button).
    granted domains only) and the **request type** (create · change
    selected fields · change status · change sensitive data · link
    records), which gives a starter layout; then the **target system**
-   (C4C or ERP) and the **account type** the template is for (a teacher
-   template carries only what a teacher needs; a create template must
-   have one).
+   (C4C or ERP); for **C4C**, also the **account type** the template is
+   for (a teacher template carries only what a teacher needs; a C4C create
+   template must have one). An ERP template leaves the account type as a
+   field on the form — ERP validates it in its application layer.
    - Add fields from the `repoio-spec` schema to sections on the canvas;
      nothing outside the schema can be added.
    - Choose how each field is presented, from what its schema type allows:

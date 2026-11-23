@@ -309,7 +309,7 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   discovery-only golden-record search projection; ADR-0015: template
   authoring studio — widgets by schema type, tables for arrays,
   tighten-only rules, simple conditions; the author fixes the target
-  system and the account type).
+  system, and for C4C templates the account type).
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
   config or commands.

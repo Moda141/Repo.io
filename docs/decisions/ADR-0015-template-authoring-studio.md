@@ -45,7 +45,7 @@ layout, the fields that fit it, and sensible defaults:
 The domain is chosen first, from the user's granted domains only. A template
 never spans domains.
 
-### 1a. The author fixes the target system and the account type
+### 1a. The author fixes the target system, and for C4C the account type
 
 *Amended 2026-11-23 (Mohamed).*
 
@@ -53,16 +53,23 @@ never spans domains.
   the requester. The reference lists of every request made from the template
   are the (domain, target system) lists. The workflows offered must write back
   to that system, or not write back at all.
-- **Account type:** a template is made for one account type (for Customer:
-  bookshop, school, teacher, distributor, …; for Vendor: the vendor group). A
-  teacher gets a teacher template, and fields that a teacher never uses are
-  simply not on it. The value is fixed by the template: requesters do not
-  choose it, and it cannot drive a condition. A create template must have
-  one. Change, status, sensitive-data and link templates may be for all account
-  types; the record picker then offers only records of the template's account
-  type when it has one.
+- **Account type — C4C templates only.** In C4C, validation sits in the
+  account-type layer, so a C4C template is made for one account type
+  (bookshop, school, teacher, distributor, …). A teacher gets a teacher
+  template, and fields that a teacher never uses are simply not on it. The
+  value is fixed by the template: requesters do not choose it, and it cannot
+  drive a condition. A C4C create template must have one. C4C change, status,
+  sensitive-data and link templates may be for all account types; the record
+  picker then offers only records of the template's account type when it has
+  one.
+- **ERP templates do not fix the account type.** In ERP, validation sits in
+  the application layer. The account type (for Vendor, the vendor group) is
+  an ordinary field of the form, required by the schema on create, with
+  ERP's values; ERP validates the combination when the write-back runs, and
+  a rejection comes back to the request as a write-back error.
 - **Duplicate check scope:**
-  - name similarity is looked for **within the template's account type only**;
+  - name similarity is looked for **within the request's account type only**
+    (fixed by a C4C template, or chosen on an ERP form);
   - identifiers (mobile, landline, tax number, national ID) are compared
     **across the whole domain**, whatever the account type, as agreed for
     matching.
@@ -127,8 +134,9 @@ The studio has three panes.
   - conditions refer to fields that are on the form;
   - no field is hidden while it is required;
   - cascades have their parent on the form;
-  - a create template has an account type, and the account-type field is not
-    also on the form;
+  - a C4C create template has an account type, and the account-type field is
+    not also on the form; an ERP create template has the account-type field
+    on the form;
   - the workflows offered write back to the template's target system (or not
     at all);
   - defaults and condition values are valid in the target system;

@@ -72,10 +72,11 @@ description: Use when working on Repo.io request templates or reference data —
    values or cascade mappings — those come from reference data.
    Conditions are only "show / require when another field equals, does
    not equal, is one of, or is filled": no scripts or formulas.
-8. **One target system and one account type per template** (ADR-0015
-   §1a), both set by the author. A create template must have an account
-   type; its account-type field is fixed, never on the form or in a
-   condition. Workflows offered write back to that target system or not
+8. **One target system per template, and for C4C one account type**
+   (ADR-0015 §1a), set by the author. A C4C create template must have an
+   account type; its account-type field is fixed, never on the form or in
+   a condition. ERP templates keep the account type as a form field (ERP
+   validates in its application layer). Workflows offered write back to that target system or not
    at all.
 9. **Arrays are tables, rows are governed lines.** For a repeating group
    (sales areas, phones, bank accounts) each row is validated on its own;
@@ -95,8 +96,8 @@ request_template {
                       // domain IS the entity type (README §3); one or more repos per domain (ADR-0001)
   request_type      → create | change | status | sensitive | link   (ADR-0015)
   target_system     → sap_c4c | sap_erp        // set by the author, not the requester
-  account_type      → code from the domain's account-type list, or null = all
-                      (required for create)
+  account_type      → C4C only: code from the domain's account-type list, or
+                      null = all (required for C4C create); always null for ERP
   layout            → JSON: sections[] → fields[] {path, widget, required,
                       readonly, prefill, default, help{en,ar}, cascade,
                       condition{field, op: eq|ne|in|filled, value},

@@ -12,8 +12,8 @@ through a connections hub where tokens live in a secret store; data
 platforms (Databricks, Snowflake, Data Fabric, …) read golden tables in
 place from each repository's connection details — see §2.4, §2.5 and
 ADR-0006. Change requests start
-from domain-scoped request templates, each made for one target system and
-account type, with reference lists filtered by that target system — see
+from domain-scoped request templates, each made for one target system (and,
+for C4C, one account type), with reference lists filtered by that target system — see
 §2.6.
 
 The repo tree mirrors OpenMetadata, while the runtime stack is extended with
@@ -333,8 +333,8 @@ the control plane instead of editing environment variables per deploy.
 **Decision: request templates are scoped to exactly one domain, and the
 Templates catalog each user sees is filtered by their role's domain
 grants. Reference data is assigned by domain and by source/target
-system. The template's author sets the target system (and the account
-type), and the reference lists in request forms follow that target
+system. The template's author sets the target system (and, for C4C, the
+account type), and the reference lists in request forms follow that target
 system (ADR-0015).**
 
 - A domain is a master-data entity type — Customer, Vendor, Product,
@@ -377,8 +377,11 @@ system (ADR-0015).**
   … The template's author sets the target system, not the requester; in
   request forms, the reference lists shown are filtered by it: values
   valid for C4C never leak into an ERP-targeted request.
-- A template is made for **one account type** (for example a teacher
-  template, a school template), so its form has no unused fields. The
+- A **C4C** template is made for **one account type** (for example a
+  teacher template, a school template), because C4C validates by account
+  type; its form has no unused fields. An **ERP** template does not fix the
+  account type: it is a field of the form and ERP validates in its
+  application layer. The
   duplicate check looks for similar names within that account type only;
   phones, tax numbers and national IDs are compared across the whole
   domain.

@@ -45,8 +45,8 @@ request templates + reference data registry.
       author/approve/publish as separate RBAC actions; pre-fill fields
       validated against `repoio-spec` entity schemas.
 - [ ] Template layout schema in `repoio-spec` (ADR-0015): request type,
-      target system and account type (fixed by the author; required for
-      create templates), sections, fields, widget per schema type,
+      target system and, for C4C, account type (fixed by the author;
+      required for C4C create templates; ERP keeps it as a form field), sections, fields, widget per schema type,
       tighten-only options
       (required, read-only, pre-fill, default, min/max rows, unique
       rows), simple conditions, table columns; the registry rejects a
@@ -243,14 +243,15 @@ pages, Golden Record, Change Requests, Pipeline runs, Templates catalog.
       grouped by domain (verified via the API, not just the UI).
 - [ ] Template studio (ADR-0015, J6): fields from the schema, sections
       canvas, Design and Preview (AR/EN, the template's target system),
-      target system and account type in the header, widget per schema type
+      target system (and for C4C the account type) in the header, widget per schema type
       including tables for arrays and reference lists from the server,
       tighten-only properties, simple conditions, live checks, test
       submit, draft → approve → publish — in RTL and LTR both.
 - [ ] Request form: user selects from the applicable published workflows
       (the template does not hard-bind one); reference lists are those
       of the template's target system, set by the author — the requester
-      never chooses the target system or the account type (ADR-0015) — in
+      never chooses the target system, nor the account type on a C4C
+      template (ADR-0015) — in
       RTL and LTR both.
 - [ ] Duplicate check in the request form: when the template enables
       `match_check`, potential matches against existing golden records
