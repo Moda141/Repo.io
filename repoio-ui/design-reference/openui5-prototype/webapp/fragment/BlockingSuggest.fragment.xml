@@ -9,17 +9,19 @@
 				<FlexBox wrap="Wrap" renderType="Bare" class="repoioOptKpis">
 					<VBox renderType="Bare" class="repoioOptKpi">
 						<Text text="{i18n>opt.bs.recall}" class="repoioUmMuted"/>
-						<ObjectNumber number="{view>/mr/bs/recall}" unit="%" state="{view>/mr/bs/recallState}" textDirection="LTR" class="repoioOptBig"/>
+						<ObjectNumber number="{= ${view>/mr/bs/recall} + '%' }" state="{view>/mr/bs/recallState}" textDirection="LTR" class="repoioOptBig"/>
 						<Text text="{view>/mr/bs/recallText}" class="repoioUmMuted"/>
 					</VBox>
 					<VBox renderType="Bare" class="repoioOptKpi repoioOptKpiWide">
 						<Text text="{i18n>opt.bs.comparisons}" class="repoioUmMuted"/>
 						<Text text="{view>/mr/bs/compText}" textDirection="LTR" class="repoioOptBigText"/>
-						<ProgressIndicator percentValue="{view>/mr/bs/compPct}" displayValue="{view>/mr/bs/budgetText}" state="{view>/mr/bs/compState}" showValue="true" height="1rem"/>
+						<ProgressIndicator percentValue="{view>/mr/bs/compPct}" state="{= ${view>/mr/bs/compState} === 'Error' ? 'Error' : 'None' }" showValue="false" displayOnly="true" height="0.5rem" class="repoioOptBar"
+							ariaLabelledBy="bsBudgetText"/>
+						<Text id="bsBudgetText" text="{view>/mr/bs/budgetText}" class="repoioUmMuted"/>
 					</VBox>
 					<VBox renderType="Bare" class="repoioOptKpi">
 						<Text text="{i18n>opt.bs.currentSet}" class="repoioUmMuted"/>
-						<ObjectNumber number="{view>/mr/bs/curRecall}" unit="%" textDirection="LTR" class="repoioOptBig"/>
+						<ObjectNumber number="{= ${view>/mr/bs/curRecall} + '%' }" textDirection="LTR" class="repoioOptBig"/>
 						<Text text="{view>/mr/bs/curText}" class="repoioUmMuted"/>
 					</VBox>
 				</FlexBox>

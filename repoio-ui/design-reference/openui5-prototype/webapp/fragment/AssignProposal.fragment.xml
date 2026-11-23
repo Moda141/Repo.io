@@ -40,8 +40,12 @@
 							<rc:PersonLink name="{view>name}" showName="true"/>
 							<Text text="{view>domainsText}"/>
 							<VBox renderType="Bare">
-								<ProgressIndicator percentValue="{view>pct}" displayValue="{view>loadText}" state="{view>state}" showValue="true" height="1rem"/>
-								<Text text="{view>addText}" class="repoioUmMuted" visible="{= !!${view>addText} }"/>
+								<HBox alignItems="Baseline" justifyContent="SpaceBetween" renderType="Bare" class="repoioOptLoadHead">
+									<Text text="{view>loadText}" class="repoioOptLoadNum"/>
+									<Text text="{view>addText}" class="repoioUmMuted" visible="{= !!${view>addText} }"/>
+								</HBox>
+								<ProgressIndicator percentValue="{view>pct}" state="{view>state}" showValue="false" displayOnly="true" height="0.5rem" class="repoioOptBar"
+									tooltip="{view>loadText}"/>
 							</VBox>
 							<ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/>
 						</ColumnListItem>

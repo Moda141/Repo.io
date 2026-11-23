@@ -294,7 +294,7 @@ sap.ui.define([
 					var b = res.before[s.name] || 0, a = res.after[s.name] || 0, grant = s.domains.indexOf("customers") > -1;
 					return { name: s.name, domainsText: dom(s.domains), pct: s.capacity ? Math.min(100, a / s.capacity * 100) : 0,
 						loadText: T("opt.as.loadText", [a, s.capacity]), addText: a > b ? T("opt.as.add", [a - b]) : "",
-						state: a >= s.capacity ? "Warning" : "Success",
+						state: a >= s.capacity ? "Warning" : "None",
 						statusText: s.ooo ? T("opt.as.ooo") : !grant ? T("opt.as.noGrant") : a >= s.capacity ? T("opt.as.full") : T("opt.as.available"),
 						statusState: s.ooo || !grant ? "None" : a >= s.capacity ? "Warning" : "Success",
 						statusIcon: s.ooo ? "sap-icon://general-leave-request" : !grant ? "sap-icon://locked" : "" };
