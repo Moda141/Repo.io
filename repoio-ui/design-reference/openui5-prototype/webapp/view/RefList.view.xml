@@ -27,7 +27,14 @@
 						<VBox class="repoioGrFilter"><Label text="{i18n>tl.vf.domain}"/><Text text="{rl>/domainText}" class="repoioTsHeadVal"/></VBox>
 						<VBox class="repoioGrFilter"><Label text="{i18n>tl.vf.system}"/><Text text="{rl>/systemText}" class="repoioTsHeadVal"/></VBox>
 						<VBox class="repoioGrFilter"><Label text="{i18n>tl.c.owner}"/><Text text="{rl>/owner}" class="repoioTsHeadVal"/></VBox>
-						<VBox class="repoioGrFilter"><Label text="{i18n>rd.c.seed}"/><Text text="{= ${rl>/seedText} || '–' }" class="repoioMono repoioTsHeadVal" textDirection="LTR"/></VBox>
+						<VBox class="repoioGrFilter"><Label text="{i18n>rd.c.origin}"/>
+								<HBox alignItems="Center" renderType="Bare">
+									<core:Icon src="{= ${rl>/origin} === 'source' ? 'sap-icon://connected' : 'sap-icon://excel-attachment' }" class="repoioRlIcon"/>
+									<Text text="{rl>/originText}" class="repoioTsHeadVal"/>
+								</HBox>
+								<Text text="{= ${rl>/origin} === 'source' ? ${rl>/seedText} : ${rl>/lastText} }" class="repoioUmMuted repoioDqTh" textDirection="{= ${rl>/origin} === 'source' ? 'LTR' : 'Inherit' }"/>
+								<Text text="{rl>/lastText}" class="repoioUmMuted repoioDqTh" visible="{= ${rl>/origin} === 'source' }"/>
+							</VBox>
 					</FlexBox>
 					<!-- The hierarchy this list sits in: parent list → this list → child lists, or its own levels -->
 					<HBox id="rlChain" alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioRlChain"/>
@@ -56,7 +63,9 @@
 										</SegmentedButton>
 										<SearchField value="{rl>/q}" liveChange=".onSearch" width="14rem" placeholder="{i18n>common.search}"/>
 										<ToolbarSeparator/>
-										<Button text="{i18n>rd.add}" icon="sap-icon://add" type="Transparent" press=".onAdd"/>
+										<Button text="{i18n>rd.sync}" icon="sap-icon://synchronize" type="Transparent" press=".onSync" visible="{= ${rl>/origin} === 'source' }"/>
+											<Button text="{i18n>rd.x.download}" icon="sap-icon://download" type="Transparent" press=".onDownload"/>
+											<Button text="{i18n>rd.upload}" icon="sap-icon://excel-attachment" type="Transparent" press=".onUpload"/>
 										<Button text="{i18n>ts.approve}" icon="sap-icon://accept" type="Transparent" enabled="{rl>/can/approve}" press=".onApprove"/>
 										<Button text="{i18n>rd.reject}" icon="sap-icon://decline" type="Transparent" enabled="{rl>/can/approve}" press=".onReject"/>
 										<Button text="{i18n>rd.retire}" icon="sap-icon://past" type="Transparent" enabled="{rl>/can/retire}" press=".onRetire"/>

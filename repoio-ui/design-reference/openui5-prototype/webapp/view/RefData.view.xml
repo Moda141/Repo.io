@@ -69,6 +69,12 @@
 							</MultiComboBox>
 						</VBox>
 						<VBox class="repoioGrFilter">
+							<Label text="{i18n>rd.c.origin}" labelFor="rdfOrigin"/>
+							<MultiComboBox id="rdfOrigin" selectedKeys="{rd>/f/origins}" items="{rd>/opts/origins}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{rd>key}" text="{rd>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
 							<Label text="{i18n>tl.c.owner}" labelFor="rdfOwner"/>
 							<MultiComboBox id="rdfOwner" selectedKeys="{rd>/f/owners}" items="{rd>/opts/owners}" width="100%" selectionFinish=".onFilter">
 								<core:Item key="{rd>key}" text="{rd>text}"/>
@@ -106,7 +112,7 @@
 						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.vf.domain}"/></Column>
 						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.vf.system}"/></Column>
 						<Column hAlign="End"><Text text="{i18n>rd.c.values}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>rd.c.seed}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>rd.c.origin}"/></Column>
 						<Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>rd.c.used}"/></Column>
 						<Column minScreenWidth="1600px" demandPopin="true"><Text text="{i18n>tl.c.owner}"/></Column>
 					</columns>
@@ -130,6 +136,10 @@
 								<ObjectStatus text="{rd>waitingText}" state="Warning" icon="sap-icon://pending" visible="{= ${rd>waiting} > 0 }"/>
 							</VBox>
 							<VBox renderType="Bare">
+								<HBox alignItems="Center" renderType="Bare">
+									<core:Icon src="{= ${rd>origin} === 'source' ? 'sap-icon://connected' : 'sap-icon://excel-attachment' }" class="repoioExRowIcon" decorative="true"/>
+									<Text text="{rd>originText}" wrapping="false"/>
+								</HBox>
 								<Text text="{= ${rd>seedText} || '–' }" class="repoioMono" textDirection="LTR" wrapping="false"/>
 								<Text text="{rd>seedSub}" class="repoioUmMuted repoioDqTh" visible="{= !!${rd>seedSub} }"/>
 							</VBox>

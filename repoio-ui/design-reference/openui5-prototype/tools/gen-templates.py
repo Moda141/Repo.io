@@ -848,15 +848,25 @@ PROPOSED = {
     "ACCOUNT_TYPE": [{"code": "01b", "en": "Retailr", "ar": "Retailr", "systems": ["c4c"], "source": "seed", "found": {"c4c": 37}, "by": "", "note": "Typo of Retailer (bookshop)"},
                      {"code": "06", "en": "Book club", "ar": "نادي كتاب", "systems": ["c4c"], "source": "seed", "found": {"c4c": 112}, "by": "", "note": ""}],
     "ACCOUNT_GROUP": [{"code": "Z099", "en": "Old domestic group", "ar": "مجموعة محلية قديمة", "systems": ["erp"], "source": "seed", "found": {"erp": 9}, "by": "", "note": "Retired in ERP 2024"}],
-    "GOVERNORATE": [{"code": "11", "en": "Red Sea", "ar": "البحر الأحمر", "systems": ["c4c", "erp", "sf"], "source": "steward", "found": {}, "by": "سارة عادل", "note": ""},
-                    {"code": "12", "en": "Luxor", "ar": "الأقصر", "systems": ["c4c", "erp", "sf"], "source": "steward", "found": {}, "by": "محمد", "note": ""}],
-    "TERRITORY": [{"code": "UPE-4", "en": "Upper Egypt – Luxor", "ar": "الصعيد – الأقصر", "systems": ["c4c", "erp"], "parents": ["12"], "source": "steward", "found": {}, "by": "محمد",
+    "GOVERNORATE": [{"code": "11", "en": "Red Sea", "ar": "البحر الأحمر", "systems": ["c4c", "erp", "sf"], "source": "seed", "found": {"c4c": 212, "erp": 64, "sf": 9}, "by": "", "note": ""},
+                    {"code": "12", "en": "Luxor", "ar": "الأقصر", "systems": ["c4c", "erp", "sf"], "source": "seed", "found": {"c4c": 87, "erp": 21}, "by": "", "note": ""}],
+    "TERRITORY": [{"code": "UPE-4", "en": "Upper Egypt – Luxor", "ar": "الصعيد – الأقصر", "systems": ["c4c", "erp"], "parents": ["12"], "source": "seed", "found": {"c4c": 87}, "by": "",
                    "note": "Waits for its parent governorate"}],
-    "EDU_ADMIN": [{"code": "ZAG", "en": "Zagazig", "ar": "الزقازيق", "systems": ["c4c", "erp"], "parents": ["05"], "source": "request", "found": {}, "by": "سارة عادل", "note": "Asked by CR-2026-10533"}],
+    # Upload lists (ADR-0017 §1a): proposals come from an Excel upload, one batch per file
+    "EDU_ADMIN": [{"code": "ZAG", "en": "Zagazig", "ar": "الزقازيق", "systems": ["c4c", "erp"], "parents": ["05"], "source": "upload", "found": {}, "by": "سارة عادل", "file": "edu-admin-2026-11.xlsx", "row": 9, "note": ""},
+                  {"code": "TNT", "en": "East Tanta", "ar": "شرق طنطا", "systems": ["c4c", "erp"], "parents": ["07"], "source": "upload", "found": {}, "by": "محمد", "file": "edu-admin-2026-11.xlsx", "row": 10, "note": ""}],
+    "DOC_TYPE": [{"code": "LEASE", "en": "Lease contract", "ar": "عقد إيجار", "systems": ["c4c", "erp"], "source": "upload", "found": {}, "by": "سارة عادل", "file": "doc-type-2026-11.xlsx", "row": 10, "note": ""}],
     "MATERIAL_GROUP": [{"code": "MAPS", "en": "Maps and atlases", "ar": "الخرائط والأطالس", "systems": ["erp"], "up": "BOOK", "source": "seed", "found": {"erp": 64}, "by": "", "note": ""},
                        {"code": "SCH", "en": "School bks", "ar": "School bks", "systems": ["erp"], "up": "BOOK", "source": "seed", "found": {"erp": 18}, "by": "", "note": "Same as School books"}],
     "DEPARTMENT": [{"code": "LOG", "en": "Logistics", "ar": "الخدمات اللوجستية", "systems": ["sf"], "source": "seed", "found": {"sf": 41}, "by": "", "note": ""}],
 }
+
+
+# New codes the next source sync will find (prototype)
+SYNC_NEW = {"ACCOUNT_TYPE": [{"code": "07", "en": "Online marketplace", "ar": "متجر إلكتروني", "systems": ["c4c"], "found": {"c4c": 23}}],
+            "DEPARTMENT": [{"code": "DIG", "en": "Digital", "ar": "الرقمي", "systems": ["sf"], "found": {"sf": 12}}]}
+# A change waiting for approval, from an upload (name and parents)
+PENDING = {"EDU_ADMIN": {"code": "HEL", "by": "سارة عادل", "file": "edu-admin-2026-11.xlsx", "row": 3, "diff": ["name"], "en": "Heliopolis (Masr El Gedida)", "ar": "مصر الجديدة (هليوبوليس)"}}
 
 
 def build_refdata():
@@ -918,10 +928,22 @@ def build_refdata():
             o = dict(pv, status="proposed")
             vals.append(o)
         owner = OWNERS.get(doms[0], "محمد") if len(doms) == 1 else "محمد"
+        pend = PENDING.get(code)
+        if pend:
+            x = next((x for x in vals if x["code"] == pend["code"]), None) or next(x for x in vals if x["status"] == "approved")
+            nv = {k: x[k] for k in ("code", "en", "ar", "systems", "parents", "up", "codes") if k in x}
+            nv.update(en=pend["en"], ar=pend["ar"])
+            x["pending"] = {"value": nv, "diff": pend["diff"], "by": pend["by"], "file": pend["file"], "row": pend["row"]}
+        origin = "source" if L.get("seed") else "upload"
+        updated = "2026-%02d-%02d %02d:%02d" % (rnd.randint(6, 11), rnd.randint(1, 22), rnd.randint(8, 17), rnd.choice([0, 15, 30, 45]))
         lists.append({
             "code": code, "en": L["en"], "ar": L["ar"], "domains": doms, "systems": systems, "parent": parent.get(code, ""),
             "children": [], "levels": L.get("levels", []), "leafOnly": bool(L.get("leafOnly")), "owner": owner,
-            "version": rnd.randint(1, 9), "updated": "2026-%02d-%02d %02d:%02d" % (rnd.randint(6, 11), rnd.randint(1, 22), rnd.randint(8, 17), rnd.choice([0, 15, 30, 45])),
+            "version": rnd.randint(1, 9), "updated": updated, "origin": origin,
+            "lastSync": updated if origin == "source" else "",
+            "lastUpload": ({"file": code.lower().replace("_", "-") + "-2026-11.xlsx", "at": updated, "by": owner, "rows": len(vals), "accepted": len(vals), "rejected": 0}
+                           if origin == "upload" or L.get("levels") or code in PARENT_LIST else None),
+            "syncNew": SYNC_NEW.get(code, []),
             "seed": L.get("seed", {}), "values": vals, "usedBy": use.get(code, []),
             "history": [{"at": "2026-11-20 10:00", "who": owner, "en": "Version published", "ar": "نُشر إصدار"}]})
     by = {l_["code"]: l_ for l_ in lists}

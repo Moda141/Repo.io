@@ -5,8 +5,8 @@ sap.ui.define([
 ], function (BaseController, JSONModel, VF) {
 	"use strict";
 
-	var DIMS = ["kinds", "domains", "systems", "owners", "codes"],
-		EMPTY = function () { return { q: "", kinds: [], domains: [], systems: [], owners: [], codes: [] }; },
+	var DIMS = ["kinds", "domains", "systems", "owners", "codes", "origins"],
+		EMPTY = function () { return { q: "", kinds: [], domains: [], systems: [], owners: [], codes: [], origins: [] }; },
 		KINDS = ["parent", "levels", "flat"];
 
 	/* Reference data management (ADR-0017), in the layout of Test cases. In the product the lists come from the refdata API
@@ -38,8 +38,8 @@ sap.ui.define([
 			return "";
 		},
 		_keys: function (l) {
-			return { kinds: this._kind(l), domains: l.domains, systems: l.systems, owners: [l.owner],
-				codes: l.values.some(function (v) { return v.status === "proposed"; }) ? [l.code] : [] };
+			return { kinds: this._kind(l), domains: l.domains, systems: l.systems, owners: [l.owner], origins: [l.origin],
+				codes: l.values.some(function (v) { return v.status === "proposed" || !!v.pending; }) ? [l.code] : [] };
 		},
 		_match: function (l, except, noTab) {
 			var m = this.getView().getModel("rd"), f = m.getProperty("/f"), k = this._keys(l), tab = m.getProperty("/tab"), q = (f.q || "").trim().toLowerCase();
@@ -55,20 +55,21 @@ sap.ui.define([
 			var R = this._R(), m = this.getView().getModel("rd"), f = m.getProperty("/f"), ar = this.lang() === "ar", that = this,
 				all = R.lists, owners = {}, doms = {};
 			all.forEach(function (l) { owners[l.owner] = that.personLabel(l.owner); l.domains.forEach(function (d) { doms[d] = 1; }); });
-			var waiting = all.reduce(function (a, l) { return a + l.values.filter(function (v) { return v.status === "proposed"; }).length; }, 0),
+			var waiting = all.reduce(function (a, l) { return a + l.values.filter(function (v) { return v.status === "proposed" || !!v.pending; }).length; }, 0),
 				hier = all.filter(function (l) { return that._kind(l) !== "flat"; }).length;
 			m.setProperty("/summary", this.text("rd.summary", [all.length, hier, waiting]));
 			m.setProperty("/opts", {
 				kinds: KINDS.map(function (k) { return { key: k, text: that.text("rd.kind." + k) }; }),
 				domains: Object.keys(doms).map(function (k) { return { key: k, text: that._domainText(k) }; }),
 				systems: Object.keys(R.systemNames).map(function (k) { return { key: k, text: R.systemNames[k] }; }),
-				owners: Object.keys(owners).map(function (k) { return { key: k, text: owners[k] }; })
+				owners: Object.keys(owners).map(function (k) { return { key: k, text: owners[k] }; }),
+				origins: ["source", "upload"].map(function (k) { return { key: k, text: that.text("rd.origin." + k) }; })
 			});
 			var base = all.filter(function (l) { return that._match(l, null, true); }),
 				cnt = function (fn) { return base.filter(fn).length; };
 			m.setProperty("/tabs", { all: this.text("tl.tab.all", [base.length]),
 				hier: this.text("rd.tab.hier", [cnt(function (l) { return that._kind(l) !== "flat"; })]),
-				waiting: this.text("rd.tab.waiting", [cnt(function (l) { return l.values.some(function (v) { return v.status === "proposed"; }); })]),
+				waiting: this.text("rd.tab.waiting", [cnt(function (l) { return l.values.some(function (v) { return v.status === "proposed" || !!v.pending; }); })]),
 				unused: this.text("rd.tab.unused", [cnt(function (l) { return !l.usedBy.length; })]) });
 			m.setProperty("/tabHint", this.text("rd.tabHint." + m.getProperty("/tab")));
 			var n = DIMS.reduce(function (a, d) { return a + f[d].length; }, 0);
@@ -76,7 +77,7 @@ sap.ui.define([
 			m.setProperty("/clearText", this.text("md.clear", [n]));
 			var rows = all.filter(function (l) { return that._match(l); }).map(function (l) {
 				var appr = l.values.filter(function (v) { return v.status === "approved" && !v.node; }).length,
-					w = l.values.filter(function (v) { return v.status === "proposed"; }).length, seeds = Object.keys(l.seed || {}),
+					w = l.values.filter(function (v) { return v.status === "proposed" || !!v.pending; }).length, seeds = Object.keys(l.seed || {}),
 					tpls = {}, kind = that._kind(l);
 				l.usedBy.forEach(function (u) { tpls[u.template] = 1; });
 				return {
@@ -85,8 +86,10 @@ sap.ui.define([
 					domainText: l.domains.map(function (d) { return that._domainText(d); }).join("، ") || "–",
 					systemText: l.systems.map(function (s) { return R.systemNames[s]; }).join(" · "),
 					approved: that.text("rd.approvedN", [appr]), waiting: w, waitingText: that.text("rd.waitingN", [w]),
-					seedText: seeds.length ? l.seed[seeds[0]].column : "",
-					seedSub: seeds.length ? seeds.map(function (s) { return that.text("rd.seedSub", [R.systemNames[s], l.seed[s].approved, l.seed[s].distinct]); }).join(" · ") : "",
+					origin: l.origin, originText: that.text("rd.origin." + l.origin),
+					seedText: l.origin === "source" ? seeds.map(function (s) { return l.seed[s].column; }).join(" · ") : l.lastUpload ? l.lastUpload.file : "",
+					seedSub: l.origin === "source" ? seeds.map(function (s) { return that.text("rd.seedSub", [R.systemNames[s], l.seed[s].approved, l.seed[s].distinct]); }).join(" · ")
+						: l.lastUpload ? that.text("rd.uploadSub", [l.lastUpload.at, that.personLabel(l.lastUpload.by)]) : that.text("rd.noUpload"),
 					usedText: l.usedBy.length ? that.text("rd.usedN", [Object.keys(tpls).length]) : that.text("rd.unused"),
 					owner: that.personLabel(l.owner)
 				};
@@ -109,7 +112,7 @@ sap.ui.define([
 				.filter(keep("domains")).sort(byVal), f.domains, { labelWidth: 112, empty: this.text("rd.none") }), true);
 			// Values waiting for approval, per list
 			var wl = R.lists.filter(function (l) { return that._match(l, "codes"); }).map(function (l) {
-				return { key: l.code, name: that._name(l.code), value: l.values.filter(function (v) { return v.status === "proposed"; }).length, color: C.crit };
+				return { key: l.code, name: that._name(l.code), value: l.values.filter(function (v) { return v.status === "proposed" || !!v.pending; }).length, color: C.crit };
 			}).filter(keep("codes")).sort(byVal).slice(0, 6);
 			this.byId("vfRdWait").setOption(VF.hbar(this, wl, f.codes, { labelWidth: 132, empty: this.text("rd.noneWaiting") }), true);
 			this.byId("vfRdSystem").setOption(VF.donut(this, Object.keys(R.systemNames).map(function (k) { return { key: k, name: R.systemNames[k], value: sy[k] || 0,
