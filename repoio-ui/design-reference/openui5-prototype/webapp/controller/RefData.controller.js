@@ -136,28 +136,31 @@ sap.ui.define([
 		   list follows one column of the chosen system; an Excel list is filled from its template after it is created. The
 		   hierarchy (flat, under a parent list, or levels) is set here and filled by the source and the Excel template. */
 		onNewList: function () {
+			var that = this;
+			Promise.all([this.getOwnerComponent().getModel("sync").dataLoaded(), this.data().dataLoaded()]).then(function () { that._newList(); });
+		},
+		_newList: function () {
 			var that = this, R = this._R(), T = this.text.bind(this), ar = this.lang() === "ar",
 				TM = this.getOwnerComponent().getModel("templates").getData(),
 				doms = (this.data().getProperty("/domains") || []).filter(function (d) { return (TM.grants || []).indexOf(d.id) > -1; }),
 				used = {};
 			R.lists.forEach(function (l) { Object.keys(l.seed || {}).forEach(function (s) { used[s + ":" + l.seed[s].column] = l.code; }); });
-			/* Every source column of the granted domains, per system: table → columns, each with the model field it maps to */
-			var catalog = {};
-			doms.forEach(function (dom) {
-				(TM.schema[dom.id] || []).forEach(function (g) {
-					g.fields.forEach(function (f) {
-						[f].concat(f.columns || []).forEach(function (c) {
-							Object.keys(R.systemNames).forEach(function (sys) {
-								var full = c === f ? (f.src || {})[sys] : f.src && f.src[sys] && c.src && c.src[sys] ? f.src[sys] + "." + c.src[sys] : "";
-								if (!full || full.split(".").length < 3) { return; }
-								var i = full.lastIndexOf("."), table = full.slice(0, i), col = full.slice(i + 1),
-									t = ((catalog[sys] = catalog[sys] || {})[table] = catalog[sys][table] || { domains: {}, cols: {} });
-								t.domains[dom.id] = 1;
-								if (!t.cols[col]) { t.cols[col] = { key: col, en: c.en, ar: c.ar, feeds: used[sys + ":" + full] || "" }; }
-							});
-						});
+			/* Every connected source system in the Connections hub (ADR-0006/0016) — not only SAP — with the tables its catalog
+			   discovered and their columns. File uploads are left out: that is the Excel origin. */
+			var S = this.getOwnerComponent().getModel("sync").getData(), catalog = {}, conns = [],
+				SYS = { c4c: "c4c", hana: "erp" };
+			(this.data().getProperty("/connections") || []).filter(function (c) { return c.type !== "file"; }).forEach(function (c) {
+				var sys = SYS[c.type] || c.id, t = catalog[c.id] = {};
+				conns.push({ key: c.id, text: ar ? c.name : c.nameEn, sys: sys, info: R.systemNames[sys] || "" });
+				var add = function (table, cols) {
+					t[table] = { cols: {} };
+					cols.forEach(function (col) {
+						var full = table + "." + col.name, feeds = Object.keys(used).filter(function (k) { return k.split(":")[0] === sys && (k.slice(sys.length + 1) === full || k.slice(-full.length - 1) === "." + full); })[0];
+						t[table].cols[col.name] = { key: col.name, en: col.label || col.name, ar: "", feeds: feeds ? used[feeds] : "" };
 					});
-				});
+				};
+				((S.catalog || {})[c.id] || []).forEach(function (table) { add(table, (S.source || {})[table] || []); });
+				((c.props || {}).resources || []).forEach(function (r) { add(r.name, (r.columns || []).map(function (n) { return { name: n }; })); });
 			});
 			var m = new JSONModel({ origin: -1, srcSystem: "", table: "", column: "", tables: [], cols: [], ar: "", en: "", domains: [],
 				kind: "flat", parent: "", levelsEn: "", levelsAr: "", leafOnly: true, ok: false, hint: "" });
@@ -171,11 +174,10 @@ sap.ui.define([
 				m.setProperty("/cols", t ? Object.keys(t.cols).sort().map(function (k) { var c = t.cols[k];
 					return { key: k, text: k, info: (ar ? c.ar : c.en) + (c.feeds ? " · " + T("rd.nl.hasList", [c.feeds]) : "") }; }) : []);
 				m.setProperty("/column", "");
-				if (t) { m.setProperty("/domains", Object.keys(t.domains)); }
 			};
 			var pickCol = function () {
 				var t = (catalog[m.getProperty("/srcSystem")] || {})[m.getProperty("/table")], c = t && t.cols[m.getProperty("/column")];
-				if (c) { m.setProperty("/ar", c.ar); m.setProperty("/en", c.en); }
+				if (c) { m.setProperty("/en", c.en); }
 			};
 			/* The list code is made from the English name; the steward never types it */
 			var codeOf = function (en) {
@@ -207,7 +209,7 @@ sap.ui.define([
 					new RadioButton({ text: T("rd.origin.source") }), new RadioButton({ text: T("rd.origin.upload") })] }), true),
 				// 2a. Source system → table → column
 				f(T("rd.nl.srcSystem"), new Select({ width: "100%", forceSelection: false, selectedKey: "{nl>/srcSystem}",
-					items: [new Item({ key: "", text: "" })].concat(Object.keys(R.systemNames).map(function (k) { return new Item({ key: k, text: R.systemNames[k] }); })) }), true, src),
+					showSecondaryValues: true, items: [new ListItem({ key: "", text: "" })].concat(conns.map(function (c) { return new ListItem({ key: c.key, text: c.text, additionalText: c.key }); })) }), true, src),
 				f(T("rd.nl.table"), new Select({ width: "100%", forceSelection: false, selectedKey: "{nl>/table}", textDirection: "LTR",
 					items: { path: "nl>/tables", template: new Item({ key: "{nl>key}", text: "{nl>text}" }), templateShareable: false } }), true, "{= ${nl>/origin} === 0 && !!${nl>/srcSystem} }"),
 				f(T("rd.nl.column"), new Select({ width: "100%", forceSelection: false, selectedKey: "{nl>/column}", showSecondaryValues: true,
@@ -230,17 +232,20 @@ sap.ui.define([
 				beginButton: new Button({ text: T("rd.nl.create"), type: "Emphasized", enabled: "{nl>/ok}", press: function () {
 					var d = m.getData(), code = codeOf(d.en), now = (that.getOwnerComponent().getModel("users").getProperty("/now") || "2026-11-23T16:00").replace("T", " ").slice(0, 16),
 						// Systems: a source list starts with its source system; an Excel list with the systems of its domains (the file's `systems` column narrows a value)
-						systems = d.origin === 0 ? [d.srcSystem] : Object.keys(R.systemNames).filter(function (s) { return d.domains.some(function (dm) { return (TM.systems[dm] || []).indexOf(s) > -1; }); }),
+						conn = conns.filter(function (c) { return c.key === d.srcSystem; })[0],
+						systems = d.origin === 0 ? [conn.sys] : Object.keys(R.systemNames).filter(function (s) { return d.domains.some(function (dm) { return (TM.systems[dm] || []).indexOf(s) > -1; }); }),
 						lv = d.kind === "levels" ? d.levelsEn.split(",").map(function (x, i) { return { en: x.trim(), ar: d.levelsAr.split(/[,،]/)[i].trim() }; }) : [],
 						l = { code: code, en: d.en.trim(), ar: d.ar.trim(), domains: d.domains, systems: systems, parent: d.kind === "parent" ? d.parent : "", children: [],
 							levels: lv, leafOnly: d.kind === "levels" && d.leafOnly, owner: R.me, version: 1, updated: now, origin: d.origin === 0 ? "source" : "upload",
 							lastSync: "", lastUpload: null, syncNew: [], seed: {}, values: [], usedBy: [],
 							history: [{ at: now, who: R.me, en: "List created", ar: "أُنشئت القائمة" }] };
 					if (d.origin === 0) {
-						l.seed[d.srcSystem] = { column: d.table + "." + d.column, distinct: 0, approved: 0 };
+						// A source outside SAP becomes a system of its own (its codes get a code_<system> column in the template)
+						if (!R.systemNames[conn.sys]) { R.systemNames[conn.sys] = conn.text; }
+						l.seed[conn.sys] = { column: d.table + "." + d.column, distinct: 0, approved: 0, connection: d.srcSystem };
 						// Prototype: what the first profile of the column would find; in the product POST /refdata/lists/{code}/sync does it
-						l.syncNew = [1, 2, 3].map(function (n) { var o = {}; o[d.srcSystem] = 40 * n + 7;
-							return { code: "V" + n, en: d.en.trim() + " " + n, ar: d.ar.trim() + " " + n, systems: [d.srcSystem], found: o, note: T("rd.nl.sampleNote") }; });
+						l.syncNew = [1, 2, 3].map(function (n) { var o = {}; o[conn.sys] = 40 * n + 7;
+							return { code: "V" + n, en: d.en.trim() + " " + n, ar: d.ar.trim() + " " + n, systems: [conn.sys], found: o, note: T("rd.nl.sampleNote") }; });
 					}
 					R.lists.push(l);
 					if (l.parent) { R.lists.filter(function (x) { return x.code === l.parent; })[0].children.push(code); }
