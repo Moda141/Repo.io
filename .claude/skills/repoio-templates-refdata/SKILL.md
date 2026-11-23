@@ -18,8 +18,8 @@ description: Use when working on Repo.io request templates or reference data —
 ## What this domain owns
 
 - **Template registry** (control plane, `repoio-service`): domain (the
-  entity type — README §3), pre-fill fields, applicable workflows,
-  version, status.
+  entity type — README §3), pre-fill fields, version, status. No
+  workflows: a workflow names its template (ADR-0015 §1e).
 - **Role→domain mapping** (configuration table): which roles see which
   domains — drives server-side template visibility.
 - **Template authoring RBAC**: a dedicated role the Admin grants,
@@ -28,7 +28,7 @@ description: Use when working on Repo.io request templates or reference data —
 - **Reference-data registry**: code lists / picklists with
   (domain, system) assignment; served filtered to forms.
 - **UI pieces**: Templates catalog page (entry point "New request",
-  grouped by domain), request form with workflow selection,
+  grouped by domain), request form (the workflow is resolved from the template),
   target-system-filtered reference lists and the potential-match
   duplicate check (OpenUI5).
 - **Template studio** (ADR-0015): the steward designs the form around the
@@ -76,8 +76,9 @@ description: Use when working on Repo.io request templates or reference data —
    (ADR-0015 §1a), set by the author. A C4C create template must have an
    account type; its account-type field is fixed, never on the form or in
    a condition. ERP templates keep the account type as a form field (ERP
-   validates in its application layer). Workflows offered write back to that target system or not
-   at all.
+   validates in its application layer). A workflow using the template writes back to that target
+   system or not at all, checked in the workflow designer (§1e). A dropdown
+   says where its values come from: a reference list or a model enum (§1d).
 9. **Fields by source table, values by reference data** (ADR-0015 §1b).
    The studio lists the picked source system's columns that map to model
    attributes, plus request-only fields. A coded column's list is the

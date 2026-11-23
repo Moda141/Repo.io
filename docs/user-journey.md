@@ -343,8 +343,9 @@ history (unmerge is a governed change, not an undo button).
      master data is proposed as a model attribute.
    - Settings: `match_check` (required on create and custom templates)
      and the fields it compares, required
-     attachments, applicable workflows (they must write back to the
-     template's target system, or not at all).
+     attachments. No workflow is chosen here: a workflow names the
+     template in its Template step and must write back to the
+     template's target system, or not at all (ADR-0015 §1e).
    - **Preview** the form in Arabic and English with the template's
      target system's lists, and **test submit** it: the same
      validation and duplicate check as a real request, without creating

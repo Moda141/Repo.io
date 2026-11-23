@@ -16,7 +16,8 @@
     by target system (the template's, §1a);
   - author, approve and publish are separate RBAC actions, and published
     versions are immutable;
-  - a template does not hard-bind one workflow.
+  - a template names no workflow: the workflow depends on the template
+    (§1e).
 
 ## Context
 
@@ -40,7 +41,7 @@ layout, the fields that fit it, and sensible defaults:
 | Create a record | Identity, contact, address, sales areas | Duplicate check on; all schema-required fields present |
 | Change selected fields | The current values pre-filled, editable fields chosen | Duplicate check on contact fields only |
 | Change status (block / unblock) | Status, reason, effective date | No duplicate check; reason required |
-| Change sensitive data (bank account, tax number) | The sensitive group, an attachment | Second approval is required on the workflows offered; an attachment is required |
+| Change sensitive data (bank account, tax number) | The sensitive group, an attachment | An attachment is required; the workflow using the template must have a second approval (§1e) |
 | Link records (relationship) | Relationship type from the catalog, target record | Submits a relationship change request (rule 15) |
 
 The domain is chosen first, from the user's granted domains only. A template
@@ -52,8 +53,8 @@ never spans domains.
 
 - **Target system:** the template's author sets it (SAP C4C or SAP ERP), not
   the requester. The reference lists of every request made from the template
-  are the (domain, target system) lists. The workflows offered must write back
-  to that system, or not write back at all.
+  are the (domain, target system) lists. A workflow that uses the template
+  must write back to that system, or not write back at all (§1e).
 - **Account type — C4C templates only.** In C4C, validation sits in the
   account-type layer, so a C4C template is made for one account type
   (bookshop, school, teacher, distributor, …). A teacher gets a teacher
@@ -112,8 +113,23 @@ Any list a template shows is a reference list from Reference data
 management: coded source columns, custom list fields, the values offered in
 conditions and defaults, and the document types of required attachments. A
 template never holds its own list of values, and the studio never reads raw
-column values as choices. A missing list or value is requested from
+column values as choices. A dropdown therefore always says where its values
+come from: a **reference list** (named, linking to Reference data) or an
+**enum** fixed in the model schema (a small closed set that changes only with
+a model version, not through Reference data). A missing list or value is requested from
 Reference data management and appears after a steward approves it.
+
+### 1e. Workflows depend on templates, not the reverse
+
+*Amended 2026-11-23 (Mohamed).*
+
+A template does not choose or offer workflows. A workflow names its template
+in its Template step (ADR-0002) and is validated there against it: it writes
+back to the template's target system or not at all, a sensitive-data
+template needs a second approval, and a custom template without source
+columns has no write-back. Creating a request resolves the workflow from the
+template. The studio and the template list show no workflow; the checks that
+used to sit on the template move to the workflow designer.
 
 ### 1c. Custom fields and a required duplicate check
 
@@ -161,7 +177,7 @@ The studio has three panes.
   the template's source system.
 - **Properties:** the selected field's or section's settings. When nothing is
   selected, it shows the template's settings: duplicate check and its fields,
-  required attachments, applicable workflows and a visibility preview. The
+  required attachments and a visibility preview (no workflows, §1e). The
   source system is in the studio header; the account type a C4C template is
   for is set on the account-type field.
 
@@ -212,11 +228,10 @@ The studio has three panes.
   - a C4C create template has an account type, and the account-type field is
     not also on the form; an ERP create template has the account-type field
     on the form;
-  - the workflows offered write back to the template's target system (or not
-    at all);
   - defaults and condition values are valid in the target system;
   - the type-specific rules hold (for example, a sensitive-data template has
-    an attachment and a second-approval workflow).
+    an attachment; its workflow's second approval is checked in the
+    workflow designer, §1e).
 - **Test submit** runs, in Preview, the same server-side validation and
   duplicate check as a real request, without creating one.
 - **Governance:**
