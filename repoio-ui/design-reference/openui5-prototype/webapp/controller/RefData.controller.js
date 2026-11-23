@@ -4,9 +4,9 @@ sap.ui.define([
 	"repoio/proto/util/visualFilter",
 	"sap/m/Dialog", "sap/m/Button", "sap/m/Input", "sap/m/Label", "sap/m/Select", "sap/m/MultiComboBox", "sap/m/CheckBox", "sap/m/VBox",
 	"sap/m/RadioButtonGroup", "sap/m/RadioButton", "sap/m/SegmentedButton", "sap/m/SegmentedButtonItem", "sap/m/MessageStrip", "sap/m/MessageToast",
-	"sap/ui/core/Item", "sap/ui/core/ListItem", "sap/m/MessageBox"
+	"sap/ui/core/Item", "sap/ui/core/ListItem", "sap/m/MessageBox", "repoio/proto/util/refSources"
 ], function (BaseController, JSONModel, VF, Dialog, Button, Input, Label, Select, MultiComboBox, CheckBox, VBox, RadioButtonGroup, RadioButton,
-	SegmentedButton, SegmentedButtonItem, MessageStrip, MessageToast, Item, ListItem, MessageBox) {
+	SegmentedButton, SegmentedButtonItem, MessageStrip, MessageToast, Item, ListItem, MessageBox, RS) {
 	"use strict";
 
 	var DIMS = ["kinds", "domains", "systems", "owners", "codes", "origins"],
@@ -143,42 +143,9 @@ sap.ui.define([
 			var that = this, R = this._R(), T = this.text.bind(this), ar = this.lang() === "ar",
 				TM = this.getOwnerComponent().getModel("templates").getData(),
 				doms = (this.data().getProperty("/domains") || []).filter(function (d) { return (TM.grants || []).indexOf(d.id) > -1; }),
-				used = {};
-			R.lists.forEach(function (l) { Object.keys(l.seed || {}).forEach(function (s) { used[s + ":" + l.seed[s].column] = l.code; }); });
-			/* Every connected source system in the Connections hub (ADR-0006/0016) — not only SAP — with the tables its catalog
-			   discovered and their columns. File uploads are left out: that is the Excel origin. */
-			var S = this.getOwnerComponent().getModel("sync").getData(), catalog = {}, conns = [],
-				SYS = { c4c: "c4c", hana: "erp" };
-			(this.data().getProperty("/connections") || []).filter(function (c) { return c.type !== "file"; }).forEach(function (c) {
-				var sys = SYS[c.type] || c.id, t = catalog[c.id] = {};
-				conns.push({ key: c.id, text: ar ? c.name : c.nameEn, sys: sys, info: R.systemNames[sys] || "" });
-				var add = function (table, cols) {
-					t[table] = { cols: {} };
-					cols.forEach(function (col) {
-						var full = table + "." + col.name, feeds = Object.keys(used).filter(function (k) { return k.split(":")[0] === sys && (k.slice(sys.length + 1) === full || k.slice(-full.length - 1) === "." + full); })[0];
-						t[table].cols[col.name] = { key: col.name, en: col.label || col.name, ar: "", feeds: feeds ? used[feeds] : "" };
-					});
-				};
-				((S.catalog || {})[c.id] || []).forEach(function (table) { add(table, (S.source || {})[table] || []); });
-				((c.props || {}).resources || []).forEach(function (r) { add(r.name, (r.columns || []).map(function (n) { return { name: n }; })); });
-			});
-			var m = new JSONModel({ origin: -1, srcSystem: "", table: "", column: "", tables: [], cols: [], ar: "", en: "", domains: [],
-				kind: "flat", parent: "", levelsEn: "", levelsAr: "", leafOnly: true, ok: false, hint: "" });
-			var setTables = function () {
-				var c = catalog[m.getProperty("/srcSystem")] || {};
-				m.setProperty("/tables", Object.keys(c).sort().map(function (t) { return { key: t, text: t }; }));
-				m.setProperty("/table", ""); m.setProperty("/cols", []); m.setProperty("/column", "");
-			};
-			var setCols = function () {
-				var t = (catalog[m.getProperty("/srcSystem")] || {})[m.getProperty("/table")];
-				m.setProperty("/cols", t ? Object.keys(t.cols).sort().map(function (k) { var c = t.cols[k];
-					return { key: k, text: k, info: (ar ? c.ar : c.en) + (c.feeds ? " · " + T("rd.nl.hasList", [c.feeds]) : "") }; }) : []);
-				m.setProperty("/column", "");
-			};
-			var pickCol = function () {
-				var t = (catalog[m.getProperty("/srcSystem")] || {})[m.getProperty("/table")], c = t && t.cols[m.getProperty("/column")];
-				if (c) { m.setProperty("/en", c.en); }
-			};
+				C = RS.catalog(this);
+			var m = new JSONModel({ origin: -1, sources: [RS.blank()], ar: "", en: "", domains: [],
+				kind: "flat", parent: "", levelsEn: "", levelsAr: "", leafOnly: true, ok: false, hint: "", srcDone: false });
 			/* The list code is made from the English name; the steward never types it */
 			var codeOf = function (en) {
 				var base = (en || "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 24) || "LIST", code = base, n = 2;
@@ -188,64 +155,65 @@ sap.ui.define([
 			var check = function () {
 				var d = m.getData(), lv = d.levelsEn.split(",").filter(function (x) { return x.trim(); }),
 					lva = d.levelsAr.split(/[,،]/).filter(function (x) { return x.trim(); }),
-					t = (catalog[d.srcSystem] || {})[d.table], feeds = t && t.cols[d.column] && t.cols[d.column].feeds;
-				m.setProperty("/hint", d.origin === 0 && feeds ? T("rd.nl.colTaken", [feeds]) : "");
-				m.setProperty("/ok", (d.origin === 1 || (d.origin === 0 && !!d.column && !feeds)) && !!d.ar.trim() && !!d.en.trim() && d.domains.length > 0 &&
+					pr = d.origin === 0 ? RS.problem(C, d.sources, T) : "";
+				m.setProperty("/hint", pr.trim());
+				m.setProperty("/srcDone", d.origin === 1 || (d.origin === 0 && !pr));
+				m.setProperty("/ok", m.getProperty("/srcDone") && !!d.ar.trim() && !!d.en.trim() && d.domains.length > 0 &&
 					(d.kind !== "parent" || !!d.parent) && (d.kind !== "levels" || (lv.length >= 2 && lv.length <= 5 && lva.length === lv.length)));
 			};
-			m.attachPropertyChange(function (e) {
-				var p = e.getParameter("path");
-				if (p === "/origin") { m.setProperty("/srcSystem", ""); setTables(); }
-				if (p === "/srcSystem") { setTables(); }
-				if (p === "/table") { setCols(); }
-				if (p === "/column") { pickCol(); }
+			var srcBox = new VBox();
+			// The English name starts from the first source column's label
+			var changed = function (i) {
+				var s0 = m.getProperty("/sources/0"), t = s0 && C.cat[s0.conn] && C.cat[s0.conn][s0.table], c = t && t.cols[s0.column];
+				if (i === 0 && c && !m.getProperty("/en")) { m.setProperty("/en", c.en); }
 				check();
-			});
+			};
+			m.attachPropertyChange(function (e) { if (e.getParameter("path") === "/origin") { m.setProperty("/sources", [RS.blank()]); RS.render(that, C, m, "/sources", srcBox, changed, T); } check(); });
+			RS.render(this, C, m, "/sources", srcBox, changed, T);
 			var f = function (label, ctl, req, vis) { var b = new VBox({ items: [new Label({ text: label, required: !!req, labelFor: ctl, wrapping: true }), ctl] }).addStyleClass("repoioRlField"); if (vis) { b.applySettings({ visible: vis }); } return b; };
-			var src = "{= ${nl>/origin} === 0 }", chosen = "{= ${nl>/origin} === 1 || (${nl>/origin} === 0 && !!${nl>/column}) }";
+			var chosen = "${nl>/srcDone}";
 			var dlg = new Dialog({ title: T("rd.nl.title"), contentWidth: "36rem", content: [new VBox({ items: [
 				// 1. Where the values come from — first, and no default; the rest of the form follows from it
 				f(T("rd.c.origin"), new RadioButtonGroup({ selectedIndex: "{nl>/origin}", columns: 2, buttons: [
 					new RadioButton({ text: T("rd.origin.source") }), new RadioButton({ text: T("rd.origin.upload") })] }), true),
-				// 2a. Source system → table → column
-				f(T("rd.nl.srcSystem"), new Select({ width: "100%", forceSelection: false, selectedKey: "{nl>/srcSystem}",
-					showSecondaryValues: true, items: [new ListItem({ key: "", text: "" })].concat(conns.map(function (c) { return new ListItem({ key: c.key, text: c.text, additionalText: c.key }); })) }), true, src),
-				f(T("rd.nl.table"), new Select({ width: "100%", forceSelection: false, selectedKey: "{nl>/table}", textDirection: "LTR",
-					items: { path: "nl>/tables", template: new Item({ key: "{nl>key}", text: "{nl>text}" }), templateShareable: false } }), true, "{= ${nl>/origin} === 0 && !!${nl>/srcSystem} }"),
-				f(T("rd.nl.column"), new Select({ width: "100%", forceSelection: false, selectedKey: "{nl>/column}", showSecondaryValues: true,
-					items: { path: "nl>/cols", template: new ListItem({ key: "{nl>key}", text: "{nl>text}", additionalText: "{nl>info}" }), templateShareable: false } }), true, "{= ${nl>/origin} === 0 && !!${nl>/table} }"),
-				new MessageStrip({ text: "{nl>/hint}", type: "Warning", showIcon: true, visible: "{= !!${nl>/hint} }" }),
-				new MessageStrip({ text: T("rd.nl.srcNote"), type: "Information", showIcon: true, visible: "{= ${nl>/origin} === 0 && !!${nl>/column} && !${nl>/hint} }" }),
+				// 2a. One or more sources, one per system: connection → table → column
+				new VBox({ visible: "{= ${nl>/origin} === 0 }", items: [srcBox,
+					new Button({ text: T("rd.src.add"), icon: "sap-icon://add", type: "Transparent", press: function () {
+						var a = m.getProperty("/sources"); a.push(RS.blank()); m.setProperty("/sources", a); RS.render(that, C, m, "/sources", srcBox, changed, T); check(); } }),
+					new MessageStrip({ text: T("rd.src.multi"), type: "Information", showIcon: true })] }),
+				new MessageStrip({ text: "{nl>/hint}", type: "Warning", showIcon: true, visible: "{= ${nl>/origin} === 0 && !!${nl>/hint} }" }),
 				new MessageStrip({ text: T("rd.nl.xlsNote"), type: "Information", showIcon: true, visible: "{= ${nl>/origin} === 1 }" }),
 				// 3. The list itself, once its origin is settled
-				f(T("ts.cf.nameAr"), new Input({ value: "{nl>/ar}", textDirection: "RTL", valueLiveUpdate: true }), true, chosen),
-				f(T("ts.cf.nameEn"), new Input({ value: "{nl>/en}", textDirection: "LTR", valueLiveUpdate: true }), true, chosen),
-				f(T("tl.vf.domain"), new MultiComboBox({ width: "100%", selectedKeys: "{nl>/domains}", items: doms.map(function (d) { return new Item({ key: d.id, text: that.domainName(d) }); }) }), true, chosen),
+				f(T("ts.cf.nameAr"), new Input({ value: "{nl>/ar}", textDirection: "RTL", valueLiveUpdate: true }), true, "{= " + chosen + " }"),
+				f(T("ts.cf.nameEn"), new Input({ value: "{nl>/en}", textDirection: "LTR", valueLiveUpdate: true }), true, "{= " + chosen + " }"),
+				f(T("tl.vf.domain"), new MultiComboBox({ width: "100%", selectedKeys: "{nl>/domains}", items: doms.map(function (d) { return new Item({ key: d.id, text: that.domainName(d) }); }) }), true, "{= " + chosen + " }"),
 				f(T("rd.c.hier"), new SegmentedButton({ selectedKey: "{nl>/kind}", items: ["flat", "parent", "levels"].map(function (k) {
-					return new SegmentedButtonItem({ key: k, text: T(k === "flat" ? "rd.flat" : k === "parent" ? "rd.nl.underParent" : "rd.kind.levels") }); }) }), false, chosen),
+					return new SegmentedButtonItem({ key: k, text: T(k === "flat" ? "rd.flat" : k === "parent" ? "rd.nl.underParent" : "rd.kind.levels") }); }) }), false, "{= " + chosen + " }"),
 				f(T("rd.nl.parent"), new Select({ width: "100%", forceSelection: false, selectedKey: "{nl>/parent}",
-					items: [new Item({ key: "", text: "" })].concat(R.lists.filter(function (l) { return !(l.levels || []).length; }).map(function (l) { return new Item({ key: l.code, text: ar ? l.ar : l.en }); })) }), true, "{= (" + chosen.slice(3, -2) + ") && ${nl>/kind} === 'parent' }"),
-				f(T("rd.nl.levelsEn"), new Input({ value: "{nl>/levelsEn}", textDirection: "LTR", valueLiveUpdate: true, placeholder: "Stage, Grade" }), true, "{= (" + chosen.slice(3, -2) + ") && ${nl>/kind} === 'levels' }"),
-				f(T("rd.nl.levelsAr"), new Input({ value: "{nl>/levelsAr}", textDirection: "RTL", valueLiveUpdate: true, placeholder: "المرحلة، الصف" }), true, "{= (" + chosen.slice(3, -2) + ") && ${nl>/kind} === 'levels' }"),
-				new CheckBox({ text: T("rd.hint.leafOnly"), selected: "{nl>/leafOnly}", visible: "{= (" + chosen.slice(3, -2) + ") && ${nl>/kind} === 'levels' }" })
+					items: [new Item({ key: "", text: "" })].concat(R.lists.filter(function (l) { return !(l.levels || []).length; }).map(function (l) { return new Item({ key: l.code, text: ar ? l.ar : l.en }); })) }), true, "{= " + chosen + " && ${nl>/kind} === 'parent' }"),
+				f(T("rd.nl.levelsEn"), new Input({ value: "{nl>/levelsEn}", textDirection: "LTR", valueLiveUpdate: true, placeholder: "Stage, Grade" }), true, "{= " + chosen + " && ${nl>/kind} === 'levels' }"),
+				f(T("rd.nl.levelsAr"), new Input({ value: "{nl>/levelsAr}", textDirection: "RTL", valueLiveUpdate: true, placeholder: "المرحلة، الصف" }), true, "{= " + chosen + " && ${nl>/kind} === 'levels' }"),
+				new CheckBox({ text: T("rd.hint.leafOnly"), selected: "{nl>/leafOnly}", visible: "{= " + chosen + " && ${nl>/kind} === 'levels' }" })
 			] }).addStyleClass("sapUiSmallMargin repoioRlForm")],
 				beginButton: new Button({ text: T("rd.nl.create"), type: "Emphasized", enabled: "{nl>/ok}", press: function () {
-					var d = m.getData(), code = codeOf(d.en), now = (that.getOwnerComponent().getModel("users").getProperty("/now") || "2026-11-23T16:00").replace("T", " ").slice(0, 16),
-						// Systems: a source list starts with its source system; an Excel list with the systems of its domains (the file's `systems` column narrows a value)
-						conn = conns.filter(function (c) { return c.key === d.srcSystem; })[0],
-						systems = d.origin === 0 ? [conn.sys] : Object.keys(R.systemNames).filter(function (s) { return d.domains.some(function (dm) { return (TM.systems[dm] || []).indexOf(s) > -1; }); }),
+					var d = m.getData(), code = codeOf(d.en), now = that._now(),
+						srcs = d.origin === 0 ? d.sources.map(function (s) { return { s: s, c: C.conn(s.conn) }; }) : [],
+						// A source list is valid in the systems of its sources; an Excel list in the systems of its domains
+						systems = d.origin === 0 ? srcs.map(function (x) { return x.c.sys; }) : Object.keys(R.systemNames).filter(function (s) { return d.domains.some(function (dm) { return (TM.systems[dm] || []).indexOf(s) > -1; }); }),
 						lv = d.kind === "levels" ? d.levelsEn.split(",").map(function (x, i) { return { en: x.trim(), ar: d.levelsAr.split(/[,،]/)[i].trim() }; }) : [],
 						l = { code: code, en: d.en.trim(), ar: d.ar.trim(), domains: d.domains, systems: systems, parent: d.kind === "parent" ? d.parent : "", children: [],
 							levels: lv, leafOnly: d.kind === "levels" && d.leafOnly, owner: R.me, version: 1, updated: now, origin: d.origin === 0 ? "source" : "upload",
 							lastSync: "", lastUpload: null, syncNew: [], seed: {}, values: [], usedBy: [],
 							history: [{ at: now, who: R.me, en: "List created", ar: "أُنشئت القائمة" }] };
-					if (d.origin === 0) {
+					srcs.forEach(function (x, i) {
 						// A source outside SAP becomes a system of its own (its codes get a code_<system> column in the template)
-						if (!R.systemNames[conn.sys]) { R.systemNames[conn.sys] = conn.text; }
-						l.seed[conn.sys] = { column: d.table + "." + d.column, distinct: 0, approved: 0, connection: d.srcSystem };
-						// Prototype: what the first profile of the column would find; in the product POST /refdata/lists/{code}/sync does it
-						l.syncNew = [1, 2, 3].map(function (n) { var o = {}; o[conn.sys] = 40 * n + 7;
-							return { code: "V" + n, en: d.en.trim() + " " + n, ar: d.ar.trim() + " " + n, systems: [conn.sys], found: o, note: T("rd.nl.sampleNote") }; });
+						if (!R.systemNames[x.c.sys]) { R.systemNames[x.c.sys] = x.c.text; }
+						l.seed[x.c.sys] = { column: x.s.table + "." + x.s.column, distinct: 0, approved: 0, connection: x.s.conn };
+					});
+					if (srcs.length) {
+						// Prototype: what the first profile would find — the same codes in every source; in the product POST /refdata/lists/{code}/sync does it
+						l.syncNew = [1, 2, 3].map(function (n) { var o = {}; systems.forEach(function (s, k) { o[s] = 40 * n + 7 + k * 3; });
+							return { code: "V" + n, en: d.en.trim() + " " + n, ar: d.ar.trim() + " " + n, systems: systems.slice(), found: o, note: T("rd.nl.sampleNote") }; });
 					}
 					R.lists.push(l);
 					if (l.parent) { R.lists.filter(function (x) { return x.code === l.parent; })[0].children.push(code); }

@@ -5,9 +5,9 @@ sap.ui.define([
 	"sap/m/MessageBox",
 	"sap/m/Dialog", "sap/m/Button", "sap/m/Label",
 	"sap/m/VBox", "sap/m/HBox", "sap/m/Text", "sap/m/Link", "sap/m/ObjectStatus", "sap/m/MessageStrip", "sap/ui/core/Icon",
-	"sap/m/Table", "sap/m/Column", "sap/m/ColumnListItem", "sap/ui/unified/FileUploader", "repoio/proto/util/tabular", "repoio/proto/util/refdata"
+	"sap/m/Table", "sap/m/Column", "sap/m/ColumnListItem", "sap/ui/unified/FileUploader", "repoio/proto/util/tabular", "repoio/proto/util/refdata", "repoio/proto/util/refSources"
 ], function (BaseController, JSONModel, MessageToast, MessageBox, Dialog, Button, Label,
-	VBox, HBox, Text, Link, ObjectStatus, MessageStrip, Icon, Table, Column, ColumnListItem, FileUploader, tabular, RU) {
+	VBox, HBox, Text, Link, ObjectStatus, MessageStrip, Icon, Table, Column, ColumnListItem, FileUploader, tabular, RU, RS) {
 	"use strict";
 
 	var waits = function (v) { return v.status === "proposed" || !!v.pending; };
@@ -69,7 +69,7 @@ sap.ui.define([
 			m.setProperty("/domainText", l.domains.map(function (d) { return that._domainText(d); }).join("، ") || "–");
 			m.setProperty("/systemText", l.systems.map(function (s) { return R.systemNames[s]; }).join(" · "));
 			m.setProperty("/owner", l.owner);
-			m.setProperty("/seedText", seeds.map(function (s) { return l.seed[s].column; }).join(" · "));
+			m.setProperty("/seedText", seeds.map(function (s) { return (R.systemNames[s] || s) + ": " + l.seed[s].column; }).join("\n"));
 			m.setProperty("/sys", { c4c: l.systems.indexOf("c4c") > -1, erp: l.systems.indexOf("erp") > -1, sf: l.systems.indexOf("sf") > -1 });
 			var kind = this._kind(l);
 			m.setProperty("/treeHint", kind === "levels" ? this.text("rd.hint.levels", [l.levels.map(this._nm.bind(this)).join(" → ")]) + (l.leafOnly ? " " + this.text("rd.hint.leafOnly") : "")
@@ -264,6 +264,33 @@ sap.ui.define([
 			if (fresh.length) { this._m.setProperty("/show", "all"); }
 			this._render();
 			MessageToast.show(this.text("rd.synced", [fresh.length, Object.keys(l.seed).map(function (s) { return R.systemNames[s]; }).join("، ")]));
+		},
+		/* Add a source: another system that holds the same list (one column per system). Its codes are matched to the
+		   master codes through the template's code_<system> column; new codes come as proposals on the next sync. */
+		onAddSource: function () {
+			var that = this, l = this._l, R = this._R(), T = this.text.bind(this);
+			this.getOwnerComponent().getModel("sync").dataLoaded().then(function () {
+				var C = RS.catalog(that), m = new JSONModel({ sources: [RS.blank()], hint: "", ok: false }), box = new VBox();
+				var chk = function () { var p = RS.problem(C, m.getProperty("/sources"), T, Object.keys(l.seed || {})); m.setProperty("/hint", p.trim()); m.setProperty("/ok", !p); };
+				RS.render(that, C, m, "/sources", box, chk, T);
+				var dlg = new Dialog({ title: T("rd.src.addTitle", [that._nm(l)]), contentWidth: "32rem", content: [new VBox({ items: [box,
+					new MessageStrip({ text: "{s>/hint}", type: "Warning", showIcon: true, visible: "{= !!${s>/hint} }" }),
+					new MessageStrip({ text: T("rd.src.addNote"), type: "Information", showIcon: true })] }).addStyleClass("sapUiSmallMargin repoioRlForm")],
+					beginButton: new Button({ text: T("rd.src.addBtn"), type: "Emphasized", enabled: "{s>/ok}", press: function () {
+						var s = m.getProperty("/sources/0"), c = C.conn(s.conn);
+						if (!R.systemNames[c.sys]) { R.systemNames[c.sys] = c.text; }
+						l.seed[c.sys] = { column: s.table + "." + s.column, distinct: 0, approved: 0, connection: s.conn };
+						if (l.systems.indexOf(c.sys) < 0) { l.systems.push(c.sys); }
+						that._log("Source added: " + c.text + " " + s.table + "." + s.column, "أُضيف مصدر: " + c.text + " " + s.table + "." + s.column);
+						dlg.close(); that._render();
+						MessageToast.show(T("rd.src.added", [c.text]));
+					} }),
+					endButton: new Button({ text: T("common.cancel"), press: function () { dlg.close(); } }),
+					afterClose: function () { dlg.destroy(); } });
+				dlg.setModel(m, "s");
+				that.getView().addDependent(dlg);
+				dlg.open();
+			});
 		},
 		/* The list's Excel template: its current values with the hierarchy (level, parent_code) and system codes */
 		onDownload: function () {

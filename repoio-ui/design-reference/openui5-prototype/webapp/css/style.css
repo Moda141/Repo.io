@@ -2022,3 +2022,4 @@ html[dir="rtl"] .repoioFdPost[data-new="yes"] { box-shadow: inset -3px 0 0 var(-
 .repoioRlForm .sapMMsgStrip { margin-top: 0.25rem; }
 .repoioRlUpSum { display: block; margin: 0.5rem 0; font-weight: 600; }
 .repoioTsListSrc { margin-top: 0.25rem; font-size: 0.8125rem; }
+.repoioRlSrcRow { border: 1px solid var(--sapGroup_TitleBorderColor, #d9d9d9); border-radius: 0.5rem; padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; }
