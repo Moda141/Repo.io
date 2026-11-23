@@ -397,8 +397,10 @@ system (ADR-0015).**
   the only source of template cascades) and inside a list (levels such as
   Category → Group, optionally leaves-only); a code per system
   (crosswalk); values proposed → approved by a second steward → retired,
-  never deleted; seeding proposes a source column's distinct values with
-  row counts.
+  never deleted; values come only from the list's origin — a **source
+  system** sync (proposes a column's distinct values with row counts) or
+  an **Excel upload** whose template also carries the hierarchy (parent
+  code, level) and system codes, validated row by row (ADR-0017 §1a).
 - **Every list a template shows comes from Reference data management**
   (coded columns, custom list fields, condition and default values,
   attachment document types); a template never holds its own values

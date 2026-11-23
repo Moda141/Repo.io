@@ -363,9 +363,13 @@ history (unmerge is a governed change, not an undo button).
    request forms (J3) always render governed values. Lists form
    **hierarchies** (ADR-0017): parent lists (territories under
    governorates) and levels inside a list (category → group); the
-   steward sees each list as a tree, keeps a code per system, and
-   proposes values that a second steward approves; values found only in
-   a source column stay proposals and are never offered.
+   steward sees each list as a tree and keeps a code per system. Values
+   come from the list's origin only (ADR-0017 §1a): a sync from the
+   source system, or an Excel upload whose template also carries the
+   hierarchy (parent code, level) and system codes; the upload is checked
+   row by row and its accepted rows become proposals a second steward
+   approves. Values found only in a source column stay proposals and are
+   never offered.
 
 *Edge cases:* cross-domain or multi-domain template → rejected by the
 API, and the UI explains why; pre-fill field invalid against the

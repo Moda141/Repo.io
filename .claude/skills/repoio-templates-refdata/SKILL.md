@@ -90,7 +90,10 @@ description: Use when working on Repo.io request templates or reference data —
     (the only source of cascades) and in-list levels (leaves-only
     option); codes per system; values proposed → approved by a second
     steward → retired, never deleted; validation rejects cycles and
-    unapproved parents.
+    unapproved parents. Values enter only through the list's origin
+    (ADR-0017 §1a): a source-system sync or an Excel upload, whose
+    template carries the hierarchy (`parent_code`, `level`) and system
+    codes; never a value typed in the console.
 10. **Custom fields are request data** (ADR-0015 §1c): defined on the
     template, list fields bound to an existing reference list, never
     written back or mastered; promoting one is a model change. The

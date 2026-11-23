@@ -153,7 +153,11 @@
        of its own (leaves-only selection); the list page shows the values
        as a tree with codes per system, status (proposed / approved /
        retired), rows found in the source, and where the list is used.
-       Steward-maintained. [supports J3]
+       Values come only from the list's **origin** (ADR-0017 §1a): *Sync
+       from source*, or *Download template* / *Upload Excel*; the
+       hierarchy (parent code, level) and system codes are columns of
+       the same Excel template, validated row by row before a batch is
+       proposed. No value is typed in the console. Steward-maintained. [supports J3]
    - **Data Quality management**
      - **Test cases** — Great Expectations tests: repository gate tests
          (stream, every batch; hold in quarantine or flag for a steward)

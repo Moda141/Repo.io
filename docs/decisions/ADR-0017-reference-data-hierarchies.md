@@ -1,6 +1,6 @@
 # ADR-0017 — Reference data management and hierarchies
 
-- Status: **accepted** (2026-11-23, Mohamed)
+- Status: **accepted** (2026-11-23, Mohamed); §1a added 2026-11-23
 - Amends:
   - README §2.6 (Reference data);
   - journey J6 step 7;
@@ -40,6 +40,48 @@ A list has:
 - an optional source column it was seeded from (ADR-0015 §1b);
 - a version, which grows with every published change.
 
+### 1a. Where values come from: the source system or an Excel upload
+
+Every list has exactly one **origin**, and values enter a list only through
+it. Nobody types a value into the console.
+
+1. **Source system.** The list follows a source column (and its text table
+   where the system has one, for names). Each sync profiles the column and
+   proposes new codes, with the rows that carry each. Codes that disappear
+   from the source are reported, never retired automatically.
+2. **Excel upload.** For lists no system holds (document types, block
+   reasons, educational administrations, request-only lists), the owner
+   downloads the list's Excel template, fills it and uploads it.
+
+**The hierarchy is in the same Excel template**, for both origins:
+
+| Column | Meaning |
+|--------|---------|
+| `code` | master code |
+| `name_ar`, `name_en` | names |
+| `level` | level number, for a list with levels |
+| `parent_code` | the parent: a value of the parent list (several separated by `;`), or of the same list one level up |
+| `code_c4c`, `code_erp`, `code_sf` | the code in each system where it differs (crosswalk) |
+| `systems` | systems the value is valid in |
+
+For a source-system list the template comes pre-filled with the codes found
+in the source. Its upload may set names, parents, levels and system codes,
+but may not add a code the source does not have. The one exception is the
+grouping nodes of upper levels (Category above the ERP material group),
+which no system holds.
+
+Each upload is validated **row by row** before anything changes:
+- unknown parent;
+- duplicate code;
+- cycle;
+- level deeper than the list allows;
+- missing name;
+- a code not in the source (source-system lists).
+
+The result shows new, changed, unchanged and rejected rows. Accepted rows
+become one batch of proposed changes (§4). A value missing from the file is
+not retired; retiring stays an explicit action.
+
 ### 2. Two kinds of hierarchy
 
 1. **Between lists (parent list).** A list may name a parent list
@@ -74,11 +116,13 @@ system's code. A value is offered only for the systems it is valid in.
 
 - **Proposed → approved → retired.** Nothing is deleted. A retired value
   stays valid on existing records but is no longer offered.
-- **Sources of a proposal:**
-  - a steward adds a value;
-  - a request asks for one (ADR-0015 §1d);
-  - **seeding** profiles a source column and proposes its distinct values,
-    each with the number of rows that carry it.
+- **Sources of a proposal (§1a):**
+  - a **source sync** (seeding) profiles the source column and proposes its
+    new distinct values, each with the number of rows that carry it;
+  - an **Excel upload** proposes new values and changes (names, parents,
+    levels, system codes) as one batch.
+  A request that needs a missing value (ADR-0015 §1d) notifies the list
+  owner, who adds it through the list's origin.
 - **Approval:** a second steward, never the proposer, approves or rejects.
   Values that are only found in the source and never approved (typos,
   retired codes) never become choices. Their rows are reported for
@@ -95,7 +139,12 @@ system's code. A value is offered only for the systems it is valid in.
   - `GET /refdata/lists/{code}/values?system=&parent=&leavesOnly=` returns
     values filtered on the server, so full lists are never sent to the
     client;
-  - `GET /refdata/lists/{code}/tree` returns the tree.
+  - `GET /refdata/lists/{code}/tree` returns the tree;
+  - `GET /refdata/lists/{code}/template.xlsx` returns the Excel template
+    (pre-filled for source-system lists), and
+    `POST /refdata/lists/{code}/uploads` validates a file and returns the
+    per-row result before the batch is submitted;
+  - `POST /refdata/lists/{code}/sync` profiles the source column.
 - **Ontology:** hierarchies may be published to the ontology as SKOS
   `broader` / `narrower`. This is optional and goes through the ontology
   track.
@@ -109,6 +158,8 @@ system's code. A value is offered only for the systems it is valid in.
   - each list as a **tree** (parent-list values grouped under their parent,
     or the levels of a tree list);
   - system codes;
+  - the list's origin, with *Sync from source* or *Download template* /
+    *Upload Excel* and the per-row upload result;
   - proposals and approvals;
   - where a list is used (templates, fields, tests).
 - **Templates (ADR-0015):** cascades and leaves-only selection come from
