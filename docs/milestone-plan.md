@@ -44,6 +44,19 @@ request templates + reference data registry.
       ADR-0001), versioned,
       author/approve/publish as separate RBAC actions; pre-fill fields
       validated against `repoio-spec` entity schemas.
+- [ ] Template layout schema in `repoio-spec` (ADR-0015): request type,
+      sections, fields, widget per schema type, tighten-only options
+      (required, read-only, pre-fill, default, min/max rows, unique
+      rows), simple conditions, table columns; the registry rejects a
+      layout that loosens the entity schema, references a field outside
+      it, or hides a required field; a test-submit endpoint runs
+      request validation and the duplicate check without creating a
+      request.
+- [ ] Customer schema models **`salesAreas` as an array** (sales org,
+      distribution channel, division + per-area customer group, payment
+      terms, price list; the combination unique per customer), mapped
+      to C4C account sales data and ERP KNVV — not a single division
+      field.
 - [ ] Reference-data schema and registry: entries assigned to (domain,
       source/target system); the lists API filters by domain + system —
       full lists are never sent to the client.
@@ -226,6 +239,11 @@ pages, Golden Record, Change Requests, Pipeline runs, Templates catalog.
       Inbox): renders exactly what the server-filtered API returns — a
       user with one domain grant sees only that domain's templates,
       grouped by domain (verified via the API, not just the UI).
+- [ ] Template studio (ADR-0015, J6): fields from the schema, sections
+      canvas, Design and Preview (AR/EN, C4C/ERP), widget per schema type
+      including tables for arrays and reference lists from the server,
+      tighten-only properties, simple conditions, live checks, test
+      submit, draft → approve → publish — in RTL and LTR both.
 - [ ] Request form: user selects from the applicable published workflows
       (the template does not hard-bind one); reference lists re-filter
       when the selected target system changes — in RTL and LTR both.

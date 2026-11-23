@@ -305,7 +305,9 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   ADR-0012: discussions in Feeds and the personal notification tray;
   ADR-0013: decision optimisation in matching with OR-Tools — suggestions
   only; ADR-0014: global search in the top bar on OpenSearch, with a
-  discovery-only golden-record search projection).
+  discovery-only golden-record search projection; ADR-0015: template
+  authoring studio — widgets by schema type, tables for arrays,
+  tighten-only rules, simple conditions).
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
   config or commands.

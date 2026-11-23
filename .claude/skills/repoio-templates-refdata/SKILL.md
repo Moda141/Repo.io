@@ -31,6 +31,13 @@ description: Use when working on Repo.io request templates or reference data —
   grouped by domain), request form with workflow selection,
   target-system-filtered reference lists and the potential-match
   duplicate check (OpenUI5).
+- **Template studio** (ADR-0015): the steward designs the form around the
+  request type (create, change selected fields, change status, change
+  sensitive data, link records): schema fields on sections, a widget
+  per field chosen from what its schema type allows (tables for arrays
+  such as Customer `salesAreas`), tighten-only options, simple
+  conditions, Preview in AR/EN for C4C/ERP and a test submit. The layout
+  is JSON validated against the template schema in `repoio-spec`.
 
 ## Non-negotiables
 
@@ -58,9 +65,20 @@ description: Use when working on Repo.io request templates or reference data —
    applied by the API serving the lists — the UI passes the selected
    target system as a parameter; it must not receive the full list and
    filter client-side.
-7. **Template pre-fill fields validate against `repoio-spec`** entity
+7. **Templates tighten, never loosen** (ADR-0015). A layout may make a
+   field required, read-only or pre-filled, set min/max rows and unique
+   rows; it never makes a schema-required field optional or hidden,
+   never adds a field outside the schema, and never defines reference
+   values or cascade mappings — those come from reference data.
+   Conditions are only "show / require when another field equals, does
+   not equal, is one of, or is filled": no scripts or formulas.
+8. **Arrays are tables, rows are governed lines.** For a repeating group
+   (sales areas, phones, bank accounts) each row is validated on its own;
+   removing an existing row in a change request becomes a block line
+   (for a sales area) — never a hard delete.
+9. **Template pre-fill fields validate against `repoio-spec`** entity
    schemas — a template is not a place to invent fields.
-8. **The UI owns nothing here** — templates, domains, roles and
+10. **The UI owns nothing here** — templates, domains, roles and
    reference data all come from APIs; the screens consume.
 
 ## Data model sketch
@@ -70,6 +88,12 @@ request_template {
   id, name, description
   domain            → customer | vendor | product | author | employee | store
                       // domain IS the entity type (README §3); one or more repos per domain (ADR-0001)
+  request_type      → create | change | status | sensitive | link   (ADR-0015)
+  layout            → JSON: sections[] → fields[] {path, widget, required,
+                      readonly, prefill, default, help{en,ar}, cascade,
+                      condition{field, op: eq|ne|in|filled, value},
+                      columns[] (arrays), min_rows, max_rows, unique[]}
+                      — validated against the template schema + entity schema
   pre_fill_fields   → JSON (validated against repoio-spec entity schema)
   applicable_workflows → [workflow ids + versions]   // user picks one
   match_check       → optional: run potential-match check on creation forms

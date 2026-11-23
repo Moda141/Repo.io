@@ -130,8 +130,17 @@
        - **(→) Templates catalog** — what requesters pick from:
          role-filtered, grouped by domain; opens the request form with
          reference lists and duplicate check. [J3]
-       - **(+) Template authoring** — steward side: draft → approve →
-         publish, versioning, archive, visibility preview. [J6]
+       - **(+) Template authoring** — steward side: a list of templates
+         (domain, request type, status, version, usage) and the
+         **template studio** (ADR-0015): fields from the schema ·
+         sections canvas (Design / Preview in AR·EN for C4C·ERP) ·
+         properties (widget by schema type — text, formatted input,
+         dropdown / radio / value help from reference data, table for
+         arrays such as sales areas, record picker, upload; tighten-only
+         rules; simple conditions) · template settings (duplicate check,
+         attachments, workflows, write-back) · live checks and test
+         submit; draft → approve → publish, versioning, archive,
+         visibility preview. [J6]
      - **(+) Reference data management** — governed code lists per
        (domain, source/target system pair): values, versions, activation;
        served to request forms as dropdowns — governed values are never

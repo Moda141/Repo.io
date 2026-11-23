@@ -359,6 +359,17 @@ target system.**
   `repoio-spec` entity schema) but does **not** hard-bind a workflow: at
   request creation the user selects from the applicable published
   workflows.
+- **Template studio** (ADR-0015): stewards design a template around the
+  request type (create, change selected fields, change status, change
+  sensitive data, link records). Fields come only from the schema; each
+  field's presentation is chosen from what its schema type allows (text,
+  formatted input, reference list as dropdown / radio / value help, a
+  table for arrays such as the Customer's sales areas, record picker,
+  upload). A template may tighten the schema (required, read-only,
+  pre-fill, min/max rows) and never loosen it; conditions are limited to
+  "show / require when another field equals, is one of, or is filled".
+  Layouts are control-plane configuration validated against a template
+  schema in `repoio-spec`.
 - Reference data (code lists, picklists) entries are assigned to a
   (domain, source-or-target system) pair — SAP C4C, SAP ERP, SQL Server,
   … In request forms, the reference lists shown are filtered by the

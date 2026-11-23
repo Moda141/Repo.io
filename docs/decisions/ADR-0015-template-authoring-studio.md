@@ -1,0 +1,149 @@
+# ADR-0015 — Template authoring studio
+
+- Status: **accepted** (2026-11-23, Mohamed)
+- Amends:
+  - README §2.6 (Request templates);
+  - journey J6;
+  - `docs/ui-pages.md` (Template authoring);
+  - `docs/milestone-plan.md` M1 (template schema, the Customer
+    `salesAreas` array) and M4 (studio screen);
+  - `.claude/skills/repoio-templates-refdata/SKILL.md`.
+- Does not change:
+  - one template belongs to one domain;
+  - fields come only from the `repoio-spec` entity schema;
+  - reference values come only from Reference data management, filtered
+    by target system;
+  - author, approve and publish are separate RBAC actions, and published
+    versions are immutable;
+  - a template does not hard-bind one workflow.
+
+## Context
+
+J6 described template authoring as a form: domain, pre-fill fields,
+`match_check` and applicable workflows. Stewards need more than that. They
+need to shape the request form around the **nature of the request**:
+creating a customer is not changing one address or a vendor's bank account.
+They also need to choose how each field is presented: a text box, a governed
+dropdown, or a table when the field holds several rows. A customer extended
+to several divisions has one row per sales area, each with its own terms.
+
+## Decision
+
+### 1. Start from the nature of the request
+
+A new template starts from a **request type**. Each type has a starter
+layout, the fields that fit it, and sensible defaults:
+
+| Type | Starter | Defaults |
+|------|---------|----------|
+| Create a record | Identity, contact, address, sales areas | Duplicate check on; all schema-required fields present |
+| Change selected fields | The current values pre-filled, editable fields chosen | Duplicate check on contact fields only |
+| Change status (block / unblock) | Status, reason, effective date | No duplicate check; reason required |
+| Change sensitive data (bank account, tax number) | The sensitive group, an attachment | Second approval is required on the workflows offered; an attachment is required |
+| Link records (relationship) | Relationship type from the catalog, target record | Submits a relationship change request (rule 15) |
+
+The domain is chosen first, from the user's granted domains only. A template
+never spans domains.
+
+### 2. The studio
+
+The studio has three panes.
+
+- **Fields:** the entity schema's fields, grouped and searchable. Only schema
+  fields can be added, and nothing is free-typed into the schema. A field
+  already on the form is marked.
+- **Canvas:** sections with ordered fields. There are two views. *Design*
+  shows each field's widget, badges and errors. *Preview* renders the real
+  form as the requester will see it, in Arabic or English and for a chosen
+  target system (C4C or ERP).
+- **Properties:** the selected field's or section's settings. When nothing is
+  selected, it shows the template's settings: duplicate check and its fields,
+  required attachments, applicable workflows, write-back targets and a
+  visibility preview.
+
+### 3. How a field is presented, as allowed by its schema type
+
+| Schema type | Widgets offered |
+|-------------|-----------------|
+| text | single line · multi-line |
+| phone / email / national ID | formatted input (normalises and validates as the standardise step does; the national ID is masked) |
+| reference list (single) | dropdown · searchable dropdown · radio buttons (≤ 5 values) · value-help dialog (large lists) |
+| reference list (multiple) | multi-select · value-help dialog (multi) |
+| number / date / yes-no | number · step input · date picker · switch / checkbox |
+| array of objects (sales areas, phones, contacts, bank accounts) | **table** (rows added and removed, a column per sub-field, each column with its own widget) · cards |
+| reference to another master record (parent account, distributor) | record picker (searches golden records; never free text) |
+| attachment | upload (types and maximum size set per template) |
+
+- A template can **tighten** the schema and never loosen it. It can make an
+  optional field required, read-only or pre-filled, set a default, and add
+  minimum and maximum rows and a unique-row rule to a table. It cannot make a
+  schema-required field optional or accept values the schema rejects.
+- **Reference lists** are bound by the schema. The studio picks the
+  presentation, not the values. The values come from Reference data
+  management for the selected target system, so a list updated there updates
+  every template.
+- **Cascades** (governorate → territory → school, sales org → distribution
+  channel and division) come from the parent links in the reference data. The
+  studio only switches a cascade on; it never defines the mapping.
+- **Tables:** sales areas are the reference case. A customer is extended per
+  sales area (sales organisation, distribution channel and division), and
+  each row carries its own customer group, payment terms and price list.
+  In the C4C account sales data and in ERP's KNVV, each row is written back to
+  its own sales area. Removing an existing row in a change template is not a
+  delete. It becomes a "block this sales area" line in the same request, with
+  that line's approval.
+- **Conditions:** a field or section can be shown, or made required, when
+  *another field on the form* equals, does not equal, is one of, or is
+  filled. That is all: no scripts, formulas or cross-record lookups. Business
+  rules stay in the schema, in Great Expectations tests and in the match
+  model.
+
+### 4. Check before publishing
+
+- **Validation** runs on every change. It checks that:
+  - every schema-required field is on the form;
+  - conditions refer to fields that are on the form;
+  - no field is hidden while it is required;
+  - cascades have their parent on the form;
+  - the type-specific rules hold (for example, a sensitive-data template has
+    an attachment and a second-approval workflow).
+- **Test submit** runs, in Preview, the same server-side validation and
+  duplicate check as a real request, without creating one.
+- **Governance:**
+  - a draft is approved by a second steward, then published;
+  - a published version is frozen, and an edit opens version N+1;
+  - archiving hides a template from new requests;
+  - the visibility preview lists the roles that will see it.
+- **Usage:** requests per version, rejection rate and the fields most often
+  corrected at approval show where a template should change.
+
+### 5. Storage
+
+A template is governed configuration in the control plane: `template`,
+`template_version` (layout JSON validated against a template schema in
+`repoio-spec`) and `template_approval`. It is served by the templates API
+filtered by role→domain grants. The UI renders it and never stores rules of
+its own.
+
+## Consequences
+
+- **`repoio-spec`:**
+  - the template layout schema: sections, fields, widget, tighten-only
+    options, conditions, table columns;
+  - the **Customer schema models `salesAreas`** as an array of sales
+    organisation, distribution channel, division and per-area attributes,
+    not as a single division field.
+- **M1:**
+  - the template registry stores versions and validates layouts against the
+    entity schema;
+  - a test-submit endpoint.
+- **M4:** the studio screen with design, preview, properties and settings.
+  Its controls are in OpenUI5: `sap.m.SelectDialog` / `TableSelectDialog`
+  instead of the SAPUI5-only `ValueHelpDialog`, and `sap.m.upload.UploadSet`.
+
+## Open questions (business owner)
+
+1. Nahdet Misr's actual request types per domain. The five above are the
+   starting set.
+2. Whether conditions may also make a field read-only, not only shown or
+   required.

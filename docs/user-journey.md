@@ -308,9 +308,29 @@ history (unmerge is a governed change, not an undo button).
 
 1. The Data Steward (holding the template-authoring role the Admin
    granted) opens template authoring in the Workbench.
-2. Draft: domain (the closed enum from README §3 — the entity type),
-   pre-fill fields validated against `repoio-spec`, `match_check`
-   on/off, applicable workflows.
+2. Draft in the **template studio** (ADR-0015): choose the domain (the
+   closed enum from README §3, the entity type, from the steward's
+   granted domains only) and the **request type** (create · change
+   selected fields · change status · change sensitive data · link
+   records), which gives a starter layout.
+   - Add fields from the `repoio-spec` schema to sections on the canvas;
+     nothing outside the schema can be added.
+   - Choose how each field is presented, from what its schema type allows:
+     text, formatted phone / email / national ID, a reference list as a
+     dropdown, searchable dropdown, radio buttons or value-help dialog, a
+     **table** for an array (for example one row per sales area: sales
+     org, distribution channel, division, with per-row terms), a record
+     picker, an upload.
+   - Tighten, never loosen: required, read-only, pre-fill, default, min /
+     max rows, unique rows. Simple conditions only: show or require a
+     field when another field equals, does not equal, is one of, or is
+     filled.
+   - Settings: `match_check` on/off and its fields, required
+     attachments, applicable workflows, write-back targets.
+   - **Preview** the form in Arabic and English for C4C or ERP (the
+     reference lists re-filter), and **test submit** it: the same
+     validation and duplicate check as a real request, without creating
+     one.
 3. **Author → Approve → Publish are separate RBAC actions**; a second
    steward approves before publish.
 4. Publishing freezes the version; edits create version N+1 while
@@ -326,7 +346,13 @@ history (unmerge is a governed change, not an undo button).
 
 *Edge cases:* cross-domain or multi-domain template → rejected by the
 API, and the UI explains why; pre-fill field invalid against the
-current entity schema → blocked at save with the schema rule cited.
+current entity schema → blocked at save with the schema rule cited;
+a schema-required field removed, made optional or hidden by a condition
+→ the studio flags it and publish is blocked; a condition on a field not
+on the form → flagged; a cascade (division under sales org) without its
+parent on the form → flagged; removing an existing sales-area row in a
+change request → submitted as a block of that sales area, never a
+delete.
 
 ## J7 — Design & publish a workflow
 
