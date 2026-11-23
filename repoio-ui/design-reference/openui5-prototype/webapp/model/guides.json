@@ -1,0 +1,922 @@
+{
+ "_comment": "Sample content for the prototype. In the product the guides are documentation, versioned with the console (docs/guides/<page>.md, served as static help content); they explain how to use a page well and point to the governed path — they never carry business rules or data. Each guide: what the page is for, what to do, what to avoid, and related pages.",
+ "alias": {
+  "workflow": "workflows",
+  "jobRun": "jobs",
+  "report": "reports",
+  "dataSyncFlow": "dataSync",
+  "goldenLineage": "goldenRecord",
+  "dqEdit": "dqTests",
+  "page": "default"
+ },
+ "guides": {
+  "home": {
+   "en": {
+    "title": "Home",
+    "purpose": "Start each day here: what waits for you, what broke overnight and what changed.",
+    "do": [
+     "Clear the \"Waiting for my approval\" card first; approvals block other people's work.",
+     "Open failed write-backs the same day: the source system and the golden record disagree until they are fixed.",
+     "Arrange the cards for your role with Manage cards; keep only the ones you act on."
+    ],
+    "avoid": [
+     "Treating the numbers as a report: they are a to-do list. Use Analytics for trends.",
+     "Ignoring announcements about maintenance windows before planning a bulk change."
+    ]
+   },
+   "ar": {
+    "title": "الرئيسية",
+    "purpose": "ابدأ يومك من هنا: ما ينتظرك، وما تعطّل ليلاً، وما تغيّر.",
+    "do": [
+     "ابدأ ببطاقة \"بانتظار موافقتي\"؛ فالموافقات المتأخرة تعطّل عمل الآخرين.",
+     "افتح عمليات الكتابة العكسية الفاشلة في اليوم نفسه؛ فالمصدر والسجل الذهبي يظلان مختلفين حتى تُصلح.",
+     "رتّب البطاقات حسب دورك من \"إدارة البطاقات\" واحتفظ فقط بما تتصرف بناءً عليه."
+    ],
+    "avoid": [
+     "التعامل مع الأرقام كتقرير؛ فهي قائمة مهام. استخدم التحليلات للاتجاهات.",
+     "تجاهل إعلانات الصيانة قبل التخطيط لتغيير جماعي."
+    ]
+   },
+   "links": [
+    "matches",
+    "dqAlerts",
+    "feeds"
+   ]
+  },
+  "domains": {
+   "en": {
+    "title": "Domains",
+    "purpose": "Each domain (Customer, Vendor, Product …) owns its repositories, owners and access.",
+    "do": [
+     "Give every domain a named data owner and at least one steward before loading data.",
+     "Create one repository per real business need (for example customer master vs schools) — not one per source.",
+     "Grant access by role on the domain; the server filters everything the user sees by these grants."
+    ],
+    "avoid": [
+     "Splitting one entity across domains: Customer records belong to the Customer domain only.",
+     "Hiding data in the UI instead of removing the grant — hiding is not security."
+    ]
+   },
+   "ar": {
+    "title": "الدومينات",
+    "purpose": "كل دومين (العملاء، الموردون، المنتجات …) يملك مستودعاته وملّاكه وصلاحياته.",
+    "do": [
+     "عيّن مالك بيانات ومسؤولاً واحداً على الأقل لكل دومين قبل تحميل البيانات.",
+     "أنشئ مستودعاً لكل احتياج عمل حقيقي (مثل العملاء الرئيسي والمدارس)، لا مستودعاً لكل مصدر.",
+     "امنح الصلاحيات بالأدوار على الدومين؛ فالخادم يرشّح كل ما يراه المستخدم بناءً عليها."
+    ],
+    "avoid": [
+     "تقسيم الكيان الواحد على أكثر من دومين؛ فسجلات العملاء تنتمي لدومين العملاء فقط.",
+     "إخفاء البيانات في الواجهة بدلاً من سحب الصلاحية؛ فالإخفاء ليس أماناً."
+    ]
+   },
+   "links": [
+    "roles",
+    "repository"
+   ]
+  },
+  "domain": {
+   "en": {
+    "title": "Domain overview",
+    "purpose": "One domain at a glance: its repositories, quality, owners and open work.",
+    "do": [
+     "Check the quality score and open alerts before approving a new model version.",
+     "Keep the description and owners current; other teams find your data through them."
+    ],
+    "avoid": [
+     "Approving changes for a domain you do not own — ask its owner."
+    ]
+   },
+   "ar": {
+    "title": "نظرة على الدومين",
+    "purpose": "الدومين في نظرة واحدة: مستودعاته وجودته وملّاكه والأعمال المفتوحة.",
+    "do": [
+     "راجع درجة الجودة والتنبيهات المفتوحة قبل اعتماد إصدار جديد للنموذج.",
+     "حدّث الوصف والملّاك باستمرار؛ فالفرق الأخرى تصل لبياناتك من خلالهما."
+    ],
+    "avoid": [
+     "اعتماد تغييرات في دومين لا تملكه؛ اسأل مالكه."
+    ]
+   },
+   "links": [
+    "repository",
+    "dqAlerts"
+   ]
+  },
+  "repository": {
+   "en": {
+    "title": "Repository",
+    "purpose": "A repository holds one entity's golden records with one assigned model version, fed by its sources.",
+    "do": [
+     "Connect every business line's source that holds this entity, so matching sees all copies.",
+     "Change the model only through a new version in Models & rules, then approve it.",
+     "Share golden records with data platforms through the repository's connection details (Iceberg REST)."
+    ],
+    "avoid": [
+     "Copying golden records into another database \"for speed\" — read them from the repository.",
+     "Editing source data here; corrections go through change requests and write-back workflows."
+    ]
+   },
+   "ar": {
+    "title": "المستودع",
+    "purpose": "المستودع يحفظ السجلات الذهبية لكيان واحد بإصدار نموذج واحد معتمد، وتغذيه مصادره.",
+    "do": [
+     "اربط مصادر كل قطاع تحتوي هذا الكيان، حتى ترى المطابقة كل النسخ.",
+     "غيّر النموذج فقط بإصدار جديد من \"النماذج والقواعد\" ثم اعتمده.",
+     "شارك السجلات الذهبية مع منصات البيانات من خلال بيانات اتصال المستودع (Iceberg REST)."
+    ],
+    "avoid": [
+     "نسخ السجلات الذهبية لقاعدة بيانات أخرى \"للسرعة\"؛ اقرأها من المستودع.",
+     "تعديل بيانات المصدر من هنا؛ التصحيحات تتم بطلبات تغيير ومسارات الكتابة العكسية."
+    ]
+   },
+   "links": [
+    "models",
+    "goldenRecords",
+    "connections"
+   ]
+  },
+  "table": {
+   "en": {
+    "title": "Source table",
+    "purpose": "A source table as it arrives: columns, profiling and the data quality tests on it.",
+    "do": [
+     "Add tests at source level for problems you can catch before matching (formats, required fields).",
+     "Read the fill rate of the fields used for blocking — empty keys mean missed duplicates."
+    ],
+    "avoid": [
+     "Fixing data in the source table copy — fix it in the source system or through a request."
+    ]
+   },
+   "ar": {
+    "title": "جدول المصدر",
+    "purpose": "جدول المصدر كما يصل: الأعمدة والتحليل الوصفي واختبارات الجودة عليه.",
+    "do": [
+     "أضف اختبارات على مستوى المصدر للمشاكل التي يمكن اكتشافها قبل المطابقة (الصيغ والحقول الإلزامية).",
+     "راقب نسبة امتلاء الحقول المستخدمة في التجميع؛ فالمفاتيح الفارغة تعني تكرارات مفقودة."
+    ],
+    "avoid": [
+     "إصلاح البيانات في نسخة الجدول؛ أصلحها في النظام المصدر أو من خلال طلب."
+    ]
+   },
+   "links": [
+    "dqTests",
+    "models"
+   ]
+  },
+  "connections": {
+   "en": {
+    "title": "Connections",
+    "purpose": "Admin-managed links to SAP C4C, S/4HANA, SQL Server and file uploads.",
+    "do": [
+     "Use a service account with read-only rights for ingestion, and a separate one for write-back.",
+     "Choose Validate after every credential rotation.",
+     "Prefer change capture (OData delta for S/4HANA, Change Tracking for SQL Server) over full loads."
+    ],
+    "avoid": [
+     "Pasting tokens anywhere else: they live in the vault, and the registry only keeps a reference.",
+     "Sharing one personal account between connections."
+    ]
+   },
+   "ar": {
+    "title": "الاتصالات",
+    "purpose": "روابط يديرها المسؤولون إلى SAP C4C وS/4HANA وSQL Server ورفع الملفات.",
+    "do": [
+     "استخدم حساب خدمة للقراءة فقط في الاستيراد، وحساباً منفصلاً للكتابة العكسية.",
+     "اضغط \"تحقق\" بعد كل تغيير لبيانات الدخول.",
+     "فضّل التقاط التغييرات (OData delta لـ S/4HANA وChange Tracking لـ SQL Server) على التحميل الكامل."
+    ],
+    "avoid": [
+     "لصق الرموز في أي مكان آخر؛ فهي تُحفظ في الخزنة والسجل يحفظ مرجعاً فقط.",
+     "مشاركة حساب شخصي واحد بين أكثر من اتصال."
+    ]
+   },
+   "links": [
+    "dataSync",
+    "system"
+   ]
+  },
+  "ontology": {
+   "en": {
+    "title": "Ontology",
+    "purpose": "What the business concepts mean and how they relate, linked to golden record IDs.",
+    "do": [
+     "Define a concept once, with an Arabic and an English label and a clear definition.",
+     "Use relationship types from the catalog; propose a new type instead of inventing one."
+    ],
+    "avoid": [
+     "Modelling which records are duplicates here — that is matching's job.",
+     "Expecting full OWL reasoning: the reasoner is deliberately limited."
+    ]
+   },
+   "ar": {
+    "title": "الأنطولوجيا",
+    "purpose": "معنى مفاهيم العمل وكيف ترتبط ببعضها، مرتبطة بمعرّفات السجلات الذهبية.",
+    "do": [
+     "عرّف المفهوم مرة واحدة باسم عربي وإنجليزي وتعريف واضح.",
+     "استخدم أنواع العلاقات من الكتالوج، واقترح نوعاً جديداً بدلاً من اختراعه."
+    ],
+    "avoid": [
+     "تحديد السجلات المكررة هنا؛ فهذه مهمة المطابقة.",
+     "توقّع استدلال OWL كامل؛ فالمستدل محدود عن قصد."
+    ]
+   },
+   "links": [
+    "goldenRecords"
+   ]
+  },
+  "workflows": {
+   "en": {
+    "title": "Workflows",
+    "purpose": "The approval and write-back processes that run on Flowable.",
+    "do": [
+     "Keep one workflow per request type and domain; reuse steps instead of copying workflows.",
+     "Put a second approval before any write-back to SAP.",
+     "Send a new version for review; running requests keep the version they started with."
+    ],
+    "avoid": [
+     "Writing business logic into a Script step that belongs in the model or a data quality test.",
+     "Letting the requester approve their own request."
+    ]
+   },
+   "ar": {
+    "title": "مسارات العمل",
+    "purpose": "مسارات الاعتماد والكتابة العكسية التي تعمل على Flowable.",
+    "do": [
+     "اجعل لكل نوع طلب ودومين مسار عمل واحداً، وأعد استخدام الخطوات بدلاً من نسخ المسارات.",
+     "ضع اعتماداً ثانياً قبل أي كتابة عكسية إلى SAP.",
+     "أرسل الإصدار الجديد للمراجعة؛ فالطلبات الجارية تكمل بالإصدار الذي بدأت به."
+    ],
+    "avoid": [
+     "كتابة منطق عمل في خطوة سكربت مكانه النموذج أو اختبار الجودة.",
+     "السماح لصاحب الطلب باعتماد طلبه."
+    ]
+   },
+   "links": [
+    "matches",
+    "connections"
+   ]
+  },
+  "jobs": {
+   "en": {
+    "title": "Job runs",
+    "purpose": "Every ingestion, matching and quality run, with its logs and timings.",
+    "do": [
+     "Open a failed run from the top and read its first error, not the last.",
+     "Compare the duration with the last 7 runs before raising a performance alarm."
+    ],
+    "avoid": [
+     "Re-running a failed load repeatedly without fixing the cause — duplicates in raw are harmless, but noise is not."
+    ]
+   },
+   "ar": {
+    "title": "تشغيلات المهام",
+    "purpose": "كل تشغيلات الاستيراد والمطابقة والجودة بسجلاتها وأوقاتها.",
+    "do": [
+     "افتح التشغيل الفاشل وابدأ بأول خطأ فيه، لا بآخره.",
+     "قارن مدة التشغيل بآخر 7 تشغيلات قبل الإبلاغ عن مشكلة أداء."
+    ],
+    "avoid": [
+     "إعادة تشغيل التحميل الفاشل مراراً دون إصلاح السبب."
+    ]
+   },
+   "links": [
+    "streams",
+    "dqAlerts"
+   ]
+  },
+  "streams": {
+   "en": {
+    "title": "Streams",
+    "purpose": "The live streaming jobs: standardise, quality, match and survivorship per entity.",
+    "do": [
+     "Watch lag and micro-batch time against the targets; rising lag usually means a skewed blocking key.",
+     "Pause a stream only with a maintenance announcement."
+    ],
+    "avoid": [
+     "Restarting a stream from the beginning to \"fix\" data — replay is for incidents, with an owner's approval."
+    ]
+   },
+   "ar": {
+    "title": "التدفقات",
+    "purpose": "مهام التدفق الحية: التوحيد والجودة والمطابقة والبقاء لكل كيان.",
+    "do": [
+     "راقب التأخير ومدة الدفعة مقابل الأهداف؛ فزيادة التأخير تعني غالباً مفتاح تجميع غير متوازن.",
+     "أوقف التدفق مؤقتاً فقط مع إعلان صيانة."
+    ],
+    "avoid": [
+     "إعادة تشغيل التدفق من البداية \"لإصلاح\" البيانات؛ فالإعادة للحوادث وبموافقة المالك."
+    ]
+   },
+   "links": [
+    "jobs",
+    "models"
+   ]
+  },
+  "reports": {
+   "en": {
+    "title": "Reports",
+    "purpose": "Ready-made analysis of golden records, quality and stewardship work.",
+    "do": [
+     "Filter by domain and period before sharing a number, and say which ones you used.",
+     "Schedule recurring reports as broadcasts instead of exporting by hand."
+    ],
+    "avoid": [
+     "Comparing numbers from different model versions as if they were the same."
+    ]
+   },
+   "ar": {
+    "title": "التقارير",
+    "purpose": "تحليلات جاهزة للسجلات الذهبية والجودة وأعمال الإشراف.",
+    "do": [
+     "رشّح حسب الدومين والفترة قبل مشاركة أي رقم، واذكر ما استخدمته.",
+     "جدول التقارير المتكررة كبث بدلاً من التصدير اليدوي."
+    ],
+    "avoid": [
+     "مقارنة أرقام من إصدارات نموذج مختلفة كأنها متطابقة."
+    ]
+   },
+   "links": [
+    "broadcasts",
+    "studio"
+   ]
+  },
+  "studio": {
+   "en": {
+    "title": "Report studio",
+    "purpose": "Build or edit a report on the governed golden-record views.",
+    "do": [
+     "Start from an existing report and save a copy; name it for the question it answers.",
+     "Pick the chart for the question: trend → line, comparison → bar, part of whole → stacked bar."
+    ],
+    "avoid": [
+     "Putting personal data (phones, national IDs) in a report that will be broadcast."
+    ]
+   },
+   "ar": {
+    "title": "استوديو التقارير",
+    "purpose": "أنشئ أو عدّل تقريراً على العروض المحكومة للسجلات الذهبية.",
+    "do": [
+     "ابدأ من تقرير موجود واحفظ نسخة، وسمّه بالسؤال الذي يجيب عنه.",
+     "اختر الرسم حسب السؤال: الاتجاه ← خطي، المقارنة ← أعمدة، الجزء من الكل ← أعمدة مكدسة."
+    ],
+    "avoid": [
+     "وضع بيانات شخصية (الهواتف، الأرقام القومية) في تقرير سيتم بثه."
+    ]
+   },
+   "links": [
+    "reports",
+    "broadcasts"
+   ]
+  },
+  "broadcasts": {
+   "en": {
+    "title": "Broadcasts",
+    "purpose": "Scheduled reports sent by email as PDF, PPTX or XLSX.",
+    "do": [
+     "Send to groups, not individuals, so leavers stop receiving automatically.",
+     "Keep attachments under 10 MB; larger exports go as a link."
+    ],
+    "avoid": [
+     "Broadcasting to people outside the domain's grants."
+    ]
+   },
+   "ar": {
+    "title": "البث",
+    "purpose": "تقارير مجدولة تُرسل بالبريد بصيغة PDF أو PPTX أو XLSX.",
+    "do": [
+     "أرسل إلى مجموعات لا أفراد، حتى يتوقف الإرسال تلقائياً لمن يغادر.",
+     "اجعل المرفقات أقل من 10 ميجابايت؛ والأكبر يُرسل كرابط."
+    ],
+    "avoid": [
+     "البث لأشخاص خارج صلاحيات الدومين."
+    ]
+   },
+   "links": [
+    "reports"
+   ]
+  },
+  "dataSync": {
+   "en": {
+    "title": "Data sync",
+    "purpose": "Flows that move data between sources and repositories on a schedule or on change.",
+    "do": [
+     "Map fields once in the flow and reuse the mapping; check the preview before activating.",
+     "Start with a small window (one day) and widen it once the counts reconcile."
+    ],
+    "avoid": [
+     "Using a sync flow to write corrections back to SAP — write-back runs only in approved workflows."
+    ]
+   },
+   "ar": {
+    "title": "مزامنة البيانات",
+    "purpose": "تدفقات تنقل البيانات بين المصادر والمستودعات بجدول زمني أو عند التغيير.",
+    "do": [
+     "اربط الحقول مرة واحدة في التدفق وأعد استخدام الربط، وراجع المعاينة قبل التفعيل.",
+     "ابدأ بنافذة صغيرة (يوم واحد) ثم وسّعها بعد تطابق الأعداد."
+    ],
+    "avoid": [
+     "استخدام تدفق المزامنة لكتابة تصحيحات إلى SAP؛ فالكتابة العكسية تتم فقط في مسارات عمل معتمدة."
+    ]
+   },
+   "links": [
+    "connections",
+    "jobs"
+   ]
+  },
+  "apiReference": {
+   "en": {
+    "title": "API reference",
+    "purpose": "The documented REST and GraphQL endpoints that applications use to read golden records.",
+    "do": [
+     "Read by master ID, and subscribe to changes.<entity> instead of polling.",
+     "Pin the API version in your client."
+    ],
+    "avoid": [
+     "Calling with a shared technical user — every client gets its own key and scopes."
+    ]
+   },
+   "ar": {
+    "title": "مرجع الواجهات البرمجية",
+    "purpose": "نقاط REST وGraphQL الموثقة التي تستخدمها التطبيقات لقراءة السجلات الذهبية.",
+    "do": [
+     "اقرأ بمعرّف السجل الرئيسي، واشترك في changes.<entity> بدلاً من الاستعلام المتكرر.",
+     "ثبّت إصدار الواجهة في تطبيقك."
+    ],
+    "avoid": [
+     "الاتصال بمستخدم تقني مشترك؛ فلكل تطبيق مفتاحه وصلاحياته."
+    ]
+   },
+   "links": [
+    "apiManagement"
+   ]
+  },
+  "apiManagement": {
+   "en": {
+    "title": "API management",
+    "purpose": "Clients, keys, scopes and usage of the golden-record APIs.",
+    "do": [
+     "Give each client the smallest scope it needs (domain and read or write).",
+     "Set an expiry on every key and rotate before it expires."
+    ],
+    "avoid": [
+     "Sending keys by email or chat; share them through the vault."
+    ]
+   },
+   "ar": {
+    "title": "إدارة الواجهات البرمجية",
+    "purpose": "التطبيقات والمفاتيح والصلاحيات واستخدام واجهات السجلات الذهبية.",
+    "do": [
+     "امنح كل تطبيق أقل صلاحية يحتاجها (الدومين والقراءة أو الكتابة).",
+     "حدد تاريخ انتهاء لكل مفتاح وجدده قبل انتهائه."
+    ],
+    "avoid": [
+     "إرسال المفاتيح بالبريد أو المحادثة؛ شاركها من خلال الخزنة."
+    ]
+   },
+   "links": [
+    "apiReference",
+    "audit"
+   ]
+  },
+  "users": {
+   "en": {
+    "title": "Users",
+    "purpose": "People synced from Entra ID or SuccessFactors, with their roles and grants.",
+    "do": [
+     "Grant roles on a department or team, not person by person.",
+     "Review people with direct grants every quarter."
+    ],
+    "avoid": [
+     "Creating local users for people who exist in the directory.",
+     "Giving one person both the requester and approver role in the same domain."
+    ]
+   },
+   "ar": {
+    "title": "المستخدمون",
+    "purpose": "الأشخاص المتزامنون من Entra ID أو SuccessFactors بأدوارهم وصلاحياتهم.",
+    "do": [
+     "امنح الأدوار على مستوى القسم أو الفريق، لا لكل شخص.",
+     "راجع من لديهم صلاحيات مباشرة كل ربع سنة."
+    ],
+    "avoid": [
+     "إنشاء مستخدمين محليين لأشخاص موجودين في الدليل.",
+     "منح الشخص نفسه دور مقدم الطلب والمعتمد في الدومين نفسه."
+    ]
+   },
+   "links": [
+    "roles",
+    "audit"
+   ]
+  },
+  "roles": {
+   "en": {
+    "title": "Roles & access",
+    "purpose": "What each role can see and do, per domain.",
+    "do": [
+     "Start from a standard role (Viewer, Steward, Data owner, Admin) and add only what is missing.",
+     "Keep segregation of duties: whoever submits a request never approves it."
+    ],
+    "avoid": [
+     "Giving Admin to solve an access problem."
+    ]
+   },
+   "ar": {
+    "title": "الأدوار والصلاحيات",
+    "purpose": "ما يمكن لكل دور رؤيته وفعله في كل دومين.",
+    "do": [
+     "ابدأ من دور قياسي (مشاهد، مسؤول بيانات، مالك بيانات، مسؤول نظام) وأضف ما ينقص فقط.",
+     "حافظ على فصل المهام: من يقدّم الطلب لا يعتمده."
+    ],
+    "avoid": [
+     "منح صلاحية مسؤول النظام لحل مشكلة وصول."
+    ]
+   },
+   "links": [
+    "users",
+    "domains"
+   ]
+  },
+  "system": {
+   "en": {
+    "title": "System configuration",
+    "purpose": "Platform settings: retention, SLAs, notifications and integrations.",
+    "do": [
+     "Change one setting at a time and note the reason; every change is audited.",
+     "Announce changes that affect users before they take effect."
+    ],
+    "avoid": [
+     "Shortening retention below legal or audit needs."
+    ]
+   },
+   "ar": {
+    "title": "إعدادات النظام",
+    "purpose": "إعدادات المنصة: الاحتفاظ بالبيانات ومستويات الخدمة والإشعارات والتكاملات.",
+    "do": [
+     "غيّر إعداداً واحداً في كل مرة واكتب السبب؛ فكل تغيير مسجّل.",
+     "أعلن عن التغييرات التي تؤثر على المستخدمين قبل تطبيقها."
+    ],
+    "avoid": [
+     "تقليل مدة الاحتفاظ عن المتطلبات القانونية أو متطلبات التدقيق."
+    ]
+   },
+   "links": [
+    "announcements",
+    "audit"
+   ]
+  },
+  "announcements": {
+   "en": {
+    "title": "Announcements",
+    "purpose": "Messages to users with an audience and a publish window.",
+    "do": [
+     "Target the audience by domain or role; not everyone needs every message.",
+     "Set an end date so the message retires on its own."
+    ],
+    "avoid": [
+     "Using an announcement for a decision record — decisions live in requests and the audit log."
+    ]
+   },
+   "ar": {
+    "title": "الإعلانات",
+    "purpose": "رسائل للمستخدمين لها جمهور ونافذة نشر.",
+    "do": [
+     "حدد الجمهور بالدومين أو الدور؛ فليس كل رسالة للجميع.",
+     "حدد تاريخ انتهاء حتى تنتهي الرسالة تلقائياً."
+    ],
+    "avoid": [
+     "استخدام الإعلان كسجل قرار؛ فالقرارات مكانها الطلبات وسجل التدقيق."
+    ]
+   },
+   "links": [
+    "feeds",
+    "system"
+   ]
+  },
+  "audit": {
+   "en": {
+    "title": "Audit log",
+    "purpose": "Who did what, when — the forensic record of every change.",
+    "do": [
+     "Filter by object and period first, then by person.",
+     "Export the filtered view as evidence; it keeps the query you used."
+    ],
+    "avoid": [
+     "Relying on Feeds or emails as evidence: only the audit log is."
+    ]
+   },
+   "ar": {
+    "title": "سجل التدقيق",
+    "purpose": "من فعل ماذا ومتى؛ السجل الرسمي لكل تغيير.",
+    "do": [
+     "رشّح بالعنصر والفترة أولاً ثم بالشخص.",
+     "صدّر العرض المرشّح كدليل؛ فهو يحفظ الاستعلام المستخدم."
+    ],
+    "avoid": [
+     "الاعتماد على الأنشطة أو البريد كدليل؛ فالدليل هو سجل التدقيق فقط."
+    ]
+   },
+   "links": [
+    "users",
+    "feeds"
+   ]
+  },
+  "models": {
+   "en": {
+    "title": "Models & rules",
+    "purpose": "How records are standardised, compared, matched and merged — one versioned model per repository.",
+    "do": [
+     "Block on standardised keys (phone, national ID, first name + governorate), never on a name alone.",
+     "Use Suggest thresholds with the business costs instead of picking numbers by feel.",
+     "Check precision and recall on the labelled pairs before you publish a version."
+    ],
+    "avoid": [
+     "Lowering the auto-merge threshold to empty the review queue — wrong merges cost more than reviews.",
+     "Adding a blocking rule without looking at its comparison count."
+    ]
+   },
+   "ar": {
+    "title": "النماذج والقواعد",
+    "purpose": "كيف تُوحَّد السجلات وتُقارن وتُطابق وتُدمج؛ نموذج واحد بإصدارات لكل مستودع.",
+    "do": [
+     "اجعل التجميع على مفاتيح موحدة (الهاتف، الرقم القومي، الاسم الأول + المحافظة)، لا على الاسم وحده.",
+     "استخدم \"اقتراح الحدود\" بتكاليف العمل بدلاً من اختيار الأرقام بالإحساس.",
+     "راجع الدقة والاسترجاع على الأزواج المصنفة قبل نشر أي إصدار."
+    ],
+    "avoid": [
+     "خفض حد الدمج التلقائي لتفريغ طابور المراجعة؛ فالدمج الخاطئ أغلى من المراجعة.",
+     "إضافة قاعدة تجميع دون النظر إلى عدد مقارناتها."
+    ]
+   },
+   "links": [
+    "matches",
+    "repository"
+   ]
+  },
+  "goldenRecords": {
+   "en": {
+    "title": "Golden records",
+    "purpose": "The trusted, merged record per real customer, vendor or product.",
+    "do": [
+     "Search by ID, phone or national ID before creating a new record — the duplicate check runs too.",
+     "Save a view for the filters you use every week."
+    ],
+    "avoid": [
+     "Exporting golden records to maintain them in Excel; change them through requests."
+    ]
+   },
+   "ar": {
+    "title": "السجلات الذهبية",
+    "purpose": "السجل الموثوق المدمج لكل عميل أو مورد أو منتج حقيقي.",
+    "do": [
+     "ابحث بالمعرّف أو الهاتف أو الرقم القومي قبل إنشاء سجل جديد؛ ففحص التكرار يعمل أيضاً.",
+     "احفظ \"طريقة عرض\" للفلاتر التي تستخدمها كل أسبوع."
+    ],
+    "avoid": [
+     "تصدير السجلات الذهبية لتعديلها في Excel؛ عدّلها من خلال الطلبات."
+    ]
+   },
+   "links": [
+    "goldenRecord",
+    "matches"
+   ]
+  },
+  "goldenRecord": {
+   "en": {
+    "title": "Golden record",
+    "purpose": "One golden record: its values, where each value came from, its relationships and history.",
+    "do": [
+     "Check the source and rule behind a value (lineage) before you dispute it.",
+     "Change values through a change request so the workflow can write back to SAP.",
+     "Link related records (branch of, parent of) with the relationship builder, not by merging."
+    ],
+    "avoid": [
+     "Merging a branch with its head office — that is a relationship, not the same customer."
+    ]
+   },
+   "ar": {
+    "title": "السجل الذهبي",
+    "purpose": "سجل ذهبي واحد: قيمه ومصدر كل قيمة وعلاقاته وتاريخه.",
+    "do": [
+     "راجع مصدر القيمة والقاعدة التي اختارتها (النسب) قبل الاعتراض عليها.",
+     "غيّر القيم من خلال طلب تغيير حتى يكتب مسار العمل التغيير إلى SAP.",
+     "اربط السجلات المرتبطة (فرع من، تابع لـ) من منشئ العلاقات، لا بالدمج."
+    ],
+    "avoid": [
+     "دمج الفرع مع المركز الرئيسي؛ فهذه علاقة وليست العميل نفسه."
+    ]
+   },
+   "links": [
+    "matches",
+    "goldenRecords"
+   ]
+  },
+  "matches": {
+   "en": {
+    "title": "Match detection",
+    "purpose": "Review the pairs and stopped requests that the model could not decide alone.",
+    "do": [
+     "Decide on evidence: compare national ID, phone and school or address, not the name alone.",
+     "Work the oldest items first; Auto-assign spreads the queue fairly within the SLA.",
+     "Resolve Clusters as a group: a shared phone can chain different people together."
+    ],
+    "avoid": [
+     "Merging when unsure — choose Defer or assign and add a note; a wrong merge is hard to undo.",
+     "Reviewing your own request."
+    ]
+   },
+   "ar": {
+    "title": "اكتشاف التطابق",
+    "purpose": "راجع الأزواج والطلبات الموقوفة التي لم يستطع النموذج الحسم فيها.",
+    "do": [
+     "احسم بالأدلة: قارن الرقم القومي والهاتف والمدرسة أو العنوان، لا الاسم وحده.",
+     "ابدأ بالأقدم؛ فالتوزيع التلقائي يقسّم الطابور بعدل في حدود مستوى الخدمة.",
+     "احسم المجموعات كوحدة واحدة؛ فالهاتف المشترك قد يربط أشخاصاً مختلفين."
+    ],
+    "avoid": [
+     "الدمج مع عدم التأكد؛ اختر \"تأجيل أو تعيين\" وأضف ملاحظة، فالدمج الخاطئ صعب التراجع عنه.",
+     "مراجعة طلبك الشخصي."
+    ]
+   },
+   "links": [
+    "models",
+    "goldenRecord"
+   ]
+  },
+  "quarantine": {
+   "en": {
+    "title": "Quarantine",
+    "purpose": "Records stopped by a blocking quality test before they reach matching.",
+    "do": [
+     "Fix the cause in the source system, then release; releasing alone brings the record back next load.",
+     "Group by test to fix many records with one source correction."
+    ],
+    "avoid": [
+     "Disabling the test to empty the quarantine."
+    ]
+   },
+   "ar": {
+    "title": "الحجر",
+    "purpose": "سجلات أوقفها اختبار جودة حاجب قبل وصولها إلى المطابقة.",
+    "do": [
+     "أصلح السبب في النظام المصدر ثم أفرج عن السجل؛ فالإفراج وحده يعيده مع التحميل التالي.",
+     "جمّع حسب الاختبار لإصلاح سجلات كثيرة بتصحيح واحد في المصدر."
+    ],
+    "avoid": [
+     "تعطيل الاختبار لتفريغ الحجر."
+    ]
+   },
+   "links": [
+    "dqTests",
+    "dqAlerts"
+   ]
+  },
+  "dqTests": {
+   "en": {
+    "title": "Test cases",
+    "purpose": "Great Expectations tests on sources and golden records, with their owners and schedules.",
+    "do": [
+     "Test as early as possible: at source level for formats, on golden records for business rules.",
+     "Give each test an owner and a severity; only blocking tests quarantine records.",
+     "Write the description so a steward knows how to fix a failure."
+    ],
+    "avoid": [
+     "Duplicating the same rule in several tests.",
+     "Making a test blocking before it has run for a week as a warning."
+    ]
+   },
+   "ar": {
+    "title": "حالات الاختبار",
+    "purpose": "اختبارات Great Expectations على المصادر والسجلات الذهبية بملّاكها وجداولها.",
+    "do": [
+     "اختبر مبكراً قدر الإمكان: على المصدر للصيغ، وعلى السجلات الذهبية لقواعد العمل.",
+     "حدد لكل اختبار مالكاً ودرجة خطورة؛ فالاختبارات الحاجبة فقط تحجز السجلات.",
+     "اكتب الوصف بحيث يعرف المسؤول كيف يصلح الفشل."
+    ],
+    "avoid": [
+     "تكرار القاعدة نفسها في أكثر من اختبار.",
+     "جعل الاختبار حاجباً قبل أن يعمل أسبوعاً كتحذير."
+    ]
+   },
+   "links": [
+    "dqAlerts",
+    "quarantine"
+   ]
+  },
+  "dqTest": {
+   "en": {
+    "title": "Test case",
+    "purpose": "One test: its rule, history, failed rows and the alert it raises.",
+    "do": [
+     "Read the trend before changing the threshold — a sudden drop usually means a source change.",
+     "Change the rule as a new version with a reason."
+    ],
+    "avoid": [
+     "Lowering the threshold just to make the test pass."
+    ]
+   },
+   "ar": {
+    "title": "حالة اختبار",
+    "purpose": "اختبار واحد: قاعدته وتاريخه والصفوف الفاشلة والتنبيه الذي يطلقه.",
+    "do": [
+     "اقرأ الاتجاه قبل تغيير الحد؛ فالهبوط المفاجئ يعني غالباً تغييراً في المصدر.",
+     "غيّر القاعدة كإصدار جديد مع ذكر السبب."
+    ],
+    "avoid": [
+     "خفض الحد لمجرد أن ينجح الاختبار."
+    ]
+   },
+   "links": [
+    "dqTests",
+    "dqAlerts"
+   ]
+  },
+  "dqAlerts": {
+   "en": {
+    "title": "Alerts",
+    "purpose": "Failed tests and incidents that need someone to act.",
+    "do": [
+     "Acknowledge an alert as soon as you start on it, so others do not duplicate the work.",
+     "Close it with the cause and the fix; the next person will search for it."
+    ],
+    "avoid": [
+     "Muting a noisy alert instead of fixing the test."
+    ]
+   },
+   "ar": {
+    "title": "التنبيهات",
+    "purpose": "اختبارات فاشلة وحوادث تحتاج من يتصرف.",
+    "do": [
+     "أكّد استلام التنبيه بمجرد البدء فيه حتى لا يكرر غيرك العمل.",
+     "أغلقه بذكر السبب والإصلاح؛ فالشخص التالي سيبحث عنه."
+    ],
+    "avoid": [
+     "كتم تنبيه مزعج بدلاً من إصلاح الاختبار."
+    ]
+   },
+   "links": [
+    "dqTests",
+    "jobs"
+   ]
+  },
+  "feeds": {
+   "en": {
+    "title": "Feeds",
+    "purpose": "What happened in your domains, and conversations with your team.",
+    "do": [
+     "Follow the domains and records you are responsible for; mute the rest.",
+     "Mention a colleague with @ when you need them; they get a notification.",
+     "Open the card to act — decisions happen on the record, pair or request page."
+    ],
+    "avoid": [
+     "Asking for an approval in a comment: submit a request instead.",
+     "Posting personal data (phones, IDs) in a post."
+    ]
+   },
+   "ar": {
+    "title": "الأنشطة",
+    "purpose": "ما حدث في دوميناتك والمحادثات مع فريقك.",
+    "do": [
+     "تابع الدومينات والسجلات التي أنت مسؤول عنها، وتجاهل الباقي.",
+     "اذكر زميلك بـ @ عندما تحتاجه؛ وسيصله إشعار.",
+     "افتح البطاقة للتصرف؛ فالقرارات تتم في صفحة السجل أو الزوج أو الطلب."
+    ],
+    "avoid": [
+     "طلب الاعتماد في تعليق؛ قدّم طلباً بدلاً من ذلك.",
+     "نشر بيانات شخصية (هواتف، أرقام قومية) في منشور."
+    ]
+   },
+   "links": [
+    "announcements",
+    "matches"
+   ]
+  },
+  "default": {
+   "en": {
+    "title": "This page",
+    "purpose": "General good practice in Repo.io.",
+    "do": [
+     "Change master data only through requests, so it is approved, audited and written back.",
+     "Use the page tour from Help the first time you open a page."
+    ],
+    "avoid": [
+     "Sharing personal data outside the console."
+    ]
+   },
+   "ar": {
+    "title": "هذه الصفحة",
+    "purpose": "ممارسات عامة جيدة في Repo.io.",
+    "do": [
+     "غيّر البيانات الرئيسية فقط من خلال الطلبات، حتى تُعتمد وتُسجل وتُكتب للمصدر.",
+     "استخدم جولة الصفحة من المساعدة عند فتح الصفحة أول مرة."
+    ],
+    "avoid": [
+     "مشاركة البيانات الشخصية خارج المنصة."
+    ]
+   },
+   "links": [
+    "home"
+   ]
+  }
+ }
+}

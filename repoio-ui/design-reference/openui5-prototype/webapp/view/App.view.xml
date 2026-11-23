@@ -32,12 +32,15 @@
 				<Button id="bellBtn" icon="sap-icon://bell" type="Transparent" tooltip="{i18n>shell.notifications}" ariaLabel="{i18n>shell.notifications}" press=".onNotifications" ariaHasPopup="Dialog">
 					<customData><BadgeCustomData id="bellBadge" key="badge" value="" visible="false" animation="Update"/></customData>
 				</Button>
+				<!-- Best practices for the page on screen (the same guide is also in the Help menu) -->
+				<Button id="guideBtn" icon="sap-icon://lightbulb" type="Transparent" tooltip="{i18n>bp.tip}" ariaLabel="{i18n>bp.tip}" ariaHasPopup="Dialog" press=".onGuide"/>
 				<!-- Help: guided tours (platform tour for the user's roles, the current page's tour, preview as another role) and the user guide -->
 				<MenuButton id="helpBtn" icon="sap-icon://sys-help" type="Transparent" tooltip="{i18n>help.title}" ariaLabel="{i18n>help.title}">
 					<menu>
 						<Menu itemSelected=".onHelp">
 							<MenuItem key="platform" text="{i18n>help.platform}" icon="sap-icon://travel-request"/>
 							<MenuItem key="page" text="{i18n>help.page}" icon="sap-icon://hint" enabled="{view>/shell/pageTour}"/>
+							<MenuItem key="bestPractices" text="{i18n>bp.menu}" icon="sap-icon://lightbulb"/>
 							<MenuItem text="{i18n>help.preview}" icon="sap-icon://role" startsSection="true">
 								<items>
 									<MenuItem key="as:steward" text="{i18n>help.as.steward}"/>

@@ -116,6 +116,10 @@
 				"type": "sap.ui.model.json.JSONModel",
 				"uri": "model/stewardship.json"
 			},
+			"guides": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/guides.json"
+			},
 			"optimise": {
 				"type": "sap.ui.model.json.JSONModel",
 				"uri": "model/optimise.json"

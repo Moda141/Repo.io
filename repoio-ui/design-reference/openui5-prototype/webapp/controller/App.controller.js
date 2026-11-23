@@ -24,10 +24,13 @@ sap.ui.define([
 	"sap/m/Bar",
 	"sap/m/IllustratedMessage",
 	"repoio/proto/util/people",
-	"repoio/proto/control/PersonLink"
+	"repoio/proto/control/PersonLink",
+	"sap/ui/core/Icon",
+	"sap/m/Link",
+	"sap/m/FlexBox"
 ], function (Controller, NavigationListItem, NavigationListGroup, ResponsivePopover, VBox, HBox, Avatar, Title, Text, Label, ObjectStatus, List,
 	StandardListItem, MessageToast, Tour, Access, BaseController, HashChanger, NotificationList, NotificationListGroup, NotificationListItem,
-	Button, Bar, IllustratedMessage, people, PersonLink) {
+	Button, Bar, IllustratedMessage, people, PersonLink, Icon, Link, FlexBox) {
 	"use strict";
 
 	return Controller.extend("repoio.proto.controller.App", {
@@ -376,6 +379,50 @@ sap.ui.define([
 			else if (k === "page") { this.onPageTour(); }
 			else if (k.indexOf("as:") === 0) { var g = k.slice(3); this.onTour(g === "viewer" ? [] : [g], g); }
 			else if (k === "guide") { MessageToast.show(this._T()("help.guideT")); }
+			else if (k === "bestPractices") { this.onGuide({ getSource: function () { return this.byId("guideBtn"); }.bind(this) }); }
+		},
+
+		/* ---------- Best practices for the page on screen ----------
+		   Static help content (docs/guides in the product, model/guides.json here): what the page is for, what to do,
+		   what to avoid and related pages. It explains the governed path; it never holds business rules or data. */
+		onGuide: function (oEvent) {
+			var that = this, C = this.getOwnerComponent(), M = C.getModel("guides"), oBtn = oEvent.getSource(), t = this._t.bind(this);
+			if (this._guide && this._guide.isOpen()) { this._guide.close(); return; }
+			M.dataLoaded().then(function () {
+				var d = M.getData(), route = that._route || "home", key = d.alias[route] || route, gd = d.guides[key] || d.guides["default"],
+					L = gd[that._lang() === "ar" ? "ar" : "en"], R = C.getRouter(),
+					NOARGS = ["home", "domains", "connections", "ontology", "workflows", "jobs", "streams", "reports", "broadcasts", "dataSync", "apiReference",
+						"apiManagement", "users", "roles", "system", "announcements", "audit", "models", "goldenRecords", "matches", "quarantine", "dqTests", "dqAlerts", "feeds"],
+					item = function (s, icon, cls) {
+						return new HBox({ alignItems: "Start", renderType: "Bare", items: [
+							new Icon({ src: icon, decorative: true }).addStyleClass(cls), new Text({ text: s })
+						] }).addStyleClass("repoioBpItem");
+					},
+					links = (gd.links || []).filter(function (k) { return NOARGS.indexOf(k) > -1 && k !== route && d.guides[k]; }).map(function (k) {
+						return new Link({ text: d.guides[k][that._lang() === "ar" ? "ar" : "en"].title, press: function () { that._guide.close(); R.navTo(k, {}); } });
+					});
+				if (that._guide) { that._guide.destroy(); }
+				that._guide = new ResponsivePopover({
+					placement: "Bottom", contentWidth: "27rem", showHeader: true,
+					customHeader: new Bar({ contentLeft: [new Icon({ src: "sap-icon://lightbulb", decorative: true }).addStyleClass("repoioBpHeadIcon"),
+						new Title({ text: t("bp.title", [L.title]), level: "H2", wrapping: true })] }),
+					content: [new VBox({ renderType: "Bare", items: [
+						new Text({ text: L.purpose }).addStyleClass("repoioBpPurpose"),
+						new Title({ text: t("bp.do"), level: "H3" }).addStyleClass("repoioBpSec"),
+						new VBox({ renderType: "Bare", items: L["do"].map(function (s) { return item(s, "sap-icon://accept", "repoioBpDo"); }) }),
+						new Title({ text: t("bp.avoid"), level: "H3" }).addStyleClass("repoioBpSec"),
+						new VBox({ renderType: "Bare", items: L.avoid.map(function (s) { return item(s, "sap-icon://decline", "repoioBpAvoid"); }) }),
+						new Title({ text: t("bp.related"), level: "H3", visible: links.length > 0 }).addStyleClass("repoioBpSec"),
+						new FlexBox({ wrap: "Wrap", renderType: "Bare", items: links, visible: links.length > 0 }).addStyleClass("repoioBpLinks")
+					] }).addStyleClass("repoioBpBody")],
+					endButton: new Button({ text: t("bp.guide"), icon: "sap-icon://course-book", type: "Transparent", press: function () {
+						that._guide.close(); MessageToast.show(t("help.guideT"));
+					} }),
+					afterClose: function () { oBtn.focus(); }
+				}).addStyleClass("repoioBp");
+				that.getView().addDependent(that._guide);
+				that._guide.openBy(oBtn);
+			});
 		},
 
 		onUser: function (oEvent) {
