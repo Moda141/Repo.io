@@ -59,6 +59,10 @@ request templates + reference data registry.
       terms, price list; the combination unique per customer), mapped
       to C4C account sales data and ERP KNVV — not a single division
       field.
+- [ ] Template studio fields API (ADR-0015 §1b): for a (domain, source
+      system), the source tables and columns mapped to model attributes,
+      plus request-only fields; reference lists seeded from a column's
+      distinct values, with unapproved values kept out of the list.
 - [ ] Reference-data schema and registry: entries assigned to (domain,
       source/target system); the lists API filters by domain + system —
       full lists are never sent to the client.

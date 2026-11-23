@@ -10,7 +10,8 @@
   - `.claude/skills/repoio-templates-refdata/SKILL.md`.
 - Does not change:
   - one template belongs to one domain;
-  - fields come only from the `repoio-spec` entity schema;
+  - fields come only from the `repoio-spec` entity schema (shown by the source
+    system's table and column they map to, §1b);
   - reference values come only from Reference data management, filtered
     by target system (the template's, §1a);
   - author, approve and publish are separate RBAC actions, and published
@@ -74,21 +75,52 @@ never spans domains.
     **across the whole domain**, whatever the account type, as agreed for
     matching.
 
+### 1b. Fields come from the source system's tables
+
+*Amended 2026-11-23 (Mohamed).*
+
+- The author picks the **source system** inside the studio. It is the same
+  system the request writes back to (the target system of §1a): one choice.
+- Once it is picked, the Fields pane lists **that system's tables and
+  columns** (for example C4C `sales.customer.AccountType`, ERP
+  `sd.kna1.KTOKD`). Each column is an entity-schema attribute through the
+  repository's field → model-attribute mapping (ADR-0001). A column with no
+  mapping is not offered, and an attribute the system has no column for
+  (for example the national ID in ERP) is not offered for that system.
+  Request-only fields (reason, effective date, comment, attachments) are
+  listed apart: they belong to the request, never to the source table.
+- **Reference lists:** picking a coded column (account type in C4C,
+  account group `KTOKD` in ERP, governorate, sales organisation, …) makes
+  it a reference list. Its values are the (domain, system) list in
+  Reference data management, which is **seeded from the column's distinct
+  values** and approved by a steward. Values found in the column but not
+  approved (typos, retired codes) never become choices. The studio shows
+  where a list came from: table, column, distinct values found, values
+  approved.
+- **Account type (C4C):** the account type is a column like any other. When
+  the author puts it on a C4C template, its properties ask which account
+  type the template is for; that fixes the value (§1a). In ERP the account
+  group stays a choice on the form.
+- Switching the source system of a draft re-lists the fields; fields with no
+  column in the new system are flagged and block publishing.
+
 ### 2. The studio
 
 The studio has three panes.
 
-- **Fields:** the entity schema's fields, grouped and searchable. Only schema
-  fields can be added, and nothing is free-typed into the schema. A field
-  already on the form is marked.
+- **Fields:** the source system's tables and columns (§1b), grouped by table
+  and searchable, then the request-only fields. Only these can be added, and
+  nothing is free-typed into the schema. A field already on the form is
+  marked.
 - **Canvas:** sections with ordered fields. There are two views. *Design*
   shows each field's widget, badges and errors. *Preview* renders the real
-  form as the requester will see it, in Arabic or English and for a chosen
-  target system the author set (C4C or ERP).
+  form as the requester will see it, in Arabic or English, with the lists of
+  the template's source system.
 - **Properties:** the selected field's or section's settings. When nothing is
   selected, it shows the template's settings: duplicate check and its fields,
   required attachments, applicable workflows and a visibility preview. The
-  target system and the account type are in the studio header.
+  source system is in the studio header; the account type a C4C template is
+  for is set on the account-type field.
 
 ### 3. How a field is presented, as allowed by its schema type
 
@@ -109,8 +141,8 @@ The studio has three panes.
   schema-required field optional or accept values the schema rejects.
 - **Reference lists** are bound by the schema. The studio picks the
   presentation, not the values. The values come from Reference data
-  management for the template's target system, so a list updated there
-  updates every template.
+  management for the template's source system (seeded from the column's
+  distinct values, §1b), so a list updated there updates every template.
 - **Cascades** (governorate → territory → school, sales org → distribution
   channel and division) come from the parent links in the reference data. The
   studio only switches a cascade on; it never defines the mapping.

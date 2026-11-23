@@ -78,13 +78,18 @@ description: Use when working on Repo.io request templates or reference data —
    a condition. ERP templates keep the account type as a form field (ERP
    validates in its application layer). Workflows offered write back to that target system or not
    at all.
-9. **Arrays are tables, rows are governed lines.** For a repeating group
+9. **Fields by source table, values by reference data** (ADR-0015 §1b).
+   The studio lists the picked source system's columns that map to model
+   attributes, plus request-only fields. A coded column's list is the
+   (domain, system) reference list seeded from the column's distinct
+   values and approved by a steward — never the raw distinct values.
+10. **Arrays are tables, rows are governed lines.** For a repeating group
    (sales areas, phones, bank accounts) each row is validated on its own;
    removing an existing row in a change request becomes a block line
    (for a sales area) — never a hard delete.
-10. **Template pre-fill fields validate against `repoio-spec`** entity
+11. **Template pre-fill fields validate against `repoio-spec`** entity
    schemas — a template is not a place to invent fields.
-11. **The UI owns nothing here** — templates, domains, roles and
+12. **The UI owns nothing here** — templates, domains, roles and
    reference data all come from APIs; the screens consume.
 
 ## Data model sketch

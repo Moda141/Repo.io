@@ -133,7 +133,8 @@
        - **(+) Template authoring** — steward side: a list of templates
          (domain, request type, status, version, usage) and the
          **template studio** (ADR-0015): fields from the schema ·
-         target system and account type set by the author · sections
+         source system set by the author (fields listed by its tables and
+         columns; coded columns become reference lists) · sections
          canvas (Design / Preview in AR·EN) ·
          properties (widget by schema type — text, formatted input,
          dropdown / radio / value help from reference data, table for
@@ -145,7 +146,9 @@
      - **(+) Reference data management** — governed code lists per
        (domain, source/target system pair): values, versions, activation;
        served to request forms as dropdowns — governed values are never
-       free-typed; the lists follow the template's target system (set by its author).
+       free-typed; the lists follow the template's source system (set by its
+       author); a list can be seeded from a source column's distinct values,
+       which a steward approves.
        Steward-maintained. [supports J3]
    - **Data Quality management**
      - **Test cases** — Great Expectations tests: repository gate tests

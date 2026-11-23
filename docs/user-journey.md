@@ -316,9 +316,12 @@ history (unmerge is a governed change, not an undo button).
    closed enum from README §3, the entity type, from the steward's
    granted domains only) and the **request type** (create · change
    selected fields · change status · change sensitive data · link
-   records), which gives a starter layout; then the **target system**
-   (C4C or ERP); for **C4C**, also the **account type** the template is
-   for (a teacher template carries only what a teacher needs; a C4C create
+   records), which gives a starter layout; then the **source system**
+   (C4C or ERP — also the system the request writes back to). The Fields
+   pane lists that system's tables and columns (mapped to the model) and
+   the request-only fields; a coded column becomes a reference list from
+   Reference data management, seeded from the column's distinct values; for **C4C**, the **account type** the template is
+   for is set on the account-type field once it is on the form (a teacher template carries only what a teacher needs; a C4C create
    template must have one). An ERP template leaves the account type as a
    field on the form — ERP validates it in its application layer.
    - Add fields from the `repoio-spec` schema to sections on the canvas;

@@ -377,6 +377,12 @@ system (ADR-0015).**
   … The template's author sets the target system, not the requester; in
   request forms, the reference lists shown are filtered by it: values
   valid for C4C never leak into an ERP-targeted request.
+- The author picks the **source system** inside the template studio (the
+  same system the request writes back to). The fields offered are that
+  system's table columns mapped to the model; a coded column (account
+  type, account group, governorate, …) becomes a reference list whose
+  values come from Reference data management, seeded from the column's
+  distinct values and approved by a steward (ADR-0015 §1b).
 - A **C4C** template is made for **one account type** (for example a
   teacher template, a school template), because C4C validates by account
   type; its form has no unused fields. An **ERP** template does not fix the
