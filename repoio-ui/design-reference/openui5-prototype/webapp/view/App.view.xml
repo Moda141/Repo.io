@@ -19,8 +19,10 @@
 					<layoutData><OverflowToolbarLayoutData priority="NeverOverflow"/></layoutData>
 				</Button>
 				<Image src="img/logo.svg" height="1.75rem" alt="repo.io" press=".onHome" class="repoioLogo" decorative="false"/>
-				<SearchField id="navSearch" width="22rem" class="repoioNavSearch" placeholder="{i18n>shell.navSearch}"
-					liveChange=".onNavSearch" search=".onNavSearch" ariaLabel="{i18n>shell.navSearch}">
+				<!-- Global search (ADR-0014): results grouped by type open under the field as you type; everything stays in the
+				     search bar (no separate page). Press / to focus, ↓ to move into the results, Esc to close. -->
+				<SearchField id="navSearch" width="30rem" class="repoioNavSearch" placeholder="{i18n>shell.search}"
+					liveChange=".onShellLive" search=".onShellSearch" ariaLabel="{i18n>shell.search}">
 					<layoutData><OverflowToolbarLayoutData priority="Low" shrinkable="true" minWidth="10rem"/></layoutData>
 				</SearchField>
 				<ToolbarSpacer/>

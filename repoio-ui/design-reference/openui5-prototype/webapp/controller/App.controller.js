@@ -27,10 +27,17 @@ sap.ui.define([
 	"repoio/proto/control/PersonLink",
 	"sap/ui/core/Icon",
 	"sap/m/Link",
-	"sap/m/FlexBox"
+	"sap/m/FlexBox",
+	"sap/m/SuggestionItem",
+	"repoio/proto/util/search",
+	"sap/m/Popover",
+	"sap/m/CustomListItem",
+	"sap/m/GroupHeaderListItem",
+	"sap/m/FormattedText",
+	"sap/m/ToggleButton"
 ], function (Controller, NavigationListItem, NavigationListGroup, ResponsivePopover, VBox, HBox, Avatar, Title, Text, Label, ObjectStatus, List,
 	StandardListItem, MessageToast, Tour, Access, BaseController, HashChanger, NotificationList, NotificationListGroup, NotificationListItem,
-	Button, Bar, IllustratedMessage, people, PersonLink, Icon, Link, FlexBox) {
+	Button, Bar, IllustratedMessage, people, PersonLink, Icon, Link, FlexBox, SuggestionItem, Search, Popover, CustomListItem, GroupHeaderListItem, FormattedText, ToggleButton) {
 	"use strict";
 
 	return Controller.extend("repoio.proto.controller.App", {
@@ -48,6 +55,7 @@ sap.ui.define([
 			}.bind(this));
 			this.getOwnerComponent().getRouter().attachRouteMatched(this._onRouteMatched, this);
 			this._watchScrollAreas();
+			this._searchShortcut();
 			Promise.all([this.getOwnerComponent().getModel("feeds").dataLoaded(), this.getOwnerComponent().bundleReady]).then(this._syncBell.bind(this));
 		},
 
@@ -117,6 +125,138 @@ sap.ui.define([
 			if (this._sSelectedKey) {
 				this.byId("sideNavigation").setSelectedKey(this._sSelectedKey);
 			}
+		},
+
+		/* ---------- Global search (ADR-0014): the same index as Explore; GET /search?q=&limit=8 in the product ---------- */
+		_searchDocs: function () {
+			var C = this.getOwnerComponent(), lang = this._lang(), names = ["data", "nav", "golden", "dq", "workflows", "analytics", "stewardship"];
+			return Promise.all(names.map(function (n) { return C.getModel(n).dataLoaded(); }).concat([C.bundleReady])).then(function () {
+				if (!C._searchIdx || C._searchIdx.lang !== lang) {
+					C._searchIdx = { lang: lang, docs: Search.build(C, function (k, a) { return C.bundle.getText(k, a); }, lang === "ar") };
+				}
+				return C._searchIdx.docs;
+			});
+		},
+		/* Results panel under the search field: type chips, groups (best 4 of each), "Show all" per group, recent searches
+		   and browse-by-type when empty. GET /search?q=&type= in the product (role→domain grants applied server-side). */
+		onShellLive: function (oEvent) {
+			var that = this, q = oEvent.getParameter("newValue") || "";
+			clearTimeout(this._sT);
+			this._sT = setTimeout(function () { that._sType = ""; that._shellShow(q.trim()); }, 140);
+		},
+		onShellSearch: function (oEvent) {
+			if (oEvent.getParameter("clearButtonPressed")) { this._shellClose(); return; }
+			var q = (oEvent.getParameter("query") || "").trim(), that = this;
+			// Enter opens the best result; the panel stays the place to browse the rest
+			this._searchDocs().then(function (docs) {
+				var h = q && Search.search(docs, q)[0];
+				if (h) { that._shellOpen(h.d, q); } else { that._shellShow(q); }
+			});
+		},
+		_shellClose: function () { if (this._sPop) { this._sPop.close(); } },
+		_shellRecent: function (q) {
+			var r = [];
+			try { r = JSON.parse(localStorage.getItem("repoio-search-recent") || "[]"); } catch (e) { r = []; }
+			if (q) {
+				r = [q].concat(r.filter(function (x) { return x !== q; })).slice(0, 6);
+				try { localStorage.setItem("repoio-search-recent", JSON.stringify(r)); } catch (e) { /* convenience only */ }
+			}
+			return r;
+		},
+		_shellOpen: function (d, q) {
+			var f = this.byId("navSearch"), R = this.getOwnerComponent().getRouter();
+			if (q && q !== "*") { this._shellRecent(q); }
+			this._shellClose();
+			f.setValue("");
+			if (d.person) { PersonLink.openFor(d.person, f); return; }
+			R.navTo(d.route, d.args || {});
+		},
+		_shellShow: function (q) {
+			var that = this, f = this.byId("navSearch"), t = this._t.bind(this),
+				TYPES = ["golden", "request", "domain", "repository", "source", "table", "test", "workflow", "report", "concept", "person", "page"];
+			this._searchDocs().then(function (docs) {
+				var list = new List({ showSeparators: "None", mode: "None", noDataText: t("ex.none") }).addStyleClass("repoioSrList"),
+					chips = new FlexBox({ wrap: "Wrap", renderType: "Bare" }).addStyleClass("repoioSrChips"),
+					content = [], hits, counts = {}, type = that._sType || "";
+				var row = function (d) {
+					var meta = [d.nid ? d.id : "", d.sub].filter(Boolean).join(" · ");
+					return new CustomListItem({ type: "Active", press: function () { that._shellOpen(d, q); }, content: [
+						new HBox({ alignItems: "Center", renderType: "Bare", items: [
+							new Icon({ src: d.icon || "sap-icon://search", decorative: true }).addStyleClass("repoioSrIcon"),
+							new VBox({ renderType: "Bare", items: [
+								new FormattedText({ htmlText: Search.highlight(d.title, q === "*" ? "" : q) }).addStyleClass("repoioSrTitle"),
+								new Text({ text: meta, maxLines: 1 }).addStyleClass("repoioSrSub")
+							] }).addStyleClass("repoioSrMain")
+						] }).addStyleClass("repoioSrRow")
+					] }).addStyleClass("repoioSrItem");
+				};
+				if (!q) {
+					// Empty: recent searches and browse by type
+					var recent = that._shellRecent();
+					if (recent.length) {
+						list.addItem(new GroupHeaderListItem({ title: t("ex.recent") }));
+						recent.forEach(function (r) {
+							list.addItem(new CustomListItem({ type: "Active", press: function () { f.setValue(r); that._shellShow(r); }, content: [
+								new HBox({ alignItems: "Center", renderType: "Bare", items: [new Icon({ src: "sap-icon://history", decorative: true }).addStyleClass("repoioSrIcon"), new Text({ text: r })] }).addStyleClass("repoioSrRow")
+							] }).addStyleClass("repoioSrItem"));
+						});
+					}
+					docs.forEach(function (d) { counts[d.type] = (counts[d.type] || 0) + 1; });
+					list.addItem(new GroupHeaderListItem({ title: t("ex.browse") }));
+					var browse = new FlexBox({ wrap: "Wrap", renderType: "Bare", items: TYPES.filter(function (k) { return counts[k]; }).map(function (k) {
+						return new Button({ text: t("ex.t." + k + "N") + " (" + counts[k] + ")", type: "Transparent", press: function () { that._sType = k; f.setValue(""); that._shellShow("*"); } });
+					}) }).addStyleClass("repoioSrBrowse");
+					list.addItem(new CustomListItem({ content: [browse] }).addStyleClass("repoioSrStatic"));
+					content = [list, new Text({ text: t("sr.tips") }).addStyleClass("repoioSrHint")];
+				} else {
+					hits = Search.search(docs, q);
+					hits.forEach(function (h) { counts[h.d.type] = (counts[h.d.type] || 0) + 1; });
+					if (type && !counts[type]) { type = that._sType = ""; }
+					var mk = function (key, text) {
+						return new ToggleButton({ text: text, pressed: type === key, press: function () { that._sType = key; that._shellShow(q); } }).addStyleClass("repoioSrChip");
+					};
+					chips.addItem(mk("", t("ex.all") + " " + hits.length));
+					TYPES.filter(function (k) { return counts[k]; }).forEach(function (k) { chips.addItem(mk(k, t("ex.t." + k + "N") + " " + counts[k])); });
+					TYPES.filter(function (k) { return counts[k] && (!type || type === k); }).forEach(function (k) {
+						var g = hits.filter(function (h) { return h.d.type === k; }), lim = type ? 50 : 4;
+						list.addItem(new GroupHeaderListItem({ title: t("ex.t." + k + "N"), count: String(g.length) }));
+						g.slice(0, lim).forEach(function (h) { list.addItem(row(h.d)); });
+						if (g.length > lim) {
+							list.addItem(new CustomListItem({ type: "Active", press: function () { that._sType = k; that._shellShow(q); }, content: [
+								new Link({ text: t("sr.showAll", [g.length, t("ex.t." + k + "N")]), press: function () { that._sType = k; that._shellShow(q); } })
+							] }).addStyleClass("repoioSrMore"));
+						}
+					});
+					content = [new Text({ text: q === "*" ? t("ex.totalAll", [hits.filter(function (h) { return !type || h.d.type === type; }).length]) : t(hits.length === 1 ? "ex.total1" : "ex.totalN", [hits.length, q]) }).addStyleClass("repoioSrTotal"),
+						chips, list, new Text({ text: t("sr.keys") }).addStyleClass("repoioSrHint")];
+				}
+				if (!that._sPop) {
+					that._sPop = new Popover({ showHeader: false, placement: "Bottom", showArrow: false, contentWidth: "36rem", horizontalScrolling: false,
+						initialFocus: f, modal: false, afterClose: function () { that._sOpen = false; } }).addStyleClass("repoioSrPop");
+					that.getView().addDependent(that._sPop);
+					// ↓ from the field moves into the results; Esc closes
+					f.addEventDelegate({ onkeydown: function (e) {
+						if (e.key === "ArrowDown" && that._sPop.isOpen()) { var it = that._sPop.$().find(".sapMLIBTypeActive").get(0); if (it) { e.preventDefault(); it.focus(); } }
+						if (e.key === "Escape") { that._shellClose(); }
+					} });
+				}
+				that._sPop.removeAllContent();
+				content.forEach(function (c) { that._sPop.addContent(c); });
+				if (!that._sPop.isOpen()) { that._sPop.openBy(f); }
+			});
+		},
+		/* "/" focuses the global search from anywhere except a text field */
+		_searchShortcut: function () {
+			var that = this;
+			// Focusing the empty field shows recent searches and browse-by-type
+			var open = function () {
+				if (!(that._sPop && that._sPop.isOpen())) { that._sType = ""; that._shellShow((that.byId("navSearch").getValue() || "").trim()); }
+			};
+			this.byId("navSearch").addEventDelegate({ onfocusin: open, ontap: open });
+			document.addEventListener("keydown", function (e) {
+				var t = e.target, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+				if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); that.byId("navSearch").focus(); }
+			});
 		},
 
 		onNavSearch: function (oEvent) {

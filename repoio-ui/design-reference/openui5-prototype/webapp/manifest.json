@@ -338,6 +338,7 @@
 					"pattern": "feeds/:view:",
 					"target": "feeds"
 				},
+
 				{
 					"name": "page",
 					"pattern": "page/{key}",
@@ -510,6 +511,7 @@
 					"name": "Feeds",
 					"level": 1
 				},
+
 				"dqAlerts": {
 					"id": "dqAlerts",
 					"name": "DqAlerts",
