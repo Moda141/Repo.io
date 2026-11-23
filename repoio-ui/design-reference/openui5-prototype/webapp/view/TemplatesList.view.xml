@@ -1,0 +1,87 @@
+<mvc:View controllerName="repoio.proto.controller.TemplatesList"
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core">
+	<!-- J6 / ADR-0015: the steward side of request templates. Every template belongs to one domain and starts from a request
+	     type; opening one goes to the template studio. The list is what the templates API returns for the steward's granted
+	     domains; author, approve and publish are separate RBAC actions. -->
+	<f:DynamicPage id="tlPage" headerExpanded="true" toggleHeaderOnTitleClick="false" class="repoioEdge repoioTl">
+		<f:title>
+			<f:DynamicPageTitle>
+				<f:heading><Title text="{i18n>nav.templateAuthoring}" level="H1"/></f:heading>
+				<f:expandedContent><Text text="{i18n>tl.subtitle}"/></f:expandedContent>
+				<f:actions>
+					<ObjectStatus text="{i18n>tl.roleTag}" icon="sap-icon://locked" state="Information" class="repoioApiAdminTag"/>
+				</f:actions>
+			</f:DynamicPageTitle>
+		</f:title>
+		<f:header>
+			<f:DynamicPageHeader pinnable="false">
+				<FlexBox wrap="Wrap" class="repoioTlKpis" renderType="Bare">
+					<VBox class="repoioTlKpi"><Label text="{i18n>tl.k.published}"/><ObjectNumber number="{tl>/k/published}" state="Success"/></VBox>
+					<VBox class="repoioTlKpi"><Label text="{i18n>tl.k.review}"/><ObjectNumber number="{tl>/k/review}" state="{= ${tl>/k/review} > 0 ? 'Warning' : 'None' }"/></VBox>
+					<VBox class="repoioTlKpi"><Label text="{i18n>tl.k.drafts}"/><ObjectNumber number="{tl>/k/drafts}"/></VBox>
+					<VBox class="repoioTlKpi"><Label text="{i18n>tl.k.requests}"/><ObjectNumber number="{tl>/k/requests}"/></VBox>
+				</FlexBox>
+			</f:DynamicPageHeader>
+		</f:header>
+		<f:content>
+			<Table id="tlTable" items="{tl>/rows}" class="repoioDenseTable" popinLayout="GridSmall" sticky="ColumnHeaders,HeaderToolbar" noDataText="{i18n>tl.none}">
+				<headerToolbar>
+					<OverflowToolbar>
+						<Title text="{tl>/title}" level="H2"/>
+						<ToolbarSpacer/>
+						<Button id="tlNew" text="{i18n>tl.new}" icon="sap-icon://add" type="Emphasized" press=".onNew"/>
+						<ToolbarSeparator/>
+						<SearchField width="14rem" value="{tl>/q}" liveChange=".onFilter" placeholder="{i18n>common.search}"/>
+						<Select selectedKey="{tl>/domain}" change=".onFilter" items="{tl>/domains}" width="11rem">
+							<core:Item key="{tl>key}" text="{tl>text}"/>
+						</Select>
+						<SegmentedButton selectedKey="{tl>/st}" selectionChange=".onFilter">
+							<items>
+								<SegmentedButtonItem key="all" text="{i18n>tl.st.all}"/>
+								<SegmentedButtonItem key="published" text="{i18n>ts.st.published}"/>
+								<SegmentedButtonItem key="work" text="{i18n>tl.st.work}"/>
+								<SegmentedButtonItem key="archived" text="{i18n>ts.st.archived}"/>
+							</items>
+						</SegmentedButton>
+					</OverflowToolbar>
+				</headerToolbar>
+				<columns>
+					<Column width="30%"><Text text="{i18n>tl.c.template}"/></Column>
+					<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>tl.c.domain}"/></Column>
+					<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>tl.c.type}"/></Column>
+					<Column hAlign="Center" width="5rem"><Text text="{i18n>tl.c.version}"/></Column>
+					<Column><Text text="{i18n>tl.c.status}"/></Column>
+					<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.owner}"/></Column>
+					<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.updated}"/></Column>
+					<Column hAlign="End" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.requests}"/></Column>
+					<Column hAlign="End" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.rejected}"/></Column>
+				</columns>
+				<items>
+					<ColumnListItem type="Navigation" press=".onOpen">
+						<cells>
+							<VBox renderType="Bare">
+								<Link text="{tl>name}" press=".onOpen" class="repoioTlName"/>
+								<Text text="{tl>desc}" maxLines="1" class="repoioMuted"/>
+								<Text text="{tl>id}" class="repoioMono repoioMuted"/>
+							</VBox>
+							<Text text="{tl>domainText}"/>
+							<HBox alignItems="Center" renderType="Bare">
+								<core:Icon src="{tl>typeIcon}" class="repoioTlTypeIcon"/>
+								<Text text="{tl>typeText}"/>
+							</HBox>
+							<Text text="{tl>versionText}"/>
+							<VBox renderType="Bare">
+								<ObjectStatus text="{tl>statusText}" state="{tl>statusState}" icon="{tl>statusIcon}"/>
+								<Text text="{tl>draftText}" visible="{= !!${tl>draftText} }" class="repoioMuted"/>
+							</VBox>
+							<Text text="{tl>owner}"/>
+							<Text text="{tl>updated}"/>
+							<Text text="{tl>requests}"/>
+							<ObjectNumber number="{tl>rejectText}" state="{tl>rejectState}"/>
+						</cells>
+					</ColumnListItem>
+				</items>
+			</Table>
+		</f:content>
+	</f:DynamicPage>
+</mvc:View>

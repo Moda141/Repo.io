@@ -1,0 +1,423 @@
+#!/usr/bin/env python3
+"""Generate model/templates.json — sample data for Template authoring and the template studio (ADR-0015).
+
+Sample content for the prototype. In the product:
+- the field catalog is the repoio-spec entity schema (served by the templates API);
+- reference lists come from Reference data management, filtered by (domain, target system) on the server;
+- request types, widgets per schema type and the starter layouts are template-registry configuration;
+- templates and their versions live in the control plane (template, template_version, template_approval).
+The browser renders these and never owns a rule; util/templates.js stands in for the registry's validation.
+"""
+import json
+import os
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "webapp", "model")
+
+
+def f(path, en, ar, typ, req=False, lst=None, parent=None, cols=None, min_items=None, help_en="", help_ar=""):
+    o = {"path": path, "en": en, "ar": ar, "type": typ, "required": req}
+    if lst: o["list"] = lst
+    if parent: o["parent"] = parent
+    if cols: o["columns"] = cols
+    if min_items is not None: o["minItems"] = min_items
+    if help_en: o["help"] = {"en": help_en, "ar": help_ar}
+    return o
+
+
+def grp(key, en, ar, fields):
+    return {"key": key, "en": en, "ar": ar, "fields": fields}
+
+
+# The entity schema per domain: groups of fields with their schema type, whether the schema requires them and,
+# for reference lists, the list and its parent list (cascade). Arrays carry their columns.
+SCHEMA = {
+    "customers": [
+        grp("identity", "Identity", "الهوية", [
+            f("name", "Name (Arabic)", "الاسم (عربي)", "text", True),
+            f("nameEn", "Name (English)", "الاسم (إنجليزي)", "text"),
+            f("accountType", "Account type", "نوع الحساب", "ref", True, "ACCOUNT_TYPE"),
+            f("segment", "Segment", "الشريحة", "ref", False, "SEGMENT"),
+            f("nationalId", "National ID", "الرقم القومي", "nid"),
+            f("taxNumber", "Tax registration number", "رقم التسجيل الضريبي", "text"),
+            f("commercialRegister", "Commercial register", "السجل التجاري", "text"),
+            f("parentAccount", "Parent account", "الحساب الرئيسي", "record"),
+            f("taxExempt", "Tax exempt", "معفى من الضريبة", "bool"),
+        ]),
+        grp("contact", "Contact", "الاتصال", [
+            f("mobile", "Mobile", "الهاتف المحمول", "phone", True),
+            f("phone2", "Landline", "الهاتف الأرضي", "phone"),
+            f("email", "Email", "البريد الإلكتروني", "email"),
+            f("contacts", "Contact persons", "جهات الاتصال", "array", cols=[
+                f("contactName", "Name", "الاسم", "text", True),
+                f("contactRole", "Role", "الدور", "ref", False, "CONTACT_ROLE"),
+                f("contactMobile", "Mobile", "المحمول", "phone"),
+                f("contactEmail", "Email", "البريد", "email"),
+            ]),
+        ]),
+        grp("address", "Address", "العنوان", [
+            f("state", "Governorate", "المحافظة", "ref", True, "GOVERNORATE"),
+            f("territory", "Territory", "المنطقة البيعية", "ref", False, "TERRITORY", parent="state"),
+            f("city", "City", "المدينة", "text"),
+            f("street", "Street and building", "الشارع والمبنى", "text"),
+            f("postalCode", "Postal code", "الرمز البريدي", "text"),
+        ]),
+        grp("sales", "Sales", "المبيعات", [
+            f("salesAreas", "Sales areas", "مناطق المبيعات", "array", True, min_items=1,
+              help_en="One row per sales organisation, distribution channel and division. Each row is written back to its own sales area.",
+              help_ar="صف لكل مؤسسة مبيعات وقناة توزيع وقسم. يُكتب كل صف عكسياً إلى منطقة المبيعات الخاصة به.",
+              cols=[
+                  f("salesOrg", "Sales organisation", "مؤسسة المبيعات", "ref", True, "SALES_ORG"),
+                  f("distChannel", "Distribution channel", "قناة التوزيع", "ref", True, "DIST_CHANNEL", parent="salesOrg"),
+                  f("division", "Division", "القسم", "ref", True, "DIVISION", parent="salesOrg"),
+                  f("customerGroup", "Customer group", "مجموعة العملاء", "ref", False, "CUSTOMER_GROUP"),
+                  f("paymentTerms", "Payment terms", "شروط الدفع", "ref", False, "PAYMENT_TERMS"),
+                  f("priceList", "Price list", "قائمة الأسعار", "ref", False, "PRICE_LIST"),
+              ]),
+            f("creditLimit", "Credit limit (EGP)", "حد الائتمان (ج.م)", "number"),
+            f("salesChannels", "Preferred channels", "القنوات المفضلة", "refMulti", False, "CHANNEL"),
+        ]),
+        grp("status", "Status", "الحالة", [
+            f("blockStatus", "Status", "الحالة", "ref", False, "BLOCK_STATUS"),
+            f("blockReason", "Reason", "السبب", "ref", False, "BLOCK_REASON"),
+            f("effectiveDate", "Effective date", "تاريخ السريان", "date"),
+            f("comment", "Comment", "ملاحظات", "longtext"),
+        ]),
+        grp("relation", "Relationship", "العلاقة", [
+            f("relType", "Relationship type", "نوع العلاقة", "ref", False, "REL_TYPE"),
+            f("relTarget", "Related record", "السجل المرتبط", "record"),
+            f("relFrom", "Valid from", "ساري من", "date"),
+        ]),
+        grp("docs", "Documents", "المستندات", [
+            f("attachments", "Attachments", "المرفقات", "attachment"),
+        ]),
+    ],
+    "vendors": [
+        grp("identity", "Identity", "الهوية", [
+            f("name", "Name (Arabic)", "الاسم (عربي)", "text", True),
+            f("nameEn", "Name (English)", "الاسم (إنجليزي)", "text"),
+            f("vendorGroup", "Vendor group", "مجموعة الموردين", "ref", True, "VENDOR_GROUP"),
+            f("taxNumber", "Tax registration number", "رقم التسجيل الضريبي", "text", True),
+            f("commercialRegister", "Commercial register", "السجل التجاري", "text"),
+        ]),
+        grp("contact", "Contact", "الاتصال", [
+            f("mobile", "Mobile", "الهاتف المحمول", "phone", True),
+            f("email", "Email", "البريد الإلكتروني", "email"),
+        ]),
+        grp("address", "Address", "العنوان", [
+            f("state", "Governorate", "المحافظة", "ref", True, "GOVERNORATE"),
+            f("city", "City", "المدينة", "text"),
+            f("street", "Street and building", "الشارع والمبنى", "text"),
+        ]),
+        grp("payment", "Payment", "الدفع", [
+            f("bankAccounts", "Bank accounts", "الحسابات البنكية", "array", cols=[
+                f("bank", "Bank", "البنك", "ref", True, "BANK"),
+                f("iban", "IBAN", "رقم الحساب الدولي (IBAN)", "iban", True),
+                f("holder", "Account holder", "صاحب الحساب", "text", True),
+                f("currency", "Currency", "العملة", "ref", False, "CURRENCY"),
+            ]),
+            f("paymentTerms", "Payment terms", "شروط الدفع", "ref", False, "PAYMENT_TERMS"),
+            f("purchasingOrg", "Purchasing organisation", "مؤسسة المشتريات", "ref", False, "PURCH_ORG"),
+        ]),
+        grp("status", "Status", "الحالة", [
+            f("blockStatus", "Status", "الحالة", "ref", False, "BLOCK_STATUS"),
+            f("blockReason", "Reason", "السبب", "ref", False, "BLOCK_REASON"),
+            f("effectiveDate", "Effective date", "تاريخ السريان", "date"),
+            f("comment", "Comment", "ملاحظات", "longtext"),
+        ]),
+        grp("docs", "Documents", "المستندات", [
+            f("attachments", "Attachments", "المرفقات", "attachment"),
+        ]),
+    ],
+}
+
+
+def v(code, en, ar, systems=("c4c", "erp"), parents=None):
+    o = {"code": code, "en": en, "ar": ar, "systems": list(systems)}
+    if parents: o["parents"] = parents
+    return o
+
+
+GOVS = [("01", "Cairo", "القاهرة"), ("02", "Giza", "الجيزة"), ("03", "Alexandria", "الإسكندرية"), ("04", "Dakahlia", "الدقهلية"),
+        ("05", "Sharqia", "الشرقية"), ("06", "Qalyubia", "القليوبية"), ("07", "Gharbia", "الغربية"), ("08", "Assiut", "أسيوط"),
+        ("09", "Sohag", "سوهاج"), ("10", "Aswan", "أسوان")]
+
+# Reference lists, as Reference data management serves them: each value lists the systems it is valid in and, for a
+# cascade, the parent values it belongs to.
+REF = {
+    "ACCOUNT_TYPE": {"en": "Account type", "ar": "نوع الحساب", "values": [
+        v("01", "Retailer (bookshop)", "تاجر تجزئة (مكتبة)"), v("02", "School", "مدرسة"), v("03", "Distributor", "موزّع"),
+        v("04", "Consumer", "مستهلك", ("c4c",)), v("Z1", "One-time customer", "عميل لمرة واحدة", ("erp",))]},
+    "SEGMENT": {"en": "Segment", "ar": "الشريحة", "values": [
+        v("RET", "Retail", "التجزئة"), v("EDU", "Education", "التعليم"), v("GOV", "Government", "الجهات الحكومية"),
+        v("COR", "Corporate", "الشركات")]},
+    "GOVERNORATE": {"en": "Governorate", "ar": "المحافظة", "values": [v(c, e, a) for c, e, a in GOVS]},
+    "TERRITORY": {"en": "Territory", "ar": "المنطقة البيعية", "values": [
+        v("CAI-N", "Cairo North", "شمال القاهرة", parents=["01"]), v("CAI-E", "Cairo East", "شرق القاهرة", parents=["01"]),
+        v("CAI-W", "Cairo West", "غرب القاهرة", parents=["01"]), v("GIZ-1", "Giza – Dokki", "الجيزة – الدقي", parents=["02"]),
+        v("GIZ-2", "Giza – October", "الجيزة – أكتوبر", parents=["02"]), v("ALX-E", "Alexandria East", "شرق الإسكندرية", parents=["03"]),
+        v("ALX-W", "Alexandria West", "غرب الإسكندرية", parents=["03"]), v("DEL-1", "Delta – Mansoura", "الدلتا – المنصورة", parents=["04"]),
+        v("DEL-2", "Delta – Zagazig", "الدلتا – الزقازيق", parents=["05"]), v("DEL-3", "Delta – Banha", "الدلتا – بنها", parents=["06"]),
+        v("DEL-4", "Delta – Tanta", "الدلتا – طنطا", parents=["07"]), v("UPE-1", "Upper Egypt – Assiut", "الصعيد – أسيوط", parents=["08"]),
+        v("UPE-2", "Upper Egypt – Sohag", "الصعيد – سوهاج", parents=["09"]), v("UPE-3", "Upper Egypt – Aswan", "الصعيد – أسوان", parents=["10"])]},
+    "SALES_ORG": {"en": "Sales organisation", "ar": "مؤسسة المبيعات", "values": [
+        v("1000", "Nahdet Misr Publishing", "نهضة مصر للنشر"), v("2000", "Education services", "الخدمات التعليمية"),
+        v("3000", "Retail stores", "منافذ البيع"), v("4000", "Export", "التصدير", ("erp",))]},
+    "DIST_CHANNEL": {"en": "Distribution channel", "ar": "قناة التوزيع", "values": [
+        v("10", "Direct", "مباشر", parents=["1000", "2000", "3000", "4000"]), v("20", "Wholesale", "جملة", parents=["1000", "4000"]),
+        v("30", "Schools", "المدارس", parents=["1000", "2000"]), v("40", "E-commerce", "التجارة الإلكترونية", parents=["1000", "3000"])]},
+    "DIVISION": {"en": "Division", "ar": "القسم", "values": [
+        v("01", "Books", "الكتب", parents=["1000", "3000", "4000"]), v("02", "Educational materials", "الوسائل التعليمية", parents=["1000", "2000"]),
+        v("03", "Stationery", "الأدوات المكتبية", parents=["3000"]), v("04", "Digital learning", "التعلّم الرقمي", parents=["2000"]),
+        v("05", "Children's books", "كتب الأطفال", parents=["1000", "3000"])]},
+    "CUSTOMER_GROUP": {"en": "Customer group", "ar": "مجموعة العملاء", "values": [
+        v("A", "Key account", "عميل رئيسي"), v("B", "Standard", "عادي"), v("C", "Occasional", "غير منتظم")]},
+    "PAYMENT_TERMS": {"en": "Payment terms", "ar": "شروط الدفع", "values": [
+        v("0001", "Cash on delivery", "نقداً عند التسليم"), v("NT30", "Net 30 days", "صافي 30 يوماً"),
+        v("NT60", "Net 60 days", "صافي 60 يوماً"), v("NT90", "Net 90 days", "صافي 90 يوماً", ("erp",)),
+        v("SCH", "School term instalments", "أقساط الفصل الدراسي", ("c4c",))]},
+    "PRICE_LIST": {"en": "Price list", "ar": "قائمة الأسعار", "values": [
+        v("PL01", "Retail price", "سعر التجزئة"), v("PL02", "Wholesale price", "سعر الجملة"), v("PL03", "Schools price", "سعر المدارس")]},
+    "CHANNEL": {"en": "Channel", "ar": "القناة", "values": [
+        v("PHONE", "Phone", "الهاتف"), v("VISIT", "Field visit", "زيارة ميدانية"), v("WEB", "Web shop", "المتجر الإلكتروني"),
+        v("MAIL", "Email", "البريد الإلكتروني")]},
+    "CONTACT_ROLE": {"en": "Contact role", "ar": "دور جهة الاتصال", "values": [
+        v("OWN", "Owner", "المالك"), v("PUR", "Purchasing", "المشتريات"), v("FIN", "Finance", "المالية"), v("PRN", "Principal", "مدير المدرسة")]},
+    "BLOCK_STATUS": {"en": "Status", "ar": "الحالة", "values": [
+        v("ACT", "Active", "نشط"), v("BLK", "Blocked", "محظور"), v("OBS", "Marked for deletion", "معلَّم للحذف", ("erp",))]},
+    "BLOCK_REASON": {"en": "Reason", "ar": "السبب", "values": [
+        v("CRD", "Credit risk", "مخاطر ائتمانية"), v("DUP", "Duplicate record", "سجل مكرر"), v("CLS", "Business closed", "توقف النشاط"),
+        v("LEG", "Legal hold", "إيقاف قانوني"), v("OTH", "Other", "أخرى")]},
+    "REL_TYPE": {"en": "Relationship type", "ar": "نوع العلاقة", "values": [
+        v("served_by", "Served by distributor", "يخدمه موزّع"), v("branch_of", "Branch of", "فرع من"),
+        v("same_group", "Same business group", "ضمن مجموعة الأعمال نفسها")]},
+    "VENDOR_GROUP": {"en": "Vendor group", "ar": "مجموعة الموردين", "values": [
+        v("PRN", "Printing house", "مطبعة"), v("PAP", "Paper supplier", "مورد ورق"), v("LOG", "Logistics", "خدمات لوجستية"),
+        v("SRV", "Services", "خدمات عامة")]},
+    "BANK": {"en": "Bank", "ar": "البنك", "values": [
+        v("NBE", "National Bank of Egypt", "البنك الأهلي المصري"), v("BMI", "Banque Misr", "بنك مصر"),
+        v("CIB", "Commercial International Bank", "البنك التجاري الدولي"), v("QNB", "QNB Egypt", "بنك QNB مصر"),
+        v("AAI", "Arab African International Bank", "البنك العربي الأفريقي الدولي"), v("HSB", "HSBC Egypt", "بنك HSBC مصر"),
+        v("ALX", "Bank of Alexandria", "بنك الإسكندرية"), v("FAB", "First Abu Dhabi Bank Egypt", "بنك أبوظبي الأول مصر")]},
+    "CURRENCY": {"en": "Currency", "ar": "العملة", "values": [
+        v("EGP", "Egyptian pound", "الجنيه المصري"), v("USD", "US dollar", "الدولار الأمريكي"), v("EUR", "Euro", "اليورو")]},
+    "PURCH_ORG": {"en": "Purchasing organisation", "ar": "مؤسسة المشتريات", "values": [
+        v("P100", "Central purchasing", "المشتريات المركزية", ("erp",)), v("P200", "Printing purchasing", "مشتريات الطباعة", ("erp",))]},
+}
+
+# How each schema type may be presented (ADR-0015 §3). The first widget is the default.
+WIDGETS = {
+    "text": ["input", "textarea"],
+    "longtext": ["textarea", "input"],
+    "phone": ["phone"],
+    "email": ["email"],
+    "nid": ["nid"],
+    "iban": ["iban"],
+    "ref": ["select", "combo", "radio", "valueHelp"],
+    "refMulti": ["multiCombo", "valueHelpMulti"],
+    "number": ["number", "step"],
+    "date": ["date"],
+    "bool": ["switch", "checkbox"],
+    "array": ["table", "cards"],
+    "record": ["recordPicker"],
+    "attachment": ["upload"],
+}
+
+# Request types and their starter layouts per domain: sections of field paths. The checks in util/templates.js use
+# "needs" (fields the type must carry) and the flags.
+TYPES = [
+    {"key": "create", "icon": "sap-icon://add-document", "needs": [], "allRequired": True, "matchDefault": True},
+    {"key": "change", "icon": "sap-icon://edit", "needs": [], "target": True, "matchDefault": False},
+    {"key": "status", "icon": "sap-icon://locked", "needs": ["blockStatus", "blockReason"], "target": True, "matchDefault": False},
+    {"key": "sensitive", "icon": "sap-icon://shield", "needs": ["attachments"], "target": True, "secondApproval": True, "matchDefault": False},
+    {"key": "link", "icon": "sap-icon://chain-link", "needs": ["relType", "relTarget"], "target": True, "matchDefault": False},
+]
+
+
+def sec(sid, en, ar, fields):
+    return {"id": sid, "en": en, "ar": ar, "fields": fields}
+
+
+def fl(path, **kw):
+    o = {"path": path}
+    o.update(kw)
+    return o
+
+
+STARTERS = {
+    "customers": {
+        "create": [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("accountType"), fl("segment")]),
+                   sec("s2", "Contact", "الاتصال", [fl("mobile"), fl("email")]),
+                   sec("s3", "Address", "العنوان", [fl("state"), fl("territory", cascade=True), fl("city"), fl("street")]),
+                   sec("s4", "Sales areas", "مناطق المبيعات", [fl("salesAreas", minRows=1, unique=["salesOrg", "distChannel", "division"])])],
+        "change": [sec("s1", "What changes", "ما الذي سيتغير", [fl("mobile", prefill=True), fl("email", prefill=True)]),
+                   sec("s2", "Why", "السبب", [fl("comment", required=True)])],
+        "status": [sec("s1", "Status", "الحالة", [fl("blockStatus", required=True, prefill=True), fl("blockReason", required=True),
+                                                    fl("effectiveDate", required=True), fl("comment")])],
+        "sensitive": [sec("s1", "Tax and registration", "الضريبة والسجل", [fl("taxNumber", required=True, prefill=True), fl("commercialRegister", prefill=True)]),
+                      sec("s2", "Evidence", "المستندات المؤيدة", [fl("attachments", required=True)])],
+        "link": [sec("s1", "Relationship", "العلاقة", [fl("relType", required=True), fl("relTarget", required=True), fl("relFrom")])],
+    },
+    "vendors": {
+        "create": [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("vendorGroup"), fl("taxNumber"), fl("commercialRegister")]),
+                   sec("s2", "Contact and address", "الاتصال والعنوان", [fl("mobile"), fl("email"), fl("state"), fl("city")]),
+                   sec("s3", "Payment", "الدفع", [fl("paymentTerms"), fl("bankAccounts", minRows=1, maxRows=3, unique=["iban"])])],
+        "change": [sec("s1", "What changes", "ما الذي سيتغير", [fl("mobile", prefill=True), fl("email", prefill=True), fl("street", prefill=True)]),
+                   sec("s2", "Why", "السبب", [fl("comment", required=True)])],
+        "status": [sec("s1", "Status", "الحالة", [fl("blockStatus", required=True, prefill=True), fl("blockReason", required=True),
+                                                    fl("effectiveDate", required=True), fl("comment")])],
+        "sensitive": [sec("s1", "Bank accounts", "الحسابات البنكية", [fl("bankAccounts", prefill=True, minRows=1, maxRows=3, unique=["iban"])]),
+                      sec("s2", "Evidence", "المستندات المؤيدة", [fl("attachments", required=True)])],
+        "link": [],
+    },
+}
+
+# Workflows a template can offer (published workflows of the domain, from the Workflows registry).
+WORKFLOWS = [
+    {"id": "WF_CUSTOMER_CREATE", "domain": "customers", "en": "Customer creation with C4C write-back", "ar": "إنشاء عميل مع الكتابة العكسية إلى C4C", "secondApproval": False, "writeback": "c4c"},
+    {"id": "WF_CUSTOMER_CREATE_ERP", "domain": "customers", "en": "Customer creation with ERP write-back", "ar": "إنشاء عميل مع الكتابة العكسية إلى ERP", "secondApproval": False, "writeback": "erp"},
+    {"id": "WF_CUSTOMER_ADDRESS", "domain": "customers", "en": "Customer address and contact change", "ar": "تعديل عنوان العميل وبيانات الاتصال", "secondApproval": False, "writeback": "c4c"},
+    {"id": "WF_CUSTOMER_BLOCK", "domain": "customers", "en": "Customer block / unblock", "ar": "حظر العميل أو رفع الحظر", "secondApproval": True, "writeback": "erp"},
+    {"id": "WF_CUSTOMER_MERGE", "domain": "customers", "en": "Customer merge review", "ar": "مراجعة دمج العملاء", "secondApproval": True, "writeback": ""},
+    {"id": "WF_VENDOR_CREATE", "domain": "vendors", "en": "Vendor creation", "ar": "إنشاء مورد", "secondApproval": False, "writeback": "erp"},
+    {"id": "WF_VENDOR_BANK", "domain": "vendors", "en": "Vendor bank account change (two approvals)", "ar": "تعديل الحساب البنكي للمورد (موافقتان)", "secondApproval": True, "writeback": "erp"},
+]
+
+ATTACH_KINDS = [
+    {"key": "cr", "en": "Commercial register extract", "ar": "مستخرج السجل التجاري"},
+    {"key": "tax", "en": "Tax card", "ar": "البطاقة الضريبية"},
+    {"key": "bank", "en": "Bank letter confirming the account", "ar": "خطاب من البنك يؤكد الحساب"},
+    {"key": "id", "en": "ID of the authorised signatory", "ar": "إثبات هوية المفوّض بالتوقيع"},
+    {"key": "school", "en": "School licence", "ar": "ترخيص المدرسة"},
+]
+
+# Roles that hold a grant on each domain (from Roles & access), shown read-only in the visibility preview.
+VISIBILITY = {
+    "customers": [{"en": "Customer requesters – Sales", "ar": "مقدمو طلبات العملاء – المبيعات", "users": 46},
+                  {"en": "Customer data stewards", "ar": "مسؤولو بيانات العملاء", "users": 5},
+                  {"en": "Credit control", "ar": "مراقبة الائتمان", "users": 8}],
+    "vendors": [{"en": "Vendor requesters – Procurement", "ar": "مقدمو طلبات الموردين – المشتريات", "users": 14},
+                {"en": "Vendor data stewards", "ar": "مسؤولو بيانات الموردين", "users": 3},
+                {"en": "Accounts payable", "ar": "الحسابات الدائنة", "users": 6}],
+}
+
+
+def tpl(tid, domain, typ, en, ar, status, version, owner, updated, sections, settings, usage=None, approver="", history=None, desc_en="", desc_ar=""):
+    return {"id": tid, "domain": domain, "type": typ, "en": en, "ar": ar, "descEn": desc_en, "descAr": desc_ar,
+            "status": status, "version": version, "owner": owner, "approver": approver, "updated": updated,
+            "sections": sections, "settings": settings, "usage": usage or {"requests": 0, "rejected": 0, "corrected": []},
+            "history": history or []}
+
+
+def st(match, mfields, attach, wfs, wb):
+    return {"matchCheck": match, "matchFields": mfields, "attachments": attach, "workflows": wfs, "writeback": wb}
+
+
+TEMPLATES = [
+    tpl("TPL_CUSTOMER_CREATE", "customers", "create", "Customer – create", "إنشاء عميل", "published", 3, "سارة عادل", "2026-11-08 10:12",
+        [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("accountType", widget="radio"), fl("segment"),
+                                           fl("nationalId", cond={"field": "accountType", "op": "eq", "value": "04", "effect": "show"}),
+                                           fl("taxNumber", cond={"field": "accountType", "op": "in", "value": ["03", "Z1"], "effect": "require"},
+                                              help={"en": "Required for distributors: it is printed on tax invoices.", "ar": "مطلوب للموزعين لأنه يُطبع على الفواتير الضريبية."})]),
+         sec("s2", "Contact", "الاتصال", [fl("mobile"), fl("phone2"), fl("email")]),
+         sec("s3", "Address", "العنوان", [fl("state", widget="combo"), fl("territory", widget="combo", cascade=True), fl("city"), fl("street", widget="textarea")]),
+         sec("s4", "Sales areas", "مناطق المبيعات", [fl("salesAreas", minRows=1, maxRows=6, unique=["salesOrg", "distChannel", "division"],
+                                                          columns=[{"path": "salesOrg"}, {"path": "distChannel", "cascade": True}, {"path": "division", "cascade": True},
+                                                                   {"path": "customerGroup"}, {"path": "paymentTerms", "required": True}, {"path": "priceList"}])]),
+         sec("s5", "Documents", "المستندات", [fl("attachments", cond={"field": "accountType", "op": "eq", "value": "02", "effect": "show"},
+                                                   help={"en": "Attach the school licence.", "ar": "أرفق ترخيص المدرسة."})])],
+        st(True, ["name", "mobile", "taxNumber"], ["school"], ["WF_CUSTOMER_CREATE", "WF_CUSTOMER_CREATE_ERP"], ["c4c", "erp"]),
+        {"requests": 412, "rejected": 28, "corrected": [{"path": "territory", "n": 17}, {"path": "mobile", "n": 11}, {"path": "salesAreas", "n": 9}]},
+        approver="محمد",
+        history=[{"v": 3, "date": "2026-11-08", "by": "سارة عادل", "en": "Sales areas as a table; tax number required for distributors", "ar": "مناطق المبيعات كجدول، ورقم التسجيل الضريبي مطلوب للموزعين"},
+                 {"v": 2, "date": "2026-07-14", "by": "سارة عادل", "en": "Territory follows the governorate", "ar": "المنطقة البيعية تتبع المحافظة"},
+                 {"v": 1, "date": "2026-03-02", "by": "محمد", "en": "First version", "ar": "الإصدار الأول"}],
+        desc_en="New bookshop, school, distributor or consumer account.", desc_ar="حساب جديد لمكتبة أو مدرسة أو موزّع أو مستهلك."),
+    tpl("TPL_CUSTOMER_CHANGE", "customers", "change", "Customer – change address and contact", "تعديل عنوان العميل وبيانات الاتصال", "published", 2, "محمد", "2026-09-21 13:40",
+        [sec("s1", "Contact", "الاتصال", [fl("mobile", prefill=True), fl("phone2", prefill=True), fl("email", prefill=True)]),
+         sec("s2", "Address", "العنوان", [fl("state", prefill=True, widget="combo"), fl("territory", prefill=True, cascade=True), fl("city", prefill=True), fl("street", prefill=True)]),
+         sec("s3", "Why", "السبب", [fl("comment", required=True)])],
+        st(True, ["mobile"], [], ["WF_CUSTOMER_ADDRESS"], ["c4c"]),
+        {"requests": 268, "rejected": 9, "corrected": [{"path": "territory", "n": 6}]}, approver="سارة عادل",
+        history=[{"v": 2, "date": "2026-09-21", "by": "محمد", "en": "Landline added", "ar": "إضافة الهاتف الأرضي"},
+                 {"v": 1, "date": "2026-04-11", "by": "محمد", "en": "First version", "ar": "الإصدار الأول"}],
+        desc_en="Change the phones, email or address of an existing customer.", desc_ar="تعديل الهواتف أو البريد أو العنوان لعميل قائم."),
+    tpl("TPL_CUSTOMER_SALESAREA", "customers", "change", "Customer – extend to sales areas", "توسيع العميل إلى مناطق مبيعات", "draft", 1, "محمد", "2026-11-22 16:05",
+        [sec("s1", "Sales areas", "مناطق المبيعات", [fl("salesAreas", prefill=True, minRows=1, unique=["salesOrg", "distChannel", "division"],
+                                                          columns=[{"path": "salesOrg"}, {"path": "distChannel", "cascade": True}, {"path": "division", "cascade": True},
+                                                                   {"path": "customerGroup"}, {"path": "paymentTerms"}, {"path": "priceList"}])]),
+         sec("s2", "Why", "السبب", [fl("comment")])],
+        st(False, [], [], [], ["erp"]),
+        desc_en="Add divisions or channels to an existing customer, one row per sales area.", desc_ar="إضافة أقسام أو قنوات لعميل قائم، صف لكل منطقة مبيعات."),
+    tpl("TPL_CUSTOMER_BLOCK", "customers", "status", "Customer – block or unblock", "حظر العميل أو رفع الحظر", "inReview", 1, "سارة عادل", "2026-11-20 09:30",
+        [sec("s1", "Status", "الحالة", [fl("blockStatus", required=True, prefill=True, widget="radio"), fl("blockReason", required=True),
+                                         fl("effectiveDate", required=True),
+                                         fl("comment", cond={"field": "blockReason", "op": "eq", "value": "OTH", "effect": "require"})])],
+        st(False, [], [], ["WF_CUSTOMER_BLOCK"], ["erp"]),
+        desc_en="Block a customer for credit, legal or duplicate reasons, or lift the block.", desc_ar="حظر عميل لأسباب ائتمانية أو قانونية أو للتكرار، أو رفع الحظر."),
+    tpl("TPL_CUSTOMER_LINK", "customers", "link", "Customer – link to a distributor", "ربط العميل بموزّع", "published", 1, "محمد", "2026-10-02 11:15",
+        [sec("s1", "Relationship", "العلاقة", [fl("relType", required=True, widget="radio"), fl("relTarget", required=True), fl("relFrom")])],
+        st(False, [], [], ["WF_CUSTOMER_MERGE"], []),
+        {"requests": 57, "rejected": 4, "corrected": []}, approver="سارة عادل",
+        desc_en="Say which distributor serves a school or bookshop.", desc_ar="تحديد الموزّع الذي يخدم مدرسة أو مكتبة."),
+    tpl("TPL_VENDOR_CREATE", "vendors", "create", "Vendor – create", "إنشاء مورد", "published", 4, "هالة سمير", "2026-10-28 14:22",
+        [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("vendorGroup"), fl("taxNumber"), fl("commercialRegister")]),
+         sec("s2", "Contact and address", "الاتصال والعنوان", [fl("mobile"), fl("email"), fl("state", widget="combo"), fl("city")]),
+         sec("s3", "Payment", "الدفع", [fl("paymentTerms"), fl("purchasingOrg"), fl("bankAccounts", minRows=1, maxRows=3, unique=["iban"])]),
+         sec("s4", "Documents", "المستندات", [fl("attachments", required=True)])],
+        st(True, ["name", "taxNumber"], ["cr", "tax"], ["WF_VENDOR_CREATE"], ["erp"]),
+        {"requests": 96, "rejected": 7, "corrected": [{"path": "bankAccounts", "n": 5}]}, approver="محمد",
+        desc_en="New printing house, paper supplier or service vendor.", desc_ar="مطبعة أو مورد ورق أو مورد خدمات جديد."),
+    tpl("TPL_VENDOR_BANK", "vendors", "sensitive", "Vendor – change bank account", "تعديل الحساب البنكي للمورد", "published", 2, "هالة سمير", "2026-08-30 10:00",
+        [sec("s1", "Bank accounts", "الحسابات البنكية", [fl("bankAccounts", prefill=True, minRows=1, maxRows=3, unique=["iban"])]),
+         sec("s2", "Evidence", "المستندات المؤيدة", [fl("attachments", required=True)])],
+        st(False, [], ["bank", "id"], ["WF_VENDOR_BANK"], ["erp"]),
+        {"requests": 38, "rejected": 5, "corrected": [{"path": "bankAccounts", "n": 4}]}, approver="محمد",
+        desc_en="Replace or add a vendor bank account, with the bank's letter and two approvals.", desc_ar="استبدال حساب بنكي للمورد أو إضافة حساب، مع خطاب البنك وموافقتين."),
+    tpl("TPL_CUSTOMER_CREATE_V0", "customers", "create", "Customer – create (before sales areas)", "إنشاء عميل (قبل مناطق المبيعات)", "archived", 2, "محمد", "2026-06-01 08:00",
+        [sec("s1", "Identity", "الهوية", [fl("name"), fl("accountType"), fl("mobile"), fl("state")])],
+        st(True, ["name", "mobile"], [], ["WF_CUSTOMER_CREATE"], ["c4c"]),
+        {"requests": 1904, "rejected": 233, "corrected": [{"path": "state", "n": 140}]}, approver="سارة عادل",
+        desc_en="Replaced by Customer – create.", desc_ar="استُبدل بقالب إنشاء عميل."),
+]
+
+# A sample of existing records the preview uses for the "record to change" picker, pre-fill and the duplicate check.
+RECORDS = {
+    "customers": [
+        {"id": "GR-C-000184", "name": "مكتبة الشروق", "nameEn": "Al Shorouk Bookshop", "accountType": "01", "segment": "RET", "mobile": "01001234567", "phone2": "0223334444",
+         "email": "info@shorouk-books.example", "state": "01", "territory": "CAI-N", "city": "القاهرة", "street": "12 شارع طلعت حرب", "blockStatus": "ACT", "taxNumber": "312-456-789",
+         "salesAreas": [{"salesOrg": "1000", "distChannel": "10", "division": "01", "customerGroup": "A", "paymentTerms": "NT30", "priceList": "PL01"},
+                        {"salesOrg": "3000", "distChannel": "40", "division": "05", "customerGroup": "B", "paymentTerms": "0001", "priceList": "PL01"}]},
+        {"id": "GR-C-000231", "name": "مدرسة النور الدولية", "nameEn": "Al Nour International School", "accountType": "02", "segment": "EDU", "mobile": "01112223344",
+         "email": "procurement@alnour.example", "state": "02", "territory": "GIZ-2", "city": "6 أكتوبر", "street": "المحور المركزي", "blockStatus": "ACT",
+         "salesAreas": [{"salesOrg": "2000", "distChannel": "30", "division": "02", "customerGroup": "A", "paymentTerms": "NT60", "priceList": "PL03"}]},
+        {"id": "GR-C-000377", "name": "دار المعرفة للتوزيع", "nameEn": "Dar Al Maarefa Distribution", "accountType": "03", "segment": "RET", "mobile": "01223456789",
+         "email": "sales@maarefa.example", "state": "03", "territory": "ALX-E", "city": "الإسكندرية", "street": "طريق الحرية", "blockStatus": "ACT", "taxNumber": "455-120-008",
+         "salesAreas": [{"salesOrg": "1000", "distChannel": "20", "division": "01", "customerGroup": "A", "paymentTerms": "NT60", "priceList": "PL02"}]},
+        {"id": "GR-C-000412", "name": "مكتبة الأسرة", "nameEn": "Family Bookshop", "accountType": "01", "segment": "RET", "mobile": "01009876543",
+         "state": "04", "territory": "DEL-1", "city": "المنصورة", "street": "شارع الجمهورية", "blockStatus": "BLK"},
+    ],
+    "vendors": [
+        {"id": "GR-V-000045", "name": "مطابع الأهرام التجارية", "nameEn": "Al Ahram Commercial Press", "vendorGroup": "PRN", "taxNumber": "200-300-400", "mobile": "01005556677",
+         "email": "ap@ahrampress.example", "state": "06", "city": "قليوب", "street": "المنطقة الصناعية", "blockStatus": "ACT", "paymentTerms": "NT60",
+         "bankAccounts": [{"bank": "NBE", "iban": "EG380019000500000000263180002", "holder": "مطابع الأهرام التجارية", "currency": "EGP"}]},
+        {"id": "GR-V-000088", "name": "الشركة المصرية لتجارة الورق", "nameEn": "Egyptian Paper Trading Co.", "vendorGroup": "PAP", "taxNumber": "210-450-610", "mobile": "01227778899",
+         "state": "03", "city": "الإسكندرية", "street": "الميناء الغربي", "blockStatus": "ACT", "paymentTerms": "NT30",
+         "bankAccounts": [{"bank": "CIB", "iban": "EG800002001156789012345180002", "holder": "الشركة المصرية لتجارة الورق", "currency": "EGP"},
+                          {"bank": "QNB", "iban": "EG270037000108110012345678901", "holder": "الشركة المصرية لتجارة الورق", "currency": "USD"}]},
+    ],
+}
+
+
+def main():
+    out = {"_comment": " ".join(__doc__.strip().split("\n\n")[1].split()),
+           "me": "محمد", "grants": ["customers", "vendors"],
+           "schema": SCHEMA, "refLists": REF, "widgets": WIDGETS, "types": TYPES, "starters": STARTERS,
+           "workflows": WORKFLOWS, "attachKinds": ATTACH_KINDS, "visibility": VISIBILITY,
+           "templates": TEMPLATES, "records": RECORDS}
+    with open(os.path.join(ROOT, "templates.json"), "w", encoding="utf-8") as fh:
+        json.dump(out, fh, ensure_ascii=False, indent=1)
+    print("templates.json:", len(TEMPLATES), "templates,", sum(len(g["fields"]) for d in SCHEMA.values() for g in d), "schema fields,", len(REF), "reference lists")
+
+
+if __name__ == "__main__":
+    main()

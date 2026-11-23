@@ -1,0 +1,205 @@
+/* Template studio logic (ADR-0015) — a stand-in, in the prototype, for the template registry's server-side rules:
+   the layout checks run on every change and before publishing, and the test submit runs request validation and the
+   duplicate check without creating a request. The product runs both on the server (repoio-service); the console only
+   shows the results. Nothing here defines a business rule of its own: required fields, lists, cascades and formats
+   come from the entity schema and reference data in model/templates.json. */
+sap.ui.define([], function () {
+	"use strict";
+
+	var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+
+	/* Arabic-Indic and Eastern digits to ASCII, then digits only */
+	var digits = function (s) {
+		return String(s || "").replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+			.replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }).replace(/\D/g, "");
+	};
+	/* An Egyptian phone in the 0XXXXXXXXXX form, as the standardise step writes it: +20 / 0020 / 20 become a leading 0 */
+	var normPhone = function (s) {
+		var d = digits(s);
+		if (d.indexOf("0020") === 0) { d = "0" + d.slice(4); } else if (d.indexOf("20") === 0 && d.length === 12) { d = "0" + d.slice(2); }
+		return d;
+	};
+	var normText = function (s) {
+		return String(s || "").toLowerCase().replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+			.replace(/\b(the|al|co|company)\b/g, " ").replace(/(^|\s)ال/g, "$1").replace(/[^\w؀-ۿ]+/g, " ").trim();
+	};
+
+	var FORMATS = {
+		phone: function (v) { var d = normPhone(v); return /^01[0125]\d{8}$/.test(d) || /^0[2-9]\d{7,8}$/.test(d); },
+		email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim()); },
+		nid: function (v) { return /^[23]\d{13}$/.test(digits(v)); },
+		iban: function (v) { return /^EG\d{27}$/.test(String(v).replace(/\s/g, "").toUpperCase()); }
+	};
+
+	var Studio = function (T, domain) {
+		this.T = T;
+		this.domain = domain;
+		this._defs = {};
+		(T.schema[domain] || []).forEach(function (g) {
+			g.fields.forEach(function (f) {
+				this._defs[f.path] = Object.assign({ group: g.key }, f);
+				(f.columns || []).forEach(function (c) { this._defs[f.path + "/" + c.path] = Object.assign({ group: g.key, array: f.path }, c); }, this);
+			}, this);
+		}, this);
+		this.type = (T.types || []).filter(function (t) { return t.key; }).reduce(function (m, t) { m[t.key] = t; return m; }, {});
+	};
+
+	Studio.prototype = {
+		def: function (path, arrayPath) { return this._defs[arrayPath ? arrayPath + "/" + path : path]; },
+		label: function (path, lang, arrayPath) { var d = this.def(path, arrayPath); return d ? (lang === "ar" ? d.ar : d.en) : path; },
+		widgets: function (path, arrayPath) {
+			var d = this.def(path, arrayPath), w = d ? (this.T.widgets[d.type] || []) : [];
+			// Arrays are not offered inside a table column
+			return arrayPath ? w.filter(function (x) { return x !== "table" && x !== "cards"; }) : w;
+		},
+		widget: function (cfg, arrayPath) { return cfg.widget || this.widgets(cfg.path, arrayPath)[0]; },
+		/* The values of a reference list for one target system, and, for a cascade, under one parent value */
+		values: function (list, system, parentValue) {
+			var L = this.T.refLists[list];
+			if (!L) { return []; }
+			return L.values.filter(function (v) {
+				return (!system || v.systems.indexOf(system) >= 0) && (parentValue === undefined || !v.parents || v.parents.indexOf(parentValue) >= 0);
+			});
+		},
+		/* The largest number of values a list has in any one system (radio buttons allow at most five) */
+		maxValues: function (list) { var self = this; return Math.max(self.values(list, "c4c").length, self.values(list, "erp").length); },
+		fields: function (tpl) {
+			var out = [];
+			tpl.sections.forEach(function (s, si) { s.fields.forEach(function (f, fi) { out.push({ cfg: f, sec: s, si: si, fi: fi }); }); });
+			return out;
+		},
+		onForm: function (tpl) { var m = {}; this.fields(tpl).forEach(function (x) { m[x.cfg.path] = x; }); return m; },
+		starter: function (type) { return clone(((this.T.starters[this.domain] || {})[type]) || []); },
+		/* Required on the form: by the schema, by the template, or by a "require" condition that holds */
+		isRequired: function (cfg, values, arrayPath) {
+			var d = this.def(cfg.path, arrayPath) || {};
+			if (d.required || cfg.required) { return true; }
+			return !!(cfg.cond && cfg.cond.effect === "require" && values && this.holds(cfg.cond, values));
+		},
+		isShown: function (cfg, values) { return !(cfg.cond && cfg.cond.effect === "show") || this.holds(cfg.cond, values || {}); },
+		holds: function (c, values) {
+			var v = values[c.field], has = !(v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length));
+			switch (c.op) {
+				case "eq": return has && String(v) === String(c.value);
+				case "ne": return !has || String(v) !== String(c.value);
+				case "in": return has && (c.value || []).map(String).indexOf(String(v)) >= 0;
+				case "filled": return has;
+				default: return true;
+			}
+		},
+
+		/* Layout checks: every issue is { level: "error" | "warning", key, args, si, fi } with an i18n key. Errors block
+		   submitting for approval and publishing. */
+		check: function (tpl) {
+			var self = this, out = [], onForm = this.onForm(tpl), type = this.type[tpl.type] || {},
+				add = function (level, key, args, x) { out.push({ level: level, key: key, args: args || [], si: x ? x.si : -1, fi: x ? x.fi : -1 }); };
+			if (!tpl.en || !tpl.ar) { add("error", "ts.chk.name"); }
+			if (!(tpl.settings.workflows || []).length) { add("error", "ts.chk.noWorkflow"); }
+			// Create: everything the schema requires is on the form
+			if (type.allRequired) {
+				(this.T.schema[this.domain] || []).forEach(function (g) {
+					g.fields.forEach(function (f) { if (f.required && !onForm[f.path]) { add("error", "ts.chk.missingRequired", [f.path]); } });
+				});
+			}
+			(type.needs || []).forEach(function (p) { if (!onForm[p]) { add("error", "ts.chk.typeNeeds", [p]); } });
+			if (type.secondApproval) {
+				var wfs = (tpl.settings.workflows || []).map(function (id) { return self.T.workflows.filter(function (w) { return w.id === id; })[0]; });
+				if (wfs.some(function (w) { return w && !w.secondApproval; })) { add("error", "ts.chk.secondApproval"); }
+				if (!(tpl.settings.attachments || []).length) { add("error", "ts.chk.sensitiveAttach"); }
+			}
+			if (tpl.settings.matchCheck && !(tpl.settings.matchFields || []).length) { add("error", "ts.chk.matchFields"); }
+			if (type.key === "create" && !tpl.settings.matchCheck) { add("warning", "ts.chk.matchOff"); }
+			tpl.sections.forEach(function (s, si) {
+				if (!s.fields.length) { add("warning", "ts.chk.emptySection", [s.en || s.ar], { si: si, fi: -1 }); }
+			});
+			this.fields(tpl).forEach(function (x) {
+				var c = x.cfg, d = self.def(c.path) || {}, w = self.widget(c);
+				if (c.cond) {
+					if (!onForm[c.cond.field] || c.cond.field === c.path) { add("error", "ts.chk.condField", [c.path], x); }
+					else if (c.cond.op !== "filled" && (c.cond.value === undefined || c.cond.value === "" || (Array.isArray(c.cond.value) && !c.cond.value.length))) { add("error", "ts.chk.condValue", [c.path], x); }
+					if (c.cond.effect === "show" && (d.required || c.required)) { add("error", "ts.chk.hiddenRequired", [c.path], x); }
+				}
+				if (c.cascade && d.parent && !onForm[d.parent]) { add("error", "ts.chk.cascadeParent", [c.path, d.parent], x); }
+				if (w === "radio" && d.list && self.maxValues(d.list) > 5) { add("error", "ts.chk.radioMany", [c.path], x); }
+				if (c.readonly && (d.required || c.required) && !c.prefill && c.def === undefined) { add("error", "ts.chk.readonlyEmpty", [c.path], x); }
+				if (c.prefill && !type.target) { add("warning", "ts.chk.prefillCreate", [c.path], x); }
+				if (c.help && (!!c.help.en) !== (!!c.help.ar)) { add("warning", "ts.chk.helpLang", [c.path], x); }
+				if (d.type === "array") {
+					var min = c.minRows || 0, max = c.maxRows;
+					if (d.minItems && min < d.minItems) { add("error", "ts.chk.minRows", [c.path, d.minItems], x); }
+					if (max && max < min) { add("error", "ts.chk.rowsRange", [c.path], x); }
+					(c.columns || []).forEach(function (col) {
+						var cd = self.def(col.path, c.path) || {};
+						if (col.cascade && cd.parent && !(c.columns || []).some(function (o) { return o.path === cd.parent; })) { add("error", "ts.chk.cascadeParent", [col.path, cd.parent], x); }
+					});
+					(d.columns || []).forEach(function (sc) {
+						if (sc.required && c.columns && !c.columns.some(function (o) { return o.path === sc.path; })) { add("error", "ts.chk.colRequired", [sc.path], x); }
+					});
+				}
+			});
+			return out;
+		},
+
+		/* The columns a table shows: the template's choice, or every column of the schema */
+		columns: function (cfg) {
+			var d = this.def(cfg.path) || {};
+			return cfg.columns && cfg.columns.length ? cfg.columns : (d.columns || []).map(function (c) { return { path: c.path }; });
+		},
+
+		/* Test submit: the request validation and the duplicate check, without creating a request.
+		   values: { path: value }, arrays as [{ col: value, _existing, _block }]. Returns { errors: [{ key, args }], matches }. */
+		testSubmit: function (tpl, values, system, record) {
+			var self = this, errors = [], onForm = this.onForm(tpl), type = this.type[tpl.type] || {},
+				err = function (key, args) { errors.push({ key: key, args: args || [] }); },
+				empty = function (v) { return v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length); };
+			if (type.target && !record) { err("ts.v.target"); }
+			this.fields(tpl).forEach(function (x) {
+				var c = x.cfg, d = self.def(c.path) || {}, v = values[c.path];
+				if (!self.isShown(c, values) || (x.sec.cond && !self.isShown(x.sec, values))) { return; }
+				if (d.type === "array") {
+					var rows = (v || []).filter(function (r) { return !r._block; }), cols = self.columns(c);
+					if (self.isRequired(c, values) && !rows.length) { err("ts.v.required", [c.path]); }
+					if (c.minRows && rows.length < c.minRows) { err("ts.v.minRows", [c.path, c.minRows]); }
+					if (c.maxRows && rows.length > c.maxRows) { err("ts.v.maxRows", [c.path, c.maxRows]); }
+					var seen = {};
+					rows.forEach(function (r, i) {
+						cols.forEach(function (col) {
+							var cd = self.def(col.path, c.path) || {};
+							if ((cd.required || col.required) && empty(r[col.path])) { err("ts.v.cell", [c.path, i + 1, col.path]); }
+							else if (!empty(r[col.path]) && FORMATS[cd.type] && !FORMATS[cd.type](r[col.path])) { err("ts.v.cellFormat", [c.path, i + 1, col.path]); }
+						});
+						if (c.unique && c.unique.length) {
+							var k = c.unique.map(function (u) { return r[u] || ""; }).join("|");
+							if (c.unique.every(function (u) { return !empty(r[u]); })) {
+								if (seen[k]) { err("ts.v.unique", [c.path, seen[k], i + 1]); } else { seen[k] = i + 1; }
+							}
+						}
+					});
+					return;
+				}
+				if (self.isRequired(c, values) && empty(v)) { err("ts.v.required", [c.path]); return; }
+				if (!empty(v) && FORMATS[d.type] && !FORMATS[d.type](v)) { err("ts.v.format." + d.type, [c.path]); }
+			});
+			if (tpl.settings.attachments && tpl.settings.attachments.length && onForm.attachments) {
+				var got = (values.attachments || []).map(function (a) { return a.kind; });
+				tpl.settings.attachments.forEach(function (k) { if (got.indexOf(k) < 0) { err("ts.v.attach", [k]); } });
+			}
+			// The duplicate check: the same normalised name, the same phone or the same tax number as an existing record
+			var matches = [];
+			if (tpl.settings.matchCheck) {
+				var mf = tpl.settings.matchFields || [];
+				(this.T.records[this.domain] || []).forEach(function (r) {
+					if (record && r.id === record.id) { return; }
+					var why = [];
+					if (mf.indexOf("name") >= 0 && values.name && normText(values.name) && normText(r.name) === normText(values.name)) { why.push("name"); }
+					if (mf.indexOf("mobile") >= 0 && values.mobile && normPhone(values.mobile) === normPhone(r.mobile)) { why.push("mobile"); }
+					if (mf.indexOf("taxNumber") >= 0 && values.taxNumber && r.taxNumber && digits(values.taxNumber) === digits(r.taxNumber)) { why.push("taxNumber"); }
+					if (why.length) { matches.push({ id: r.id, name: r.name, why: why }); }
+				});
+			}
+			return { errors: errors, matches: matches };
+		}
+	};
+
+	return { Studio: Studio, clone: clone, normPhone: normPhone, digits: digits, formats: FORMATS };
+});

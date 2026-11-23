@@ -23,7 +23,7 @@ sap.ui.define([
 			dataJobs: "jobs", workflowsList: "workflows", reports: "reports", broadcasts: "broadcasts", dataSync: "dataSync",
 			apiManagement: "apiManagement", users: "users", rolesAccess: "roles", systemConfiguration: "system", announcements: "announcements",
 			auditLog: "audit", modelsRules: "models", goldenRecords: "goldenRecords", matchDetection: "matches", quarantine: "quarantine",
-			testCases: "dqTests", alerts: "dqAlerts", feeds: "feeds"
+			testCases: "dqTests", alerts: "dqAlerts", feeds: "feeds", templateAuthoring: "templates"
 		},
 		/* Open a person's business card from a control that is not a PersonLink (a feed sender, a card header). */
 		openPerson: function (sName, oOpener) { PersonLink.openFor(sName, oOpener); },

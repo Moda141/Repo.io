@@ -7,6 +7,7 @@
   "dataSyncFlow": "dataSync",
   "goldenLineage": "goldenRecord",
   "dqEdit": "dqTests",
+  "template": "templates",
   "page": "default"
  },
  "guides": {
@@ -916,6 +917,41 @@
    },
    "links": [
     "home"
+   ]
+  },
+  "templates": {
+   "en": {
+    "title": "Template authoring",
+    "purpose": "Design the request forms requesters use, one domain and one request type each.",
+    "do": [
+     "Start from the nature of the request: a status change or a bank-account change needs a different form from a new customer.",
+     "Use a table for anything that repeats, such as one row per sales area or bank account.",
+     "Try every template in Preview for both C4C and ERP, then use Test submit before sending it for approval.",
+     "Read the usage figures: fields often corrected at approval need a clearer widget or help text."
+    ],
+    "avoid": [
+     "Putting business rules in conditions: they only show or require a field. Rules belong in the schema and data quality tests.",
+     "Typing values into a template: lists come from Reference data management.",
+     "Making many near-identical templates: one template with a condition is easier to keep correct."
+    ]
+   },
+   "ar": {
+    "title": "تأليف القوالب",
+    "purpose": "صمّم نماذج الطلبات التي يستخدمها مقدمو الطلبات، لكل قالب دومين واحد ونوع طلب واحد.",
+    "do": [
+     "ابدأ من طبيعة الطلب؛ فتغيير الحالة أو الحساب البنكي يحتاج نموذجاً مختلفاً عن إنشاء عميل جديد.",
+     "استخدم جدولاً لكل ما يتكرر، مثل صف لكل منطقة مبيعات أو حساب بنكي.",
+     "جرّب كل قالب في المعاينة لنظامي C4C وERP، ثم استخدم الإرسال التجريبي قبل إرساله للموافقة.",
+     "اطّلع على أرقام الاستخدام؛ فالحقول التي تُصحح كثيراً عند الموافقة تحتاج طريقة عرض أوضح أو نص مساعدة."
+    ],
+    "avoid": [
+     "وضع قواعد العمل في الشروط؛ فهي تُظهر الحقل أو تجعله مطلوباً فقط. مكان القواعد هو المخطط واختبارات جودة البيانات.",
+     "كتابة القيم داخل القالب؛ فالقوائم تأتي من إدارة البيانات المرجعية.",
+     "إنشاء قوالب كثيرة متشابهة؛ فقالب واحد بشرط أسهل في الحفاظ على صحته."
+    ]
+   },
+   "links": [
+    "workflows"
    ]
   }
  }

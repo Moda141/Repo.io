@@ -257,11 +257,22 @@ GUIDES = {
                   ("Use the page tour from Help the first time you open a page.", "استخدم جولة الصفحة من المساعدة عند فتح الصفحة أول مرة.")],
                  [("Sharing personal data outside the console.", "مشاركة البيانات الشخصية خارج المنصة.")],
                  ["home"]),
+    "templates": g("Template authoring", "تأليف القوالب",
+                   "Design the request forms requesters use, one domain and one request type each.",
+                   "صمّم نماذج الطلبات التي يستخدمها مقدمو الطلبات، لكل قالب دومين واحد ونوع طلب واحد.",
+                   [("Start from the nature of the request: a status change or a bank-account change needs a different form from a new customer.", "ابدأ من طبيعة الطلب؛ فتغيير الحالة أو الحساب البنكي يحتاج نموذجاً مختلفاً عن إنشاء عميل جديد."),
+                    ("Use a table for anything that repeats, such as one row per sales area or bank account.", "استخدم جدولاً لكل ما يتكرر، مثل صف لكل منطقة مبيعات أو حساب بنكي."),
+                    ("Try every template in Preview for both C4C and ERP, then use Test submit before sending it for approval.", "جرّب كل قالب في المعاينة لنظامي C4C وERP، ثم استخدم الإرسال التجريبي قبل إرساله للموافقة."),
+                    ("Read the usage figures: fields often corrected at approval need a clearer widget or help text.", "اطّلع على أرقام الاستخدام؛ فالحقول التي تُصحح كثيراً عند الموافقة تحتاج طريقة عرض أوضح أو نص مساعدة.")],
+                   [("Putting business rules in conditions: they only show or require a field. Rules belong in the schema and data quality tests.", "وضع قواعد العمل في الشروط؛ فهي تُظهر الحقل أو تجعله مطلوباً فقط. مكان القواعد هو المخطط واختبارات جودة البيانات."),
+                    ("Typing values into a template: lists come from Reference data management.", "كتابة القيم داخل القالب؛ فالقوائم تأتي من إدارة البيانات المرجعية."),
+                    ("Making many near-identical templates: one template with a condition is easier to keep correct.", "إنشاء قوالب كثيرة متشابهة؛ فقالب واحد بشرط أسهل في الحفاظ على صحته.")],
+                   ["workflows"]),
 }
 
 # Pages that share a guide
 ALIAS = {"workflow": "workflows", "jobRun": "jobs", "report": "reports", "dataSyncFlow": "dataSync", "goldenLineage": "goldenRecord",
-         "dqEdit": "dqTests", "page": "default"}
+         "dqEdit": "dqTests", "template": "templates", "page": "default"}
 
 
 def main():

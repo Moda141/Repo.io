@@ -1,0 +1,108 @@
+<mvc:View controllerName="repoio.proto.controller.TemplateStudio"
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" height="100%">
+	<!-- J6 / ADR-0015: the template studio. Three panes:
+	     - Fields: the entity schema's fields (only these can be added);
+	     - Canvas: sections with ordered fields; Design shows widgets, rules and problems, Preview renders the request form
+	       in Arabic or English for C4C or ERP, with conditions, cascades and tables live, and a test submit;
+	     - Properties: the selected field or section, or the template's settings when nothing is selected.
+	     The checks and the test submit stand in for the template registry on the server; the page owns no rule. -->
+	<f:DynamicPage id="tsPage" headerExpanded="true" toggleHeaderOnTitleClick="false" showFooter="true" class="repoioEdge repoioTs">
+		<f:title>
+			<f:DynamicPageTitle>
+				<f:breadcrumbs>
+					<Breadcrumbs currentLocationText="{ts>/crumb}">
+						<Link text="{i18n>nav.templateAuthoring}" press=".onBackToList"/>
+					</Breadcrumbs>
+				</f:breadcrumbs>
+				<f:heading>
+					<HBox alignItems="Center" renderType="Bare" wrap="Wrap">
+						<Title text="{ts>/title}" level="H1" wrapping="false"/>
+						<ObjectStatus text="{ts>/statusText}" state="{ts>/statusState}" icon="{ts>/statusIcon}" class="repoioTsStatus"/>
+						<ObjectStatus text="{ts>/versionText}" state="Information" class="repoioTsStatus"/>
+					</HBox>
+				</f:heading>
+				<f:actions>
+					<SegmentedButton id="tsMode" selectedKey="{ts>/mode}" selectionChange=".onMode">
+						<items>
+							<SegmentedButtonItem key="design" text="{i18n>ts.mode.design}" icon="sap-icon://edit"/>
+							<SegmentedButtonItem key="preview" text="{i18n>ts.mode.preview}" icon="sap-icon://show"/>
+						</items>
+					</SegmentedButton>
+				</f:actions>
+			</f:DynamicPageTitle>
+		</f:title>
+		<f:header>
+			<f:DynamicPageHeader pinnable="false">
+				<VBox renderType="Bare">
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters repoioTsHead" renderType="Bare">
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>ts.domain}"/>
+							<Text text="{ts>/domainText}" class="repoioTsHeadVal"/>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>ts.type}"/>
+							<HBox alignItems="Center" renderType="Bare"><core:Icon src="{ts>/typeIcon}" class="repoioTlTypeIcon"/><Text text="{ts>/typeText}" class="repoioTsHeadVal"/></HBox>
+						</VBox>
+						<VBox class="repoioGrFilter repoioTsName">
+							<Label text="{i18n>nt.nameAr}" labelFor="tsNameAr" required="true"/>
+							<Input id="tsNameAr" value="{ts>/w/ar}" textDirection="RTL" editable="{ts>/editable}" change=".onHeadChange"/>
+						</VBox>
+						<VBox class="repoioGrFilter repoioTsName">
+							<Label text="{i18n>nt.nameEn}" labelFor="tsNameEn" required="true"/>
+							<Input id="tsNameEn" value="{ts>/w/en}" textDirection="LTR" editable="{ts>/editable}" change=".onHeadChange"/>
+						</VBox>
+					</FlexBox>
+					<MessageStrip text="{ts>/strip}" type="{ts>/stripType}" showIcon="true" visible="{= !!${ts>/strip} }" class="repoioTsStrip"/>
+				</VBox>
+			</f:DynamicPageHeader>
+		</f:header>
+		<f:content>
+			<HBox id="tsBody" renderType="Bare" class="repoioTsBody">
+				<!-- Fields from the schema -->
+				<VBox id="tsLeft" renderType="Bare" class="repoioTsPane repoioTsLeft" visible="{= ${ts>/mode} === 'design' }">
+					<Title text="{i18n>ts.fields}" level="H3" class="repoioTsPaneTitle"/>
+					<Text text="{i18n>ts.fieldsHint}" class="repoioMuted repoioTsHint"/>
+					<SearchField id="tsFieldSearch" value="{ts>/fq}" liveChange=".onFieldSearch" placeholder="{i18n>ts.fieldSearch}" class="repoioTsSearch"/>
+					<VBox id="tsPalette" renderType="Bare"/>
+				</VBox>
+				<!-- Canvas: design or preview -->
+				<VBox renderType="Bare" class="repoioTsPane repoioTsCenter">
+					<OverflowToolbar class="repoioTsBar" style="Clear">
+						<Title text="{= ${ts>/mode} === 'design' ? ${i18n>ts.form} : ${i18n>ts.previewTitle} }" level="H3"/>
+						<ToolbarSpacer/>
+						<Button id="tsAddSection" text="{i18n>ts.addSection}" icon="sap-icon://add" press=".onAddSection" visible="{= ${ts>/mode} === 'design' &amp;&amp; ${ts>/editable} }"/>
+						<Label text="{i18n>ts.pLang}" visible="{= ${ts>/mode} === 'preview' }"/>
+						<SegmentedButton id="tsPLang" selectedKey="{ts>/pLang}" selectionChange=".onPreviewOpt" visible="{= ${ts>/mode} === 'preview' }">
+							<items><SegmentedButtonItem key="ar" text="العربية"/><SegmentedButtonItem key="en" text="English"/></items>
+						</SegmentedButton>
+						<Label text="{i18n>ts.pSys}" visible="{= ${ts>/mode} === 'preview' }"/>
+						<SegmentedButton id="tsPSys" selectedKey="{ts>/pSys}" selectionChange=".onPreviewOpt" visible="{= ${ts>/mode} === 'preview' }">
+							<items><SegmentedButtonItem key="c4c" text="SAP C4C"/><SegmentedButtonItem key="erp" text="SAP ERP"/></items>
+						</SegmentedButton>
+						<Button text="{i18n>ts.pReset}" icon="sap-icon://refresh" press=".onPreviewReset" visible="{= ${ts>/mode} === 'preview' }"/>
+						<Button id="tsTest" text="{i18n>ts.test}" icon="sap-icon://step" type="Emphasized" press=".onTestSubmit" visible="{= ${ts>/mode} === 'preview' }"/>
+					</OverflowToolbar>
+					<VBox id="tsCanvas" renderType="Bare" class="repoioTsCanvas"/>
+				</VBox>
+				<!-- Properties / settings -->
+				<VBox id="tsRight" renderType="Bare" class="repoioTsPane repoioTsRight" visible="{= ${ts>/mode} === 'design' }">
+					<VBox id="tsProps" renderType="Bare"/>
+				</VBox>
+			</HBox>
+		</f:content>
+		<f:footer>
+			<OverflowToolbar>
+				<Button id="tsChecks" text="{ts>/checksText}" icon="{ts>/checksIcon}" type="{ts>/checksType}" press=".onChecks"/>
+				<ToolbarSpacer/>
+				<Button text="{i18n>ts.archive}" icon="sap-icon://inbox" press=".onArchive" visible="{ts>/can/archive}"/>
+				<Button text="{i18n>ts.newVersion}" icon="sap-icon://write-new-document" press=".onNewVersion" visible="{ts>/can/newVersion}"/>
+				<Button text="{i18n>ts.discard}" press=".onDiscard" visible="{ts>/can/discard}"/>
+				<Button id="tsSave" text="{i18n>ts.save}" press=".onSave" visible="{ts>/editable}" enabled="{ts>/dirty}"/>
+				<Button id="tsSubmit" text="{i18n>ts.submit}" type="Emphasized" press=".onSubmit" visible="{ts>/editable}"/>
+				<Button text="{i18n>ts.reject}" type="Reject" press=".onReject" visible="{ts>/can/approve}"/>
+				<Button id="tsApprove" text="{i18n>ts.approve}" type="Accept" press=".onApprove" visible="{ts>/can/approve}" enabled="{ts>/can/approveEnabled}" tooltip="{ts>/can/approveTip}"/>
+				<Button id="tsPublish" text="{i18n>ts.publish}" type="Emphasized" press=".onPublish" visible="{ts>/can/publish}"/>
+			</OverflowToolbar>
+		</f:footer>
+	</f:DynamicPage>
+</mvc:View>

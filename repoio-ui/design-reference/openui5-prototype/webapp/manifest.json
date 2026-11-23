@@ -135,6 +135,10 @@
 			"feeds": {
 				"type": "sap.ui.model.json.JSONModel",
 				"uri": "model/feeds.json"
+			},
+			"templates": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/templates.json"
 			}
 		},
 		"resources": {
@@ -338,7 +342,16 @@
 					"pattern": "feeds/:view:",
 					"target": "feeds"
 				},
-
+				{
+					"name": "templates",
+					"pattern": "requests/templates",
+					"target": "templates"
+				},
+				{
+					"name": "template",
+					"pattern": "requests/templates/{id}:?query:",
+					"target": "template"
+				},
 				{
 					"name": "page",
 					"pattern": "page/{key}",
@@ -511,7 +524,6 @@
 					"name": "Feeds",
 					"level": 1
 				},
-
 				"dqAlerts": {
 					"id": "dqAlerts",
 					"name": "DqAlerts",
@@ -530,6 +542,16 @@
 				"table": {
 					"id": "table",
 					"name": "Table",
+					"level": 3
+				},
+				"templates": {
+					"id": "templates",
+					"name": "TemplatesList",
+					"level": 2
+				},
+				"template": {
+					"id": "template",
+					"name": "TemplateStudio",
 					"level": 3
 				}
 			}

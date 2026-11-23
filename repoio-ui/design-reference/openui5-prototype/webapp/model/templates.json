@@ -1,0 +1,3061 @@
+{
+ "_comment": "Sample content for the prototype. In the product: - the field catalog is the repoio-spec entity schema (served by the templates API); - reference lists come from Reference data management, filtered by (domain, target system) on the server; - request types, widgets per schema type and the starter layouts are template-registry configuration; - templates and their versions live in the control plane (template, template_version, template_approval). The browser renders these and never owns a rule; util/templates.js stands in for the registry's validation.",
+ "me": "محمد",
+ "grants": [
+  "customers",
+  "vendors"
+ ],
+ "schema": {
+  "customers": [
+   {
+    "key": "identity",
+    "en": "Identity",
+    "ar": "الهوية",
+    "fields": [
+     {
+      "path": "name",
+      "en": "Name (Arabic)",
+      "ar": "الاسم (عربي)",
+      "type": "text",
+      "required": true
+     },
+     {
+      "path": "nameEn",
+      "en": "Name (English)",
+      "ar": "الاسم (إنجليزي)",
+      "type": "text",
+      "required": false
+     },
+     {
+      "path": "accountType",
+      "en": "Account type",
+      "ar": "نوع الحساب",
+      "type": "ref",
+      "required": true,
+      "list": "ACCOUNT_TYPE"
+     },
+     {
+      "path": "segment",
+      "en": "Segment",
+      "ar": "الشريحة",
+      "type": "ref",
+      "required": false,
+      "list": "SEGMENT"
+     },
+     {
+      "path": "nationalId",
+      "en": "National ID",
+      "ar": "الرقم القومي",
+      "type": "nid",
+      "required": false
+     },
+     {
+      "path": "taxNumber",
+      "en": "Tax registration number",
+      "ar": "رقم التسجيل الضريبي",
+      "type": "text",
+      "required": false
+     },
+     {
+      "path": "commercialRegister",
+      "en": "Commercial register",
+      "ar": "السجل التجاري",
+      "type": "text",
+      "required": false
+     },
+     {
+      "path": "parentAccount",
+      "en": "Parent account",
+      "ar": "الحساب الرئيسي",
+      "type": "record",
+      "required": false
+     },
+     {
+      "path": "taxExempt",
+      "en": "Tax exempt",
+      "ar": "معفى من الضريبة",
+      "type": "bool",
+      "required": false
+     }
+    ]
+   },
+   {
+    "key": "contact",
+    "en": "Contact",
+    "ar": "الاتصال",
+    "fields": [
+     {
+      "path": "mobile",
+      "en": "Mobile",
+      "ar": "الهاتف المحمول",
+      "type": "phone",
+      "required": true
+     },
+     {
+      "path": "phone2",
+      "en": "Landline",
+      "ar": "الهاتف الأرضي",
+      "type": "phone",
+      "required": false
+     },
+     {
+      "path": "email",
+      "en": "Email",
+      "ar": "البريد الإلكتروني",
+      "type": "email",
+      "required": false
+     },
+     {
+      "path": "contacts",
+      "en": "Contact persons",
+      "ar": "جهات الاتصال",
+      "type": "array",
+      "required": false,
+      "columns": [
+       {
+        "path": "contactName",
+        "en": "Name",
+        "ar": "الاسم",
+        "type": "text",
+        "required": true
+       },
+       {
+        "path": "contactRole",
+        "en": "Role",
+        "ar": "الدور",
+        "type": "ref",
+        "required": false,
+        "list": "CONTACT_ROLE"
+       },
+       {
+        "path": "contactMobile",
+        "en": "Mobile",
+        "ar": "المحمول",
+        "type": "phone",
+        "required": false
+       },
+       {
+        "path": "contactEmail",
+        "en": "Email",
+        "ar": "البريد",
+        "type": "email",
+        "required": false
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "address",
+    "en": "Address",
+    "ar": "العنوان",
+    "fields": [
+     {
+      "path": "state",
+      "en": "Governorate",
+      "ar": "المحافظة",
+      "type": "ref",
+      "required": true,
+      "list": "GOVERNORATE"
+     },
+     {
+      "path": "territory",
+      "en": "Territory",
+      "ar": "المنطقة البيعية",
+      "type": "ref",
+      "required": false,
+      "list": "TERRITORY",
+      "parent": "state"
+     },
+     {
+      "path": "city",
+      "en": "City",
+      "ar": "المدينة",
+      "type": "text",
+      "required": false
+     },
+     {
+      "path": "street",
+      "en": "Street and building",
+      "ar": "الشارع والمبنى",
+      "type": "text",
+      "required": false
+     },
+     {
+      "path": "postalCode",
+      "en": "Postal code",
+      "ar": "الرمز البريدي",
+      "type": "text",
+      "required": false
+     }
+    ]
+   },
+   {
+    "key": "sales",
+    "en": "Sales",
+    "ar": "المبيعات",
+    "fields": [
+     {
+      "path": "salesAreas",
+      "en": "Sales areas",
+      "ar": "مناطق المبيعات",
+      "type": "array",
+      "required": true,
+      "columns": [
+       {
+        "path": "salesOrg",
+        "en": "Sales organisation",
+        "ar": "مؤسسة المبيعات",
+        "type": "ref",
+        "required": true,
+        "list": "SALES_ORG"
+       },
+       {
+        "path": "distChannel",
+        "en": "Distribution channel",
+        "ar": "قناة التوزيع",
+        "type": "ref",
+        "required": true,
+        "list": "DIST_CHANNEL",
+        "parent": "salesOrg"
+       },
+       {
+        "path": "division",
+        "en": "Division",
+        "ar": "القسم",
+        "type": "ref",
+        "required": true,
+        "list": "DIVISION",
+        "parent": "salesOrg"
+       },
+       {
+        "path": "customerGroup",
+        "en": "Customer group",
+        "ar": "مجموعة العملاء",
+        "type": "ref",
+        "required": false,
+        "list": "CUSTOMER_GROUP"
+       },
+       {
+        "path": "paymentTerms",
+        "en": "Payment terms",
+        "ar": "شروط الدفع",
+        "type": "ref",
+        "required": false,
+        "list": "PAYMENT_TERMS"
+       },
+       {
+        "path": "priceList",
+        "en": "Price list",
+        "ar": "قائمة الأسعار",
+        "type": "ref",
+        "required": false,
+        "list": "PRICE_LIST"
+       }
+      ],
+      "minItems": 1,
+      "help": {
+       "en": "One row per sales organisation, distribution channel and division. Each row is written back to its own sales area.",
+       "ar": "صف لكل مؤسسة مبيعات وقناة توزيع وقسم. يُكتب كل صف عكسياً إلى منطقة المبيعات الخاصة به."
+      }
+     },
+     {
+      "path": "creditLimit",
+      "en": "Credit limit (EGP)",
+      "ar": "حد الائتمان (ج.م)",
+      "type": "number",
+      "required": false
+     },
+     {
+      "path": "salesChannels",
+      "en": "Preferred channels",
+      "ar": "القنوات المفضلة",
+      "type": "refMulti",
+      "required": false,
+      "list": "CHANNEL"
+     }
+    ]
+   },
+   {
+    "key": "status",
+    "en": "Status",
+    "ar": "الحالة",
+    "fields": [
+     {
+      "path": "blockStatus",
+      "en": "Status",
+      "ar": "الحالة",
+      "type": "ref",
+      "required": false,
+      "list": "BLOCK_STATUS"
+     },
+     {
+      "path": "blockReason",
+      "en": "Reason",
+      "ar": "السبب",
+      "type": "ref",
+      "required": false,
+      "list": "BLOCK_REASON"
+     },
+     {
+      "path": "effectiveDate",
+      "en": "Effective date",
+      "ar": "تاريخ السريان",
+      "type": "date",
+      "required": false
+     },
+     {
+      "path": "comment",
+      "en": "Comment",
+      "ar": "ملاحظات",
+      "type": "longtext",
+      "required": false
+     }
+    ]
+   },
+   {
+    "key": "relation",
+    "en": "Relationship",
+    "ar": "العلاقة",
+    "fields": [
+     {
+      "path": "relType",
+      "en": "Relationship type",
+      "ar": "نوع العلاقة",
+      "type": "ref",
+      "required": false,
+      "list": "REL_TYPE"
+     },
+     {
+      "path": "relTarget",
+      "en": "Related record",
+      "ar": "السجل المرتبط",
+      "type": "record",
+      "required": false
+     },
+     {
+      "path": "relFrom",
+      "en": "Valid from",
+      "ar": "ساري من",
+      "type": "date",
+      "required": false
+     }
+    ]
+   },
+   {
+    "key": "docs",
+    "en": "Documents",
+    "ar": "المستندات",
+    "fields": [
+     {
+      "path": "attachments",
+      "en": "Attachments",
+      "ar": "المرفقات",
+      "type": "attachment",
+      "required": false
+     }
+    ]
+   }
+  ],
+  "vendors": [
+   {
+    "key": "identity",
+    "en": "Identity",
+    "ar": "الهوية",
+    "fields": [
+     {
+      "path": "name",
+      "en": "Name (Arabic)",
+      "ar": "الاسم (عربي)",
+      "type": "text",
+      "required": true
+     },
+     {
+      "path": "nameEn",
+      "en": "Name (English)",
+      "ar": "الاسم (إنجليزي)",
+      "type": "text",
+      "required": false
+     },
+     {
+      "path": "vendorGroup",
+      "en": "Vendor group",
+      "ar": "مجموعة الموردين",
+      "type": "ref",
+      "required": true,
+      "list": "VENDOR_GROUP"
+     },
+     {
+      "path": "taxNumber",
+      "en": "Tax registration number",
+      "ar": "رقم التسجيل الضريبي",
+      "type": "text",
+      "required": true
+     },
+     {
+      "path": "commercialRegister",
+      "en": "Commercial register",
+      "ar": "السجل التجاري",
+      "type": "text",
+      "required": false
+     }
+    ]
+   },
+   {
+    "key": "contact",
+    "en": "Contact",
+    "ar": "الاتصال",
+    "fields": [
+     {
+      "path": "mobile",
+      "en": "Mobile",
+      "ar": "الهاتف المحمول",
+      "type": "phone",
+      "required": true
+     },
+     {
+      "path": "email",
+      "en": "Email",
+      "ar": "البريد الإلكتروني",
+      "type": "email",
+      "required": false
+     }
+    ]
+   },
+   {
+    "key": "address",
+    "en": "Address",
+    "ar": "العنوان",
+    "fields": [
+     {
+      "path": "state",
+      "en": "Governorate",
+      "ar": "المحافظة",
+      "type": "ref",
+      "required": true,
+      "list": "GOVERNORATE"
+     },
+     {
+      "path": "city",
+      "en": "City",
+      "ar": "المدينة",
+      "type": "text",
+      "required": false
+     },
+     {
+      "path": "street",
+      "en": "Street and building",
+      "ar": "الشارع والمبنى",
+      "type": "text",
+      "required": false
+     }
+    ]
+   },
+   {
+    "key": "payment",
+    "en": "Payment",
+    "ar": "الدفع",
+    "fields": [
+     {
+      "path": "bankAccounts",
+      "en": "Bank accounts",
+      "ar": "الحسابات البنكية",
+      "type": "array",
+      "required": false,
+      "columns": [
+       {
+        "path": "bank",
+        "en": "Bank",
+        "ar": "البنك",
+        "type": "ref",
+        "required": true,
+        "list": "BANK"
+       },
+       {
+        "path": "iban",
+        "en": "IBAN",
+        "ar": "رقم الحساب الدولي (IBAN)",
+        "type": "iban",
+        "required": true
+       },
+       {
+        "path": "holder",
+        "en": "Account holder",
+        "ar": "صاحب الحساب",
+        "type": "text",
+        "required": true
+       },
+       {
+        "path": "currency",
+        "en": "Currency",
+        "ar": "العملة",
+        "type": "ref",
+        "required": false,
+        "list": "CURRENCY"
+       }
+      ]
+     },
+     {
+      "path": "paymentTerms",
+      "en": "Payment terms",
+      "ar": "شروط الدفع",
+      "type": "ref",
+      "required": false,
+      "list": "PAYMENT_TERMS"
+     },
+     {
+      "path": "purchasingOrg",
+      "en": "Purchasing organisation",
+      "ar": "مؤسسة المشتريات",
+      "type": "ref",
+      "required": false,
+      "list": "PURCH_ORG"
+     }
+    ]
+   },
+   {
+    "key": "status",
+    "en": "Status",
+    "ar": "الحالة",
+    "fields": [
+     {
+      "path": "blockStatus",
+      "en": "Status",
+      "ar": "الحالة",
+      "type": "ref",
+      "required": false,
+      "list": "BLOCK_STATUS"
+     },
+     {
+      "path": "blockReason",
+      "en": "Reason",
+      "ar": "السبب",
+      "type": "ref",
+      "required": false,
+      "list": "BLOCK_REASON"
+     },
+     {
+      "path": "effectiveDate",
+      "en": "Effective date",
+      "ar": "تاريخ السريان",
+      "type": "date",
+      "required": false
+     },
+     {
+      "path": "comment",
+      "en": "Comment",
+      "ar": "ملاحظات",
+      "type": "longtext",
+      "required": false
+     }
+    ]
+   },
+   {
+    "key": "docs",
+    "en": "Documents",
+    "ar": "المستندات",
+    "fields": [
+     {
+      "path": "attachments",
+      "en": "Attachments",
+      "ar": "المرفقات",
+      "type": "attachment",
+      "required": false
+     }
+    ]
+   }
+  ]
+ },
+ "refLists": {
+  "ACCOUNT_TYPE": {
+   "en": "Account type",
+   "ar": "نوع الحساب",
+   "values": [
+    {
+     "code": "01",
+     "en": "Retailer (bookshop)",
+     "ar": "تاجر تجزئة (مكتبة)",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "02",
+     "en": "School",
+     "ar": "مدرسة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "03",
+     "en": "Distributor",
+     "ar": "موزّع",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "04",
+     "en": "Consumer",
+     "ar": "مستهلك",
+     "systems": [
+      "c4c"
+     ]
+    },
+    {
+     "code": "Z1",
+     "en": "One-time customer",
+     "ar": "عميل لمرة واحدة",
+     "systems": [
+      "erp"
+     ]
+    }
+   ]
+  },
+  "SEGMENT": {
+   "en": "Segment",
+   "ar": "الشريحة",
+   "values": [
+    {
+     "code": "RET",
+     "en": "Retail",
+     "ar": "التجزئة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "EDU",
+     "en": "Education",
+     "ar": "التعليم",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "GOV",
+     "en": "Government",
+     "ar": "الجهات الحكومية",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "COR",
+     "en": "Corporate",
+     "ar": "الشركات",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
+  },
+  "GOVERNORATE": {
+   "en": "Governorate",
+   "ar": "المحافظة",
+   "values": [
+    {
+     "code": "01",
+     "en": "Cairo",
+     "ar": "القاهرة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "02",
+     "en": "Giza",
+     "ar": "الجيزة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "03",
+     "en": "Alexandria",
+     "ar": "الإسكندرية",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "04",
+     "en": "Dakahlia",
+     "ar": "الدقهلية",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "05",
+     "en": "Sharqia",
+     "ar": "الشرقية",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "06",
+     "en": "Qalyubia",
+     "ar": "القليوبية",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "07",
+     "en": "Gharbia",
+     "ar": "الغربية",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "08",
+     "en": "Assiut",
+     "ar": "أسيوط",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "09",
+     "en": "Sohag",
+     "ar": "سوهاج",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "10",
+     "en": "Aswan",
+     "ar": "أسوان",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
+  },
+  "TERRITORY": {
+   "en": "Territory",
+   "ar": "المنطقة البيعية",
+   "values": [
+    {
+     "code": "CAI-N",
+     "en": "Cairo North",
+     "ar": "شمال القاهرة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "01"
+     ]
+    },
+    {
+     "code": "CAI-E",
+     "en": "Cairo East",
+     "ar": "شرق القاهرة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "01"
+     ]
+    },
+    {
+     "code": "CAI-W",
+     "en": "Cairo West",
+     "ar": "غرب القاهرة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "01"
+     ]
+    },
+    {
+     "code": "GIZ-1",
+     "en": "Giza – Dokki",
+     "ar": "الجيزة – الدقي",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "02"
+     ]
+    },
+    {
+     "code": "GIZ-2",
+     "en": "Giza – October",
+     "ar": "الجيزة – أكتوبر",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "02"
+     ]
+    },
+    {
+     "code": "ALX-E",
+     "en": "Alexandria East",
+     "ar": "شرق الإسكندرية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "03"
+     ]
+    },
+    {
+     "code": "ALX-W",
+     "en": "Alexandria West",
+     "ar": "غرب الإسكندرية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "03"
+     ]
+    },
+    {
+     "code": "DEL-1",
+     "en": "Delta – Mansoura",
+     "ar": "الدلتا – المنصورة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "04"
+     ]
+    },
+    {
+     "code": "DEL-2",
+     "en": "Delta – Zagazig",
+     "ar": "الدلتا – الزقازيق",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "05"
+     ]
+    },
+    {
+     "code": "DEL-3",
+     "en": "Delta – Banha",
+     "ar": "الدلتا – بنها",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "06"
+     ]
+    },
+    {
+     "code": "DEL-4",
+     "en": "Delta – Tanta",
+     "ar": "الدلتا – طنطا",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "07"
+     ]
+    },
+    {
+     "code": "UPE-1",
+     "en": "Upper Egypt – Assiut",
+     "ar": "الصعيد – أسيوط",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "08"
+     ]
+    },
+    {
+     "code": "UPE-2",
+     "en": "Upper Egypt – Sohag",
+     "ar": "الصعيد – سوهاج",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "09"
+     ]
+    },
+    {
+     "code": "UPE-3",
+     "en": "Upper Egypt – Aswan",
+     "ar": "الصعيد – أسوان",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "10"
+     ]
+    }
+   ]
+  },
+  "SALES_ORG": {
+   "en": "Sales organisation",
+   "ar": "مؤسسة المبيعات",
+   "values": [
+    {
+     "code": "1000",
+     "en": "Nahdet Misr Publishing",
+     "ar": "نهضة مصر للنشر",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "2000",
+     "en": "Education services",
+     "ar": "الخدمات التعليمية",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "3000",
+     "en": "Retail stores",
+     "ar": "منافذ البيع",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "4000",
+     "en": "Export",
+     "ar": "التصدير",
+     "systems": [
+      "erp"
+     ]
+    }
+   ]
+  },
+  "DIST_CHANNEL": {
+   "en": "Distribution channel",
+   "ar": "قناة التوزيع",
+   "values": [
+    {
+     "code": "10",
+     "en": "Direct",
+     "ar": "مباشر",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "1000",
+      "2000",
+      "3000",
+      "4000"
+     ]
+    },
+    {
+     "code": "20",
+     "en": "Wholesale",
+     "ar": "جملة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "1000",
+      "4000"
+     ]
+    },
+    {
+     "code": "30",
+     "en": "Schools",
+     "ar": "المدارس",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "1000",
+      "2000"
+     ]
+    },
+    {
+     "code": "40",
+     "en": "E-commerce",
+     "ar": "التجارة الإلكترونية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "1000",
+      "3000"
+     ]
+    }
+   ]
+  },
+  "DIVISION": {
+   "en": "Division",
+   "ar": "القسم",
+   "values": [
+    {
+     "code": "01",
+     "en": "Books",
+     "ar": "الكتب",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "1000",
+      "3000",
+      "4000"
+     ]
+    },
+    {
+     "code": "02",
+     "en": "Educational materials",
+     "ar": "الوسائل التعليمية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "1000",
+      "2000"
+     ]
+    },
+    {
+     "code": "03",
+     "en": "Stationery",
+     "ar": "الأدوات المكتبية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "3000"
+     ]
+    },
+    {
+     "code": "04",
+     "en": "Digital learning",
+     "ar": "التعلّم الرقمي",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "2000"
+     ]
+    },
+    {
+     "code": "05",
+     "en": "Children's books",
+     "ar": "كتب الأطفال",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "1000",
+      "3000"
+     ]
+    }
+   ]
+  },
+  "CUSTOMER_GROUP": {
+   "en": "Customer group",
+   "ar": "مجموعة العملاء",
+   "values": [
+    {
+     "code": "A",
+     "en": "Key account",
+     "ar": "عميل رئيسي",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "B",
+     "en": "Standard",
+     "ar": "عادي",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "C",
+     "en": "Occasional",
+     "ar": "غير منتظم",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
+  },
+  "PAYMENT_TERMS": {
+   "en": "Payment terms",
+   "ar": "شروط الدفع",
+   "values": [
+    {
+     "code": "0001",
+     "en": "Cash on delivery",
+     "ar": "نقداً عند التسليم",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "NT30",
+     "en": "Net 30 days",
+     "ar": "صافي 30 يوماً",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "NT60",
+     "en": "Net 60 days",
+     "ar": "صافي 60 يوماً",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "NT90",
+     "en": "Net 90 days",
+     "ar": "صافي 90 يوماً",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "SCH",
+     "en": "School term instalments",
+     "ar": "أقساط الفصل الدراسي",
+     "systems": [
+      "c4c"
+     ]
+    }
+   ]
+  },
+  "PRICE_LIST": {
+   "en": "Price list",
+   "ar": "قائمة الأسعار",
+   "values": [
+    {
+     "code": "PL01",
+     "en": "Retail price",
+     "ar": "سعر التجزئة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "PL02",
+     "en": "Wholesale price",
+     "ar": "سعر الجملة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "PL03",
+     "en": "Schools price",
+     "ar": "سعر المدارس",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
+  },
+  "CHANNEL": {
+   "en": "Channel",
+   "ar": "القناة",
+   "values": [
+    {
+     "code": "PHONE",
+     "en": "Phone",
+     "ar": "الهاتف",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "VISIT",
+     "en": "Field visit",
+     "ar": "زيارة ميدانية",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "WEB",
+     "en": "Web shop",
+     "ar": "المتجر الإلكتروني",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "MAIL",
+     "en": "Email",
+     "ar": "البريد الإلكتروني",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
+  },
+  "CONTACT_ROLE": {
+   "en": "Contact role",
+   "ar": "دور جهة الاتصال",
+   "values": [
+    {
+     "code": "OWN",
+     "en": "Owner",
+     "ar": "المالك",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "PUR",
+     "en": "Purchasing",
+     "ar": "المشتريات",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "FIN",
+     "en": "Finance",
+     "ar": "المالية",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "PRN",
+     "en": "Principal",
+     "ar": "مدير المدرسة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
+  },
+  "BLOCK_STATUS": {
+   "en": "Status",
+   "ar": "الحالة",
+   "values": [
+    {
+     "code": "ACT",
+     "en": "Active",
+     "ar": "نشط",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "BLK",
+     "en": "Blocked",
+     "ar": "محظور",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "OBS",
+     "en": "Marked for deletion",
+     "ar": "معلَّم للحذف",
+     "systems": [
+      "erp"
+     ]
+    }
+   ]
+  },
+  "BLOCK_REASON": {
+   "en": "Reason",
+   "ar": "السبب",
+   "values": [
+    {
+     "code": "CRD",
+     "en": "Credit risk",
+     "ar": "مخاطر ائتمانية",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "DUP",
+     "en": "Duplicate record",
+     "ar": "سجل مكرر",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "CLS",
+     "en": "Business closed",
+     "ar": "توقف النشاط",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "LEG",
+     "en": "Legal hold",
+     "ar": "إيقاف قانوني",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "OTH",
+     "en": "Other",
+     "ar": "أخرى",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
+  },
+  "REL_TYPE": {
+   "en": "Relationship type",
+   "ar": "نوع العلاقة",
+   "values": [
+    {
+     "code": "served_by",
+     "en": "Served by distributor",
+     "ar": "يخدمه موزّع",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "branch_of",
+     "en": "Branch of",
+     "ar": "فرع من",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "same_group",
+     "en": "Same business group",
+     "ar": "ضمن مجموعة الأعمال نفسها",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
+  },
+  "VENDOR_GROUP": {
+   "en": "Vendor group",
+   "ar": "مجموعة الموردين",
+   "values": [
+    {
+     "code": "PRN",
+     "en": "Printing house",
+     "ar": "مطبعة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "PAP",
+     "en": "Paper supplier",
+     "ar": "مورد ورق",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "LOG",
+     "en": "Logistics",
+     "ar": "خدمات لوجستية",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "SRV",
+     "en": "Services",
+     "ar": "خدمات عامة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
+  },
+  "BANK": {
+   "en": "Bank",
+   "ar": "البنك",
+   "values": [
+    {
+     "code": "NBE",
+     "en": "National Bank of Egypt",
+     "ar": "البنك الأهلي المصري",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "BMI",
+     "en": "Banque Misr",
+     "ar": "بنك مصر",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "CIB",
+     "en": "Commercial International Bank",
+     "ar": "البنك التجاري الدولي",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "QNB",
+     "en": "QNB Egypt",
+     "ar": "بنك QNB مصر",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "AAI",
+     "en": "Arab African International Bank",
+     "ar": "البنك العربي الأفريقي الدولي",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "HSB",
+     "en": "HSBC Egypt",
+     "ar": "بنك HSBC مصر",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "ALX",
+     "en": "Bank of Alexandria",
+     "ar": "بنك الإسكندرية",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "FAB",
+     "en": "First Abu Dhabi Bank Egypt",
+     "ar": "بنك أبوظبي الأول مصر",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
+  },
+  "CURRENCY": {
+   "en": "Currency",
+   "ar": "العملة",
+   "values": [
+    {
+     "code": "EGP",
+     "en": "Egyptian pound",
+     "ar": "الجنيه المصري",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "USD",
+     "en": "US dollar",
+     "ar": "الدولار الأمريكي",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "EUR",
+     "en": "Euro",
+     "ar": "اليورو",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
+  },
+  "PURCH_ORG": {
+   "en": "Purchasing organisation",
+   "ar": "مؤسسة المشتريات",
+   "values": [
+    {
+     "code": "P100",
+     "en": "Central purchasing",
+     "ar": "المشتريات المركزية",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "P200",
+     "en": "Printing purchasing",
+     "ar": "مشتريات الطباعة",
+     "systems": [
+      "erp"
+     ]
+    }
+   ]
+  }
+ },
+ "widgets": {
+  "text": [
+   "input",
+   "textarea"
+  ],
+  "longtext": [
+   "textarea",
+   "input"
+  ],
+  "phone": [
+   "phone"
+  ],
+  "email": [
+   "email"
+  ],
+  "nid": [
+   "nid"
+  ],
+  "iban": [
+   "iban"
+  ],
+  "ref": [
+   "select",
+   "combo",
+   "radio",
+   "valueHelp"
+  ],
+  "refMulti": [
+   "multiCombo",
+   "valueHelpMulti"
+  ],
+  "number": [
+   "number",
+   "step"
+  ],
+  "date": [
+   "date"
+  ],
+  "bool": [
+   "switch",
+   "checkbox"
+  ],
+  "array": [
+   "table",
+   "cards"
+  ],
+  "record": [
+   "recordPicker"
+  ],
+  "attachment": [
+   "upload"
+  ]
+ },
+ "types": [
+  {
+   "key": "create",
+   "icon": "sap-icon://add-document",
+   "needs": [],
+   "allRequired": true,
+   "matchDefault": true
+  },
+  {
+   "key": "change",
+   "icon": "sap-icon://edit",
+   "needs": [],
+   "target": true,
+   "matchDefault": false
+  },
+  {
+   "key": "status",
+   "icon": "sap-icon://locked",
+   "needs": [
+    "blockStatus",
+    "blockReason"
+   ],
+   "target": true,
+   "matchDefault": false
+  },
+  {
+   "key": "sensitive",
+   "icon": "sap-icon://shield",
+   "needs": [
+    "attachments"
+   ],
+   "target": true,
+   "secondApproval": true,
+   "matchDefault": false
+  },
+  {
+   "key": "link",
+   "icon": "sap-icon://chain-link",
+   "needs": [
+    "relType",
+    "relTarget"
+   ],
+   "target": true,
+   "matchDefault": false
+  }
+ ],
+ "starters": {
+  "customers": {
+   "create": [
+    {
+     "id": "s1",
+     "en": "Identity",
+     "ar": "الهوية",
+     "fields": [
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "accountType"
+      },
+      {
+       "path": "segment"
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Contact",
+     "ar": "الاتصال",
+     "fields": [
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "email"
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "en": "Address",
+     "ar": "العنوان",
+     "fields": [
+      {
+       "path": "state"
+      },
+      {
+       "path": "territory",
+       "cascade": true
+      },
+      {
+       "path": "city"
+      },
+      {
+       "path": "street"
+      }
+     ]
+    },
+    {
+     "id": "s4",
+     "en": "Sales areas",
+     "ar": "مناطق المبيعات",
+     "fields": [
+      {
+       "path": "salesAreas",
+       "minRows": 1,
+       "unique": [
+        "salesOrg",
+        "distChannel",
+        "division"
+       ]
+      }
+     ]
+    }
+   ],
+   "change": [
+    {
+     "id": "s1",
+     "en": "What changes",
+     "ar": "ما الذي سيتغير",
+     "fields": [
+      {
+       "path": "mobile",
+       "prefill": true
+      },
+      {
+       "path": "email",
+       "prefill": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Why",
+     "ar": "السبب",
+     "fields": [
+      {
+       "path": "comment",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "status": [
+    {
+     "id": "s1",
+     "en": "Status",
+     "ar": "الحالة",
+     "fields": [
+      {
+       "path": "blockStatus",
+       "required": true,
+       "prefill": true
+      },
+      {
+       "path": "blockReason",
+       "required": true
+      },
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "comment"
+      }
+     ]
+    }
+   ],
+   "sensitive": [
+    {
+     "id": "s1",
+     "en": "Tax and registration",
+     "ar": "الضريبة والسجل",
+     "fields": [
+      {
+       "path": "taxNumber",
+       "required": true,
+       "prefill": true
+      },
+      {
+       "path": "commercialRegister",
+       "prefill": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Evidence",
+     "ar": "المستندات المؤيدة",
+     "fields": [
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "link": [
+    {
+     "id": "s1",
+     "en": "Relationship",
+     "ar": "العلاقة",
+     "fields": [
+      {
+       "path": "relType",
+       "required": true
+      },
+      {
+       "path": "relTarget",
+       "required": true
+      },
+      {
+       "path": "relFrom"
+      }
+     ]
+    }
+   ]
+  },
+  "vendors": {
+   "create": [
+    {
+     "id": "s1",
+     "en": "Identity",
+     "ar": "الهوية",
+     "fields": [
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "vendorGroup"
+      },
+      {
+       "path": "taxNumber"
+      },
+      {
+       "path": "commercialRegister"
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Contact and address",
+     "ar": "الاتصال والعنوان",
+     "fields": [
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "email"
+      },
+      {
+       "path": "state"
+      },
+      {
+       "path": "city"
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "en": "Payment",
+     "ar": "الدفع",
+     "fields": [
+      {
+       "path": "paymentTerms"
+      },
+      {
+       "path": "bankAccounts",
+       "minRows": 1,
+       "maxRows": 3,
+       "unique": [
+        "iban"
+       ]
+      }
+     ]
+    }
+   ],
+   "change": [
+    {
+     "id": "s1",
+     "en": "What changes",
+     "ar": "ما الذي سيتغير",
+     "fields": [
+      {
+       "path": "mobile",
+       "prefill": true
+      },
+      {
+       "path": "email",
+       "prefill": true
+      },
+      {
+       "path": "street",
+       "prefill": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Why",
+     "ar": "السبب",
+     "fields": [
+      {
+       "path": "comment",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "status": [
+    {
+     "id": "s1",
+     "en": "Status",
+     "ar": "الحالة",
+     "fields": [
+      {
+       "path": "blockStatus",
+       "required": true,
+       "prefill": true
+      },
+      {
+       "path": "blockReason",
+       "required": true
+      },
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "comment"
+      }
+     ]
+    }
+   ],
+   "sensitive": [
+    {
+     "id": "s1",
+     "en": "Bank accounts",
+     "ar": "الحسابات البنكية",
+     "fields": [
+      {
+       "path": "bankAccounts",
+       "prefill": true,
+       "minRows": 1,
+       "maxRows": 3,
+       "unique": [
+        "iban"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Evidence",
+     "ar": "المستندات المؤيدة",
+     "fields": [
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "link": []
+  }
+ },
+ "workflows": [
+  {
+   "id": "WF_CUSTOMER_CREATE",
+   "domain": "customers",
+   "en": "Customer creation with C4C write-back",
+   "ar": "إنشاء عميل مع الكتابة العكسية إلى C4C",
+   "secondApproval": false,
+   "writeback": "c4c"
+  },
+  {
+   "id": "WF_CUSTOMER_CREATE_ERP",
+   "domain": "customers",
+   "en": "Customer creation with ERP write-back",
+   "ar": "إنشاء عميل مع الكتابة العكسية إلى ERP",
+   "secondApproval": false,
+   "writeback": "erp"
+  },
+  {
+   "id": "WF_CUSTOMER_ADDRESS",
+   "domain": "customers",
+   "en": "Customer address and contact change",
+   "ar": "تعديل عنوان العميل وبيانات الاتصال",
+   "secondApproval": false,
+   "writeback": "c4c"
+  },
+  {
+   "id": "WF_CUSTOMER_BLOCK",
+   "domain": "customers",
+   "en": "Customer block / unblock",
+   "ar": "حظر العميل أو رفع الحظر",
+   "secondApproval": true,
+   "writeback": "erp"
+  },
+  {
+   "id": "WF_CUSTOMER_MERGE",
+   "domain": "customers",
+   "en": "Customer merge review",
+   "ar": "مراجعة دمج العملاء",
+   "secondApproval": true,
+   "writeback": ""
+  },
+  {
+   "id": "WF_VENDOR_CREATE",
+   "domain": "vendors",
+   "en": "Vendor creation",
+   "ar": "إنشاء مورد",
+   "secondApproval": false,
+   "writeback": "erp"
+  },
+  {
+   "id": "WF_VENDOR_BANK",
+   "domain": "vendors",
+   "en": "Vendor bank account change (two approvals)",
+   "ar": "تعديل الحساب البنكي للمورد (موافقتان)",
+   "secondApproval": true,
+   "writeback": "erp"
+  }
+ ],
+ "attachKinds": [
+  {
+   "key": "cr",
+   "en": "Commercial register extract",
+   "ar": "مستخرج السجل التجاري"
+  },
+  {
+   "key": "tax",
+   "en": "Tax card",
+   "ar": "البطاقة الضريبية"
+  },
+  {
+   "key": "bank",
+   "en": "Bank letter confirming the account",
+   "ar": "خطاب من البنك يؤكد الحساب"
+  },
+  {
+   "key": "id",
+   "en": "ID of the authorised signatory",
+   "ar": "إثبات هوية المفوّض بالتوقيع"
+  },
+  {
+   "key": "school",
+   "en": "School licence",
+   "ar": "ترخيص المدرسة"
+  }
+ ],
+ "visibility": {
+  "customers": [
+   {
+    "en": "Customer requesters – Sales",
+    "ar": "مقدمو طلبات العملاء – المبيعات",
+    "users": 46
+   },
+   {
+    "en": "Customer data stewards",
+    "ar": "مسؤولو بيانات العملاء",
+    "users": 5
+   },
+   {
+    "en": "Credit control",
+    "ar": "مراقبة الائتمان",
+    "users": 8
+   }
+  ],
+  "vendors": [
+   {
+    "en": "Vendor requesters – Procurement",
+    "ar": "مقدمو طلبات الموردين – المشتريات",
+    "users": 14
+   },
+   {
+    "en": "Vendor data stewards",
+    "ar": "مسؤولو بيانات الموردين",
+    "users": 3
+   },
+   {
+    "en": "Accounts payable",
+    "ar": "الحسابات الدائنة",
+    "users": 6
+   }
+  ]
+ },
+ "templates": [
+  {
+   "id": "TPL_CUSTOMER_CREATE",
+   "domain": "customers",
+   "type": "create",
+   "en": "Customer – create",
+   "ar": "إنشاء عميل",
+   "descEn": "New bookshop, school, distributor or consumer account.",
+   "descAr": "حساب جديد لمكتبة أو مدرسة أو موزّع أو مستهلك.",
+   "status": "published",
+   "version": 3,
+   "owner": "سارة عادل",
+   "approver": "محمد",
+   "updated": "2026-11-08 10:12",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Identity",
+     "ar": "الهوية",
+     "fields": [
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "accountType",
+       "widget": "radio"
+      },
+      {
+       "path": "segment"
+      },
+      {
+       "path": "nationalId",
+       "cond": {
+        "field": "accountType",
+        "op": "eq",
+        "value": "04",
+        "effect": "show"
+       }
+      },
+      {
+       "path": "taxNumber",
+       "cond": {
+        "field": "accountType",
+        "op": "in",
+        "value": [
+         "03",
+         "Z1"
+        ],
+        "effect": "require"
+       },
+       "help": {
+        "en": "Required for distributors: it is printed on tax invoices.",
+        "ar": "مطلوب للموزعين لأنه يُطبع على الفواتير الضريبية."
+       }
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Contact",
+     "ar": "الاتصال",
+     "fields": [
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "phone2"
+      },
+      {
+       "path": "email"
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "en": "Address",
+     "ar": "العنوان",
+     "fields": [
+      {
+       "path": "state",
+       "widget": "combo"
+      },
+      {
+       "path": "territory",
+       "widget": "combo",
+       "cascade": true
+      },
+      {
+       "path": "city"
+      },
+      {
+       "path": "street",
+       "widget": "textarea"
+      }
+     ]
+    },
+    {
+     "id": "s4",
+     "en": "Sales areas",
+     "ar": "مناطق المبيعات",
+     "fields": [
+      {
+       "path": "salesAreas",
+       "minRows": 1,
+       "maxRows": 6,
+       "unique": [
+        "salesOrg",
+        "distChannel",
+        "division"
+       ],
+       "columns": [
+        {
+         "path": "salesOrg"
+        },
+        {
+         "path": "distChannel",
+         "cascade": true
+        },
+        {
+         "path": "division",
+         "cascade": true
+        },
+        {
+         "path": "customerGroup"
+        },
+        {
+         "path": "paymentTerms",
+         "required": true
+        },
+        {
+         "path": "priceList"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s5",
+     "en": "Documents",
+     "ar": "المستندات",
+     "fields": [
+      {
+       "path": "attachments",
+       "cond": {
+        "field": "accountType",
+        "op": "eq",
+        "value": "02",
+        "effect": "show"
+       },
+       "help": {
+        "en": "Attach the school licence.",
+        "ar": "أرفق ترخيص المدرسة."
+       }
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": true,
+    "matchFields": [
+     "name",
+     "mobile",
+     "taxNumber"
+    ],
+    "attachments": [
+     "school"
+    ],
+    "workflows": [
+     "WF_CUSTOMER_CREATE",
+     "WF_CUSTOMER_CREATE_ERP"
+    ],
+    "writeback": [
+     "c4c",
+     "erp"
+    ]
+   },
+   "usage": {
+    "requests": 412,
+    "rejected": 28,
+    "corrected": [
+     {
+      "path": "territory",
+      "n": 17
+     },
+     {
+      "path": "mobile",
+      "n": 11
+     },
+     {
+      "path": "salesAreas",
+      "n": 9
+     }
+    ]
+   },
+   "history": [
+    {
+     "v": 3,
+     "date": "2026-11-08",
+     "by": "سارة عادل",
+     "en": "Sales areas as a table; tax number required for distributors",
+     "ar": "مناطق المبيعات كجدول، ورقم التسجيل الضريبي مطلوب للموزعين"
+    },
+    {
+     "v": 2,
+     "date": "2026-07-14",
+     "by": "سارة عادل",
+     "en": "Territory follows the governorate",
+     "ar": "المنطقة البيعية تتبع المحافظة"
+    },
+    {
+     "v": 1,
+     "date": "2026-03-02",
+     "by": "محمد",
+     "en": "First version",
+     "ar": "الإصدار الأول"
+    }
+   ]
+  },
+  {
+   "id": "TPL_CUSTOMER_CHANGE",
+   "domain": "customers",
+   "type": "change",
+   "en": "Customer – change address and contact",
+   "ar": "تعديل عنوان العميل وبيانات الاتصال",
+   "descEn": "Change the phones, email or address of an existing customer.",
+   "descAr": "تعديل الهواتف أو البريد أو العنوان لعميل قائم.",
+   "status": "published",
+   "version": 2,
+   "owner": "محمد",
+   "approver": "سارة عادل",
+   "updated": "2026-09-21 13:40",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Contact",
+     "ar": "الاتصال",
+     "fields": [
+      {
+       "path": "mobile",
+       "prefill": true
+      },
+      {
+       "path": "phone2",
+       "prefill": true
+      },
+      {
+       "path": "email",
+       "prefill": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Address",
+     "ar": "العنوان",
+     "fields": [
+      {
+       "path": "state",
+       "prefill": true,
+       "widget": "combo"
+      },
+      {
+       "path": "territory",
+       "prefill": true,
+       "cascade": true
+      },
+      {
+       "path": "city",
+       "prefill": true
+      },
+      {
+       "path": "street",
+       "prefill": true
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "en": "Why",
+     "ar": "السبب",
+     "fields": [
+      {
+       "path": "comment",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": true,
+    "matchFields": [
+     "mobile"
+    ],
+    "attachments": [],
+    "workflows": [
+     "WF_CUSTOMER_ADDRESS"
+    ],
+    "writeback": [
+     "c4c"
+    ]
+   },
+   "usage": {
+    "requests": 268,
+    "rejected": 9,
+    "corrected": [
+     {
+      "path": "territory",
+      "n": 6
+     }
+    ]
+   },
+   "history": [
+    {
+     "v": 2,
+     "date": "2026-09-21",
+     "by": "محمد",
+     "en": "Landline added",
+     "ar": "إضافة الهاتف الأرضي"
+    },
+    {
+     "v": 1,
+     "date": "2026-04-11",
+     "by": "محمد",
+     "en": "First version",
+     "ar": "الإصدار الأول"
+    }
+   ]
+  },
+  {
+   "id": "TPL_CUSTOMER_SALESAREA",
+   "domain": "customers",
+   "type": "change",
+   "en": "Customer – extend to sales areas",
+   "ar": "توسيع العميل إلى مناطق مبيعات",
+   "descEn": "Add divisions or channels to an existing customer, one row per sales area.",
+   "descAr": "إضافة أقسام أو قنوات لعميل قائم، صف لكل منطقة مبيعات.",
+   "status": "draft",
+   "version": 1,
+   "owner": "محمد",
+   "approver": "",
+   "updated": "2026-11-22 16:05",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Sales areas",
+     "ar": "مناطق المبيعات",
+     "fields": [
+      {
+       "path": "salesAreas",
+       "prefill": true,
+       "minRows": 1,
+       "unique": [
+        "salesOrg",
+        "distChannel",
+        "division"
+       ],
+       "columns": [
+        {
+         "path": "salesOrg"
+        },
+        {
+         "path": "distChannel",
+         "cascade": true
+        },
+        {
+         "path": "division",
+         "cascade": true
+        },
+        {
+         "path": "customerGroup"
+        },
+        {
+         "path": "paymentTerms"
+        },
+        {
+         "path": "priceList"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Why",
+     "ar": "السبب",
+     "fields": [
+      {
+       "path": "comment"
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": false,
+    "matchFields": [],
+    "attachments": [],
+    "workflows": [],
+    "writeback": [
+     "erp"
+    ]
+   },
+   "usage": {
+    "requests": 0,
+    "rejected": 0,
+    "corrected": []
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_CUSTOMER_BLOCK",
+   "domain": "customers",
+   "type": "status",
+   "en": "Customer – block or unblock",
+   "ar": "حظر العميل أو رفع الحظر",
+   "descEn": "Block a customer for credit, legal or duplicate reasons, or lift the block.",
+   "descAr": "حظر عميل لأسباب ائتمانية أو قانونية أو للتكرار، أو رفع الحظر.",
+   "status": "inReview",
+   "version": 1,
+   "owner": "سارة عادل",
+   "approver": "",
+   "updated": "2026-11-20 09:30",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Status",
+     "ar": "الحالة",
+     "fields": [
+      {
+       "path": "blockStatus",
+       "required": true,
+       "prefill": true,
+       "widget": "radio"
+      },
+      {
+       "path": "blockReason",
+       "required": true
+      },
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "comment",
+       "cond": {
+        "field": "blockReason",
+        "op": "eq",
+        "value": "OTH",
+        "effect": "require"
+       }
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": false,
+    "matchFields": [],
+    "attachments": [],
+    "workflows": [
+     "WF_CUSTOMER_BLOCK"
+    ],
+    "writeback": [
+     "erp"
+    ]
+   },
+   "usage": {
+    "requests": 0,
+    "rejected": 0,
+    "corrected": []
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_CUSTOMER_LINK",
+   "domain": "customers",
+   "type": "link",
+   "en": "Customer – link to a distributor",
+   "ar": "ربط العميل بموزّع",
+   "descEn": "Say which distributor serves a school or bookshop.",
+   "descAr": "تحديد الموزّع الذي يخدم مدرسة أو مكتبة.",
+   "status": "published",
+   "version": 1,
+   "owner": "محمد",
+   "approver": "سارة عادل",
+   "updated": "2026-10-02 11:15",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Relationship",
+     "ar": "العلاقة",
+     "fields": [
+      {
+       "path": "relType",
+       "required": true,
+       "widget": "radio"
+      },
+      {
+       "path": "relTarget",
+       "required": true
+      },
+      {
+       "path": "relFrom"
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": false,
+    "matchFields": [],
+    "attachments": [],
+    "workflows": [
+     "WF_CUSTOMER_MERGE"
+    ],
+    "writeback": []
+   },
+   "usage": {
+    "requests": 57,
+    "rejected": 4,
+    "corrected": []
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_VENDOR_CREATE",
+   "domain": "vendors",
+   "type": "create",
+   "en": "Vendor – create",
+   "ar": "إنشاء مورد",
+   "descEn": "New printing house, paper supplier or service vendor.",
+   "descAr": "مطبعة أو مورد ورق أو مورد خدمات جديد.",
+   "status": "published",
+   "version": 4,
+   "owner": "هالة سمير",
+   "approver": "محمد",
+   "updated": "2026-10-28 14:22",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Identity",
+     "ar": "الهوية",
+     "fields": [
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "vendorGroup"
+      },
+      {
+       "path": "taxNumber"
+      },
+      {
+       "path": "commercialRegister"
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Contact and address",
+     "ar": "الاتصال والعنوان",
+     "fields": [
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "email"
+      },
+      {
+       "path": "state",
+       "widget": "combo"
+      },
+      {
+       "path": "city"
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "en": "Payment",
+     "ar": "الدفع",
+     "fields": [
+      {
+       "path": "paymentTerms"
+      },
+      {
+       "path": "purchasingOrg"
+      },
+      {
+       "path": "bankAccounts",
+       "minRows": 1,
+       "maxRows": 3,
+       "unique": [
+        "iban"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s4",
+     "en": "Documents",
+     "ar": "المستندات",
+     "fields": [
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": true,
+    "matchFields": [
+     "name",
+     "taxNumber"
+    ],
+    "attachments": [
+     "cr",
+     "tax"
+    ],
+    "workflows": [
+     "WF_VENDOR_CREATE"
+    ],
+    "writeback": [
+     "erp"
+    ]
+   },
+   "usage": {
+    "requests": 96,
+    "rejected": 7,
+    "corrected": [
+     {
+      "path": "bankAccounts",
+      "n": 5
+     }
+    ]
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_VENDOR_BANK",
+   "domain": "vendors",
+   "type": "sensitive",
+   "en": "Vendor – change bank account",
+   "ar": "تعديل الحساب البنكي للمورد",
+   "descEn": "Replace or add a vendor bank account, with the bank's letter and two approvals.",
+   "descAr": "استبدال حساب بنكي للمورد أو إضافة حساب، مع خطاب البنك وموافقتين.",
+   "status": "published",
+   "version": 2,
+   "owner": "هالة سمير",
+   "approver": "محمد",
+   "updated": "2026-08-30 10:00",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Bank accounts",
+     "ar": "الحسابات البنكية",
+     "fields": [
+      {
+       "path": "bankAccounts",
+       "prefill": true,
+       "minRows": 1,
+       "maxRows": 3,
+       "unique": [
+        "iban"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Evidence",
+     "ar": "المستندات المؤيدة",
+     "fields": [
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": false,
+    "matchFields": [],
+    "attachments": [
+     "bank",
+     "id"
+    ],
+    "workflows": [
+     "WF_VENDOR_BANK"
+    ],
+    "writeback": [
+     "erp"
+    ]
+   },
+   "usage": {
+    "requests": 38,
+    "rejected": 5,
+    "corrected": [
+     {
+      "path": "bankAccounts",
+      "n": 4
+     }
+    ]
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_CUSTOMER_CREATE_V0",
+   "domain": "customers",
+   "type": "create",
+   "en": "Customer – create (before sales areas)",
+   "ar": "إنشاء عميل (قبل مناطق المبيعات)",
+   "descEn": "Replaced by Customer – create.",
+   "descAr": "استُبدل بقالب إنشاء عميل.",
+   "status": "archived",
+   "version": 2,
+   "owner": "محمد",
+   "approver": "سارة عادل",
+   "updated": "2026-06-01 08:00",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Identity",
+     "ar": "الهوية",
+     "fields": [
+      {
+       "path": "name"
+      },
+      {
+       "path": "accountType"
+      },
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "state"
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": true,
+    "matchFields": [
+     "name",
+     "mobile"
+    ],
+    "attachments": [],
+    "workflows": [
+     "WF_CUSTOMER_CREATE"
+    ],
+    "writeback": [
+     "c4c"
+    ]
+   },
+   "usage": {
+    "requests": 1904,
+    "rejected": 233,
+    "corrected": [
+     {
+      "path": "state",
+      "n": 140
+     }
+    ]
+   },
+   "history": []
+  }
+ ],
+ "records": {
+  "customers": [
+   {
+    "id": "GR-C-000184",
+    "name": "مكتبة الشروق",
+    "nameEn": "Al Shorouk Bookshop",
+    "accountType": "01",
+    "segment": "RET",
+    "mobile": "01001234567",
+    "phone2": "0223334444",
+    "email": "info@shorouk-books.example",
+    "state": "01",
+    "territory": "CAI-N",
+    "city": "القاهرة",
+    "street": "12 شارع طلعت حرب",
+    "blockStatus": "ACT",
+    "taxNumber": "312-456-789",
+    "salesAreas": [
+     {
+      "salesOrg": "1000",
+      "distChannel": "10",
+      "division": "01",
+      "customerGroup": "A",
+      "paymentTerms": "NT30",
+      "priceList": "PL01"
+     },
+     {
+      "salesOrg": "3000",
+      "distChannel": "40",
+      "division": "05",
+      "customerGroup": "B",
+      "paymentTerms": "0001",
+      "priceList": "PL01"
+     }
+    ]
+   },
+   {
+    "id": "GR-C-000231",
+    "name": "مدرسة النور الدولية",
+    "nameEn": "Al Nour International School",
+    "accountType": "02",
+    "segment": "EDU",
+    "mobile": "01112223344",
+    "email": "procurement@alnour.example",
+    "state": "02",
+    "territory": "GIZ-2",
+    "city": "6 أكتوبر",
+    "street": "المحور المركزي",
+    "blockStatus": "ACT",
+    "salesAreas": [
+     {
+      "salesOrg": "2000",
+      "distChannel": "30",
+      "division": "02",
+      "customerGroup": "A",
+      "paymentTerms": "NT60",
+      "priceList": "PL03"
+     }
+    ]
+   },
+   {
+    "id": "GR-C-000377",
+    "name": "دار المعرفة للتوزيع",
+    "nameEn": "Dar Al Maarefa Distribution",
+    "accountType": "03",
+    "segment": "RET",
+    "mobile": "01223456789",
+    "email": "sales@maarefa.example",
+    "state": "03",
+    "territory": "ALX-E",
+    "city": "الإسكندرية",
+    "street": "طريق الحرية",
+    "blockStatus": "ACT",
+    "taxNumber": "455-120-008",
+    "salesAreas": [
+     {
+      "salesOrg": "1000",
+      "distChannel": "20",
+      "division": "01",
+      "customerGroup": "A",
+      "paymentTerms": "NT60",
+      "priceList": "PL02"
+     }
+    ]
+   },
+   {
+    "id": "GR-C-000412",
+    "name": "مكتبة الأسرة",
+    "nameEn": "Family Bookshop",
+    "accountType": "01",
+    "segment": "RET",
+    "mobile": "01009876543",
+    "state": "04",
+    "territory": "DEL-1",
+    "city": "المنصورة",
+    "street": "شارع الجمهورية",
+    "blockStatus": "BLK"
+   }
+  ],
+  "vendors": [
+   {
+    "id": "GR-V-000045",
+    "name": "مطابع الأهرام التجارية",
+    "nameEn": "Al Ahram Commercial Press",
+    "vendorGroup": "PRN",
+    "taxNumber": "200-300-400",
+    "mobile": "01005556677",
+    "email": "ap@ahrampress.example",
+    "state": "06",
+    "city": "قليوب",
+    "street": "المنطقة الصناعية",
+    "blockStatus": "ACT",
+    "paymentTerms": "NT60",
+    "bankAccounts": [
+     {
+      "bank": "NBE",
+      "iban": "EG380019000500000000263180002",
+      "holder": "مطابع الأهرام التجارية",
+      "currency": "EGP"
+     }
+    ]
+   },
+   {
+    "id": "GR-V-000088",
+    "name": "الشركة المصرية لتجارة الورق",
+    "nameEn": "Egyptian Paper Trading Co.",
+    "vendorGroup": "PAP",
+    "taxNumber": "210-450-610",
+    "mobile": "01227778899",
+    "state": "03",
+    "city": "الإسكندرية",
+    "street": "الميناء الغربي",
+    "blockStatus": "ACT",
+    "paymentTerms": "NT30",
+    "bankAccounts": [
+     {
+      "bank": "CIB",
+      "iban": "EG800002001156789012345180002",
+      "holder": "الشركة المصرية لتجارة الورق",
+      "currency": "EGP"
+     },
+     {
+      "bank": "QNB",
+      "iban": "EG270037000108110012345678901",
+      "holder": "الشركة المصرية لتجارة الورق",
+      "currency": "USD"
+     }
+    ]
+   }
+  ]
+ }
+}
