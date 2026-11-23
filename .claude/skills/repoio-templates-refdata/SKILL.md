@@ -86,6 +86,11 @@ description: Use when working on Repo.io request templates or reference data —
 9b. **Every list is reference data** (ADR-0015 §1d): coded columns, custom
     list fields, condition and default values, attachment document types —
     never values held in a template or raw column values.
+9c. **Hierarchies live in reference data** (ADR-0017): parent lists
+    (the only source of cascades) and in-list levels (leaves-only
+    option); codes per system; values proposed → approved by a second
+    steward → retired, never deleted; validation rejects cycles and
+    unapproved parents.
 10. **Custom fields are request data** (ADR-0015 §1c): defined on the
     template, list fields bound to an existing reference list, never
     written back or mastered; promoting one is a model change. The

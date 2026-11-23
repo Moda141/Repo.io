@@ -148,7 +148,11 @@
        served to request forms as dropdowns — governed values are never
        free-typed; the lists follow the template's source system (set by its
        author); a list can be seeded from a source column's distinct values,
-       which a steward approves.
+       which a steward approves. **Hierarchies** (ADR-0017): a list may
+       have a parent list (cascades come only from these links) or levels
+       of its own (leaves-only selection); the list page shows the values
+       as a tree with codes per system, status (proposed / approved /
+       retired), rows found in the source, and where the list is used.
        Steward-maintained. [supports J3]
    - **Data Quality management**
      - **Test cases** — Great Expectations tests: repository gate tests

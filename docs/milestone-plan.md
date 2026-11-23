@@ -71,6 +71,11 @@ request templates + reference data registry.
 - [ ] Reference-data schema and registry: entries assigned to (domain,
       source/target system); the lists API filters by domain + system —
       full lists are never sent to the client.
+- [ ] Reference-data hierarchies (ADR-0017): parent lists with
+      multi-parent values, in-list levels (≤ 5, leaves-only option),
+      codes per system, proposed → approved (second steward) → retired,
+      seeding from a source column; validation rejects cycles, missing or
+      unapproved parents and retiring values with active children.
 - [ ] Relationship type catalog schema + registry API: types defined
       per (from_domain → to_domain) pair with inverse, cardinality and
       attribute definitions — seeded from the README §2.3 catalog;
@@ -250,6 +255,9 @@ pages, Golden Record, Change Requests, Pipeline runs, Templates catalog.
       Inbox): renders exactly what the server-filtered API returns — a
       user with one domain grant sees only that domain's templates,
       grouped by domain (verified via the API, not just the UI).
+- [ ] Reference data management screen (ADR-0017): lists with filters,
+      each list as a tree (parent-list or levels), codes per system,
+      proposals and approvals, where used — in RTL and LTR both.
 - [ ] Template studio (ADR-0015, J6): fields from the schema, sections
       canvas, Design and Preview (AR/EN, the template's target system),
       target system (and for C4C the account type) in the header, widget per schema type

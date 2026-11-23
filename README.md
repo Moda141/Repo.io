@@ -391,6 +391,14 @@ system (ADR-0015).**
   type, account group, governorate, …) becomes a reference list whose
   values come from Reference data management, seeded from the column's
   distinct values and approved by a steward (ADR-0015 §1b).
+- **Reference data management** (ADR-0017): lists assigned to one or more
+  domains and systems; **hierarchies** between lists (Governorate →
+  Territory, Sales org → Channel / Division, Department → Job title —
+  the only source of template cascades) and inside a list (levels such as
+  Category → Group, optionally leaves-only); a code per system
+  (crosswalk); values proposed → approved by a second steward → retired,
+  never deleted; seeding proposes a source column's distinct values with
+  row counts.
 - **Every list a template shows comes from Reference data management**
   (coded columns, custom list fields, condition and default values,
   attachment document types); a template never holds its own values
