@@ -28,7 +28,7 @@ sap.ui.define([
 		{ key: "hana", name: "SAP HANA", icon: "sap-icon://it-host", logo: "img/logos/sap.png", logoH: "2.5rem", source: "sap", categories: ["onprem", "cloud"], features: ["pull", "writeback", "profiling"] },
 		{ key: "c4c", name: "SAP Cloud for Customer", icon: "sap-icon://cloud", logo: "img/logos/sap.png", logoH: "2.5rem", source: "sap", categories: ["cloud"], features: ["push", "pull", "writeback", "profiling"] },
 		{ key: "mssql", name: "Microsoft SQL Server", icon: "sap-icon://database", logo: "img/logos/sqlserver.png", logoH: "4rem", source: "nonsap", categories: ["onprem"], features: ["pull", "profiling"] },
-		{ key: "rest", name: "REST API (custom)", icon: "sap-icon://internet-browser", logo: "img/logos/rest-api.svg", logoH: "3.5rem", source: "nonsap", categories: ["cloud", "onprem"], features: ["pull", "writeback", "profiling"] },
+		{ key: "rest", name: "REST API (custom)", icon: "sap-icon://internet-browser", logo: "img/logos/rest-api.png", logoH: "3.75rem", source: "nonsap", categories: ["cloud", "onprem"], features: ["pull", "writeback", "profiling"] },
 		{ key: "file", name: "CSV / Excel", icon: "sap-icon://excel-attachment", logo: "img/logos/csv-xls.png", logoH: "3.5rem", source: "nonsap", categories: ["file"], features: ["upload", "profiling"] }
 	];
 	var FACETS = {

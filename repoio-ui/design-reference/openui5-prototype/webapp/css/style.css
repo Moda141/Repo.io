@@ -2002,3 +2002,4 @@ html[dir="rtl"] .repoioFdPost[data-new="yes"] { box-shadow: inset -3px 0 0 var(-
 .repoioRestResName.sapMText { font-weight: 600; }
 .repoioRestCell { gap: 0.125rem; }
 .repoioRestDetail { gap: 0.5rem; }
+.repoioConnRowLogo { margin-inline-end: 0.5rem; flex: none; }

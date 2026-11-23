@@ -43,7 +43,9 @@
 				<items>
 					<ColumnListItem>
 						<HBox alignItems="Center">
-							<core:Icon src="{view>icon}" class="repoioExRowIcon"/>
+							<HBox width="2.75rem" justifyContent="Center" alignItems="Center" class="repoioConnRowLogo">
+								<Image src="{view>logo}" height="1.5rem" densityAware="false" decorative="true"/>
+							</HBox>
 							<Link text="{view>title}" press=".onOpen" wrapping="false"/>
 						</HBox>
 						<Text text="{view>id}" wrapping="false"/>
