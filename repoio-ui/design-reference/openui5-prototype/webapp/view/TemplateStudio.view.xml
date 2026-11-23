@@ -44,16 +44,10 @@
 							<HBox alignItems="Center" renderType="Bare"><core:Icon src="{ts>/typeIcon}" class="repoioTlTypeIcon"/><Text text="{ts>/typeText}" class="repoioTsHeadVal"/></HBox>
 						</VBox>
 						<VBox class="repoioGrFilter">
-							<Label text="{i18n>ts.target}" labelFor="tsTarget" required="true"/>
-							<SegmentedButton id="tsTarget" selectedKey="{ts>/w/target}" selectionChange=".onScopeChange" enabled="{ts>/editable}">
-								<items><SegmentedButtonItem key="c4c" text="SAP C4C"/><SegmentedButtonItem key="erp" text="SAP ERP"/></items>
+							<Label text="{i18n>ts.source}" labelFor="tsTarget" required="true"/>
+							<SegmentedButton id="tsTarget" selectedKey="{ts>/w/target}" selectionChange=".onScopeChange" enabled="{ts>/editable}" items="{ts>/systems}">
+								<items><SegmentedButtonItem key="{ts>key}" text="{ts>text}"/></items>
 							</SegmentedButton>
-						</VBox>
-						<VBox class="repoioGrFilter" visible="{= !!${ts>/scopeLabel} &amp;&amp; ${ts>/scoped} }">
-							<Label text="{ts>/scopeLabel}" labelFor="tsScope" required="{ts>/scopeRequired}"/>
-							<Select id="tsScope" selectedKey="{ts>/w/accountType}" items="{ts>/scopeItems}" change=".onScopeChange" enabled="{ts>/editable}" forceSelection="false" width="13rem">
-								<core:Item key="{ts>key}" text="{ts>text}"/>
-							</Select>
 						</VBox>
 						<VBox class="repoioGrFilter repoioTsName">
 							<Label text="{i18n>nt.nameAr}" labelFor="tsNameAr" required="true"/>
@@ -64,7 +58,6 @@
 							<Input id="tsNameEn" value="{ts>/w/en}" textDirection="LTR" editable="{ts>/editable}" change=".onHeadChange"/>
 						</VBox>
 					</FlexBox>
-					<Text text="{ts>/scopeNote}" visible="{= !!${ts>/scopeNote} }" class="repoioMuted repoioTsScopeNote"/>
 					<MessageStrip text="{ts>/strip}" type="{ts>/stripType}" showIcon="true" visible="{= !!${ts>/strip} }" class="repoioTsStrip"/>
 				</VBox>
 			</f:DynamicPageHeader>

@@ -1989,3 +1989,7 @@ html[dir="rtl"] .repoioFdPost[data-new="yes"] { box-shadow: inset -3px 0 0 var(-
 .repoioTsPvTable { overflow-x: auto; }
 .repoioTsPvTable .sapMSlt, .repoioTsPvTable .sapMComboBox, .repoioTsPvTable .sapMInputBase { min-width: 9.5rem; }
 .repoioTsScopeNote.sapMText { margin-top: 0.5rem; font-size: var(--sapFontSmallSize, 0.75rem); }
+.repoioTsGroup.sapMFlexBox { gap: 0.375rem; margin: 0.75rem 0 0.25rem; }
+.repoioTsGroupIcon { color: var(--sapContent_IconColor); font-size: 0.875rem; }
+.repoioTsGroupT.sapMTitle { color: var(--sapContent_LabelColor); font-family: var(--sapFontFamily); direction: ltr; unicode-bidi: plaintext; }
+.repoioTsPvFixedVal { margin-top: 0.375rem; }

@@ -13,17 +13,12 @@
 			</List>
 			<l:Grid defaultSpan="L6 M6 S12" vSpacing="0" hSpacing="1">
 				<VBox>
-					<Label text="{i18n>ts.target}" labelFor="ntTarget" required="true"/>
-					<SegmentedButton id="ntTarget" selectedKey="{nt>/target}" selectionChange=".onNewScope">
-						<items><SegmentedButtonItem key="c4c" text="SAP C4C"/><SegmentedButtonItem key="erp" text="SAP ERP"/></items>
+					<Label text="{i18n>ts.source}" labelFor="ntTarget" required="true"/>
+					<SegmentedButton id="ntTarget" selectedKey="{nt>/target}" items="{nt>/systems}" selectionChange=".onNewScope">
+						<items><SegmentedButtonItem key="{nt>key}" text="{nt>text}"/></items>
 					</SegmentedButton>
 				</VBox>
-				<VBox visible="{nt>/scoped}">
-					<Label text="{nt>/scopeLabel}" labelFor="ntScope" required="{= ${nt>/type} === 'create' }"/>
-					<Select id="ntScope" width="100%" selectedKey="{nt>/scope}" items="{nt>/scopes}" forceSelection="false">
-						<core:Item key="{nt>key}" text="{nt>text}"/>
-					</Select>
-				</VBox>
+				<VBox/>
 				<VBox>
 					<Label text="{i18n>nt.nameAr}" labelFor="ntAr" required="true"/>
 					<Input id="ntAr" value="{nt>/ar}" textDirection="RTL" valueLiveUpdate="true"/>
@@ -37,7 +32,7 @@
 			<MessageStrip text="{nt>/hint}" type="Information" showIcon="true" class="sapUiSmallMarginTop"/>
 		</VBox>
 		<beginButton>
-			<Button id="ntCreate" text="{i18n>nt.create}" type="Emphasized" press=".onNewCreate" enabled="{= !!${nt>/type} &amp;&amp; !!${nt>/ar} &amp;&amp; !!${nt>/en} &amp;&amp; (${nt>/type} !== 'create' || !${nt>/scoped} || !!${nt>/scope}) }"/>
+			<Button id="ntCreate" text="{i18n>nt.create}" type="Emphasized" press=".onNewCreate" enabled="{= !!${nt>/type} &amp;&amp; !!${nt>/ar} &amp;&amp; !!${nt>/en} }"/>
 		</beginButton>
 		<endButton><Button text="{i18n>common.cancel}" press=".onNewCancel"/></endButton>
 	</Dialog>

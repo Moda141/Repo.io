@@ -69,7 +69,7 @@ sap.ui.define([
 		},
 		onFilter: function () { this._apply(); },
 		/* What the template is for: the account type (or all) and the target system, both set by its author */
-		_scopeList: function (domain) { var T = this._T(), f = T.scope[domain], l; (T.schema[domain] || []).forEach(function (g) { g.fields.forEach(function (x) { if (x.path === f) { l = x.list; } }); }); return l; },
+		_scopeList: function (domain, sys) { var T = this._T(), f = (T.scope[domain] || {})[sys], l; (T.schema[domain] || []).forEach(function (g) { g.fields.forEach(function (x) { if (x.path === f) { l = x.list; } }); }); return l; },
 		_valText: function (list, code) {
 			var v = ((this._T().refLists[list] || {}).values || []).filter(function (x) { return x.code === code; })[0];
 			return v ? (this.lang() === "ar" ? v.ar : v.en) : code;
@@ -77,7 +77,7 @@ sap.ui.define([
 		_scopeText: function (t) {
 			var w = t.draft || t;
 			var tg = w.target || t.target, scoped = (this._T().scopeSystems || []).indexOf(tg) >= 0;
-			return (scoped ? (w.accountType ? this._valText(this._scopeList(t.domain), w.accountType) : this.text("ts.scopeAll")) + " · " : "") + (tg === "erp" ? "SAP ERP" : "SAP C4C");
+			return (scoped ? (w.accountType ? this._valText(this._scopeList(t.domain, tg), w.accountType) : this.text("ts.scopeAll")) + " · " : "") + (tg === "erp" ? "SAP ERP" : "SAP C4C");
 		},
 		onOpen: function (oEvent) {
 			var o = oEvent.getSource().getBindingContext("tl").getObject();
@@ -88,7 +88,7 @@ sap.ui.define([
 		onNew: function () {
 			var that = this, T = this._T();
 			var m = new JSONModel({
-				domain: T.grants[0], type: "", ar: "", en: "", target: "c4c", scope: "", scopes: [], scopeLabel: "", hint: this.text("nt.hint"),
+				domain: T.grants[0], type: "", ar: "", en: "", target: "c4c", systems: [], hint: this.text("nt.hint"),
 				domains: T.grants.map(function (g) { return { key: g, text: that._domainText(g) }; }),
 				types: T.types.map(function (t) { return { key: t.key, icon: t.icon, text: that.text("ts.type." + t.key), desc: that.text("ts.typeDesc." + t.key), selected: false }; })
 			});
@@ -96,18 +96,13 @@ sap.ui.define([
 				that.getView().addDependent(d); return d;
 			}))).then(function (d) { d.setModel(m, "nt"); that.byId("ntTypes").removeSelections(true); that.onNewScope(); d.open(); });
 		},
-		/* The account types valid in the chosen target system; "all" only for templates that change existing records */
+		/* The source systems the domain has tables in (vendors: ERP only). The account type of a C4C template is set later,
+		   on its field in the studio (ADR-0015 §1b). */
 		onNewScope: function () {
-			var T = this._T(), m = this.byId("ntDialog").getModel("nt"), d = m.getData(), that = this, list = this._scopeList(d.domain),
-				S = new Tpl.Studio(T, d.domain), field = T.scope[d.domain];
-			var scoped = (T.scopeSystems || []).indexOf(d.target) >= 0;
-			m.setProperty("/scoped", scoped);
-			m.setProperty("/scopeNote", scoped ? this.text("nt.scopeHint") : this.text("ts.scopeErp", [S.label(field, this.lang())]));
-			var items = !scoped ? [] : (d.type === "create" ? [] : [{ key: "", text: this.text("ts.scopeAll") }]).concat(list ? S.values(list, d.target).map(function (v) { return { key: v.code, text: that._valText(list, v.code) }; }) : []);
-			m.setProperty("/scopes", items);
-			m.setProperty("/scopeLabel", S.label(field, this.lang()));
-			if (!scoped) { m.setProperty("/scope", ""); return; }
-			if (!items.some(function (i) { return i.key === d.scope; })) { m.setProperty("/scope", items.length ? items[0].key : ""); }
+			var T = this._T(), m = this.byId("ntDialog").getModel("nt"), d = m.getData(), sys = T.systems[d.domain] || ["c4c", "erp"];
+			m.setProperty("/systems", sys.map(function (k) { return { key: k, text: k === "erp" ? "SAP ERP" : "SAP C4C" }; }));
+			if (sys.indexOf(d.target) < 0) { m.setProperty("/target", sys[0]); }
+			m.setProperty("/scopeNote", (T.scopeSystems || []).indexOf(m.getProperty("/target")) >= 0 ? this.text("nt.scopeHint") : this.text("nt.scopeHintErp"));
 		},
 		onNewType: function (oEvent) {
 			var m = this.byId("ntDialog").getModel("nt"), o = oEvent.getParameter("listItem").getBindingContext("nt").getObject();
@@ -121,12 +116,14 @@ sap.ui.define([
 			var T = this._T(), m = this.byId("ntDialog").getModel("nt"), d = m.getData(), S = new Tpl.Studio(T, d.domain),
 				type = T.types.filter(function (t) { return t.key === d.type; })[0], n = 1, id;
 			do { id = "TPL_" + d.domain.replace(/s$/, "").toUpperCase() + "_" + d.type.toUpperCase() + (n > 1 ? "_" + n : ""); n++; } while (T.templates.some(function (t) { return t.id === id; }));
-			// ERP keeps the account type on the form (ADR-0015 §1a): a create starter gets the field
-			var starter = S.starter(d.type), field = T.scope[d.domain];
-			if (d.type === "create" && field && !S.scoped({ target: d.target }) && starter.length && !S.onForm({ sections: starter })[field]) { starter[0].fields.splice(2, 0, { path: field }); }
+			// The starter keeps only the fields the source system has a column for; a create starter gets the system's
+			// account-type field first (C4C: its value is set on the field in the studio; ERP: a choice on the form)
+			var starter = S.starter(d.type), field = S.scopeField(d.target);
+			starter.forEach(function (sec) { sec.fields = sec.fields.filter(function (f) { return S.available(f.path, d.target); }); });
+			if (d.type === "create" && field && starter.length && !S.onForm({ sections: starter })[field]) { starter[0].fields.unshift({ path: field }); }
 			var wfs = T.workflows.filter(function (w) { return w.domain === d.domain && (!w.writeback || w.writeback === d.target) && (!type.secondApproval || w.secondApproval); });
 			T.templates.unshift({
-				id: id, domain: d.domain, type: d.type, target: d.target, accountType: d.scope, en: d.en, ar: d.ar, descEn: "", descAr: "", status: "draft", version: 1, owner: T.me, approver: "",
+				id: id, domain: d.domain, type: d.type, target: d.target, accountType: "", en: d.en, ar: d.ar, descEn: "", descAr: "", status: "draft", version: 1, owner: T.me, approver: "",
 				updated: this.getOwnerComponent().getModel("users").getProperty("/now") ? this.getOwnerComponent().getModel("users").getProperty("/now").replace("T", " ").slice(0, 16) : "",
 				sections: starter,
 				settings: { matchCheck: !!type.matchDefault, matchFields: type.matchDefault ? ["name", "mobile"] : [], attachments: type.secondApproval ? [d.domain === "vendors" ? "bank" : "tax"] : [],

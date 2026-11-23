@@ -41,14 +41,23 @@ sap.ui.define([], function () {
 				(f.columns || []).forEach(function (c) { this._defs[f.path + "/" + c.path] = Object.assign({ group: g.key, array: f.path }, c); }, this);
 			}, this);
 		}, this);
-		this.scope = (T.scope || {})[domain];
+		this.scopes = (T.scope || {})[domain] || {};
 		this.scopeSystems = T.scopeSystems || [];
 		this.type = (T.types || []).filter(function (t) { return t.key; }).reduce(function (m, t) { m[t.key] = t; return m; }, {});
 	};
 
 	Studio.prototype = {
-		/* Does this template fix the account type? Only for target systems that validate by it (C4C), ADR-0015 §1a */
-		scoped: function (tpl) { return !!this.scope && this.scopeSystems.indexOf(tpl.target) >= 0; },
+		/* The field that says what kind of record it is in a source system: C4C account type, ERP account group */
+		scopeField: function (sys) { return this.scopes[sys]; },
+		/* Does this template fix the account type? Only for source systems that validate by it (C4C), ADR-0015 §1a */
+		scoped: function (tpl) { return !!this.scopeField(tpl.target) && this.scopeSystems.indexOf(tpl.target) >= 0; },
+		/* Where a field lives in a source system (ADR-0015 §1b): "table.column", "request", or undefined (no column) */
+		src: function (path, sys, arrayPath) {
+			if (arrayPath) { var a = this.def(arrayPath), c = this.def(path, arrayPath); return a && a.src[sys] && c && c.src[sys] ? a.src[sys] + "." + c.src[sys] : undefined; }
+			var d = this.def(path);
+			return d && d.src ? d.src[sys] : undefined;
+		},
+		available: function (path, sys) { return !!this.src(path, sys); },
 		def: function (path, arrayPath) { return this._defs[arrayPath ? arrayPath + "/" + path : path]; },
 		label: function (path, lang, arrayPath) { var d = this.def(path, arrayPath); return d ? (lang === "ar" ? d.ar : d.en) : path; },
 		widgets: function (path, arrayPath) {
@@ -99,10 +108,9 @@ sap.ui.define([], function () {
 				add = function (level, key, args, x) { out.push({ level: level, key: key, args: args || [], si: x ? x.si : -1, fi: x ? x.fi : -1 }); };
 			if (!tpl.en || !tpl.ar) { add("error", "ts.chk.name"); }
 			if (!(tpl.settings.workflows || []).length) { add("error", "ts.chk.noWorkflow"); }
-			// The author fixes the target system and the account type (ADR-0015 §1a)
-			var scoped = this.scoped(tpl), fixed = scoped && !!tpl.accountType;
-			if (type.key === "create" && scoped && !tpl.accountType) { add("error", "ts.chk.noAccountType", [this.scope]); }
-			if (fixed && onForm[this.scope]) { add("error", "ts.chk.scopeOnForm", [this.scope], onForm[this.scope]); }
+			// The author fixes the source system, and for C4C the account type on its field (ADR-0015 §1a, §1b)
+			var scoped = this.scoped(tpl), sf = this.scopeField(tpl.target);
+			if (type.key === "create" && scoped && !tpl.accountType) { add("error", "ts.chk.noAccountType", [sf], onForm[sf]); }
 			(tpl.settings.workflows || []).forEach(function (id) {
 				var wf = self.T.workflows.filter(function (w) { return w.id === id; })[0];
 				if (wf && wf.writeback && wf.writeback !== tpl.target) { add("error", "ts.chk.wfTarget", [id, wf.writeback, tpl.target]); }
@@ -111,7 +119,7 @@ sap.ui.define([], function () {
 			if (type.allRequired) {
 				(this.T.schema[this.domain] || []).forEach(function (g) {
 					g.fields.forEach(function (f) {
-						if (f.required && !onForm[f.path] && !(f.path === self.scope && fixed)) { add("error", "ts.chk.missingRequired", [f.path]); }
+						if (f.required && !onForm[f.path] && self.available(f.path, tpl.target)) { add("error", "ts.chk.missingRequired", [f.path]); }
 					});
 				});
 			}
@@ -128,6 +136,7 @@ sap.ui.define([], function () {
 			});
 			this.fields(tpl).forEach(function (x) {
 				var c = x.cfg, d = self.def(c.path) || {}, w = self.widget(c);
+				if (!self.available(c.path, tpl.target)) { add("error", "ts.chk.notInSource", [c.path, tpl.target], x); }
 				if (c.cond) {
 					if (!onForm[c.cond.field] || c.cond.field === c.path) { add("error", "ts.chk.condField", [c.path], x); }
 					else if (c.cond.op !== "filled" && (c.cond.value === undefined || c.cond.value === "" || (Array.isArray(c.cond.value) && !c.cond.value.length))) { add("error", "ts.chk.condValue", [c.path], x); }
@@ -168,7 +177,7 @@ sap.ui.define([], function () {
 		   values: { path: value }, arrays as [{ col: value, _existing, _block }]. Returns { errors: [{ key, args }], matches }. */
 		testSubmit: function (tpl, values, record) {
 			values = Object.assign({}, values);
-			if (this.scoped(tpl) && tpl.accountType) { values[this.scope] = tpl.accountType; }
+			if (this.scoped(tpl) && tpl.accountType) { values[this.scopeField(tpl.target)] = tpl.accountType; }
 			var self = this, errors = [], onForm = this.onForm(tpl), type = this.type[tpl.type] || {},
 				err = function (key, args) { errors.push({ key: key, args: args || [] }); },
 				empty = function (v) { return v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length); };
@@ -208,7 +217,7 @@ sap.ui.define([], function () {
 			// tax number or national ID anywhere in the domain, whatever the account type.
 			var matches = [];
 			if (tpl.settings.matchCheck) {
-				var mf = tpl.settings.matchFields || [], ids = this.T.identifiers || [], scope = this.scope, kind = values[scope],
+				var mf = tpl.settings.matchFields || [], ids = this.T.identifiers || [], scope = this.scopeField(tpl.target), kind = scope && values[scope],
 					val = function (k, v) { return /phone|mobile/i.test(k) ? normPhone(v) : digits(v); },
 					mine = ids.filter(function (k) { return mf.indexOf(k) >= 0 && values[k]; }).map(function (k) { return { k: k, v: val(k, values[k]) }; });
 				(this.T.records[this.domain] || []).forEach(function (r) {

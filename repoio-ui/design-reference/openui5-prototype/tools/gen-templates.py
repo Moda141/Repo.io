@@ -36,6 +36,7 @@ SCHEMA = {
             f("name", "Name (Arabic)", "الاسم (عربي)", "text", True),
             f("nameEn", "Name (English)", "الاسم (إنجليزي)", "text"),
             f("accountType", "Account type", "نوع الحساب", "ref", True, "ACCOUNT_TYPE"),
+            f("accountGroup", "Account group", "مجموعة الحسابات", "ref", True, "ACCOUNT_GROUP"),
             f("segment", "Segment", "الشريحة", "ref", False, "SEGMENT"),
             f("nationalId", "National ID", "الرقم القومي", "nid"),
             f("taxNumber", "Tax registration number", "رقم التسجيل الضريبي", "text"),
@@ -95,7 +96,7 @@ SCHEMA = {
         grp("identity", "Identity", "الهوية", [
             f("name", "Name (Arabic)", "الاسم (عربي)", "text", True),
             f("nameEn", "Name (English)", "الاسم (إنجليزي)", "text"),
-            f("vendorGroup", "Vendor group", "مجموعة الموردين", "ref", True, "VENDOR_GROUP"),
+            f("vendorGroup", "Account group", "مجموعة الحسابات", "ref", True, "VENDOR_GROUP"),
             f("taxNumber", "Tax registration number", "رقم التسجيل الضريبي", "text", True),
             f("commercialRegister", "Commercial register", "السجل التجاري", "text"),
         ]),
@@ -131,6 +132,80 @@ SCHEMA = {
 }
 
 
+# Where each attribute lives in each source system (ADR-0015 §1b): the repository's field → model-attribute mapping,
+# read the other way. "table.column" for a field, the table for an array (its columns under "cols"). "request" marks a
+# field that belongs to the request only, never to a source table. No entry = no column in that system.
+REQ = "request"
+SRC = {
+    "customers": {
+        "name": {"c4c": "sales.customer.CustomerName", "erp": "sd.kna1.NAME1"},
+        "nameEn": {"c4c": "sales.customer.CustomerNameEN", "erp": "sd.kna1.NAME2"},
+        "accountType": {"c4c": "sales.customer.AccountType"},
+        "accountGroup": {"erp": "sd.kna1.KTOKD"},
+        "segment": {"c4c": "sales.customer.Industry", "erp": "sd.kna1.BRSCH"},
+        "nationalId": {"c4c": "sales.customer.NationalID"},
+        "taxNumber": {"c4c": "sales.customer.TaxID", "erp": "sd.kna1.STCD1"},
+        "commercialRegister": {"c4c": "sales.customer.CommercialRegister", "erp": "sd.kna1.STCD2"},
+        "parentAccount": {"c4c": "sales.customer.ParentAccountID", "erp": "sd.kna1.KONZS"},
+        "taxExempt": {"c4c": "sales.customer.TaxExempt", "erp": "sd.kna1.STKZU"},
+        "mobile": {"c4c": "sales.customer.Phone", "erp": "sd.kna1.TELF1"},
+        "phone2": {"c4c": "sales.customer.Landline", "erp": "sd.kna1.TELF2"},
+        "email": {"c4c": "sales.customer.Email", "erp": "sd.adr6.SMTP_ADDR"},
+        "contacts": {"c4c": "sales.contact_person", "erp": "sd.knvk",
+                     "cols": {"contactName": {"c4c": "FirstName", "erp": "NAME1"}, "contactRole": {"c4c": "Role", "erp": "PAFKT"},
+                              "contactMobile": {"c4c": "Mobile", "erp": "TELF1"}, "contactEmail": {"c4c": "Email", "erp": "SMTP_ADDR"}}},
+        "state": {"c4c": "sales.customer_address.Governorate", "erp": "sd.kna1.REGIO"},
+        "territory": {"c4c": "sales.customer_address.Territory"},
+        "city": {"c4c": "sales.customer_address.City", "erp": "sd.kna1.ORT01"},
+        "street": {"c4c": "sales.customer_address.Street", "erp": "sd.kna1.STRAS"},
+        "postalCode": {"c4c": "sales.customer_address.PostalCode", "erp": "sd.kna1.PSTLZ"},
+        "salesAreas": {"c4c": "sales.customer_sales_area", "erp": "sd.knvv",
+                       "cols": {"salesOrg": {"c4c": "SalesOrg", "erp": "VKORG"}, "distChannel": {"c4c": "DistributionChannel", "erp": "VTWEG"},
+                                "division": {"c4c": "Division", "erp": "SPART"}, "customerGroup": {"c4c": "CustomerGroup", "erp": "KDGRP"},
+                                "paymentTerms": {"c4c": "PaymentTerms", "erp": "ZTERM"}, "priceList": {"c4c": "PriceList", "erp": "PLTYP"}}},
+        "creditLimit": {"erp": "fi.ukmbp_cms_sgm.CREDIT_LIMIT"},
+        "salesChannels": {"c4c": "sales.customer.PreferredChannels"},
+        "blockStatus": {"c4c": "sales.customer.Status", "erp": "sd.kna1.SPERR"},
+        "blockReason": {"c4c": REQ, "erp": REQ}, "effectiveDate": {"c4c": REQ, "erp": REQ}, "comment": {"c4c": REQ, "erp": REQ},
+        "relType": {"c4c": "sales.relationship.RelationshipType", "erp": "sd.knvp.PARVW"},
+        "relTarget": {"c4c": "sales.relationship.RelatedCustomerID", "erp": "sd.knvp.KUNN2"},
+        "relFrom": {"c4c": "sales.relationship.ValidFrom"},
+        "attachments": {"c4c": REQ, "erp": REQ},
+    },
+    "vendors": {
+        "name": {"erp": "mm.lfa1.NAME1"}, "nameEn": {"erp": "mm.lfa1.NAME2"}, "vendorGroup": {"erp": "mm.lfa1.KTOKK"},
+        "taxNumber": {"erp": "mm.lfa1.STCD1"}, "commercialRegister": {"erp": "mm.lfa1.STCD2"}, "mobile": {"erp": "mm.lfa1.TELF1"},
+        "email": {"erp": "mm.adr6.SMTP_ADDR"}, "state": {"erp": "mm.lfa1.REGIO"}, "city": {"erp": "mm.lfa1.ORT01"}, "street": {"erp": "mm.lfa1.STRAS"},
+        "bankAccounts": {"erp": "mm.lfbk", "cols": {"bank": {"erp": "BANKL"}, "iban": {"erp": "IBAN"}, "holder": {"erp": "KOINH"}, "currency": {"erp": "WAERS"}}},
+        "paymentTerms": {"erp": "mm.lfb1.ZTERM"}, "purchasingOrg": {"erp": "mm.lfm1.EKORG"}, "blockStatus": {"erp": "mm.lfa1.SPERR"},
+        "blockReason": {"erp": REQ}, "effectiveDate": {"erp": REQ}, "comment": {"erp": REQ}, "attachments": {"erp": REQ},
+    },
+}
+# Distinct values profiled in a coded column that a steward did not approve into the reference list (shown as a count)
+UNAPPROVED = {("ACCOUNT_TYPE", "c4c"): 2, ("ACCOUNT_GROUP", "erp"): 1, ("GOVERNORATE", "erp"): 3, ("PAYMENT_TERMS", "erp"): 4}
+
+
+def apply_src():
+    """Put each field's source columns on it, and record on each reference list which column seeded it, per system."""
+    for dom, groups in SCHEMA.items():
+        for g in groups:
+            for fld in g["fields"]:
+                m = SRC[dom].get(fld["path"], {})
+                fld["src"] = {k: v for k, v in m.items() if k != "cols"}
+                for col in fld.get("columns", []):
+                    col["src"] = {k: v for k, v in m.get("cols", {}).get(col["path"], {}).items()}
+                for x in [fld] + fld.get("columns", []):
+                    if not x.get("list"):
+                        continue
+                    L = REF[x["list"]]
+                    for sysk, loc in (fld["src"].items() if x is fld else ((k, fld["src"][k] + "." + c) for k, c in x["src"].items())):
+                        if loc == REQ:
+                            continue
+                        n = len([val for val in L["values"] if sysk in val["systems"]])
+                        bad = UNAPPROVED.get((x["list"], sysk), 0)
+                        L.setdefault("seed", {})[sysk] = {"column": loc, "distinct": n + bad, "approved": n}
+
+
 def v(code, en, ar, systems=("c4c", "erp"), parents=None):
     o = {"code": code, "en": en, "ar": ar, "systems": list(systems)}
     if parents: o["parents"] = parents
@@ -145,8 +220,11 @@ GOVS = [("01", "Cairo", "القاهرة"), ("02", "Giza", "الجيزة"), ("03"
 # cascade, the parent values it belongs to.
 REF = {
     "ACCOUNT_TYPE": {"en": "Account type", "ar": "نوع الحساب", "values": [
-        v("01", "Retailer (bookshop)", "تاجر تجزئة (مكتبة)"), v("02", "School", "مدرسة"), v("03", "Distributor", "موزّع"),
-        v("04", "Consumer", "مستهلك", ("c4c",)), v("05", "Teacher", "معلّم"), v("Z1", "One-time customer", "عميل لمرة واحدة", ("erp",))]},
+        v("01", "Retailer (bookshop)", "تاجر تجزئة (مكتبة)", ("c4c",)), v("02", "School", "مدرسة", ("c4c",)), v("03", "Distributor", "موزّع", ("c4c",)),
+        v("04", "Consumer", "مستهلك", ("c4c",)), v("05", "Teacher", "معلّم", ("c4c",))]},
+    "ACCOUNT_GROUP": {"en": "Account group", "ar": "مجموعة الحسابات", "values": [
+        v("Z001", "Domestic customers", "عملاء محليون", ("erp",)), v("Z002", "Schools", "المدارس", ("erp",)), v("Z003", "Distributors", "الموزعون", ("erp",)),
+        v("Z004", "Export customers", "عملاء التصدير", ("erp",)), v("CPD", "One-time customers", "عملاء لمرة واحدة", ("erp",))]},
     "SEGMENT": {"en": "Segment", "ar": "الشريحة", "values": [
         v("RET", "Retail", "التجزئة"), v("EDU", "Education", "التعليم"), v("GOV", "Government", "الجهات الحكومية"),
         v("COR", "Corporate", "الشركات")]},
@@ -190,7 +268,7 @@ REF = {
     "REL_TYPE": {"en": "Relationship type", "ar": "نوع العلاقة", "values": [
         v("served_by", "Served by distributor", "يخدمه موزّع"), v("branch_of", "Branch of", "فرع من"),
         v("same_group", "Same business group", "ضمن مجموعة الأعمال نفسها")]},
-    "VENDOR_GROUP": {"en": "Vendor group", "ar": "مجموعة الموردين", "values": [
+    "VENDOR_GROUP": {"en": "Vendor account group", "ar": "مجموعة حسابات الموردين", "values": [
         v("PRN", "Printing house", "مطبعة"), v("PAP", "Paper supplier", "مورد ورق"), v("LOG", "Logistics", "خدمات لوجستية"),
         v("SRV", "Services", "خدمات عامة")]},
     "BANK": {"en": "Bank", "ar": "البنك", "values": [
@@ -321,7 +399,7 @@ SALES_COLS = [{"path": "salesOrg"}, {"path": "distChannel", "cascade": True}, {"
 
 TEMPLATES = [
     tpl("TPL_CUSTOMER_CREATE", "customers", "create", "c4c", "01", "Customer – create bookshop", "إنشاء عميل: مكتبة", "published", 3, "سارة عادل", "2026-11-08 10:12",
-        [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("segment", def_="RET"), fl("commercialRegister", required=True),
+        [sec("s1", "Identity", "الهوية", [fl("accountType"), fl("name"), fl("nameEn"), fl("segment", def_="RET"), fl("commercialRegister", required=True),
                                            fl("taxNumber", help={"en": "Printed on tax invoices.", "ar": "يُطبع على الفواتير الضريبية."})]),
          sec("s2", "Contact", "الاتصال", [fl("mobile"), fl("phone2"), fl("email")]),
          sec("s3", "Address", "العنوان", [fl("state", widget="combo"), fl("territory", widget="combo", cascade=True), fl("city"), fl("street", widget="textarea")]),
@@ -334,7 +412,7 @@ TEMPLATES = [
                  {"v": 1, "date": "2026-03-02", "by": "محمد", "en": "First version", "ar": "الإصدار الأول"}],
         desc_en="A new bookshop, with its sales areas.", desc_ar="مكتبة جديدة مع مناطق المبيعات الخاصة بها."),
     tpl("TPL_CUSTOMER_CREATE_SCHOOL", "customers", "create", "c4c", "02", "Customer – create school", "إنشاء عميل: مدرسة", "published", 2, "سارة عادل", "2026-10-19 12:30",
-        [sec("s1", "School", "المدرسة", [fl("name"), fl("nameEn"), fl("segment", def_="EDU", readonly=True)]),
+        [sec("s1", "School", "المدرسة", [fl("accountType"), fl("name"), fl("nameEn"), fl("segment", def_="EDU", readonly=True)]),
          sec("s2", "Contact", "الاتصال", [fl("mobile"), fl("email", required=True),
                                            fl("contacts", minRows=1, maxRows=4, columns=[{"path": "contactName"}, {"path": "contactRole", "required": True}, {"path": "contactMobile"}])]),
          sec("s3", "Address", "العنوان", [fl("state", widget="combo"), fl("territory", widget="combo", cascade=True), fl("street")]),
@@ -344,7 +422,7 @@ TEMPLATES = [
         {"requests": 188, "rejected": 11, "corrected": [{"path": "contacts", "n": 6}]}, approver="محمد",
         desc_en="A new school account, with the principal and the school licence.", desc_ar="حساب مدرسة جديد، مع مدير المدرسة وترخيصها."),
     tpl("TPL_CUSTOMER_CREATE_TEACHER", "customers", "create", "c4c", "05", "Customer – create teacher", "إنشاء عميل: معلّم", "published", 1, "محمد", "2026-11-12 15:20",
-        [sec("s1", "Teacher", "المعلّم", [fl("name"), fl("nationalId", required=True), fl("mobile"), fl("email"),
+        [sec("s1", "Teacher", "المعلّم", [fl("accountType"), fl("name"), fl("nationalId", required=True), fl("mobile"), fl("email"),
                                            fl("parentAccount", help={"en": "The school the teacher works at, if it is a customer.", "ar": "المدرسة التي يعمل بها المعلّم إن كانت عميلاً."})]),
          sec("s2", "Address", "العنوان", [fl("state", widget="combo"), fl("territory", widget="combo", cascade=True)]),
          sec("s3", "Sales area", "منطقة المبيعات", [fl("salesAreas", minRows=1, maxRows=1, widget="cards",
@@ -353,7 +431,7 @@ TEMPLATES = [
         {"requests": 64, "rejected": 2, "corrected": []}, approver="سارة عادل",
         desc_en="A teacher buying directly: no tax, commercial register or price list fields.", desc_ar="معلّم يشتري مباشرة: دون حقول الضريبة أو السجل التجاري أو قائمة الأسعار."),
     tpl("TPL_CUSTOMER_CREATE_DIST", "customers", "create", "erp", "", "Customer – create in ERP", "إنشاء عميل في ERP", "published", 2, "سارة عادل", "2026-09-30 10:05",
-        [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("accountType", def_="03"), fl("taxNumber", required=True), fl("commercialRegister", required=True)]),
+        [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("accountGroup", def_="Z003"), fl("taxNumber", required=True), fl("commercialRegister", required=True)]),
          sec("s2", "Contact and address", "الاتصال والعنوان", [fl("mobile"), fl("email"), fl("state"), fl("city"), fl("street")]),
          sec("s3", "Sales areas", "مناطق المبيعات", [fl("salesAreas", minRows=1, unique=["salesOrg", "distChannel", "division"], columns=SALES_COLS), fl("creditLimit", widget="step", required=True)]),
          sec("s4", "Documents", "المستندات", [fl("attachments", required=True)])],
@@ -383,7 +461,7 @@ TEMPLATES = [
         st(False, [], [], ["WF_CUSTOMER_BLOCK"]),
         desc_en="Block a customer for credit, legal or duplicate reasons, or lift the block.", desc_ar="حظر عميل لأسباب ائتمانية أو قانونية أو للتكرار، أو رفع الحظر."),
     tpl("TPL_CUSTOMER_LINK", "customers", "link", "c4c", "02", "School – link to a distributor", "ربط مدرسة بموزّع", "published", 1, "محمد", "2026-10-02 11:15",
-        [sec("s1", "Relationship", "العلاقة", [fl("relType", required=True, widget="radio", def_="served_by"), fl("relTarget", required=True), fl("relFrom")])],
+        [sec("s1", "Relationship", "العلاقة", [fl("accountType"), fl("relType", required=True, widget="radio", def_="served_by"), fl("relTarget", required=True), fl("relFrom")])],
         st(False, [], [], ["WF_CUSTOMER_MERGE"]),
         {"requests": 57, "rejected": 4, "corrected": []}, approver="سارة عادل",
         desc_en="Say which distributor serves a school.", desc_ar="تحديد الموزّع الذي يخدم مدرسة."),
@@ -402,7 +480,7 @@ TEMPLATES = [
         {"requests": 38, "rejected": 5, "corrected": [{"path": "bankAccounts", "n": 4}]}, approver="محمد",
         desc_en="Replace or add a vendor bank account, with the bank's letter and two approvals.", desc_ar="استبدال حساب بنكي للمورد أو إضافة حساب، مع خطاب البنك وموافقتين."),
     tpl("TPL_CUSTOMER_CREATE_V0", "customers", "create", "c4c", "01", "Customer – create (one form for all types)", "إنشاء عميل (نموذج واحد لكل الأنواع)", "archived", 2, "محمد", "2026-06-01 08:00",
-        [sec("s1", "Identity", "الهوية", [fl("name"), fl("mobile"), fl("state")])],
+        [sec("s1", "Identity", "الهوية", [fl("accountType"), fl("name"), fl("mobile"), fl("state")])],
         st(True, ["name", "mobile"], [], ["WF_CUSTOMER_CREATE"]),
         {"requests": 1904, "rejected": 233, "corrected": [{"path": "state", "n": 140}]}, approver="سارة عادل",
         desc_en="Replaced by one create template per account type.", desc_ar="استُبدل بقالب إنشاء لكل نوع حساب."),
@@ -411,22 +489,22 @@ TEMPLATES = [
 # A sample of existing records the preview uses for the "record to change" picker, pre-fill and the duplicate check.
 RECORDS = {
     "customers": [
-        {"id": "GR-C-000184", "name": "مكتبة الشروق", "nameEn": "Al Shorouk Bookshop", "accountType": "01", "segment": "RET", "mobile": "01001234567", "phone2": "0223334444",
+        {"id": "GR-C-000184", "accountGroup": "Z001", "name": "مكتبة الشروق", "nameEn": "Al Shorouk Bookshop", "accountType": "01", "segment": "RET", "mobile": "01001234567", "phone2": "0223334444",
          "email": "info@shorouk-books.example", "state": "01", "territory": "CAI-N", "city": "القاهرة", "street": "12 شارع طلعت حرب", "blockStatus": "ACT", "taxNumber": "312-456-789",
          "salesAreas": [{"salesOrg": "1000", "distChannel": "10", "division": "01", "customerGroup": "A", "paymentTerms": "NT30", "priceList": "PL01"},
                         {"salesOrg": "3000", "distChannel": "40", "division": "05", "customerGroup": "B", "paymentTerms": "0001", "priceList": "PL01"}]},
-        {"id": "GR-C-000231", "name": "مدرسة النور الدولية", "nameEn": "Al Nour International School", "accountType": "02", "segment": "EDU", "mobile": "01112223344",
+        {"id": "GR-C-000231", "accountGroup": "Z002", "name": "مدرسة النور الدولية", "nameEn": "Al Nour International School", "accountType": "02", "segment": "EDU", "mobile": "01112223344",
          "email": "procurement@alnour.example", "state": "02", "territory": "GIZ-2", "city": "6 أكتوبر", "street": "المحور المركزي", "blockStatus": "ACT",
          "salesAreas": [{"salesOrg": "2000", "distChannel": "30", "division": "02", "customerGroup": "A", "paymentTerms": "NT60", "priceList": "PL03"}]},
-        {"id": "GR-C-000377", "name": "دار المعرفة للتوزيع", "nameEn": "Dar Al Maarefa Distribution", "accountType": "03", "segment": "RET", "mobile": "01223456789",
+        {"id": "GR-C-000377", "accountGroup": "Z003", "name": "دار المعرفة للتوزيع", "nameEn": "Dar Al Maarefa Distribution", "accountType": "03", "segment": "RET", "mobile": "01223456789",
          "email": "sales@maarefa.example", "state": "03", "territory": "ALX-E", "city": "الإسكندرية", "street": "طريق الحرية", "blockStatus": "ACT", "taxNumber": "455-120-008",
          "salesAreas": [{"salesOrg": "1000", "distChannel": "20", "division": "01", "customerGroup": "A", "paymentTerms": "NT60", "priceList": "PL02"}]},
-        {"id": "GR-C-000518", "name": "أحمد محمود السيد", "nameEn": "Ahmed Mahmoud El Sayed", "accountType": "05", "segment": "EDU", "mobile": "01098765432",
+        {"id": "GR-C-000518", "accountGroup": "Z001", "name": "أحمد محمود السيد", "nameEn": "Ahmed Mahmoud El Sayed", "accountType": "05", "segment": "EDU", "mobile": "01098765432",
          "nationalId": "28503120101234", "state": "01", "territory": "CAI-E", "parentAccount": "GR-C-000231", "blockStatus": "ACT",
          "salesAreas": [{"salesOrg": "2000", "distChannel": "10", "division": "04"}]},
-        {"id": "GR-C-000533", "name": "منى عبد الرحمن", "nameEn": "Mona Abdel Rahman", "accountType": "05", "segment": "EDU", "mobile": "01001234567",
+        {"id": "GR-C-000533", "accountGroup": "Z001", "name": "منى عبد الرحمن", "nameEn": "Mona Abdel Rahman", "accountType": "05", "segment": "EDU", "mobile": "01001234567",
          "state": "01", "territory": "CAI-N", "blockStatus": "ACT", "salesAreas": [{"salesOrg": "2000", "distChannel": "10", "division": "04"}]},
-        {"id": "GR-C-000412", "name": "مكتبة الأسرة", "nameEn": "Family Bookshop", "accountType": "01", "segment": "RET", "mobile": "01009876543",
+        {"id": "GR-C-000412", "accountGroup": "Z001", "name": "مكتبة الأسرة", "nameEn": "Family Bookshop", "accountType": "01", "segment": "RET", "mobile": "01009876543",
          "state": "04", "territory": "DEL-1", "city": "المنصورة", "street": "شارع الجمهورية", "blockStatus": "BLK"},
     ],
     "vendors": [
@@ -442,10 +520,13 @@ RECORDS = {
 
 
 def main():
+    apply_src()
     out = {"_comment": " ".join(__doc__.strip().split("\n\n")[1].split()),
            "me": "محمد", "grants": ["customers", "vendors"],
            # The field that says what kind of record it is, per domain: a template is made for one value of it (ADR-0015 §1a)
-           "scope": {"customers": "accountType", "vendors": "vendorGroup"},
+           # Per source system: C4C by account type, ERP by account group
+           "scope": {"customers": {"c4c": "accountType", "erp": "accountGroup"}, "vendors": {"erp": "vendorGroup"}},
+           "systems": {"customers": ["c4c", "erp"], "vendors": ["erp"]},
            # Only these target systems fix the account type in the template: C4C validates by account type, ERP in its
            # application layer, so an ERP template keeps the field on the form
            "scopeSystems": ["c4c"],

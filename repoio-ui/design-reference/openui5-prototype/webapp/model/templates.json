@@ -6,8 +6,22 @@
   "vendors"
  ],
  "scope": {
-  "customers": "accountType",
-  "vendors": "vendorGroup"
+  "customers": {
+   "c4c": "accountType",
+   "erp": "accountGroup"
+  },
+  "vendors": {
+   "erp": "vendorGroup"
+  }
+ },
+ "systems": {
+  "customers": [
+   "c4c",
+   "erp"
+  ],
+  "vendors": [
+   "erp"
+  ]
  },
  "scopeSystems": [
   "c4c"
@@ -30,14 +44,22 @@
       "en": "Name (Arabic)",
       "ar": "الاسم (عربي)",
       "type": "text",
-      "required": true
+      "required": true,
+      "src": {
+       "c4c": "sales.customer.CustomerName",
+       "erp": "sd.kna1.NAME1"
+      }
      },
      {
       "path": "nameEn",
       "en": "Name (English)",
       "ar": "الاسم (إنجليزي)",
       "type": "text",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.CustomerNameEN",
+       "erp": "sd.kna1.NAME2"
+      }
      },
      {
       "path": "accountType",
@@ -45,7 +67,21 @@
       "ar": "نوع الحساب",
       "type": "ref",
       "required": true,
-      "list": "ACCOUNT_TYPE"
+      "list": "ACCOUNT_TYPE",
+      "src": {
+       "c4c": "sales.customer.AccountType"
+      }
+     },
+     {
+      "path": "accountGroup",
+      "en": "Account group",
+      "ar": "مجموعة الحسابات",
+      "type": "ref",
+      "required": true,
+      "list": "ACCOUNT_GROUP",
+      "src": {
+       "erp": "sd.kna1.KTOKD"
+      }
      },
      {
       "path": "segment",
@@ -53,42 +89,65 @@
       "ar": "الشريحة",
       "type": "ref",
       "required": false,
-      "list": "SEGMENT"
+      "list": "SEGMENT",
+      "src": {
+       "c4c": "sales.customer.Industry",
+       "erp": "sd.kna1.BRSCH"
+      }
      },
      {
       "path": "nationalId",
       "en": "National ID",
       "ar": "الرقم القومي",
       "type": "nid",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.NationalID"
+      }
      },
      {
       "path": "taxNumber",
       "en": "Tax registration number",
       "ar": "رقم التسجيل الضريبي",
       "type": "text",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.TaxID",
+       "erp": "sd.kna1.STCD1"
+      }
      },
      {
       "path": "commercialRegister",
       "en": "Commercial register",
       "ar": "السجل التجاري",
       "type": "text",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.CommercialRegister",
+       "erp": "sd.kna1.STCD2"
+      }
      },
      {
       "path": "parentAccount",
       "en": "Parent account",
       "ar": "الحساب الرئيسي",
       "type": "record",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.ParentAccountID",
+       "erp": "sd.kna1.KONZS"
+      }
      },
      {
       "path": "taxExempt",
       "en": "Tax exempt",
       "ar": "معفى من الضريبة",
       "type": "bool",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.TaxExempt",
+       "erp": "sd.kna1.STKZU"
+      }
      }
     ]
    },
@@ -102,21 +161,33 @@
       "en": "Mobile",
       "ar": "الهاتف المحمول",
       "type": "phone",
-      "required": true
+      "required": true,
+      "src": {
+       "c4c": "sales.customer.Phone",
+       "erp": "sd.kna1.TELF1"
+      }
      },
      {
       "path": "phone2",
       "en": "Landline",
       "ar": "الهاتف الأرضي",
       "type": "phone",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.Landline",
+       "erp": "sd.kna1.TELF2"
+      }
      },
      {
       "path": "email",
       "en": "Email",
       "ar": "البريد الإلكتروني",
       "type": "email",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.Email",
+       "erp": "sd.adr6.SMTP_ADDR"
+      }
      },
      {
       "path": "contacts",
@@ -130,7 +201,11 @@
         "en": "Name",
         "ar": "الاسم",
         "type": "text",
-        "required": true
+        "required": true,
+        "src": {
+         "c4c": "FirstName",
+         "erp": "NAME1"
+        }
        },
        {
         "path": "contactRole",
@@ -138,23 +213,39 @@
         "ar": "الدور",
         "type": "ref",
         "required": false,
-        "list": "CONTACT_ROLE"
+        "list": "CONTACT_ROLE",
+        "src": {
+         "c4c": "Role",
+         "erp": "PAFKT"
+        }
        },
        {
         "path": "contactMobile",
         "en": "Mobile",
         "ar": "المحمول",
         "type": "phone",
-        "required": false
+        "required": false,
+        "src": {
+         "c4c": "Mobile",
+         "erp": "TELF1"
+        }
        },
        {
         "path": "contactEmail",
         "en": "Email",
         "ar": "البريد",
         "type": "email",
-        "required": false
+        "required": false,
+        "src": {
+         "c4c": "Email",
+         "erp": "SMTP_ADDR"
+        }
        }
-      ]
+      ],
+      "src": {
+       "c4c": "sales.contact_person",
+       "erp": "sd.knvk"
+      }
      }
     ]
    },
@@ -169,7 +260,11 @@
       "ar": "المحافظة",
       "type": "ref",
       "required": true,
-      "list": "GOVERNORATE"
+      "list": "GOVERNORATE",
+      "src": {
+       "c4c": "sales.customer_address.Governorate",
+       "erp": "sd.kna1.REGIO"
+      }
      },
      {
       "path": "territory",
@@ -178,28 +273,43 @@
       "type": "ref",
       "required": false,
       "list": "TERRITORY",
-      "parent": "state"
+      "parent": "state",
+      "src": {
+       "c4c": "sales.customer_address.Territory"
+      }
      },
      {
       "path": "city",
       "en": "City",
       "ar": "المدينة",
       "type": "text",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "sales.customer_address.City",
+       "erp": "sd.kna1.ORT01"
+      }
      },
      {
       "path": "street",
       "en": "Street and building",
       "ar": "الشارع والمبنى",
       "type": "text",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "sales.customer_address.Street",
+       "erp": "sd.kna1.STRAS"
+      }
      },
      {
       "path": "postalCode",
       "en": "Postal code",
       "ar": "الرمز البريدي",
       "type": "text",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "sales.customer_address.PostalCode",
+       "erp": "sd.kna1.PSTLZ"
+      }
      }
     ]
    },
@@ -221,7 +331,11 @@
         "ar": "مؤسسة المبيعات",
         "type": "ref",
         "required": true,
-        "list": "SALES_ORG"
+        "list": "SALES_ORG",
+        "src": {
+         "c4c": "SalesOrg",
+         "erp": "VKORG"
+        }
        },
        {
         "path": "distChannel",
@@ -230,7 +344,11 @@
         "type": "ref",
         "required": true,
         "list": "DIST_CHANNEL",
-        "parent": "salesOrg"
+        "parent": "salesOrg",
+        "src": {
+         "c4c": "DistributionChannel",
+         "erp": "VTWEG"
+        }
        },
        {
         "path": "division",
@@ -239,7 +357,11 @@
         "type": "ref",
         "required": true,
         "list": "DIVISION",
-        "parent": "salesOrg"
+        "parent": "salesOrg",
+        "src": {
+         "c4c": "Division",
+         "erp": "SPART"
+        }
        },
        {
         "path": "customerGroup",
@@ -247,7 +369,11 @@
         "ar": "مجموعة العملاء",
         "type": "ref",
         "required": false,
-        "list": "CUSTOMER_GROUP"
+        "list": "CUSTOMER_GROUP",
+        "src": {
+         "c4c": "CustomerGroup",
+         "erp": "KDGRP"
+        }
        },
        {
         "path": "paymentTerms",
@@ -255,7 +381,11 @@
         "ar": "شروط الدفع",
         "type": "ref",
         "required": false,
-        "list": "PAYMENT_TERMS"
+        "list": "PAYMENT_TERMS",
+        "src": {
+         "c4c": "PaymentTerms",
+         "erp": "ZTERM"
+        }
        },
        {
         "path": "priceList",
@@ -263,13 +393,21 @@
         "ar": "قائمة الأسعار",
         "type": "ref",
         "required": false,
-        "list": "PRICE_LIST"
+        "list": "PRICE_LIST",
+        "src": {
+         "c4c": "PriceList",
+         "erp": "PLTYP"
+        }
        }
       ],
       "minItems": 1,
       "help": {
        "en": "One row per sales organisation, distribution channel and division. Each row is written back to its own sales area.",
        "ar": "صف لكل مؤسسة مبيعات وقناة توزيع وقسم. يُكتب كل صف عكسياً إلى منطقة المبيعات الخاصة به."
+      },
+      "src": {
+       "c4c": "sales.customer_sales_area",
+       "erp": "sd.knvv"
       }
      },
      {
@@ -277,7 +415,10 @@
       "en": "Credit limit (EGP)",
       "ar": "حد الائتمان (ج.م)",
       "type": "number",
-      "required": false
+      "required": false,
+      "src": {
+       "erp": "fi.ukmbp_cms_sgm.CREDIT_LIMIT"
+      }
      },
      {
       "path": "salesChannels",
@@ -285,7 +426,10 @@
       "ar": "القنوات المفضلة",
       "type": "refMulti",
       "required": false,
-      "list": "CHANNEL"
+      "list": "CHANNEL",
+      "src": {
+       "c4c": "sales.customer.PreferredChannels"
+      }
      }
     ]
    },
@@ -300,7 +444,11 @@
       "ar": "الحالة",
       "type": "ref",
       "required": false,
-      "list": "BLOCK_STATUS"
+      "list": "BLOCK_STATUS",
+      "src": {
+       "c4c": "sales.customer.Status",
+       "erp": "sd.kna1.SPERR"
+      }
      },
      {
       "path": "blockReason",
@@ -308,21 +456,33 @@
       "ar": "السبب",
       "type": "ref",
       "required": false,
-      "list": "BLOCK_REASON"
+      "list": "BLOCK_REASON",
+      "src": {
+       "c4c": "request",
+       "erp": "request"
+      }
      },
      {
       "path": "effectiveDate",
       "en": "Effective date",
       "ar": "تاريخ السريان",
       "type": "date",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "request",
+       "erp": "request"
+      }
      },
      {
       "path": "comment",
       "en": "Comment",
       "ar": "ملاحظات",
       "type": "longtext",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "request",
+       "erp": "request"
+      }
      }
     ]
    },
@@ -337,21 +497,32 @@
       "ar": "نوع العلاقة",
       "type": "ref",
       "required": false,
-      "list": "REL_TYPE"
+      "list": "REL_TYPE",
+      "src": {
+       "c4c": "sales.relationship.RelationshipType",
+       "erp": "sd.knvp.PARVW"
+      }
      },
      {
       "path": "relTarget",
       "en": "Related record",
       "ar": "السجل المرتبط",
       "type": "record",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "sales.relationship.RelatedCustomerID",
+       "erp": "sd.knvp.KUNN2"
+      }
      },
      {
       "path": "relFrom",
       "en": "Valid from",
       "ar": "ساري من",
       "type": "date",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "sales.relationship.ValidFrom"
+      }
      }
     ]
    },
@@ -365,7 +536,11 @@
       "en": "Attachments",
       "ar": "المرفقات",
       "type": "attachment",
-      "required": false
+      "required": false,
+      "src": {
+       "c4c": "request",
+       "erp": "request"
+      }
      }
     ]
    }
@@ -381,36 +556,51 @@
       "en": "Name (Arabic)",
       "ar": "الاسم (عربي)",
       "type": "text",
-      "required": true
+      "required": true,
+      "src": {
+       "erp": "mm.lfa1.NAME1"
+      }
      },
      {
       "path": "nameEn",
       "en": "Name (English)",
       "ar": "الاسم (إنجليزي)",
       "type": "text",
-      "required": false
+      "required": false,
+      "src": {
+       "erp": "mm.lfa1.NAME2"
+      }
      },
      {
       "path": "vendorGroup",
-      "en": "Vendor group",
-      "ar": "مجموعة الموردين",
+      "en": "Account group",
+      "ar": "مجموعة الحسابات",
       "type": "ref",
       "required": true,
-      "list": "VENDOR_GROUP"
+      "list": "VENDOR_GROUP",
+      "src": {
+       "erp": "mm.lfa1.KTOKK"
+      }
      },
      {
       "path": "taxNumber",
       "en": "Tax registration number",
       "ar": "رقم التسجيل الضريبي",
       "type": "text",
-      "required": true
+      "required": true,
+      "src": {
+       "erp": "mm.lfa1.STCD1"
+      }
      },
      {
       "path": "commercialRegister",
       "en": "Commercial register",
       "ar": "السجل التجاري",
       "type": "text",
-      "required": false
+      "required": false,
+      "src": {
+       "erp": "mm.lfa1.STCD2"
+      }
      }
     ]
    },
@@ -424,14 +614,20 @@
       "en": "Mobile",
       "ar": "الهاتف المحمول",
       "type": "phone",
-      "required": true
+      "required": true,
+      "src": {
+       "erp": "mm.lfa1.TELF1"
+      }
      },
      {
       "path": "email",
       "en": "Email",
       "ar": "البريد الإلكتروني",
       "type": "email",
-      "required": false
+      "required": false,
+      "src": {
+       "erp": "mm.adr6.SMTP_ADDR"
+      }
      }
     ]
    },
@@ -446,21 +642,30 @@
       "ar": "المحافظة",
       "type": "ref",
       "required": true,
-      "list": "GOVERNORATE"
+      "list": "GOVERNORATE",
+      "src": {
+       "erp": "mm.lfa1.REGIO"
+      }
      },
      {
       "path": "city",
       "en": "City",
       "ar": "المدينة",
       "type": "text",
-      "required": false
+      "required": false,
+      "src": {
+       "erp": "mm.lfa1.ORT01"
+      }
      },
      {
       "path": "street",
       "en": "Street and building",
       "ar": "الشارع والمبنى",
       "type": "text",
-      "required": false
+      "required": false,
+      "src": {
+       "erp": "mm.lfa1.STRAS"
+      }
      }
     ]
    },
@@ -482,21 +687,30 @@
         "ar": "البنك",
         "type": "ref",
         "required": true,
-        "list": "BANK"
+        "list": "BANK",
+        "src": {
+         "erp": "BANKL"
+        }
        },
        {
         "path": "iban",
         "en": "IBAN",
         "ar": "رقم الحساب الدولي (IBAN)",
         "type": "iban",
-        "required": true
+        "required": true,
+        "src": {
+         "erp": "IBAN"
+        }
        },
        {
         "path": "holder",
         "en": "Account holder",
         "ar": "صاحب الحساب",
         "type": "text",
-        "required": true
+        "required": true,
+        "src": {
+         "erp": "KOINH"
+        }
        },
        {
         "path": "currency",
@@ -504,9 +718,15 @@
         "ar": "العملة",
         "type": "ref",
         "required": false,
-        "list": "CURRENCY"
+        "list": "CURRENCY",
+        "src": {
+         "erp": "WAERS"
+        }
        }
-      ]
+      ],
+      "src": {
+       "erp": "mm.lfbk"
+      }
      },
      {
       "path": "paymentTerms",
@@ -514,7 +734,10 @@
       "ar": "شروط الدفع",
       "type": "ref",
       "required": false,
-      "list": "PAYMENT_TERMS"
+      "list": "PAYMENT_TERMS",
+      "src": {
+       "erp": "mm.lfb1.ZTERM"
+      }
      },
      {
       "path": "purchasingOrg",
@@ -522,7 +745,10 @@
       "ar": "مؤسسة المشتريات",
       "type": "ref",
       "required": false,
-      "list": "PURCH_ORG"
+      "list": "PURCH_ORG",
+      "src": {
+       "erp": "mm.lfm1.EKORG"
+      }
      }
     ]
    },
@@ -537,7 +763,10 @@
       "ar": "الحالة",
       "type": "ref",
       "required": false,
-      "list": "BLOCK_STATUS"
+      "list": "BLOCK_STATUS",
+      "src": {
+       "erp": "mm.lfa1.SPERR"
+      }
      },
      {
       "path": "blockReason",
@@ -545,21 +774,30 @@
       "ar": "السبب",
       "type": "ref",
       "required": false,
-      "list": "BLOCK_REASON"
+      "list": "BLOCK_REASON",
+      "src": {
+       "erp": "request"
+      }
      },
      {
       "path": "effectiveDate",
       "en": "Effective date",
       "ar": "تاريخ السريان",
       "type": "date",
-      "required": false
+      "required": false,
+      "src": {
+       "erp": "request"
+      }
      },
      {
       "path": "comment",
       "en": "Comment",
       "ar": "ملاحظات",
       "type": "longtext",
-      "required": false
+      "required": false,
+      "src": {
+       "erp": "request"
+      }
      }
     ]
    },
@@ -573,7 +811,10 @@
       "en": "Attachments",
       "ar": "المرفقات",
       "type": "attachment",
-      "required": false
+      "required": false,
+      "src": {
+       "erp": "request"
+      }
      }
     ]
    }
@@ -589,8 +830,7 @@
      "en": "Retailer (bookshop)",
      "ar": "تاجر تجزئة (مكتبة)",
      "systems": [
-      "c4c",
-      "erp"
+      "c4c"
      ]
     },
     {
@@ -598,8 +838,7 @@
      "en": "School",
      "ar": "مدرسة",
      "systems": [
-      "c4c",
-      "erp"
+      "c4c"
      ]
     },
     {
@@ -607,8 +846,7 @@
      "en": "Distributor",
      "ar": "موزّع",
      "systems": [
-      "c4c",
-      "erp"
+      "c4c"
      ]
     },
     {
@@ -624,19 +862,70 @@
      "en": "Teacher",
      "ar": "معلّم",
      "systems": [
-      "c4c",
+      "c4c"
+     ]
+    }
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer.AccountType",
+     "distinct": 7,
+     "approved": 5
+    }
+   }
+  },
+  "ACCOUNT_GROUP": {
+   "en": "Account group",
+   "ar": "مجموعة الحسابات",
+   "values": [
+    {
+     "code": "Z001",
+     "en": "Domestic customers",
+     "ar": "عملاء محليون",
+     "systems": [
       "erp"
      ]
     },
     {
-     "code": "Z1",
-     "en": "One-time customer",
-     "ar": "عميل لمرة واحدة",
+     "code": "Z002",
+     "en": "Schools",
+     "ar": "المدارس",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "Z003",
+     "en": "Distributors",
+     "ar": "الموزعون",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "Z004",
+     "en": "Export customers",
+     "ar": "عملاء التصدير",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "CPD",
+     "en": "One-time customers",
+     "ar": "عملاء لمرة واحدة",
      "systems": [
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "erp": {
+     "column": "sd.kna1.KTOKD",
+     "distinct": 6,
+     "approved": 5
+    }
+   }
   },
   "SEGMENT": {
    "en": "Segment",
@@ -678,7 +967,19 @@
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer.Industry",
+     "distinct": 4,
+     "approved": 4
+    },
+    "erp": {
+     "column": "sd.kna1.BRSCH",
+     "distinct": 4,
+     "approved": 4
+    }
+   }
   },
   "GOVERNORATE": {
    "en": "Governorate",
@@ -774,7 +1075,19 @@
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_address.Governorate",
+     "distinct": 10,
+     "approved": 10
+    },
+    "erp": {
+     "column": "mm.lfa1.REGIO",
+     "distinct": 13,
+     "approved": 10
+    }
+   }
   },
   "TERRITORY": {
    "en": "Territory",
@@ -948,7 +1261,14 @@
       "10"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_address.Territory",
+     "distinct": 14,
+     "approved": 14
+    }
+   }
   },
   "SALES_ORG": {
    "en": "Sales organisation",
@@ -989,7 +1309,19 @@
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_sales_area.SalesOrg",
+     "distinct": 3,
+     "approved": 3
+    },
+    "erp": {
+     "column": "sd.knvv.VKORG",
+     "distinct": 4,
+     "approved": 4
+    }
+   }
   },
   "DIST_CHANNEL": {
    "en": "Distribution channel",
@@ -1049,7 +1381,19 @@
       "3000"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_sales_area.DistributionChannel",
+     "distinct": 4,
+     "approved": 4
+    },
+    "erp": {
+     "column": "sd.knvv.VTWEG",
+     "distinct": 4,
+     "approved": 4
+    }
+   }
   },
   "DIVISION": {
    "en": "Division",
@@ -1119,7 +1463,19 @@
       "3000"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_sales_area.Division",
+     "distinct": 5,
+     "approved": 5
+    },
+    "erp": {
+     "column": "sd.knvv.SPART",
+     "distinct": 5,
+     "approved": 5
+    }
+   }
   },
   "CUSTOMER_GROUP": {
    "en": "Customer group",
@@ -1152,7 +1508,19 @@
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_sales_area.CustomerGroup",
+     "distinct": 3,
+     "approved": 3
+    },
+    "erp": {
+     "column": "sd.knvv.KDGRP",
+     "distinct": 3,
+     "approved": 3
+    }
+   }
   },
   "PAYMENT_TERMS": {
    "en": "Payment terms",
@@ -1201,7 +1569,19 @@
       "c4c"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_sales_area.PaymentTerms",
+     "distinct": 4,
+     "approved": 4
+    },
+    "erp": {
+     "column": "mm.lfb1.ZTERM",
+     "distinct": 8,
+     "approved": 4
+    }
+   }
   },
   "PRICE_LIST": {
    "en": "Price list",
@@ -1234,7 +1614,19 @@
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_sales_area.PriceList",
+     "distinct": 3,
+     "approved": 3
+    },
+    "erp": {
+     "column": "sd.knvv.PLTYP",
+     "distinct": 3,
+     "approved": 3
+    }
+   }
   },
   "CHANNEL": {
    "en": "Channel",
@@ -1276,7 +1668,14 @@
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer.PreferredChannels",
+     "distinct": 4,
+     "approved": 4
+    }
+   }
   },
   "CONTACT_ROLE": {
    "en": "Contact role",
@@ -1318,7 +1717,19 @@
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.contact_person.Role",
+     "distinct": 4,
+     "approved": 4
+    },
+    "erp": {
+     "column": "sd.knvk.PAFKT",
+     "distinct": 4,
+     "approved": 4
+    }
+   }
   },
   "BLOCK_STATUS": {
    "en": "Status",
@@ -1350,7 +1761,19 @@
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer.Status",
+     "distinct": 2,
+     "approved": 2
+    },
+    "erp": {
+     "column": "mm.lfa1.SPERR",
+     "distinct": 3,
+     "approved": 3
+    }
+   }
   },
   "BLOCK_REASON": {
    "en": "Reason",
@@ -1434,11 +1857,23 @@
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.relationship.RelationshipType",
+     "distinct": 3,
+     "approved": 3
+    },
+    "erp": {
+     "column": "sd.knvp.PARVW",
+     "distinct": 3,
+     "approved": 3
+    }
+   }
   },
   "VENDOR_GROUP": {
-   "en": "Vendor group",
-   "ar": "مجموعة الموردين",
+   "en": "Vendor account group",
+   "ar": "مجموعة حسابات الموردين",
    "values": [
     {
      "code": "PRN",
@@ -1476,7 +1911,14 @@
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "erp": {
+     "column": "mm.lfa1.KTOKK",
+     "distinct": 4,
+     "approved": 4
+    }
+   }
   },
   "BANK": {
    "en": "Bank",
@@ -1554,7 +1996,14 @@
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "erp": {
+     "column": "mm.lfbk.BANKL",
+     "distinct": 8,
+     "approved": 8
+    }
+   }
   },
   "CURRENCY": {
    "en": "Currency",
@@ -1587,7 +2036,14 @@
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "erp": {
+     "column": "mm.lfbk.WAERS",
+     "distinct": 3,
+     "approved": 3
+    }
+   }
   },
   "PURCH_ORG": {
    "en": "Purchasing organisation",
@@ -1609,7 +2065,14 @@
       "erp"
      ]
     }
-   ]
+   ],
+   "seed": {
+    "erp": {
+     "column": "mm.lfm1.EKORG",
+     "distinct": 2,
+     "approved": 2
+    }
+   }
   }
  },
  "widgets": {
@@ -2175,6 +2638,9 @@
      "ar": "الهوية",
      "fields": [
       {
+       "path": "accountType"
+      },
+      {
        "path": "name"
       },
       {
@@ -2356,6 +2822,9 @@
      "ar": "المدرسة",
      "fields": [
       {
+       "path": "accountType"
+      },
+      {
        "path": "name"
       },
       {
@@ -2517,6 +2986,9 @@
      "ar": "المعلّم",
      "fields": [
       {
+       "path": "accountType"
+      },
+      {
        "path": "name"
       },
       {
@@ -2628,8 +3100,8 @@
        "path": "nameEn"
       },
       {
-       "path": "accountType",
-       "def": "03"
+       "path": "accountGroup",
+       "def": "Z003"
       },
       {
        "path": "taxNumber",
@@ -3019,6 +3491,9 @@
      "ar": "العلاقة",
      "fields": [
       {
+       "path": "accountType"
+      },
+      {
        "path": "relType",
        "required": true,
        "widget": "radio",
@@ -3258,6 +3733,9 @@
      "ar": "الهوية",
      "fields": [
       {
+       "path": "accountType"
+      },
+      {
        "path": "name"
       },
       {
@@ -3297,6 +3775,7 @@
   "customers": [
    {
     "id": "GR-C-000184",
+    "accountGroup": "Z001",
     "name": "مكتبة الشروق",
     "nameEn": "Al Shorouk Bookshop",
     "accountType": "01",
@@ -3331,6 +3810,7 @@
    },
    {
     "id": "GR-C-000231",
+    "accountGroup": "Z002",
     "name": "مدرسة النور الدولية",
     "nameEn": "Al Nour International School",
     "accountType": "02",
@@ -3355,6 +3835,7 @@
    },
    {
     "id": "GR-C-000377",
+    "accountGroup": "Z003",
     "name": "دار المعرفة للتوزيع",
     "nameEn": "Dar Al Maarefa Distribution",
     "accountType": "03",
@@ -3380,6 +3861,7 @@
    },
    {
     "id": "GR-C-000518",
+    "accountGroup": "Z001",
     "name": "أحمد محمود السيد",
     "nameEn": "Ahmed Mahmoud El Sayed",
     "accountType": "05",
@@ -3400,6 +3882,7 @@
    },
    {
     "id": "GR-C-000533",
+    "accountGroup": "Z001",
     "name": "منى عبد الرحمن",
     "nameEn": "Mona Abdel Rahman",
     "accountType": "05",
@@ -3418,6 +3901,7 @@
    },
    {
     "id": "GR-C-000412",
+    "accountGroup": "Z001",
     "name": "مكتبة الأسرة",
     "nameEn": "Family Bookshop",
     "accountType": "01",
