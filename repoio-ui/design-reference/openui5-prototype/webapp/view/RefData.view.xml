@@ -96,7 +96,7 @@
 					</items>
 				</IconTabHeader>
 				<Text text="{rd>/tabHint}" class="repoioUmMuted repoioDqTabHint"/>
-				<Table id="rdTable" items="{rd>/rows}" fixedLayout="false" popinLayout="GridSmall" class="repoioDenseTable" noDataText="{i18n>rd.none}"
+				<Table id="rdTable" items="{rd>/rows}" mode="MultiSelect" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall" class="repoioDenseTable" noDataText="{i18n>rd.none}"
 					sticky="ColumnHeaders,HeaderToolbar">
 					<headerToolbar>
 						<OverflowToolbar style="Clear">
@@ -105,6 +105,11 @@
 							<SearchField value="{rd>/f/q}" liveChange=".onFilter" placeholder="{i18n>rd.search}" width="18rem">
 								<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
 							</SearchField>
+							<ToolbarSeparator/>
+							<Button text="{i18n>rd.sync}" icon="sap-icon://synchronize" type="Transparent" enabled="{rd>/can/sync}" press=".onSyncSel"/>
+							<Button text="{i18n>rd.x.download}" icon="sap-icon://download" type="Transparent" enabled="{rd>/can/one}" press=".onDownloadSel"/>
+							<Button text="{i18n>rd.upload}" icon="sap-icon://excel-attachment" type="Transparent" enabled="{rd>/can/one}" press=".onUploadSel"/>
+							<Button text="{i18n>rd.del}" icon="sap-icon://delete" type="Transparent" enabled="{rd>/can/del}" press=".onDelete"/>
 						</OverflowToolbar>
 					</headerToolbar>
 					<columns>

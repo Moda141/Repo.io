@@ -38,6 +38,12 @@ sap.ui.define([
 				that._m.setProperty("/q", "");
 				that._m.setProperty("/tab", "values");
 				that._render();
+				// An action started from the Reference data table (template download, upload)
+				var act = that.getOwnerComponent()._refAction;
+				if (act && act.code === l.code) {
+					that.getOwnerComponent()._refAction = null;
+					if (act.action === "download") { that.onDownload(); } else if (act.action === "upload") { that.onUpload(); }
+				}
 			});
 		},
 		_ar: function () { return this.lang() === "ar"; },

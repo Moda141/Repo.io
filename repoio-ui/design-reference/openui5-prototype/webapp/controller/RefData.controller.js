@@ -4,9 +4,9 @@ sap.ui.define([
 	"repoio/proto/util/visualFilter",
 	"sap/m/Dialog", "sap/m/Button", "sap/m/Input", "sap/m/Label", "sap/m/Select", "sap/m/MultiComboBox", "sap/m/CheckBox", "sap/m/VBox",
 	"sap/m/RadioButtonGroup", "sap/m/RadioButton", "sap/m/SegmentedButton", "sap/m/SegmentedButtonItem", "sap/m/MessageStrip", "sap/m/MessageToast",
-	"sap/ui/core/Item", "sap/ui/core/ListItem"
+	"sap/ui/core/Item", "sap/ui/core/ListItem", "sap/m/MessageBox"
 ], function (BaseController, JSONModel, VF, Dialog, Button, Input, Label, Select, MultiComboBox, CheckBox, VBox, RadioButtonGroup, RadioButton,
-	SegmentedButton, SegmentedButtonItem, MessageStrip, MessageToast, Item, ListItem) {
+	SegmentedButton, SegmentedButtonItem, MessageStrip, MessageToast, Item, ListItem, MessageBox) {
 	"use strict";
 
 	var DIMS = ["kinds", "domains", "systems", "owners", "codes", "origins"],
@@ -17,7 +17,7 @@ sap.ui.define([
 	   (filtered by the steward's domain grants on the server); the prototype keeps changes in the page's model. */
 	return BaseController.extend("repoio.proto.controller.RefData", {
 		onInit: function () {
-			var m = new JSONModel({ f: EMPTY(), filterMode: "visual", tab: "all", rows: [], opts: {}, active: 0 });
+			var m = new JSONModel({ f: EMPTY(), filterMode: "visual", tab: "all", rows: [], opts: {}, active: 0, can: {} });
 			this.getView().setModel(m, "rd");
 			m.attachPropertyChange(function (e) { if (e.getParameter("path") === "/filterMode") { this._charts(); } }, this);
 			this.router().getRoute("refdata").attachPatternMatched(this._onMatched, this);
@@ -259,6 +259,60 @@ sap.ui.define([
 			dlg.setModel(m, "nl");
 			this.getView().addDependent(dlg);
 			dlg.open();
+		},
+		/* Table actions. Sync, template and upload run on the list's own page (one list); several source lists sync at once. */
+		_sel: function () {
+			var R = this._R();
+			return this.byId("rdTable").getSelectedItems().map(function (i) { var c = i.getBindingContext("rd").getProperty("code"); return R.lists.filter(function (l) { return l.code === c; })[0]; }).filter(Boolean);
+		},
+		onSelect: function () {
+			var s = this._sel();
+			this.getView().getModel("rd").setProperty("/can", { one: s.length === 1, sync: s.length > 0 && s.every(function (l) { return l.origin === "source"; }), del: s.length > 0 });
+		},
+		_run: function (action) {
+			var l = this._sel()[0];
+			this.getOwnerComponent()._refAction = { code: l.code, action: action };
+			this.router().navTo("refList", { id: l.code });
+		},
+		onDownloadSel: function () { this._run("download"); },
+		onUploadSel: function () { this._run("upload"); },
+		onSyncSel: function () {
+			var that = this, now = this._now(), n = 0, lists = this._sel();
+			lists.forEach(function (l) {
+				var fresh = (l.syncNew || []).filter(function (x) { return !l.values.some(function (v) { return v.code === x.code; }); });
+				fresh.forEach(function (x) { l.values.push(Object.assign({ status: "proposed", source: "seed", by: "", note: "" }, x)); });
+				n += fresh.length; l.lastSync = now;
+				l.history.unshift({ at: now, who: that._R().me, en: "Synced from source: " + fresh.length + " new codes", ar: "مزامنة من المصدر: " + fresh.length + " رمز جديد" });
+			});
+			this.byId("rdTable").removeSelections(true); this.onSelect();
+			this._apply();
+			MessageToast.show(this.text("rd.syncedN", [lists.length, n]));
+		},
+		_now: function () { return (this.getOwnerComponent().getModel("users").getProperty("/now") || "2026-11-23T16:00").replace("T", " ").slice(0, 16); },
+		/* Delete a list: only one nothing depends on — no template or custom field uses it and no child list hangs under it.
+		   A list in use is never deleted; its values are retired instead (ADR-0017 §4). */
+		onDelete: function () {
+			var that = this, R = this._R(), TM = this.getOwnerComponent().getModel("templates").getData(), ar = this.lang() === "ar", ok = [], blocked = [];
+			this._sel().forEach(function (l) {
+				var tpls = {}; l.usedBy.forEach(function (u) { tpls[u.template] = 1; });
+				if (l.usedBy.length) { blocked.push(that.text("rd.del.used", [ar ? l.ar : l.en, Object.keys(tpls).join(", ")])); }
+				else if ((l.children || []).length) { blocked.push(that.text("rd.del.children", [ar ? l.ar : l.en, l.children.join(", ")])); }
+				else { ok.push(l); }
+			});
+			var go = function () {
+				ok.forEach(function (l) {
+					R.lists.splice(R.lists.indexOf(l), 1);
+					delete TM.refLists[l.code];
+					R.lists.forEach(function (p) { p.children = (p.children || []).filter(function (c) { return c !== l.code; }); });
+				});
+				that.byId("rdTable").removeSelections(true); that.onSelect();
+				that._apply();
+				if (blocked.length) { MessageBox.warning(that.text("rd.del.some", [ok.length]), { details: blocked.join("<br/>") }); }
+				else { MessageToast.show(that.text("rd.del.done", [ok.length])); }
+			};
+			if (!ok.length) { go(); return; }
+			MessageBox.confirm(this.text("rd.del.q", [ok.map(function (l) { return ar ? l.ar : l.en; }).join("، ")]), {
+				emphasizedAction: MessageBox.Action.OK, onClose: function (a) { if (a === MessageBox.Action.OK) { go(); } } });
 		},
 		onOpen: function (oEvent) { this.router().navTo("refList", { id: oEvent.getSource().getBindingContext("rd").getProperty("code") }); }
 	});
