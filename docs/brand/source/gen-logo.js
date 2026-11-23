@@ -55,9 +55,9 @@ ${body}
 }
 const write = (n, s) => fs.writeFileSync(path.join(OUT, n + '.svg'), s);
 // Lockups: the master's own crop (mark 105..675, wordmark ..2042, i-dot 162, descender 545) with clear space
-const LV = [60, 70, 2030, 520];
-write('logo', svgDoc(LV, 2030 / 4, 520 / 4, defs('l') + mark('l') + wordmark(C.ink)));
-write('logo-on-dark', svgDoc(LV, 2030 / 4, 520 / 4, defs('d') + mark('d') + wordmark(C.white)));
+const LV = [60, 70, 2030, 560];   // y 70..630: the lower pill reaches y 602
+write('logo', svgDoc(LV, 2030 / 4, 560 / 4, defs('l') + mark('l') + wordmark(C.ink)));
+write('logo-on-dark', svgDoc(LV, 2030 / 4, 560 / 4, defs('d') + mark('d') + wordmark(C.white)));
 // Mark only, app icon (rounded Ink tile), favicon (rounded Lavender Mist tile); the mark spans about 88..676 x 105..608
 const sq = (pad) => { const cx = 382, cy = 356, s = 600 + 2 * pad; return [cx - s / 2, cy - s / 2, s, s]; };
 write('mark', svgDoc(sq(10), 512, 512, defs('m') + mark('m')));
