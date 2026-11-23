@@ -137,6 +137,7 @@
 								<FlexBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioDqIdLine">
 									<Text text="{tl>id}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
 									<ObjectStatus text="{tl>versionText}" state="Information" class="repoioDqPyTag"/>
+									<ObjectStatus text="{tl>originText}" icon="sap-icon://add-product" state="Indication05" visible="{tl>isCustom}" class="repoioDqPyTag"/>
 								</FlexBox>
 							</VBox>
 							<HBox alignItems="Center" renderType="Bare">

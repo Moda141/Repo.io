@@ -7,6 +7,14 @@
 			<SegmentedButton id="ntDomain" selectedKey="{nt>/domain}" items="{nt>/domains}" selectionChange=".onNewScope" class="sapUiSmallMarginBottom">
 				<items><SegmentedButtonItem key="{nt>key}" text="{nt>text}"/></items>
 			</SegmentedButton>
+			<Label text="{i18n>nt.origin}" labelFor="ntOrigin" required="true"/>
+			<SegmentedButton id="ntOrigin" selectedKey="{nt>/origin}" class="sapUiTinyMarginBottom">
+				<items>
+					<SegmentedButtonItem key="source" text="{i18n>nt.origin.source}" icon="sap-icon://table-view"/>
+					<SegmentedButtonItem key="custom" text="{i18n>nt.origin.custom}" icon="sap-icon://add-product"/>
+				</items>
+			</SegmentedButton>
+			<Text text="{= ${nt>/origin} === 'custom' ? ${i18n>nt.origin.customHint} : ${i18n>nt.origin.sourceHint} }" class="repoioMuted sapUiSmallMarginBottom"/>
 			<Label text="{i18n>nt.type}" required="true"/>
 			<List id="ntTypes" items="{nt>/types}" mode="SingleSelectMaster" selectionChange=".onNewType" class="repoioNtTypes sapUiSmallMarginBottom">
 				<StandardListItem title="{nt>text}" description="{nt>desc}" icon="{nt>icon}" selected="{nt>selected}" iconInset="false"/>

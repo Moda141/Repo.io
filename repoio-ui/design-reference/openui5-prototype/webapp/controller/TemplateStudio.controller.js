@@ -62,9 +62,12 @@ sap.ui.define([
 		_load: function (t) {
 			this._t = t;
 			var src = t.draft || t, w = {};
-			["en", "ar", "descEn", "descAr", "status", "version", "owner", "approver", "updated", "sections", "settings", "domain", "type", "target", "accountType"].forEach(function (k) { w[k] = clone(src[k] === undefined ? t[k] : src[k]); });
+			["en", "ar", "descEn", "descAr", "status", "version", "owner", "approver", "updated", "sections", "settings", "domain", "type", "target", "accountType", "origin", "customFields"].forEach(function (k) { w[k] = clone(src[k] === undefined ? t[k] : src[k]); });
+			w.customFields = w.customFields || [];
+			w.origin = w.origin || "source";
 			this._w = w;
 			this.S = new Tpl.Studio(this._T(), t.domain);
+			this.S.setCustom(w.customFields);
 			this._sel = null;
 			this._pv = null;
 			this._rec = null;
@@ -189,6 +192,33 @@ sap.ui.define([
 			var that = this, box = this.byId("tsPalette"), onForm = this.S.onForm(this._w), q = (this._m.getProperty("/fq") || "").trim().toLowerCase(),
 				editable = this._m.getProperty("/editable"), ar = this._ar();
 			box.destroyItems();
+			// Custom fields of this template first (ADR-0015 §1c), with a button to define one
+			box.addItem(new HBox(bare({ alignItems: "Center", items: [
+				new Icon({ src: "sap-icon://add-product" }).addStyleClass("repoioTsGroupIcon"),
+				new Title({ text: this.text("ts.customFields"), level: "H6" }).addStyleClass("repoioTsGroupT repoioTsGrow"),
+				new Button({ icon: "sap-icon://add", text: this.text("ts.cf.new"), type: "Transparent", visible: editable, press: this.onNewCustom.bind(this) })
+			] })).addStyleClass("repoioTsGroup"));
+			var cfs = (this._w.customFields || []).filter(function (c) { return !q || (c.en + " " + c.ar + " " + c.key).toLowerCase().indexOf(q) >= 0; });
+			if (!cfs.length) { box.addItem(new Text({ text: this.text("ts.cf.none") }).addStyleClass("repoioMuted repoioTsHint")); }
+			var cl = new List({ showSeparators: "None" }).addStyleClass("repoioTsPal");
+			cfs.forEach(function (c) {
+				var path = "c:" + c.key, on = !!onForm[path];
+				var it = new CustomListItem({ content: [new HBox(bare({ alignItems: "Center", items: [
+					new Icon({ src: ic(TYPE_ICON[c.type] || "text") }).addStyleClass("repoioTsPalIcon"),
+					new VBox(bare({ items: [
+						new Text({ text: ar ? c.ar : c.en }).addStyleClass("repoioTsPalName"),
+						new Text({ text: that.text("ts.t." + c.type) + (c.list ? " · " + (ar ? that._T().refLists[c.list].ar : that._T().refLists[c.list].en) : "") + (c.match ? " · " + that.text("ts.cf.inMatch") : "") }).addStyleClass("repoioMuted repoioTsPalType")
+					] })).addStyleClass("repoioTsGrow"),
+					on ? new Icon({ src: "sap-icon://accept", tooltip: that.text("ts.onForm") }).addStyleClass("repoioTsOnForm")
+						: new Button({ icon: "sap-icon://add", type: "Transparent", tooltip: that.text("ts.addField"), enabled: editable, press: that._addField.bind(that, path, null, null) })
+				] }))] });
+				it.addCustomData(new CustomData({ key: "path", value: path }));
+				it.addCustomData(new CustomData({ key: "on", value: on ? "1" : "" }));
+				if (on) { it.addStyleClass("repoioTsPalOn"); }
+				cl.addItem(it);
+			});
+			if (editable) { cl.addDragDropConfig(new DragInfo({ sourceAggregation: "items", groupName: "tsField", dragStart: function (e) { if (e.getParameter("target").data("on")) { e.preventDefault(); } } })); }
+			if (cfs.length) { box.addItem(cl); }
 			// The source system's tables and their columns (mapped to the model), then the request-only fields (ADR-0015 §1b)
 			var sys = this._w.target, groups = {}, order = [];
 			(this._T().schema[this._t.domain] || []).forEach(function (g) {
@@ -373,10 +403,85 @@ sap.ui.define([
 		},
 		_removeField: function () {
 			var s = this._sel;
-			if (this._w.sections[s.si].fields[s.fi].path === this._scopeField()) { this._w.accountType = ""; }
+			var path = this._w.sections[s.si].fields[s.fi].path;
+			if (path === this._scopeField()) { this._w.accountType = ""; }
+			if (this.S.isCustom(path)) {
+				this._w.customFields = this._w.customFields.filter(function (c) { return "c:" + c.key !== path; });
+				this._w.settings.matchFields = (this._w.settings.matchFields || []).filter(function (p) { return p !== path; });
+			}
 			this._w.sections[s.si].fields.splice(s.fi, 1);
 			this._sel = null;
 			this._changed();
+		},
+
+		/* ---------- custom fields (ADR-0015 §1c) ---------- */
+		_keyFrom: function (en) {
+			var k = String(en || "").replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).map(function (x, i) { x = x.toLowerCase(); return i ? x.charAt(0).toUpperCase() + x.slice(1) : x; }).join("") || "field";
+			var base = k, n = 2, used = (this._w.customFields || []).map(function (c) { return c.key; });
+			while (used.indexOf(k) >= 0 || this.S.def(k)) { k = base + n++; }
+			return k;
+		},
+		/* Lists a custom field may bind to: the reference lists with values in the template's source system */
+		_bindableLists: function () {
+			var T = this._T(), sys = this._w.target, ar = this._ar();
+			return Object.keys(T.refLists).filter(function (k) { return T.refLists[k].values.some(function (v) { return v.systems.indexOf(sys) >= 0; }); })
+				.map(function (k) { return { key: k, text: (ar ? T.refLists[k].ar : T.refLists[k].en) + " (" + k + ")" }; })
+				.sort(function (a, b) { return a.text.localeCompare(b.text); });
+		},
+		_customDefRows: function (path, editable) {
+			var that = this, c = (this._w.customFields || []).filter(function (x) { return "c:" + x.key === path; })[0], rows = [];
+			if (!c) { return rows; }
+			var sync = function (keep) { that.S.setCustom(that._w.customFields); that._changed(keep); };
+			rows.push(this._row(this.text("ts.cf.nameAr"), new Input({ value: c.ar, textDirection: "RTL", editable: editable, change: function (e) { c.ar = e.getParameter("value"); sync(true); that._renderCanvas(); that._renderPalette(); } }), "", true));
+			rows.push(this._row(this.text("ts.cf.nameEn"), new Input({ value: c.en, textDirection: "LTR", editable: editable, change: function (e) { c.en = e.getParameter("value"); sync(true); that._renderCanvas(); that._renderPalette(); } }), "", true));
+			if (c.type === "ref" || c.type === "refMulti") {
+				rows.push(this._row(this.text("ts.cf.list"), new Select({ width: "100%", forceSelection: false, enabled: editable, selectedKey: c.list || "",
+					items: [new Item({ key: "", text: "" })].concat(this._bindableLists().map(function (l) { return new Item({ key: l.key, text: l.text }); })),
+					change: function (e) { c.list = e.getSource().getSelectedKey(); that._pv = null; sync(); } }), this.text("ts.cf.listHint"), true));
+			}
+			rows.push(this._row(this.text("ts.cf.match"), new CheckBox({ text: this.text("ts.cf.matchText"), selected: !!c.match, enabled: editable, select: function (e) {
+				c.match = e.getParameter("selected");
+				var mf = that._w.settings.matchFields || [];
+				that._w.settings.matchFields = c.match ? (mf.indexOf(path) < 0 ? mf.concat([path]) : mf) : mf.filter(function (p) { return p !== path; });
+				sync();
+			} }), this.text("ts.cf.matchHint")));
+			rows.push(new Button({ text: this.text("ts.cf.promote"), icon: "sap-icon://upload-to-cloud", type: "Transparent", press: function () {
+				MessageBox.information(that.text("ts.cf.promoteMsg", [that._ar() ? c.ar : c.en, that._domainLabel()]));
+			} }).addStyleClass("repoioTsPromote"));
+			return rows;
+		},
+		_domainLabel: function () { return this._m.getProperty("/domainText"); },
+		onNewCustom: function () {
+			var that = this, T = this._T(), m = new JSONModel({ en: "", ar: "", type: "text", list: "", match: false, helpEn: "", helpAr: "",
+				types: (T.customTypes || []).map(function (k) { return { key: k, text: that.text("ts.t." + k) }; }), lists: this._bindableLists() });
+			var dlg = new Dialog({ title: this.text("ts.cf.title"), contentWidth: "30rem", draggable: true, content: [new VBox(bare({ items: [
+				new Text({ text: this.text("ts.cf.intro") }).addStyleClass("repoioMuted"),
+				this._row(this.text("ts.cf.nameAr"), new Input({ value: "{cf>/ar}", textDirection: "RTL", valueLiveUpdate: true }), "", true),
+				this._row(this.text("ts.cf.nameEn"), new Input({ value: "{cf>/en}", textDirection: "LTR", valueLiveUpdate: true }), "", true),
+				this._row(this.text("ts.cf.type"), new Select({ width: "100%", selectedKey: "{cf>/type}", items: { path: "cf>/types", template: new Item({ key: "{cf>key}", text: "{cf>text}" }) } }), "", true),
+				new VBox(bare({ visible: "{= ${cf>/type} === 'ref' || ${cf>/type} === 'refMulti' }", items: [
+					this._row(this.text("ts.cf.list"), new Select({ width: "100%", forceSelection: false, selectedKey: "{cf>/list}", items: { path: "cf>/lists", template: new Item({ key: "{cf>key}", text: "{cf>text}" }) } }), this.text("ts.cf.listHint"), true)
+				] })),
+				this._row(this.text("ts.cf.helpAr"), new Input({ value: "{cf>/helpAr}", textDirection: "RTL" })),
+				this._row(this.text("ts.cf.helpEn"), new Input({ value: "{cf>/helpEn}", textDirection: "LTR" })),
+				new CheckBox({ text: this.text("ts.cf.matchText"), selected: "{cf>/match}" }),
+				new MessageStrip({ text: this.text("ts.cf.note"), type: "Information", showIcon: true })
+			] })).addStyleClass("sapUiSmallMargin repoioTsCfForm")],
+			beginButton: new Button({ text: this.text("ts.cf.add"), type: "Emphasized", enabled: "{= !!${cf>/en} && !!${cf>/ar} && ((${cf>/type} !== 'ref' && ${cf>/type} !== 'refMulti') || !!${cf>/list}) }", press: function () {
+				var d = m.getData(), key = that._keyFrom(d.en), def = { key: key, en: d.en, ar: d.ar, type: d.type, match: !!d.match };
+				if (d.type === "ref" || d.type === "refMulti") { def.list = d.list; }
+				if (d.helpEn || d.helpAr) { def.help = { en: d.helpEn, ar: d.helpAr }; }
+				that._w.customFields.push(def);
+				if (def.match) { that._w.settings.matchFields = (that._w.settings.matchFields || []).concat(["c:" + key]); }
+				that.S.setCustom(that._w.customFields);
+				dlg.close();
+				that._addField("c:" + key, null, null);
+			} }),
+			endButton: new Button({ text: this.text("common.cancel"), press: function () { dlg.close(); } }),
+			afterClose: function () { dlg.destroy(); } });
+			dlg.setModel(m, "cf");
+			this.getView().addDependent(dlg);
+			dlg.open();
 		},
 
 		/* ---------- properties ---------- */
@@ -443,7 +548,8 @@ sap.ui.define([
 			if (d.help) { box.addItem(new MessageStrip({ text: ar ? d.help.ar : d.help.en, type: "Information", showIcon: true }).addStyleClass("repoioTsPropStrip")); }
 			// Where it comes from: the source column, and for a coded column the reference list seeded from it (ADR-0015 §1b)
 			var sys = this._w.target, loc = this.S.src(c.path, sys), seed = d.list && (this._T().refLists[d.list].seed || {})[sys], origin = [];
-			origin.push(this._row(this.text("ts.p.source"), new Text({ text: !loc ? this.text("ts.p.noColumn", [this._sysName(sys)]) : loc === "request" ? this.text("ts.p.requestField") : this._sysName(sys) + " · " + loc }).addStyleClass(loc && loc !== "request" ? "repoioMono" : "")));
+			origin.push(this._row(this.text("ts.p.source"), new Text({ text: !loc ? this.text("ts.p.noColumn", [this._sysName(sys)]) : loc === "request" ? this.text("ts.p.requestField") : loc === "custom" ? this.text("ts.p.customField") : this._sysName(sys) + " · " + loc }).addStyleClass(loc && loc !== "request" && loc !== "custom" ? "repoioMono" : "")));
+			if (d.custom) { origin = origin.concat(this._customDefRows(c.path, editable)); }
 			if (d.list) {
 				origin.push(this._row(this.text("ts.p.values"), new Text({ text: seed ? this.text("ts.p.seeded", [seed.approved, seed.distinct, seed.column]) : this.text("ts.p.refOnly", [this._sysName(sys)]) }),
 					seed && seed.distinct > seed.approved ? this.text("ts.p.unapproved", [seed.distinct - seed.approved]) : ""));
@@ -542,11 +648,14 @@ sap.ui.define([
 			g.push(this._row(this.text("ts.p.descEn"), new TextArea({ width: "100%", rows: 2, value: w.descEn || "", textDirection: "LTR", editable: editable, change: function (e) { w.descEn = e.getParameter("value"); that._changed(true); } })));
 			box.addItem(new VBox(bare({ items: g })).addStyleClass("repoioTsPropGroup"));
 			// Duplicate check
-			var matchable = ["name"].concat(T.identifiers || []).filter(function (p) { return that.S.def(p); });
+			var onF = this.S.onForm(w), mustMatch = this._t.type === "create" || w.origin === "custom";
+			var matchable = ["name"].concat(T.identifiers || []).filter(function (p) { return that.S.def(p) && that.S.available(p, w.target); })
+				.concat((w.customFields || []).filter(function (c) { return onF["c:" + c.key]; }).map(function (c) { return "c:" + c.key; }));
 			box.addItem(new VBox(bare({ items: [
-				this._row(this.text("ts.p.match"), new Switch({ customTextOn: " ", customTextOff: " ", state: !!st.matchCheck, enabled: editable, change: function (e) { st.matchCheck = e.getParameter("state"); if (st.matchCheck && !st.matchFields.length) { st.matchFields = matchable.slice(0, 2); } that._changed(); } }), this.text("ts.p.matchHint")),
+				this._row(this.text("ts.p.match"), new Switch({ customTextOn: " ", customTextOff: " ", state: !!st.matchCheck, enabled: editable && !(mustMatch && st.matchCheck), change: function (e) { st.matchCheck = e.getParameter("state"); if (st.matchCheck && !st.matchFields.length) { st.matchFields = matchable.slice(0, 2); } that._changed(); } }),
+					mustMatch ? this.text("ts.p.matchRequired") : this.text("ts.p.matchHint")),
 				this._row(this.text("ts.p.matchFields"), new MultiComboBox({ width: "100%", editable: editable && st.matchCheck, selectedKeys: st.matchFields || [],
-					items: matchable.map(function (p) { return new Item({ key: p, text: that.L(p) }); }), selectionFinish: function (e) { st.matchFields = e.getSource().getSelectedKeys(); that._changed(true); } }),
+					items: matchable.map(function (p) { return new Item({ key: p, text: that.L(p) + (that.S.isCustom(p) ? " · " + that.text("ts.cf.tag") : "") }); }), selectionFinish: function (e) { st.matchFields = e.getSource().getSelectedKeys(); that._changed(); } }),
 					this.text("ts.p.matchScope", [this.S.scoped(w) && w.accountType ? this._valText(this._scopeList(), w.accountType) : this.text("ts.scopeRequest", [this.L(this._scopeField() || "name")])]))
 			] })).addStyleClass("repoioTsPropGroup"));
 			// Attachments, workflows, write-back
@@ -894,7 +1003,7 @@ sap.ui.define([
 				else {
 					var ml = new List({ showSeparators: "Inner" });
 					res.matches.forEach(function (m) {
-						ml.addItem(new StandardListItem({ title: m.name, description: m.id + (m.kind ? " · " + that._valText(that._scopeList(), m.kind) : "") + (m.other ? " · " + that.text("ts.tr.otherType") : ""),
+						ml.addItem(new StandardListItem({ title: m.name, description: m.request ? that.text("ts.tr.earlierRequest", [m.id, m.date]) : m.id + (m.kind ? " · " + that._valText(that._scopeList(), m.kind) : "") + (m.other ? " · " + that.text("ts.tr.otherType") : ""),
 							info: m.why.map(function (k) { return that.L(k); }).join(" · "), infoState: "Warning", icon: "sap-icon://duplicate", wrapping: true }));
 					});
 					items.push(ml);
@@ -979,7 +1088,7 @@ sap.ui.define([
 		},
 		onNewVersion: function () {
 			var t = this._t, w = {};
-			["en", "ar", "descEn", "descAr", "sections", "settings"].forEach(function (k) { w[k] = clone(t[k]); });
+			["en", "ar", "descEn", "descAr", "sections", "settings", "target", "accountType", "origin", "customFields"].forEach(function (k) { w[k] = clone(t[k] === undefined ? "" : t[k]); });
 			Object.assign(w, { status: "draft", version: t.version + 1, owner: this._T().me, approver: "", updated: this._now() });
 			t.draft = w;
 			this._load(t);

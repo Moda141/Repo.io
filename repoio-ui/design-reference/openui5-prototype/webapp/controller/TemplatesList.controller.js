@@ -120,7 +120,8 @@ sap.ui.define([
 					wfs = (w.settings.workflows || []).map(function (id) { return T.workflows.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean),
 					two = wfs.some(function (x) { return x.secondApproval; }), table = that._mainTable(t);
 				return {
-					id: t.id, name: ar ? t.ar : t.en, versionText: "v" + t.version + (t.draft ? " → v" + t.draft.version : ""),
+					id: t.id, name: ar ? t.ar : t.en, isCustom: t.origin === "custom" || (t.customFields || []).length > 0,
+					originText: t.origin === "custom" ? that.text("tl.tag.custom") : that.text("tl.tag.mixed"), versionText: "v" + t.version + (t.draft ? " → v" + t.draft.version : ""),
 					sysText: that._sysName(tg), whereSub: that._domainText(t.domain) + (table ? " · " + table : ""),
 					typeText: that.text("ts.type." + t.type), typeIcon: (T.types.filter(function (x) { return x.key === t.type; })[0] || {}).icon,
 					scopeText: that._scopeName(that._keys(t).scopes, t.domain),
@@ -226,7 +227,7 @@ sap.ui.define([
 		onNew: function () {
 			var that = this, T = this._T();
 			var m = new JSONModel({
-				domain: T.grants[0], type: "", ar: "", en: "", target: "c4c", systems: [], hint: this.text("nt.hint"),
+				domain: T.grants[0], type: "", ar: "", en: "", target: "c4c", systems: [], origin: "source", hint: this.text("nt.hint"),
 				domains: T.grants.map(function (g) { return { key: g, text: that._domainText(g) }; }),
 				types: T.types.map(function (t) { return { key: t.key, icon: t.icon, text: that.text("ts.type." + t.key), desc: that.text("ts.typeDesc." + t.key), selected: false }; })
 			});
@@ -256,15 +257,16 @@ sap.ui.define([
 			do { id = "TPL_" + d.domain.replace(/s$/, "").toUpperCase() + "_" + d.type.toUpperCase() + (n > 1 ? "_" + n : ""); n++; } while (T.templates.some(function (t) { return t.id === id; }));
 			// The starter keeps only the fields the source system has a column for; a create starter gets the system's
 			// account-type field first (C4C: its value is set on the field in the studio; ERP: a choice on the form)
-			var starter = S.starter(d.type), field = S.scopeField(d.target);
+			// A custom template starts empty: the author defines its fields (ADR-0015 §1c)
+			var custom = d.origin === "custom", starter = custom ? [{ id: "s1", en: "Details", ar: "التفاصيل", fields: [] }] : S.starter(d.type), field = S.scopeField(d.target);
 			starter.forEach(function (sec) { sec.fields = sec.fields.filter(function (f) { return S.available(f.path, d.target); }); });
-			if (d.type === "create" && field && starter.length && !S.onForm({ sections: starter })[field]) { starter[0].fields.unshift({ path: field }); }
+			if (!custom && d.type === "create" && field && starter.length && !S.onForm({ sections: starter })[field]) { starter[0].fields.unshift({ path: field }); }
 			var wfs = T.workflows.filter(function (w) { return w.domain === d.domain && (!w.writeback || w.writeback === d.target) && (!type.secondApproval || w.secondApproval); });
 			T.templates.unshift({
-				id: id, domain: d.domain, type: d.type, target: d.target, accountType: "", en: d.en, ar: d.ar, descEn: "", descAr: "", status: "draft", version: 1, owner: T.me, approver: "",
+				id: id, domain: d.domain, type: d.type, target: d.target, accountType: "", origin: custom ? "custom" : "source", customFields: [], en: d.en, ar: d.ar, descEn: "", descAr: "", status: "draft", version: 1, owner: T.me, approver: "",
 				updated: this.getOwnerComponent().getModel("users").getProperty("/now") ? this.getOwnerComponent().getModel("users").getProperty("/now").replace("T", " ").slice(0, 16) : "",
 				sections: starter,
-				settings: { matchCheck: !!type.matchDefault, matchFields: type.matchDefault ? ["name", "mobile"] : [], attachments: type.secondApproval ? [d.domain === "vendors" ? "bank" : "tax"] : [],
+				settings: { matchCheck: !!type.matchDefault || custom, matchFields: type.matchDefault && !custom ? ["name", "mobile"].filter(function (p) { return S.available(p, d.target); }) : [], attachments: type.secondApproval ? [d.domain === "vendors" ? "bank" : "tax"] : [],
 					workflows: wfs.length === 1 ? [wfs[0].id] : [] },
 				usage: { requests: 0, rejected: 0, corrected: [] }, history: [], isNew: true
 			});

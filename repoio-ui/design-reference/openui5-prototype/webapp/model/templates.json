@@ -842,13 +842,13 @@
   "products": [
    {
     "key": "identity",
-    "en": "Book",
-    "ar": "الكتاب",
+    "en": "Product",
+    "ar": "المنتج",
     "fields": [
      {
       "path": "name",
-      "en": "Title (Arabic)",
-      "ar": "العنوان (عربي)",
+      "en": "Product name (Arabic)",
+      "ar": "اسم المنتج (عربي)",
       "type": "text",
       "required": true,
       "src": {
@@ -857,8 +857,8 @@
      },
      {
       "path": "nameEn",
-      "en": "Title (English)",
-      "ar": "العنوان (إنجليزي)",
+      "en": "Product name (English)",
+      "ar": "اسم المنتج (إنجليزي)",
       "type": "text",
       "required": false,
       "src": {
@@ -878,8 +878,8 @@
      },
      {
       "path": "materialGroup",
-      "en": "Subject",
-      "ar": "المادة الدراسية / التصنيف",
+      "en": "Product group",
+      "ar": "مجموعة المنتجات",
       "type": "ref",
       "required": true,
       "list": "MATERIAL_GROUP",
@@ -888,13 +888,41 @@
       }
      },
      {
+      "path": "baseUnit",
+      "en": "Base unit",
+      "ar": "وحدة القياس الأساسية",
+      "type": "ref",
+      "required": true,
+      "list": "UNIT",
+      "src": {
+       "erp": "mm.mara.MEINS"
+      }
+     },
+     {
+      "path": "ean",
+      "en": "Barcode (EAN)",
+      "ar": "الباركود (EAN)",
+      "type": "text",
+      "required": false,
+      "src": {
+       "erp": "mm.mara.EAN11"
+      }
+     }
+    ]
+   },
+   {
+    "key": "book",
+    "en": "Book details",
+    "ar": "بيانات الكتاب",
+    "fields": [
+     {
       "path": "isbn",
       "en": "ISBN",
       "ar": "الرقم الدولي (ISBN)",
       "type": "isbn",
       "required": false,
       "src": {
-       "erp": "mm.mara.EAN11"
+       "erp": "mm.mara.ZZISBN"
       }
      },
      {
@@ -957,8 +985,8 @@
     "fields": [
      {
       "path": "price",
-      "en": "Printed price (EGP)",
-      "ar": "السعر المطبوع (ج.م)",
+      "en": "Price (EGP)",
+      "ar": "السعر (ج.م)",
       "type": "number",
       "required": true,
       "src": {
@@ -2664,64 +2692,80 @@
      "systems": [
       "erp"
      ]
+    },
+    {
+     "code": "ZDIG",
+     "en": "Digital subscription",
+     "ar": "اشتراك رقمي",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "ZMER",
+     "en": "Merchandise",
+     "ar": "منتجات ترويجية",
+     "systems": [
+      "erp"
+     ]
     }
    ],
    "seed": {
     "erp": {
      "column": "mm.mara.MTART",
-     "distinct": 4,
-     "approved": 4
+     "distinct": 6,
+     "approved": 6
     }
    }
   },
   "MATERIAL_GROUP": {
-   "en": "Subject",
-   "ar": "التصنيف",
+   "en": "Product group",
+   "ar": "مجموعة المنتجات",
    "values": [
     {
-     "code": "ARAB",
-     "en": "Arabic language",
-     "ar": "اللغة العربية",
-     "systems": [
-      "erp"
-     ]
-    },
-    {
-     "code": "ENGL",
-     "en": "English language",
-     "ar": "اللغة الإنجليزية",
-     "systems": [
-      "erp"
-     ]
-    },
-    {
-     "code": "MATH",
-     "en": "Mathematics",
-     "ar": "الرياضيات",
-     "systems": [
-      "erp"
-     ]
-    },
-    {
-     "code": "SCIE",
-     "en": "Science",
-     "ar": "العلوم",
+     "code": "SCHL",
+     "en": "School books",
+     "ar": "الكتب المدرسية",
      "systems": [
       "erp"
      ]
     },
     {
      "code": "CHLD",
-     "en": "Children's stories",
-     "ar": "قصص الأطفال",
+     "en": "Children's books",
+     "ar": "كتب الأطفال",
      "systems": [
       "erp"
      ]
     },
     {
      "code": "NOVL",
-     "en": "Fiction",
-     "ar": "الروايات",
+     "en": "Fiction and general",
+     "ar": "الروايات والكتب العامة",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "LRNG",
+     "en": "Learning tools",
+     "ar": "الوسائل التعليمية",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "OFFC",
+     "en": "Office and school supplies",
+     "ar": "الأدوات المكتبية والمدرسية",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "PLTF",
+     "en": "Digital platforms",
+     "ar": "المنصات الرقمية",
      "systems": [
       "erp"
      ]
@@ -2732,6 +2776,51 @@
      "column": "mm.mara.MATKL",
      "distinct": 9,
      "approved": 6
+    }
+   }
+  },
+  "UNIT": {
+   "en": "Unit",
+   "ar": "الوحدة",
+   "values": [
+    {
+     "code": "EA",
+     "en": "Each",
+     "ar": "قطعة",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "PAK",
+     "en": "Pack",
+     "ar": "عبوة",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "SET",
+     "en": "Set",
+     "ar": "طقم",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "LIC",
+     "en": "Licence",
+     "ar": "ترخيص",
+     "systems": [
+      "erp"
+     ]
+    }
+   ],
+   "seed": {
+    "erp": {
+     "column": "mm.mara.MEINS",
+     "distinct": 4,
+     "approved": 4
     }
    }
   },
@@ -2905,8 +2994,8 @@
     },
     {
      "code": "ERR",
-     "en": "Printing error",
-     "ar": "خطأ طباعة",
+     "en": "Defect or printing error",
+     "ar": "عيب أو خطأ طباعة",
      "systems": [
       "erp"
      ]
@@ -3254,6 +3343,150 @@
      "approved": 4
     }
    }
+  },
+  "EDU_ADMIN": {
+   "en": "Education administration",
+   "ar": "الإدارة التعليمية",
+   "values": [
+    {
+     "code": "NC",
+     "en": "Nasr City",
+     "ar": "مدينة نصر",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "HEL",
+     "en": "Heliopolis",
+     "ar": "مصر الجديدة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "DOK",
+     "en": "Dokki",
+     "ar": "الدقي",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "OCT",
+     "en": "6th of October",
+     "ar": "السادس من أكتوبر",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "MON",
+     "en": "Montaza – Alexandria",
+     "ar": "المنتزه – الإسكندرية",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "MNS",
+     "en": "Mansoura",
+     "ar": "المنصورة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
+  },
+  "ISSUE_CATEGORY": {
+   "en": "Issue category",
+   "ar": "فئة المشكلة",
+   "values": [
+    {
+     "code": "DUP",
+     "en": "Looks like a duplicate",
+     "ar": "يبدو مكرراً",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "WRN",
+     "en": "Wrong value",
+     "ar": "قيمة خاطئة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "OLD",
+     "en": "Out of date",
+     "ar": "بيانات قديمة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "MIS",
+     "en": "Missing data",
+     "ar": "بيانات ناقصة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "LNK",
+     "en": "Wrong relationship",
+     "ar": "علاقة خاطئة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
+  },
+  "TENDER_TYPE": {
+   "en": "Tender type",
+   "ar": "نوع المناقصة",
+   "values": [
+    {
+     "code": "PUB",
+     "en": "Public tender",
+     "ar": "مناقصة عامة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "LTD",
+     "en": "Limited tender",
+     "ar": "مناقصة محدودة",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    },
+    {
+     "code": "DIR",
+     "en": "Direct order",
+     "ar": "أمر مباشر",
+     "systems": [
+      "c4c",
+      "erp"
+     ]
+    }
+   ]
   }
  },
  "widgets": {
@@ -3681,8 +3914,8 @@
    "create": [
     {
      "id": "s1",
-     "en": "Book",
-     "ar": "الكتاب",
+     "en": "Product",
+     "ar": "المنتج",
      "fields": [
       {
        "path": "materialType"
@@ -3697,10 +3930,7 @@
        "path": "materialGroup"
       },
       {
-       "path": "isbn"
-      },
-      {
-       "path": "authorName"
+       "path": "baseUnit"
       }
      ]
     },
@@ -3979,16 +4209,16 @@
   {
    "id": "WF_BOOK_CREATE",
    "domain": "products",
-   "en": "New book with ERP material creation",
-   "ar": "كتاب جديد مع إنشاء المادة في ERP",
+   "en": "New product with ERP material creation",
+   "ar": "منتج جديد مع إنشاء المادة في ERP",
    "secondApproval": false,
    "writeback": "erp"
   },
   {
    "id": "WF_BOOK_PRICE",
    "domain": "products",
-   "en": "Book price change (finance approval)",
-   "ar": "تعديل سعر الكتاب (موافقة المالية)",
+   "en": "Price change (finance approval)",
+   "ar": "تعديل السعر (موافقة المالية)",
    "secondApproval": true,
    "writeback": "erp"
   },
@@ -4031,6 +4261,14 @@
    "ar": "انتهاء خدمة موظف",
    "secondApproval": true,
    "writeback": "sf"
+  },
+  {
+   "id": "WF_DATA_ISSUE",
+   "domain": "customers",
+   "en": "Data issue triage (no write-back)",
+   "ar": "فرز بلاغات البيانات (دون كتابة عكسية)",
+   "secondApproval": false,
+   "writeback": ""
   }
  ],
  "attachKinds": [
@@ -4356,7 +4594,9 @@
      "en": "First version",
      "ar": "الإصدار الأول"
     }
-   ]
+   ],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_CUSTOMER_CREATE_SCHOOL",
@@ -4548,7 +4788,9 @@
      8.0
     ]
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_CUSTOMER_CREATE_TEACHER",
@@ -4684,7 +4926,9 @@
      3.8
     ]
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_CUSTOMER_CREATE_DIST",
@@ -4858,7 +5102,9 @@
      11.2
     ]
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_CUSTOMER_CHANGE",
@@ -4996,7 +5242,9 @@
      "en": "First version",
      "ar": "الإصدار الأول"
     }
-   ]
+   ],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_CUSTOMER_SALESAREA",
@@ -5077,7 +5325,9 @@
     "weeks": [],
     "rejWeeks": []
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_CUSTOMER_BLOCK",
@@ -5141,7 +5391,9 @@
     "weeks": [],
     "rejWeeks": []
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_CUSTOMER_LINK",
@@ -5224,7 +5476,9 @@
      10.5
     ]
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_VENDOR_CREATE",
@@ -5372,7 +5626,9 @@
      9.3
     ]
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_VENDOR_BANK",
@@ -5467,7 +5723,9 @@
      9.6
     ]
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_CUSTOMER_CREATE_V0",
@@ -5541,7 +5799,9 @@
      15.7
     ]
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_PRODUCT_CREATE",
@@ -5549,10 +5809,10 @@
    "type": "create",
    "target": "erp",
    "accountType": "",
-   "en": "Book – create",
-   "ar": "إنشاء كتاب",
-   "descEn": "A new printed or digital book, with its plants and printed price.",
-   "descAr": "كتاب مطبوع أو رقمي جديد مع المصانع والسعر المطبوع.",
+   "en": "Product – create",
+   "ar": "إنشاء منتج",
+   "descEn": "Any new sold item — book, e-book, educational kit, stationery, subscription — with its plants and price. Book details show for books only.",
+   "descAr": "أي منتج جديد للبيع — كتاب أو كتاب إلكتروني أو حقيبة تعليمية أو أدوات مكتبية أو اشتراك — مع المصانع والسعر. تظهر بيانات الكتاب للكتب فقط.",
    "status": "published",
    "version": 3,
    "owner": "كريم فوزي",
@@ -5561,8 +5821,8 @@
    "sections": [
     {
      "id": "s1",
-     "en": "Book",
-     "ar": "الكتاب",
+     "en": "Product",
+     "ar": "المنتج",
      "fields": [
       {
        "path": "materialType",
@@ -5579,12 +5839,24 @@
        "widget": "combo"
       },
       {
-       "path": "isbn",
-       "required": true
+       "path": "baseUnit",
+       "def": "EA"
       },
       {
-       "path": "authorName",
-       "required": true
+       "path": "ean"
+      }
+     ]
+    },
+    {
+     "id": "s1b",
+     "en": "Book details",
+     "ar": "بيانات الكتاب",
+     "fields": [
+      {
+       "path": "isbn"
+      },
+      {
+       "path": "authorName"
       },
       {
        "path": "edition",
@@ -5597,7 +5869,16 @@
       {
        "path": "gradeLevels"
       }
-     ]
+     ],
+     "cond": {
+      "field": "materialType",
+      "op": "in",
+      "value": [
+       "ZBOK",
+       "ZEBK"
+      ],
+      "effect": "show"
+     }
     },
     {
      "id": "s2",
@@ -5685,7 +5966,9 @@
      4.1
     ]
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_PRODUCT_PRICE",
@@ -5693,10 +5976,10 @@
    "type": "sensitive",
    "target": "erp",
    "accountType": "",
-   "en": "Book – change printed price",
-   "ar": "تعديل السعر المطبوع للكتاب",
-   "descEn": "Change the printed price, approved by finance before it reaches ERP pricing.",
-   "descAr": "تعديل السعر المطبوع بموافقة المالية قبل وصوله إلى تسعير ERP.",
+   "en": "Product – change price",
+   "ar": "تعديل سعر المنتج",
+   "descEn": "Change a product's price, approved by finance before it reaches ERP pricing.",
+   "descAr": "تعديل سعر منتج بموافقة المالية قبل وصوله إلى تسعير ERP.",
    "status": "published",
    "version": 2,
    "owner": "كريم فوزي",
@@ -5777,7 +6060,9 @@
      4.0
     ]
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_PRODUCT_STATUS",
@@ -5785,10 +6070,10 @@
    "type": "status",
    "target": "erp",
    "accountType": "",
-   "en": "Book – stop or resume sales",
-   "ar": "إيقاف بيع الكتاب أو استئنافه",
-   "descEn": "Block a title for sale (curriculum change, printing error, rights) or make it available again.",
-   "descAr": "حظر بيع عنوان (تغيّر المنهج أو خطأ طباعة أو الحقوق) أو إتاحته من جديد.",
+   "en": "Product – stop or resume sales",
+   "ar": "إيقاف بيع المنتج أو استئنافه",
+   "descEn": "Block a product for sale (curriculum change, defect, rights) or make it available again.",
+   "descAr": "حظر بيع منتج (تغيّر المنهج أو عيب أو الحقوق) أو إتاحته من جديد.",
    "status": "draft",
    "version": 1,
    "owner": "محمد",
@@ -5839,7 +6124,9 @@
     "weeks": [],
     "rejWeeks": []
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_EMPLOYEE_HIRE",
@@ -5989,7 +6276,9 @@
      4.3
     ]
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_EMPLOYEE_JOB",
@@ -6087,7 +6376,9 @@
      4.4
     ]
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_EMPLOYEE_BANK",
@@ -6147,7 +6438,9 @@
     "weeks": [],
     "rejWeeks": []
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
   },
   {
    "id": "TPL_EMPLOYEE_EXIT",
@@ -6241,7 +6534,332 @@
      2.9
     ]
    },
-   "history": []
+   "history": [],
+   "origin": "source",
+   "customFields": []
+  },
+  {
+   "id": "TPL_SCHOOL_TENDER",
+   "domain": "customers",
+   "type": "create",
+   "target": "c4c",
+   "accountType": "02",
+   "en": "School – register a tender",
+   "ar": "تسجيل مناقصة مدرسة",
+   "descEn": "A school account opened from a tender: the tender data stays with the request.",
+   "descAr": "حساب مدرسة يُفتح من مناقصة: تبقى بيانات المناقصة مع الطلب.",
+   "status": "published",
+   "version": 1,
+   "owner": "سارة عادل",
+   "approver": "محمد",
+   "updated": "2026-11-03 10:20",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "School",
+     "ar": "المدرسة",
+     "fields": [
+      {
+       "path": "accountType"
+      },
+      {
+       "path": "name"
+      },
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "state",
+       "widget": "combo"
+      },
+      {
+       "path": "territory",
+       "cascade": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Tender",
+     "ar": "المناقصة",
+     "fields": [
+      {
+       "path": "c:tenderNo",
+       "required": true
+      },
+      {
+       "path": "c:tenderType",
+       "widget": "radio",
+       "required": true
+      },
+      {
+       "path": "c:eduAdmin",
+       "required": true
+      },
+      {
+       "path": "c:students"
+      },
+      {
+       "path": "c:deadline",
+       "required": true
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "en": "Sales areas",
+     "ar": "مناطق المبيعات",
+     "fields": [
+      {
+       "path": "salesAreas",
+       "minRows": 1,
+       "maxRows": 2,
+       "unique": [
+        "salesOrg",
+        "distChannel",
+        "division"
+       ],
+       "columns": [
+        {
+         "path": "salesOrg"
+        },
+        {
+         "path": "distChannel",
+         "cascade": true
+        },
+        {
+         "path": "division",
+         "cascade": true
+        },
+        {
+         "path": "customerGroup"
+        },
+        {
+         "path": "paymentTerms",
+         "required": true
+        },
+        {
+         "path": "priceList"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s4",
+     "en": "Documents",
+     "ar": "المستندات",
+     "fields": [
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": true,
+    "matchFields": [
+     "name",
+     "mobile",
+     "c:tenderNo"
+    ],
+    "attachments": [
+     "school"
+    ],
+    "workflows": [
+     "WF_CUSTOMER_CREATE"
+    ]
+   },
+   "usage": {
+    "requests": 42,
+    "rejected": 3,
+    "corrected": [],
+    "weeks": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "rejWeeks": [
+     6.6,
+     10.1,
+     9.4,
+     5.4,
+     4.6,
+     10.1,
+     7.6,
+     8.6,
+     4.2,
+     4.0,
+     8.5,
+     6.6
+    ]
+   },
+   "history": [],
+   "origin": "source",
+   "customFields": [
+    {
+     "key": "tenderNo",
+     "en": "Tender number",
+     "ar": "رقم المناقصة",
+     "type": "text",
+     "match": true,
+     "help": {
+      "en": "As printed on the tender documents.",
+      "ar": "كما هو مكتوب في مستندات المناقصة."
+     }
+    },
+    {
+     "key": "tenderType",
+     "en": "Tender type",
+     "ar": "نوع المناقصة",
+     "type": "ref",
+     "match": false,
+     "list": "TENDER_TYPE"
+    },
+    {
+     "key": "eduAdmin",
+     "en": "Education administration",
+     "ar": "الإدارة التعليمية",
+     "type": "ref",
+     "match": false,
+     "list": "EDU_ADMIN"
+    },
+    {
+     "key": "students",
+     "en": "Expected students",
+     "ar": "عدد الطلاب المتوقع",
+     "type": "number",
+     "match": false
+    },
+    {
+     "key": "deadline",
+     "en": "Delivery deadline",
+     "ar": "موعد التسليم",
+     "type": "date",
+     "match": false
+    }
+   ]
+  },
+  {
+   "id": "TPL_CUSTOMER_ISSUE",
+   "domain": "customers",
+   "type": "change",
+   "target": "c4c",
+   "accountType": "",
+   "en": "Customer – report a data issue",
+   "ar": "الإبلاغ عن مشكلة في بيانات عميل",
+   "descEn": "Any user reports something wrong on a customer record; a steward fixes it through a change request.",
+   "descAr": "يبلغ أي مستخدم عن خطأ في سجل عميل، ويصلحه مسؤول البيانات عبر طلب تعديل.",
+   "status": "published",
+   "version": 1,
+   "owner": "محمد",
+   "approver": "سارة عادل",
+   "updated": "2026-11-10 09:00",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Issue",
+     "ar": "المشكلة",
+     "fields": [
+      {
+       "path": "c:issueCategory",
+       "required": true
+      },
+      {
+       "path": "c:issueField",
+       "required": true
+      },
+      {
+       "path": "c:issueText",
+       "required": true,
+       "widget": "textarea"
+      },
+      {
+       "path": "attachments"
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": true,
+    "matchFields": [
+     "c:issueCategory",
+     "c:issueField"
+    ],
+    "attachments": [],
+    "workflows": [
+     "WF_DATA_ISSUE"
+    ]
+   },
+   "usage": {
+    "requests": 118,
+    "rejected": 21,
+    "corrected": [],
+    "weeks": [
+     2,
+     4,
+     3,
+     4,
+     2,
+     4,
+     2,
+     4,
+     3,
+     3,
+     3,
+     4
+    ],
+    "rejWeeks": [
+     13.7,
+     11.2,
+     18.3,
+     13.1,
+     10.8,
+     11.8,
+     9.8,
+     12.5,
+     14.5,
+     14.3,
+     22.4,
+     14.1
+    ]
+   },
+   "history": [],
+   "origin": "custom",
+   "customFields": [
+    {
+     "key": "issueCategory",
+     "en": "Issue category",
+     "ar": "فئة المشكلة",
+     "type": "ref",
+     "match": true,
+     "list": "ISSUE_CATEGORY"
+    },
+    {
+     "key": "issueField",
+     "en": "Field with the issue",
+     "ar": "الحقل الذي فيه المشكلة",
+     "type": "text",
+     "match": true
+    },
+    {
+     "key": "issueText",
+     "en": "What is wrong",
+     "ar": "ما المشكلة",
+     "type": "longtext",
+     "match": false
+    }
+   ]
   }
  ],
  "records": {
@@ -6444,7 +7062,8 @@
     "name": "سلاح التلميذ – الرياضيات للصف الرابع",
     "nameEn": "Selah El Telmeez – Maths Grade 4",
     "materialType": "ZBOK",
-    "materialGroup": "MATH",
+    "materialGroup": "SCHL",
+    "baseUnit": "EA",
     "isbn": "9789771456789",
     "price": 165,
     "blockStatus": "AV",
@@ -6467,6 +7086,7 @@
     "nameEn": "My Grandmother's Tales",
     "materialType": "ZBOK",
     "materialGroup": "CHLD",
+    "baseUnit": "EA",
     "isbn": "9789771498765",
     "price": 85,
     "blockStatus": "AV",
@@ -6483,9 +7103,21 @@
     "name": "سلاح التلميذ – العلوم للصف السادس (إلكتروني)",
     "nameEn": "Selah El Telmeez – Science Grade 6 (e-book)",
     "materialType": "ZEBK",
-    "materialGroup": "SCIE",
+    "materialGroup": "SCHL",
+    "baseUnit": "LIC",
     "isbn": "9789771400012",
     "price": 120,
+    "blockStatus": "AV"
+   },
+   {
+    "id": "GR-P-003118",
+    "name": "حقيبة الهندسة للمرحلة الابتدائية",
+    "nameEn": "Primary geometry set",
+    "materialType": "ZSTA",
+    "materialGroup": "OFFC",
+    "baseUnit": "SET",
+    "ean": "6221234567890",
+    "price": 95,
     "blockStatus": "AV"
    }
   ],
@@ -6535,5 +7167,46 @@
     "blockStatus": "A"
    }
   ]
- }
+ },
+ "requestValues": {
+  "customers": [
+   {
+    "request": "CR-2026-10418",
+    "template": "TPL_SCHOOL_TENDER",
+    "date": "2026-11-12",
+    "values": {
+     "tenderNo": "T-2026-0142",
+     "name": "مدرسة النور الدولية"
+    }
+   },
+   {
+    "request": "CR-2026-10533",
+    "template": "TPL_SCHOOL_TENDER",
+    "date": "2026-11-17",
+    "values": {
+     "tenderNo": "T-2026-0187",
+     "name": "مدرسة المستقبل للغات"
+    }
+   },
+   {
+    "request": "CR-2026-10601",
+    "template": "TPL_CUSTOMER_ISSUE",
+    "date": "2026-11-20",
+    "values": {
+     "issueCategory": "WRN",
+     "issueField": "Territory"
+    }
+   }
+  ]
+ },
+ "customTypes": [
+  "text",
+  "longtext",
+  "number",
+  "date",
+  "bool",
+  "ref",
+  "refMulti",
+  "record"
+ ]
 }

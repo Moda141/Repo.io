@@ -59,7 +59,20 @@ sap.ui.define([], function () {
 			return d && d.src ? d.src[sys] : undefined;
 		},
 		available: function (path, sys) { return !!this.src(path, sys); },
-		def: function (path, arrayPath) { return this._defs[arrayPath ? arrayPath + "/" + path : path]; },
+		def: function (path, arrayPath) {
+			if (!arrayPath && path && path.indexOf("c:") === 0) { return (this._custom || {})[path]; }
+			return this._defs[arrayPath ? arrayPath + "/" + path : path];
+		},
+		/* Custom fields of the template (ADR-0015 §1c): addressed as "c:<key>", kept with the request, no source column */
+		setCustom: function (list) {
+			var m = {};
+			(list || []).forEach(function (c) {
+				var sys = { c4c: "custom", erp: "custom", sf: "custom" };
+				m["c:" + c.key] = { path: "c:" + c.key, en: c.en, ar: c.ar, type: c.type, list: c.list, help: c.help, required: false, custom: true, match: !!c.match, src: sys };
+			});
+			this._custom = m;
+		},
+		isCustom: function (path) { return !!path && path.indexOf("c:") === 0; },
 		label: function (path, lang, arrayPath) { var d = this.def(path, arrayPath); return d ? (lang === "ar" ? d.ar : d.en) : path; },
 		widgets: function (path, arrayPath) {
 			var d = this.def(path, arrayPath), w = d ? (this.T.widgets[d.type] || []) : [];
@@ -108,16 +121,20 @@ sap.ui.define([], function () {
 			var self = this, out = [], onForm = this.onForm(tpl), type = this.type[tpl.type] || {},
 				add = function (level, key, args, x) { out.push({ level: level, key: key, args: args || [], si: x ? x.si : -1, fi: x ? x.fi : -1 }); };
 			if (!tpl.en || !tpl.ar) { add("error", "ts.chk.name"); }
+			this.setCustom(tpl.customFields);
 			if (!(tpl.settings.workflows || []).length) { add("error", "ts.chk.noWorkflow"); }
 			// The author fixes the source system, and for C4C the account type on its field (ADR-0015 §1a, §1b)
-			var scoped = this.scoped(tpl), sf = this.scopeField(tpl.target);
-			if (type.key === "create" && scoped && !tpl.accountType) { add("error", "ts.chk.noAccountType", [sf], onForm[sf]); }
+			var scoped = this.scoped(tpl), sf = this.scopeField(tpl.target),
+				// A custom template with no source column records a request only: it creates no master record (ADR-0015 §1c)
+				writes = this.fields(tpl).some(function (x) { var l = self.src(x.cfg.path, tpl.target); return l && l !== "request" && l !== "custom"; }),
+				master = tpl.origin !== "custom" || writes;
+			if (type.key === "create" && master && scoped && !tpl.accountType) { add("error", "ts.chk.noAccountType", [sf], onForm[sf]); }
 			(tpl.settings.workflows || []).forEach(function (id) {
 				var wf = self.T.workflows.filter(function (w) { return w.id === id; })[0];
 				if (wf && wf.writeback && wf.writeback !== tpl.target) { add("error", "ts.chk.wfTarget", [id, wf.writeback, tpl.target]); }
 			});
 			// Create: everything the schema requires is on the form
-			if (type.allRequired) {
+			if (type.allRequired && master) {
 				(this.T.schema[this.domain] || []).forEach(function (g) {
 					g.fields.forEach(function (f) {
 						if (f.required && !onForm[f.path] && self.available(f.path, tpl.target)) { add("error", "ts.chk.missingRequired", [f.path]); }
@@ -131,7 +148,15 @@ sap.ui.define([], function () {
 				if (!(tpl.settings.attachments || []).length) { add("error", "ts.chk.sensitiveAttach"); }
 			}
 			if (tpl.settings.matchCheck && !(tpl.settings.matchFields || []).length) { add("error", "ts.chk.matchFields"); }
-			if (type.key === "create" && !tpl.settings.matchCheck) { add("warning", "ts.chk.matchOff"); }
+			// The duplicate check is required on create and custom templates, on fields the author chose (ADR-0015 §1c)
+			if ((type.key === "create" || tpl.origin === "custom") && !tpl.settings.matchCheck) { add("error", "ts.chk.matchRequired"); }
+			(tpl.settings.matchFields || []).forEach(function (p) { if (self.isCustom(p) && !onForm[p]) { add("error", "ts.chk.matchFieldOff", [p]); } });
+			(tpl.customFields || []).forEach(function (c) {
+				if ((c.type === "ref" || c.type === "refMulti") && !self.T.refLists[c.list]) { add("error", "ts.chk.customNoList", ["c:" + c.key], onForm["c:" + c.key]); }
+			});
+			if (!writes && (tpl.settings.workflows || []).some(function (id) { var w = self.T.workflows.filter(function (o) { return o.id === id; })[0]; return w && w.writeback; })) {
+				add("error", "ts.chk.customWriteback");
+			}
 			tpl.sections.forEach(function (s, si) {
 				if (!s.fields.length) { add("warning", "ts.chk.emptySection", [s.en || s.ar], { si: si, fi: -1 }); }
 			});
@@ -232,6 +257,15 @@ sap.ui.define([], function () {
 						});
 					});
 					if (why.length) { matches.push({ id: r.id, name: r.name, why: why, kind: r[scope], other: !!(kind && r[scope] !== kind) }); }
+				});
+			}
+			// Custom fields marked for the duplicate check: compared with the values captured on earlier requests in the domain
+			if (tpl.settings.matchCheck) {
+				var cm = (tpl.settings.matchFields || []).filter(function (p) { return self.isCustom(p) && values[p]; }),
+					same = function (a, b) { return normText(a) === normText(b) && normText(a) !== ""; };
+				(this.T.requestValues && this.T.requestValues[this.domain] || []).forEach(function (rq) {
+					var why = cm.filter(function (p) { var k = p.slice(2); return rq.values[k] !== undefined && same(rq.values[k], values[p]); });
+					if (why.length) { matches.push({ id: rq.request, name: rq.values.name || rq.template, why: why, request: true, date: rq.date }); }
 				});
 			}
 			return { errors: errors, matches: matches };

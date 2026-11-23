@@ -311,8 +311,11 @@ TYPES = [
 ]
 
 
-def sec(sid, en, ar, fields):
-    return {"id": sid, "en": en, "ar": ar, "fields": fields}
+def sec(sid, en, ar, fields, cond=None):
+    o = {"id": sid, "en": en, "ar": ar, "fields": fields}
+    if cond:
+        o["cond"] = cond
+    return o
 
 
 def fl(path, **kw):
@@ -519,13 +522,17 @@ RECORDS = {
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Products (books, ERP material master) and Employees (SAP SuccessFactors Employee Central)
+# Products (every sold item: books, e-books, educational kits, stationery…; ERP material master) and Employees (SAP SuccessFactors Employee Central)
 SCHEMA["products"] = [
-    grp("identity", "Book", "الكتاب", [
-        f("name", "Title (Arabic)", "العنوان (عربي)", "text", True),
-        f("nameEn", "Title (English)", "العنوان (إنجليزي)", "text"),
+    grp("identity", "Product", "المنتج", [
+        f("name", "Product name (Arabic)", "اسم المنتج (عربي)", "text", True),
+        f("nameEn", "Product name (English)", "اسم المنتج (إنجليزي)", "text"),
         f("materialType", "Material type", "نوع المادة", "ref", True, "MATERIAL_TYPE"),
-        f("materialGroup", "Subject", "المادة الدراسية / التصنيف", "ref", True, "MATERIAL_GROUP"),
+        f("materialGroup", "Product group", "مجموعة المنتجات", "ref", True, "MATERIAL_GROUP"),
+        f("baseUnit", "Base unit", "وحدة القياس الأساسية", "ref", True, "UNIT"),
+        f("ean", "Barcode (EAN)", "الباركود (EAN)", "text"),
+    ]),
+    grp("book", "Book details", "بيانات الكتاب", [
         f("isbn", "ISBN", "الرقم الدولي (ISBN)", "isbn"),
         f("authorName", "Author (as printed)", "المؤلف (كما في الكتاب)", "text"),
         f("edition", "Edition", "الطبعة", "number"),
@@ -534,7 +541,7 @@ SCHEMA["products"] = [
         f("gradeLevels", "Grade levels", "المراحل الدراسية", "refMulti", False, "GRADE"),
     ]),
     grp("sales", "Sales", "المبيعات", [
-        f("price", "Printed price (EGP)", "السعر المطبوع (ج.م)", "number", True),
+        f("price", "Price (EGP)", "السعر (ج.م)", "number", True),
         f("plants", "Plants", "المصانع والمخازن", "array", cols=[
             f("plant", "Plant", "المصنع / المخزن", "ref", True, "PLANT"),
             f("plantStatus", "Plant status", "حالة المادة في المصنع", "ref", False, "PLANT_STATUS"),
@@ -584,7 +591,7 @@ SCHEMA["employees"] = [
 ]
 SRC["products"] = {
     "name": {"erp": "mm.makt.MAKTX"}, "nameEn": {"erp": "mm.makt.MAKTX_EN"}, "materialType": {"erp": "mm.mara.MTART"}, "materialGroup": {"erp": "mm.mara.MATKL"},
-    "isbn": {"erp": "mm.mara.EAN11"}, "authorName": {"erp": "mm.mara.ZZAUTHOR"}, "edition": {"erp": "mm.mara.ZZEDITION"}, "pages": {"erp": "mm.mara.ZZPAGES"},
+    "isbn": {"erp": "mm.mara.ZZISBN"}, "ean": {"erp": "mm.mara.EAN11"}, "baseUnit": {"erp": "mm.mara.MEINS"}, "authorName": {"erp": "mm.mara.ZZAUTHOR"}, "edition": {"erp": "mm.mara.ZZEDITION"}, "pages": {"erp": "mm.mara.ZZPAGES"},
     "weight": {"erp": "mm.mara.BRGEW"}, "gradeLevels": {"erp": "mm.mara.ZZGRADES"}, "price": {"erp": "sd.a004.KBETR"},
     "plants": {"erp": "mm.marc", "cols": {"plant": {"erp": "WERKS"}, "plantStatus": {"erp": "MMSTA"}, "reorderPoint": {"erp": "MINBE"}}},
     "blockStatus": {"erp": "mm.mvke.VMSTA"}, "blockReason": {"erp": REQ}, "effectiveDate": {"erp": REQ}, "comment": {"erp": REQ}, "attachments": {"erp": REQ},
@@ -602,11 +609,14 @@ SRC["employees"] = {
 REF.update({
     "MATERIAL_TYPE": {"en": "Material type", "ar": "نوع المادة", "values": [
         v("ZBOK", "Printed book", "كتاب مطبوع", ("erp",)), v("ZEBK", "E-book", "كتاب إلكتروني", ("erp",)),
-        v("ZEDU", "Educational kit", "حقيبة تعليمية", ("erp",)), v("ZSTA", "Stationery", "أدوات مكتبية", ("erp",))]},
-    "MATERIAL_GROUP": {"en": "Subject", "ar": "التصنيف", "values": [
-        v("ARAB", "Arabic language", "اللغة العربية", ("erp",)), v("ENGL", "English language", "اللغة الإنجليزية", ("erp",)),
-        v("MATH", "Mathematics", "الرياضيات", ("erp",)), v("SCIE", "Science", "العلوم", ("erp",)), v("CHLD", "Children's stories", "قصص الأطفال", ("erp",)),
-        v("NOVL", "Fiction", "الروايات", ("erp",))]},
+        v("ZEDU", "Educational kit", "حقيبة تعليمية", ("erp",)), v("ZSTA", "Stationery", "أدوات مكتبية", ("erp",)),
+        v("ZDIG", "Digital subscription", "اشتراك رقمي", ("erp",)), v("ZMER", "Merchandise", "منتجات ترويجية", ("erp",))]},
+    "MATERIAL_GROUP": {"en": "Product group", "ar": "مجموعة المنتجات", "values": [
+        v("SCHL", "School books", "الكتب المدرسية", ("erp",)), v("CHLD", "Children's books", "كتب الأطفال", ("erp",)), v("NOVL", "Fiction and general", "الروايات والكتب العامة", ("erp",)),
+        v("LRNG", "Learning tools", "الوسائل التعليمية", ("erp",)), v("OFFC", "Office and school supplies", "الأدوات المكتبية والمدرسية", ("erp",)),
+        v("PLTF", "Digital platforms", "المنصات الرقمية", ("erp",))]},
+    "UNIT": {"en": "Unit", "ar": "الوحدة", "values": [
+        v("EA", "Each", "قطعة", ("erp",)), v("PAK", "Pack", "عبوة", ("erp",)), v("SET", "Set", "طقم", ("erp",)), v("LIC", "Licence", "ترخيص", ("erp",))]},
     "GRADE": {"en": "Grade level", "ar": "المرحلة الدراسية", "values": [
         v("KG", "Kindergarten", "رياض الأطفال", ("erp",)), v("PRI", "Primary", "الابتدائية", ("erp",)), v("PREP", "Preparatory", "الإعدادية", ("erp",)),
         v("SEC", "Secondary", "الثانوية", ("erp",))]},
@@ -618,7 +628,7 @@ REF.update({
     "SALES_STATUS": {"en": "Sales status", "ar": "حالة البيع", "values": [
         v("AV", "Available", "متاح للبيع", ("erp",)), v("BL", "Blocked for sale", "محظور البيع", ("erp",)), v("OP", "Out of print", "نفدت الطبعة", ("erp",))]},
     "PRODUCT_REASON": {"en": "Reason", "ar": "السبب", "values": [
-        v("CUR", "Curriculum changed", "تغيّر المنهج", ("erp",)), v("ERR", "Printing error", "خطأ طباعة", ("erp",)), v("RIG", "Rights expired", "انتهاء حقوق النشر", ("erp",)),
+        v("CUR", "Curriculum changed", "تغيّر المنهج", ("erp",)), v("ERR", "Defect or printing error", "عيب أو خطأ طباعة", ("erp",)), v("RIG", "Rights expired", "انتهاء حقوق النشر", ("erp",)),
         v("OTH", "Other", "أخرى", ("erp",))]},
     "EMP_CLASS": {"en": "Employee class", "ar": "فئة الموظف", "values": [
         v("P", "Permanent", "دائم", ("sf",)), v("C", "Fixed-term contract", "عقد محدد المدة", ("sf",)), v("I", "Intern", "متدرب", ("sf",)),
@@ -645,7 +655,7 @@ UNAPPROVED.update({("MATERIAL_GROUP", "erp"): 3, ("DEPARTMENT", "sf"): 1})
 WIDGETS["isbn"] = ["isbn"]
 
 STARTERS["products"] = {
-    "create": [sec("s1", "Book", "الكتاب", [fl("materialType"), fl("name"), fl("nameEn"), fl("materialGroup"), fl("isbn"), fl("authorName")]),
+    "create": [sec("s1", "Product", "المنتج", [fl("materialType"), fl("name"), fl("nameEn"), fl("materialGroup"), fl("baseUnit")]),
                sec("s2", "Sales", "المبيعات", [fl("price"), fl("plants", minRows=1, unique=["plant"])])],
     "change": [sec("s1", "What changes", "ما الذي سيتغير", [fl("price", prefill=True)]), sec("s2", "Why", "السبب", [fl("comment", required=True)])],
     "status": [sec("s1", "Status", "الحالة", [fl("blockStatus", required=True, prefill=True), fl("blockReason", required=True), fl("effectiveDate", required=True), fl("comment")])],
@@ -662,8 +672,8 @@ STARTERS["employees"] = {
     "link": [],
 }
 WORKFLOWS.extend([
-    {"id": "WF_BOOK_CREATE", "domain": "products", "en": "New book with ERP material creation", "ar": "كتاب جديد مع إنشاء المادة في ERP", "secondApproval": False, "writeback": "erp"},
-    {"id": "WF_BOOK_PRICE", "domain": "products", "en": "Book price change (finance approval)", "ar": "تعديل سعر الكتاب (موافقة المالية)", "secondApproval": True, "writeback": "erp"},
+    {"id": "WF_BOOK_CREATE", "domain": "products", "en": "New product with ERP material creation", "ar": "منتج جديد مع إنشاء المادة في ERP", "secondApproval": False, "writeback": "erp"},
+    {"id": "WF_BOOK_PRICE", "domain": "products", "en": "Price change (finance approval)", "ar": "تعديل السعر (موافقة المالية)", "secondApproval": True, "writeback": "erp"},
     {"id": "WF_BOOK_ISBN", "domain": "products", "en": "ISBN and catalogue review", "ar": "مراجعة الرقم الدولي والكتالوج", "secondApproval": False, "writeback": ""},
     {"id": "WF_EMPLOYEE_HIRE", "domain": "employees", "en": "New hire in SuccessFactors", "ar": "تعيين جديد في SuccessFactors", "secondApproval": False, "writeback": "sf"},
     {"id": "WF_EMPLOYEE_JOB", "domain": "employees", "en": "Job change with HR approval", "ar": "تغيير الوظيفة بموافقة الموارد البشرية", "secondApproval": False, "writeback": "sf"},
@@ -681,25 +691,26 @@ VISIBILITY["employees"] = [{"en": "HR business partners", "ar": "شركاء ال
                            {"en": "Employee data stewards", "ar": "مسؤولو بيانات الموظفين", "users": 2}, {"en": "Payroll", "ar": "الرواتب", "users": 3}]
 
 TEMPLATES.extend([
-    tpl("TPL_PRODUCT_CREATE", "products", "create", "erp", "", "Book – create", "إنشاء كتاب", "published", 3, "كريم فوزي", "2026-10-14 11:40",
-        [sec("s1", "Book", "الكتاب", [fl("materialType", def_="ZBOK"), fl("name"), fl("nameEn"), fl("materialGroup", widget="combo"), fl("isbn", required=True),
-                                     fl("authorName", required=True), fl("edition", widget="step", def_=1), fl("pages"), fl("gradeLevels")]),
+    tpl("TPL_PRODUCT_CREATE", "products", "create", "erp", "", "Product – create", "إنشاء منتج", "published", 3, "كريم فوزي", "2026-10-14 11:40",
+        [sec("s1", "Product", "المنتج", [fl("materialType", def_="ZBOK"), fl("name"), fl("nameEn"), fl("materialGroup", widget="combo"), fl("baseUnit", def_="EA"), fl("ean")]),
+         sec("s1b", "Book details", "بيانات الكتاب", [fl("isbn"), fl("authorName"), fl("edition", widget="step", def_=1), fl("pages"), fl("gradeLevels")],
+             cond={"field": "materialType", "op": "in", "value": ["ZBOK", "ZEBK"], "effect": "show"}),
          sec("s2", "Sales", "المبيعات", [fl("price"), fl("weight"), fl("plants", minRows=1, unique=["plant"])]),
          sec("s3", "Documents", "المستندات", [fl("attachments")])],
         st(True, ["name", "isbn"], ["rights"], ["WF_BOOK_CREATE"]),
         {"requests": 236, "rejected": 19, "corrected": [{"path": "materialGroup", "n": 12}, {"path": "isbn", "n": 7}]}, approver="محمد",
-        desc_en="A new printed or digital book, with its plants and printed price.", desc_ar="كتاب مطبوع أو رقمي جديد مع المصانع والسعر المطبوع."),
-    tpl("TPL_PRODUCT_PRICE", "products", "sensitive", "erp", "", "Book – change printed price", "تعديل السعر المطبوع للكتاب", "published", 2, "كريم فوزي", "2026-09-02 09:10",
+        desc_en="Any new sold item — book, e-book, educational kit, stationery, subscription — with its plants and price. Book details show for books only.", desc_ar="أي منتج جديد للبيع — كتاب أو كتاب إلكتروني أو حقيبة تعليمية أو أدوات مكتبية أو اشتراك — مع المصانع والسعر. تظهر بيانات الكتاب للكتب فقط."),
+    tpl("TPL_PRODUCT_PRICE", "products", "sensitive", "erp", "", "Product – change price", "تعديل سعر المنتج", "published", 2, "كريم فوزي", "2026-09-02 09:10",
         [sec("s1", "Price", "السعر", [fl("price", prefill=True), fl("effectiveDate", required=True)]),
          sec("s2", "Evidence", "المستندات المؤيدة", [fl("comment", required=True), fl("attachments", required=True)])],
         st(False, [], ["rights"], ["WF_BOOK_PRICE"]),
         {"requests": 154, "rejected": 6, "corrected": []}, approver="محمد",
-        desc_en="Change the printed price, approved by finance before it reaches ERP pricing.", desc_ar="تعديل السعر المطبوع بموافقة المالية قبل وصوله إلى تسعير ERP."),
-    tpl("TPL_PRODUCT_STATUS", "products", "status", "erp", "", "Book – stop or resume sales", "إيقاف بيع الكتاب أو استئنافه", "draft", 1, "محمد", "2026-11-21 14:05",
+        desc_en="Change a product's price, approved by finance before it reaches ERP pricing.", desc_ar="تعديل سعر منتج بموافقة المالية قبل وصوله إلى تسعير ERP."),
+    tpl("TPL_PRODUCT_STATUS", "products", "status", "erp", "", "Product – stop or resume sales", "إيقاف بيع المنتج أو استئنافه", "draft", 1, "محمد", "2026-11-21 14:05",
         [sec("s1", "Status", "الحالة", [fl("blockStatus", required=True, prefill=True, widget="radio"), fl("blockReason", required=True),
                                          fl("effectiveDate", required=True), fl("comment", cond={"field": "blockReason", "op": "eq", "value": "OTH", "effect": "require"})])],
         st(False, [], [], []),
-        desc_en="Block a title for sale (curriculum change, printing error, rights) or make it available again.", desc_ar="حظر بيع عنوان (تغيّر المنهج أو خطأ طباعة أو الحقوق) أو إتاحته من جديد."),
+        desc_en="Block a product for sale (curriculum change, defect, rights) or make it available again.", desc_ar="حظر بيع منتج (تغيّر المنهج أو عيب أو الحقوق) أو إتاحته من جديد."),
     tpl("TPL_EMPLOYEE_HIRE", "employees", "create", "sf", "", "Employee – hire", "تعيين موظف", "published", 2, "هالة سمير", "2026-10-05 10:30",
         [sec("s1", "Person", "الشخص", [fl("name"), fl("nameEn"), fl("nationalId"), fl("birthDate"), fl("mobile"), fl("email"), fl("state")]),
          sec("s2", "Job", "الوظيفة", [fl("employeeClass", widget="radio"), fl("department"), fl("jobTitle", cascade=True), fl("location"), fl("manager"), fl("hireDate")]),
@@ -727,13 +738,15 @@ TEMPLATES.extend([
         desc_en="Resignation, end of contract, retirement or dismissal.", desc_ar="استقالة أو انتهاء عقد أو تقاعد أو فصل."),
 ])
 RECORDS["products"] = [
-    {"id": "GR-P-001204", "name": "سلاح التلميذ – الرياضيات للصف الرابع", "nameEn": "Selah El Telmeez – Maths Grade 4", "materialType": "ZBOK", "materialGroup": "MATH",
+    {"id": "GR-P-001204", "name": "سلاح التلميذ – الرياضيات للصف الرابع", "nameEn": "Selah El Telmeez – Maths Grade 4", "materialType": "ZBOK", "materialGroup": "SCHL", "baseUnit": "EA",
      "isbn": "9789771456789", "price": 165, "blockStatus": "AV", "plants": [{"plant": "1100", "plantStatus": "00", "reorderPoint": 2000}, {"plant": "1200", "plantStatus": "00", "reorderPoint": 5000}]},
-    {"id": "GR-P-001377", "name": "حكايات جدتي", "nameEn": "My Grandmother's Tales", "materialType": "ZBOK", "materialGroup": "CHLD", "isbn": "9789771498765", "price": 85,
+    {"id": "GR-P-001377", "name": "حكايات جدتي", "nameEn": "My Grandmother's Tales", "materialType": "ZBOK", "materialGroup": "CHLD", "baseUnit": "EA", "isbn": "9789771498765", "price": 85,
      "blockStatus": "AV", "plants": [{"plant": "1200", "plantStatus": "00", "reorderPoint": 800}]},
     {"id": "GR-P-002051", "name": "سلاح التلميذ – العلوم للصف السادس (إلكتروني)", "nameEn": "Selah El Telmeez – Science Grade 6 (e-book)", "materialType": "ZEBK",
-     "materialGroup": "SCIE", "isbn": "9789771400012", "price": 120, "blockStatus": "AV"},
+     "materialGroup": "SCHL", "baseUnit": "LIC", "isbn": "9789771400012", "price": 120, "blockStatus": "AV"},
 ]
+RECORDS["products"].append({"id": "GR-P-003118", "name": "حقيبة الهندسة للمرحلة الابتدائية", "nameEn": "Primary geometry set", "materialType": "ZSTA",
+                            "materialGroup": "OFFC", "baseUnit": "SET", "ean": "6221234567890", "price": 95, "blockStatus": "AV"})
 RECORDS["employees"] = [
     {"id": "GR-E-000310", "name": "سارة عادل", "nameEn": "Sara Adel", "nationalId": "29001010101234", "mobile": "01001112223", "employeeClass": "P", "department": "IT",
      "jobTitle": "DST", "location": "HQ", "blockStatus": "A", "bankAccounts": [{"bank": "CIB", "iban": "EG800002001156789012345180099", "holder": "سارة عادل"}]},
@@ -742,6 +755,74 @@ RECORDS["employees"] = [
     {"id": "GR-E-000519", "name": "هالة سمير", "nameEn": "Hala Samir", "nationalId": "29203030109876", "mobile": "01223334446", "employeeClass": "C", "department": "SAL",
      "jobTitle": "REP", "location": "ALX", "blockStatus": "A"},
 ]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Custom fields (ADR-0015 §1c): defined on the template, kept with the request, never written back. List fields are bound to
+# an existing reference list. Fields marked "match" take part in the duplicate check against earlier requests' values.
+REF.update({
+    "EDU_ADMIN": {"en": "Education administration", "ar": "الإدارة التعليمية", "values": [
+        v("NC", "Nasr City", "مدينة نصر"), v("HEL", "Heliopolis", "مصر الجديدة"), v("DOK", "Dokki", "الدقي"), v("OCT", "6th of October", "السادس من أكتوبر"),
+        v("MON", "Montaza – Alexandria", "المنتزه – الإسكندرية"), v("MNS", "Mansoura", "المنصورة")]},
+    "ISSUE_CATEGORY": {"en": "Issue category", "ar": "فئة المشكلة", "values": [
+        v("DUP", "Looks like a duplicate", "يبدو مكرراً"), v("WRN", "Wrong value", "قيمة خاطئة"), v("OLD", "Out of date", "بيانات قديمة"),
+        v("MIS", "Missing data", "بيانات ناقصة"), v("LNK", "Wrong relationship", "علاقة خاطئة")]},
+    "TENDER_TYPE": {"en": "Tender type", "ar": "نوع المناقصة", "values": [
+        v("PUB", "Public tender", "مناقصة عامة"), v("LTD", "Limited tender", "مناقصة محدودة"), v("DIR", "Direct order", "أمر مباشر")]},
+})
+
+
+def cf(key, en, ar, typ, lst=None, match=False, help_en="", help_ar=""):
+    o = {"key": key, "en": en, "ar": ar, "type": typ, "match": match}
+    if lst: o["list"] = lst
+    if help_en: o["help"] = {"en": help_en, "ar": help_ar}
+    return o
+
+
+WORKFLOWS.append({"id": "WF_DATA_ISSUE", "domain": "customers", "en": "Data issue triage (no write-back)", "ar": "فرز بلاغات البيانات (دون كتابة عكسية)", "secondApproval": False, "writeback": ""})
+TEMPLATES.extend([
+    tpl("TPL_SCHOOL_TENDER", "customers", "create", "c4c", "02", "School – register a tender", "تسجيل مناقصة مدرسة", "published", 1, "سارة عادل", "2026-11-03 10:20",
+        [sec("s1", "School", "المدرسة", [fl("accountType"), fl("name"), fl("mobile"), fl("state", widget="combo"), fl("territory", cascade=True)]),
+         sec("s2", "Tender", "المناقصة", [fl("c:tenderNo", required=True), fl("c:tenderType", widget="radio", required=True), fl("c:eduAdmin", required=True),
+                                         fl("c:students"), fl("c:deadline", required=True)]),
+         sec("s3", "Sales areas", "مناطق المبيعات", [fl("salesAreas", minRows=1, maxRows=2, unique=["salesOrg", "distChannel", "division"], columns=SALES_COLS)]),
+         sec("s4", "Documents", "المستندات", [fl("attachments", required=True)])],
+        st(True, ["name", "mobile", "c:tenderNo"], ["school"], ["WF_CUSTOMER_CREATE"]),
+        {"requests": 42, "rejected": 3, "corrected": []}, approver="محمد",
+        desc_en="A school account opened from a tender: the tender data stays with the request.", desc_ar="حساب مدرسة يُفتح من مناقصة: تبقى بيانات المناقصة مع الطلب."),
+    tpl("TPL_CUSTOMER_ISSUE", "customers", "change", "c4c", "", "Customer – report a data issue", "الإبلاغ عن مشكلة في بيانات عميل", "published", 1, "محمد", "2026-11-10 09:00",
+        [sec("s1", "Issue", "المشكلة", [fl("c:issueCategory", required=True), fl("c:issueField", required=True), fl("c:issueText", required=True, widget="textarea"),
+                                         fl("attachments")])],
+        st(True, ["c:issueCategory", "c:issueField"], [], ["WF_DATA_ISSUE"]),
+        {"requests": 118, "rejected": 21, "corrected": []}, approver="سارة عادل",
+        desc_en="Any user reports something wrong on a customer record; a steward fixes it through a change request.", desc_ar="يبلغ أي مستخدم عن خطأ في سجل عميل، ويصلحه مسؤول البيانات عبر طلب تعديل."),
+])
+for t in TEMPLATES:
+    t["origin"] = "custom" if t["id"] == "TPL_CUSTOMER_ISSUE" else "source"
+    t["customFields"] = []
+CUSTOM = {
+    "TPL_SCHOOL_TENDER": [
+        cf("tenderNo", "Tender number", "رقم المناقصة", "text", match=True, help_en="As printed on the tender documents.", help_ar="كما هو مكتوب في مستندات المناقصة."),
+        cf("tenderType", "Tender type", "نوع المناقصة", "ref", "TENDER_TYPE"),
+        cf("eduAdmin", "Education administration", "الإدارة التعليمية", "ref", "EDU_ADMIN"),
+        cf("students", "Expected students", "عدد الطلاب المتوقع", "number"),
+        cf("deadline", "Delivery deadline", "موعد التسليم", "date")],
+    "TPL_CUSTOMER_ISSUE": [
+        cf("issueCategory", "Issue category", "فئة المشكلة", "ref", "ISSUE_CATEGORY", match=True),
+        cf("issueField", "Field with the issue", "الحقل الذي فيه المشكلة", "text", match=True),
+        cf("issueText", "What is wrong", "ما المشكلة", "longtext")],
+}
+for t in TEMPLATES:
+    t["customFields"] = CUSTOM.get(t["id"], [])
+
+# Values captured on earlier requests for custom fields marked "match" (the request store in the control plane)
+REQUEST_VALUES = {
+    "customers": [
+        {"request": "CR-2026-10418", "template": "TPL_SCHOOL_TENDER", "date": "2026-11-12", "values": {"tenderNo": "T-2026-0142", "name": "مدرسة النور الدولية"}},
+        {"request": "CR-2026-10533", "template": "TPL_SCHOOL_TENDER", "date": "2026-11-17", "values": {"tenderNo": "T-2026-0187", "name": "مدرسة المستقبل للغات"}},
+        {"request": "CR-2026-10601", "template": "TPL_CUSTOMER_ISSUE", "date": "2026-11-20", "values": {"issueCategory": "WRN", "issueField": "Territory"}},
+    ],
+}
 
 
 def main():
@@ -768,7 +849,9 @@ def main():
            "identifiers": ["mobile", "phone2", "taxNumber", "nationalId", "isbn"],
            "schema": SCHEMA, "refLists": REF, "widgets": WIDGETS, "types": TYPES, "starters": STARTERS,
            "workflows": WORKFLOWS, "attachKinds": ATTACH_KINDS, "visibility": VISIBILITY,
-           "templates": TEMPLATES, "records": RECORDS}
+           "templates": TEMPLATES, "records": RECORDS, "requestValues": REQUEST_VALUES,
+           # Custom-field types and the widgets each allows (ADR-0015 §1c)
+           "customTypes": ["text", "longtext", "number", "date", "bool", "ref", "refMulti", "record"]}
     with open(os.path.join(ROOT, "templates.json"), "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=1)
     print("templates.json:", len(TEMPLATES), "templates,", sum(len(g["fields"]) for d in SCHEMA.values() for g in d), "schema fields,", len(REF), "reference lists")
