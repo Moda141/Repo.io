@@ -62,7 +62,7 @@ sap.ui.define([
 			m.setProperty("/waitingText", this.text("rd.waitingN", [w]));
 			m.setProperty("/domainText", l.domains.map(function (d) { return that._domainText(d); }).join("، ") || "–");
 			m.setProperty("/systemText", l.systems.map(function (s) { return R.systemNames[s]; }).join(" · "));
-			m.setProperty("/owner", this.personLabel(l.owner));
+			m.setProperty("/owner", l.owner);
 			m.setProperty("/seedText", seeds.map(function (s) { return l.seed[s].column; }).join(" · "));
 			m.setProperty("/sys", { c4c: l.systems.indexOf("c4c") > -1, erp: l.systems.indexOf("erp") > -1, sf: l.systems.indexOf("sf") > -1 });
 			var kind = this._kind(l);
@@ -74,7 +74,7 @@ sap.ui.define([
 			var used = l.usedBy.map(function (u) { return { title: that._ar() ? u.ar : u.en, desc: (that._ar() ? u.fieldAr : u.field) + (u.custom ? " · " + that.text("ts.cf.tag") : ""), info: u.template, icon: "sap-icon://form", template: u.template }; });
 			m.setProperty("/usedBy", used);
 			m.setProperty("/usedCount", used.length);
-			m.setProperty("/history", l.history.map(function (h) { return { at: h.at, who: that.personLabel(h.who), text: that._ar() ? h.ar : h.en }; }));
+			m.setProperty("/history", l.history.map(function (h) { return { at: h.at, who: h.who, text: that._ar() ? h.ar : h.en }; }));
 		},
 		/* The hierarchy strip: parent list → this list → child lists, or the list's own levels */
 		_chain: function () {

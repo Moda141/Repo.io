@@ -91,7 +91,7 @@ sap.ui.define([
 					seedSub: l.origin === "source" ? seeds.map(function (s) { return that.text("rd.seedSub", [R.systemNames[s], l.seed[s].approved, l.seed[s].distinct]); }).join(" · ")
 						: l.lastUpload ? that.text("rd.uploadSub", [l.lastUpload.at, that.personLabel(l.lastUpload.by)]) : that.text("rd.noUpload"),
 					usedText: l.usedBy.length ? that.text("rd.usedN", [Object.keys(tpls).length]) : that.text("rd.unused"),
-					owner: that.personLabel(l.owner)
+					owner: that.personLabel(l.owner), ownerKey: l.owner
 				};
 			});
 			m.setProperty("/rows", rows);

@@ -144,7 +144,7 @@
 								<Text text="{rd>seedSub}" class="repoioUmMuted repoioDqTh" visible="{= !!${rd>seedSub} }"/>
 							</VBox>
 							<Text text="{rd>usedText}"/>
-							<Text text="{rd>owner}"/>
+							<rc:PersonLink name="{rd>ownerKey}" showName="true"/>
 						</ColumnListItem>
 					</items>
 				</Table>
