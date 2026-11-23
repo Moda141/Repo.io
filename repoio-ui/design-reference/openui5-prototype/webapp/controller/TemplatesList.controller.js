@@ -117,16 +117,13 @@ sap.ui.define([
 			var rtl = this.isRtl ? this.isRtl() : ar;
 			var rows = all.filter(function (t) { return that._match(t); }).map(function (t) {
 				var w = t.draft || t, s = STATUS[t.status], u = t.usage, rj = that._rej(t), tg = w.target || t.target,
-					wfs = (w.settings.workflows || []).map(function (id) { return T.workflows.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean),
-					two = wfs.some(function (x) { return x.secondApproval; }), table = that._mainTable(t);
+					table = that._mainTable(t);
 				return {
 					id: t.id, name: ar ? t.ar : t.en, isCustom: t.origin === "custom" || (t.customFields || []).length > 0,
 					originText: t.origin === "custom" ? that.text("tl.tag.custom") : that.text("tl.tag.mixed"), versionText: "v" + t.version + (t.draft ? " → v" + t.draft.version : ""),
 					sysText: that._sysName(tg), whereSub: that._domainText(t.domain) + (table ? " · " + table : ""),
 					typeText: that.text("ts.type." + t.type), typeIcon: (T.types.filter(function (x) { return x.key === t.type; })[0] || {}).icon,
 					scopeText: that._scopeName(that._keys(t).scopes, t.domain),
-					wfText: wfs.length ? (ar ? wfs[0].ar : wfs[0].en) + (wfs.length > 1 ? " +" + (wfs.length - 1) : "") : that.text("tl.noWorkflow"),
-					wfState: !wfs.length ? "Error" : two ? "Warning" : "None", wfIcon: !wfs.length ? "sap-icon://error" : two ? "sap-icon://approvals" : "sap-icon://workflow-tasks",
 					rejectText: rj.rate === null ? "–" : rj.rate.toLocaleString(ar ? "ar-EG" : "en-US", { maximumFractionDigits: 1 }) + "%",
 					rejectState: { high: "Error", mid: "Warning", low: "Success", none: "None" }[rj.key],
 					rejectIcon: { high: "sap-icon://error", mid: "sap-icon://alert", low: "sap-icon://sys-enter-2", none: "" }[rj.key],
@@ -261,13 +258,11 @@ sap.ui.define([
 			var custom = d.origin === "custom", starter = custom ? [{ id: "s1", en: "Details", ar: "التفاصيل", fields: [] }] : S.starter(d.type), field = S.scopeField(d.target);
 			starter.forEach(function (sec) { sec.fields = sec.fields.filter(function (f) { return S.available(f.path, d.target); }); });
 			if (!custom && d.type === "create" && field && starter.length && !S.onForm({ sections: starter })[field]) { starter[0].fields.unshift({ path: field }); }
-			var wfs = T.workflows.filter(function (w) { return w.domain === d.domain && (!w.writeback || w.writeback === d.target) && (!type.secondApproval || w.secondApproval); });
 			T.templates.unshift({
 				id: id, domain: d.domain, type: d.type, target: d.target, accountType: "", origin: custom ? "custom" : "source", customFields: [], en: d.en, ar: d.ar, descEn: "", descAr: "", status: "draft", version: 1, owner: T.me, approver: "",
 				updated: this.getOwnerComponent().getModel("users").getProperty("/now") ? this.getOwnerComponent().getModel("users").getProperty("/now").replace("T", " ").slice(0, 16) : "",
 				sections: starter,
-				settings: { matchCheck: !!type.matchDefault || custom, matchFields: type.matchDefault && !custom ? ["name", "mobile"].filter(function (p) { return S.available(p, d.target); }) : [], attachments: type.secondApproval ? [d.domain === "vendors" ? "bank" : "tax"] : [],
-					workflows: wfs.length === 1 ? [wfs[0].id] : [] },
+				settings: { matchCheck: !!type.matchDefault || custom, matchFields: type.matchDefault && !custom ? ["name", "mobile"].filter(function (p) { return S.available(p, d.target); }) : [], attachments: type.secondApproval ? [d.domain === "vendors" ? "bank" : "tax"] : [] },
 				usage: { requests: 0, rejected: 0, corrected: [] }, history: [], isNew: true
 			});
 			this.byId("ntDialog").close();

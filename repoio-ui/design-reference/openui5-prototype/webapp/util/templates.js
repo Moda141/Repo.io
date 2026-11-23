@@ -123,17 +123,14 @@ sap.ui.define([], function () {
 				add = function (level, key, args, x) { out.push({ level: level, key: key, args: args || [], si: x ? x.si : -1, fi: x ? x.fi : -1 }); };
 			if (!tpl.en || !tpl.ar) { add("error", "ts.chk.name"); }
 			this.setCustom(tpl.customFields);
-			if (!(tpl.settings.workflows || []).length) { add("error", "ts.chk.noWorkflow"); }
 			// The author fixes the source system, and for C4C the account type on its field (ADR-0015 §1a, §1b)
 			var scoped = this.scoped(tpl), sf = this.scopeField(tpl.target),
 				// A custom template with no source column records a request only: it creates no master record (ADR-0015 §1c)
 				writes = this.fields(tpl).some(function (x) { var l = self.src(x.cfg.path, tpl.target); return l && l !== "request" && l !== "custom"; }),
 				master = tpl.origin !== "custom" || writes;
 			if (type.key === "create" && master && scoped && !tpl.accountType) { add("error", "ts.chk.noAccountType", [sf], onForm[sf]); }
-			(tpl.settings.workflows || []).forEach(function (id) {
-				var wf = self.T.workflows.filter(function (w) { return w.id === id; })[0];
-				if (wf && wf.writeback && wf.writeback !== tpl.target) { add("error", "ts.chk.wfTarget", [id, wf.writeback, tpl.target]); }
-			});
+			// Workflows are not chosen here: a workflow names the template in its Template step and is checked there against
+			// the template's target system, write-back and second approval (the workflow depends on the template)
 			// Create: everything the schema requires is on the form
 			if (type.allRequired && master) {
 				(this.T.schema[this.domain] || []).forEach(function (g) {
@@ -144,8 +141,6 @@ sap.ui.define([], function () {
 			}
 			(type.needs || []).forEach(function (p) { if (!onForm[p]) { add("error", "ts.chk.typeNeeds", [p]); } });
 			if (type.secondApproval) {
-				var wfs = (tpl.settings.workflows || []).map(function (id) { return self.T.workflows.filter(function (w) { return w.id === id; })[0]; });
-				if (wfs.some(function (w) { return w && !w.secondApproval; })) { add("error", "ts.chk.secondApproval"); }
 				if (!(tpl.settings.attachments || []).length) { add("error", "ts.chk.sensitiveAttach"); }
 			}
 			if (tpl.settings.matchCheck && !(tpl.settings.matchFields || []).length) { add("error", "ts.chk.matchFields"); }
@@ -155,9 +150,6 @@ sap.ui.define([], function () {
 			(tpl.customFields || []).forEach(function (c) {
 				if ((c.type === "ref" || c.type === "refMulti") && !self.T.refLists[c.list]) { add("error", "ts.chk.customNoList", ["c:" + c.key], onForm["c:" + c.key]); }
 			});
-			if (!writes && (tpl.settings.workflows || []).some(function (id) { var w = self.T.workflows.filter(function (o) { return o.id === id; })[0]; return w && w.writeback; })) {
-				add("error", "ts.chk.customWriteback");
-			}
 			tpl.sections.forEach(function (s, si) {
 				if (!s.fields.length) { add("warning", "ts.chk.emptySection", [s.en || s.ar], { si: si, fi: -1 }); }
 			});

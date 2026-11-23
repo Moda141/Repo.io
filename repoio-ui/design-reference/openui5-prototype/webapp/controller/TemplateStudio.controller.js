@@ -332,6 +332,9 @@ sap.ui.define([
 			var that = this, d = this.S.def(c.path) || {}, wdg = this.S.widget(c), sel = this._sel && this._sel.kind === "field" && this._sel.si === si && this._sel.fi === fi,
 				iss = this._issues.filter(function (i) { return i.si === si && i.fi === fi; }), err = iss.filter(function (i) { return i.level === "error"; }),
 				badges = [this._badge(this.text("ts.w." + wdg), "None", ic(WIDGET_ICON[wdg] || "text"))];
+			// A dropdown says where its values come from: a reference list (Reference data) or an enum fixed in the model
+			if (d.list && this._T().refLists[d.list]) { badges.push(this._badge(this.text("ts.p.refList") + ": " + (this._ar() ? this._T().refLists[d.list].ar : this._T().refLists[d.list].en), "Information", "sap-icon://database")); }
+			else if (d.enum) { badges.push(this._badge(this.text("ts.p.enumShort"), "Information", "sap-icon://list")); }
 			if (d.required) { badges.push(this._badge(this.text("ts.b.schemaReq"), "Warning")); } else if (c.required) { badges.push(this._badge(this.text("ts.b.req"), "Warning")); }
 			if (c.path === this._scopeField() && this.S.scoped(this._w) && this._w.accountType) { badges.push(this._badge(this.text("ts.fixedScope", [this._valText(d.list, this._w.accountType)]), "Success", "sap-icon://locked")); }
 			if (!this.S.src(c.path, this._w.target)) { badges.push(this._badge(this.text("ts.b.noColumn", [this._sysName(this._w.target)]), "Error")); }
@@ -550,6 +553,7 @@ sap.ui.define([
 			var sys = this._w.target, loc = this.S.src(c.path, sys), seed = d.list && (this._T().refLists[d.list].seed || {})[sys], origin = [];
 			origin.push(this._row(this.text("ts.p.source"), new Text({ text: !loc ? this.text("ts.p.noColumn", [this._sysName(sys)]) : loc === "request" ? this.text("ts.p.requestField") : loc === "custom" ? this.text("ts.p.customField") : this._sysName(sys) + " · " + loc }).addStyleClass(loc && loc !== "request" && loc !== "custom" ? "repoioMono" : "")));
 			if (d.custom) { origin = origin.concat(this._customDefRows(c.path, editable)); }
+			if (d.list || d.enum) { origin.push(this._row(this.text("ts.p.listFrom"), this._listSource(d))); }
 			if (d.list) {
 				origin.push(this._row(this.text("ts.p.values"), new Text({ text: seed ? this.text("ts.p.seeded", [seed.approved, seed.distinct, seed.column]) : this.text("ts.p.refOnly", [this._sysName(sys)]) }),
 					seed && seed.distinct > seed.approved ? this.text("ts.p.unapproved", [seed.distinct - seed.approved]) : ""));
@@ -597,6 +601,19 @@ sap.ui.define([
 			}
 		},
 		/* Table options: rows, unique rows, and per column: shown, widget, required, cascade */
+		/* Where a dropdown's values come from: an enum fixed in the model, or a reference list from Reference data (ADR-0017) */
+		_listSource: function (d) {
+			var that = this, ar = this._ar();
+			if (d.enum) {
+				return new HBox(bare({ alignItems: "Center", wrap: "Wrap", items: [new Icon({ src: "sap-icon://list", decorative: true }).addStyleClass("repoioRlIcon"),
+					new Text({ text: this.text("ts.p.enum", [d.enum.map(function (e) { return ar ? e.ar : e.en; }).join("، ")]) })] })).addStyleClass("repoioTsListSrc");
+			}
+			var L = this._T().refLists[d.list] || {};
+			return new HBox(bare({ alignItems: "Center", wrap: "Wrap", items: [new Icon({ src: "sap-icon://database", decorative: true }).addStyleClass("repoioRlIcon"),
+				new Text({ text: this.text("ts.p.refList") + ": " }).addStyleClass("sapUiTinyMarginEnd"),
+				new Link({ text: (ar ? L.ar : L.en) || d.list, press: function () { that.router().navTo("refList", { id: d.list }); } }),
+				new Text({ text: d.list, textDirection: "LTR" }).addStyleClass("repoioUmMuted repoioMono sapUiTinyMarginBegin")] })).addStyleClass("repoioTsListSrc");
+		},
 		_propsTable: function (c, d, editable) {
 			var that = this, items = [new Title({ text: this.text("ts.p.table"), level: "H5" })];
 			items.push(new HBox(bare({ items: [
@@ -624,7 +641,7 @@ sap.ui.define([
 						new CheckBox({ text: that.text("ts.p.colReq"), selected: !!(sc.required || col.required), enabled: editable && !sc.required, select: function (e) { if (e.getParameter("selected")) { col.required = true; } else { delete col.required; } sync(); } }),
 						sc.parent ? new CheckBox({ text: that.text("ts.p.colCascade", [that.L(sc.parent, c.path)]), selected: !!col.cascade, enabled: editable, select: function (e) { if (e.getParameter("selected")) { col.cascade = true; } else { delete col.cascade; } sync(); } }) : new Text({ visible: false })
 					] })).addStyleClass("repoioTsColOpts")
-				] })).addStyleClass("repoioTsColRow" + (col._on === false ? " repoioTsColOff" : "")));
+				].concat(sc.list || sc.enum ? [that._listSource(sc)] : []) })).addStyleClass("repoioTsColRow" + (col._on === false ? " repoioTsColOff" : "")));
 			});
 			items.push(new Label({ text: this.text("ts.p.columns") }));
 			items.push(colBox);
@@ -658,14 +675,10 @@ sap.ui.define([
 					items: matchable.map(function (p) { return new Item({ key: p, text: that.L(p) + (that.S.isCustom(p) ? " · " + that.text("ts.cf.tag") : "") }); }), selectionFinish: function (e) { st.matchFields = e.getSource().getSelectedKeys(); that._changed(); } }),
 					this.text("ts.p.matchScope", [this.S.scoped(w) && w.accountType ? this._valText(this._scopeList(), w.accountType) : this.text("ts.scopeRequest", [this.L(this._scopeField() || "name")])]))
 			] })).addStyleClass("repoioTsPropGroup"));
-			// Attachments, workflows, write-back
-			var wfs = T.workflows.filter(function (x) { return x.domain === dom && (!x.writeback || x.writeback === w.target || (st.workflows || []).indexOf(x.id) >= 0); });
+			// Attachments and write-back. No workflow choice: workflows pick the template in their Template step.
 			box.addItem(new VBox(bare({ items: [
 				this._row(this.text("ts.p.attach"), new MultiComboBox({ width: "100%", editable: editable, selectedKeys: st.attachments || [],
 					items: (T.refLists[T.attachList] || { values: [] }).values.map(function (a) { return new Item({ key: a.code, text: ar ? a.ar : a.en }); }), selectionFinish: function (e) { st.attachments = e.getSource().getSelectedKeys(); that._changed(); } }), this.text("ts.p.attachHint") + " " + this.text("ts.p.attachRef")),
-				this._row(this.text("ts.p.workflows"), new MultiComboBox({ width: "100%", editable: editable, selectedKeys: st.workflows || [],
-					items: wfs.map(function (x) { return new Item({ key: x.id, text: (ar ? x.ar : x.en) + (x.secondApproval ? " · " + that.text("ts.twoApprovals") : "") + (x.writeback ? " · " + that._sysName(x.writeback) : "") }); }),
-					selectionFinish: function (e) { st.workflows = e.getSource().getSelectedKeys(); that._changed(); } }), this.text("ts.p.workflowsHint"), true),
 				this._row(this.text("ts.p.writeback"), new Text({ text: this.text("ts.p.writebackFixed", [this._sysName(w.target)]) }), this.text("ts.p.writebackHint"))
 			] })).addStyleClass("repoioTsPropGroup"));
 			// Visibility (read-only: role→domain grants decide it on the server)
@@ -1010,8 +1023,6 @@ sap.ui.define([
 					items.push(new Text({ text: this.text("ts.tr.matchNote") }).addStyleClass("repoioMuted"));
 				}
 			}
-			var wfs = (this._w.settings.workflows || []).map(function (id) { var x = that._T().workflows.filter(function (o) { return o.id === id; })[0]; return x ? (that._ar() ? x.ar : x.en) : id; });
-			if (!res.errors.length && wfs.length) { items.push(new Text({ text: this.text("ts.tr.workflows", [wfs.join("، ")]) }).addStyleClass("sapUiSmallMarginTop")); }
 			var dlg = new Dialog({ title: this.text("ts.tr.title"), contentWidth: "36rem", content: [new VBox(bare({ items: items })).addStyleClass("sapUiSmallMargin repoioTsTr")],
 				endButton: new Button({ text: this.text("common.close"), press: function () { dlg.close(); } }), afterClose: function () { dlg.destroy(); } });
 			this.getView().addDependent(dlg);

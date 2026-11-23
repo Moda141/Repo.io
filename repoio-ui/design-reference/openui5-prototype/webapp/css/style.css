@@ -2021,3 +2021,4 @@ html[dir="rtl"] .repoioFdPost[data-new="yes"] { box-shadow: inset -3px 0 0 var(-
 .repoioRlForm .repoioRlField { margin-bottom: 0.625rem; }
 .repoioRlForm .sapMMsgStrip { margin-top: 0.25rem; }
 .repoioRlUpSum { display: block; margin: 0.5rem 0; font-weight: 600; }
+.repoioTsListSrc { margin-top: 0.25rem; font-size: 0.8125rem; }

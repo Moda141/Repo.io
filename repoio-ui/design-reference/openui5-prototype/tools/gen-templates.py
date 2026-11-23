@@ -957,8 +957,17 @@ def build_refdata():
           sum(1 for l_ in lists for x in l_["values"] if x["status"] == "proposed"), "proposed values")
 
 
+def invert_workflows():
+    """Each workflow lists the templates its Template step uses; templates keep no workflow choice."""
+    for wf in WORKFLOWS:
+        wf["templates"] = [t["id"] for t in TEMPLATES if wf["id"] in t["settings"].get("workflows", [])]
+    for t in TEMPLATES:
+        t["settings"].pop("workflows", None)
+
+
 def main():
     apply_src()
+    invert_workflows()
     # Attachment document types are a reference list too (ADR-0015 §1d)
     REF["DOC_TYPE"] = {"en": "Document type", "ar": "نوع المستند",
                        "values": [v(a["key"], a["en"], a["ar"], ("c4c", "erp", "sf")) for a in ATTACH_KINDS]}
@@ -983,6 +992,7 @@ def main():
            # Identifiers compared across the whole domain by the duplicate check; names only within the account type
            "identifiers": ["mobile", "phone2", "taxNumber", "nationalId", "isbn"],
            "schema": SCHEMA, "refLists": REF, "widgets": WIDGETS, "types": TYPES, "starters": STARTERS,
+           # A workflow depends on the template (its Template step names it), never the reverse: templates hold no workflows
            "workflows": WORKFLOWS, "attachKinds": ATTACH_KINDS, "attachList": "DOC_TYPE", "visibility": VISIBILITY,
            "templates": TEMPLATES, "records": RECORDS, "requestValues": REQUEST_VALUES,
            # Custom-field types and the widgets each allows (ADR-0015 §1c)

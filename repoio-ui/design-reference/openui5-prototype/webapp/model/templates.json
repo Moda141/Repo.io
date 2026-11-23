@@ -4304,7 +4304,14 @@
    "en": "Customer creation with C4C write-back",
    "ar": "إنشاء عميل مع الكتابة العكسية إلى C4C",
    "secondApproval": false,
-   "writeback": "c4c"
+   "writeback": "c4c",
+   "templates": [
+    "TPL_CUSTOMER_CREATE",
+    "TPL_CUSTOMER_CREATE_SCHOOL",
+    "TPL_CUSTOMER_CREATE_TEACHER",
+    "TPL_CUSTOMER_CREATE_V0",
+    "TPL_SCHOOL_TENDER"
+   ]
   },
   {
    "id": "WF_CUSTOMER_CREATE_ERP",
@@ -4312,7 +4319,10 @@
    "en": "Customer creation with ERP write-back",
    "ar": "إنشاء عميل مع الكتابة العكسية إلى ERP",
    "secondApproval": false,
-   "writeback": "erp"
+   "writeback": "erp",
+   "templates": [
+    "TPL_CUSTOMER_CREATE_DIST"
+   ]
   },
   {
    "id": "WF_CUSTOMER_ADDRESS",
@@ -4320,7 +4330,10 @@
    "en": "Customer address and contact change",
    "ar": "تعديل عنوان العميل وبيانات الاتصال",
    "secondApproval": false,
-   "writeback": "c4c"
+   "writeback": "c4c",
+   "templates": [
+    "TPL_CUSTOMER_CHANGE"
+   ]
   },
   {
    "id": "WF_CUSTOMER_BLOCK",
@@ -4328,7 +4341,10 @@
    "en": "Customer block / unblock",
    "ar": "حظر العميل أو رفع الحظر",
    "secondApproval": true,
-   "writeback": "erp"
+   "writeback": "erp",
+   "templates": [
+    "TPL_CUSTOMER_BLOCK"
+   ]
   },
   {
    "id": "WF_CUSTOMER_MERGE",
@@ -4336,7 +4352,10 @@
    "en": "Customer relationship review",
    "ar": "مراجعة علاقات العملاء",
    "secondApproval": true,
-   "writeback": ""
+   "writeback": "",
+   "templates": [
+    "TPL_CUSTOMER_LINK"
+   ]
   },
   {
    "id": "WF_VENDOR_CREATE",
@@ -4344,7 +4363,10 @@
    "en": "Vendor creation",
    "ar": "إنشاء مورد",
    "secondApproval": false,
-   "writeback": "erp"
+   "writeback": "erp",
+   "templates": [
+    "TPL_VENDOR_CREATE"
+   ]
   },
   {
    "id": "WF_VENDOR_BANK",
@@ -4352,7 +4374,10 @@
    "en": "Vendor bank account change (two approvals)",
    "ar": "تعديل الحساب البنكي للمورد (موافقتان)",
    "secondApproval": true,
-   "writeback": "erp"
+   "writeback": "erp",
+   "templates": [
+    "TPL_VENDOR_BANK"
+   ]
   },
   {
    "id": "WF_BOOK_CREATE",
@@ -4360,7 +4385,10 @@
    "en": "New product with ERP material creation",
    "ar": "منتج جديد مع إنشاء المادة في ERP",
    "secondApproval": false,
-   "writeback": "erp"
+   "writeback": "erp",
+   "templates": [
+    "TPL_PRODUCT_CREATE"
+   ]
   },
   {
    "id": "WF_BOOK_PRICE",
@@ -4368,7 +4396,10 @@
    "en": "Price change (finance approval)",
    "ar": "تعديل السعر (موافقة المالية)",
    "secondApproval": true,
-   "writeback": "erp"
+   "writeback": "erp",
+   "templates": [
+    "TPL_PRODUCT_PRICE"
+   ]
   },
   {
    "id": "WF_BOOK_ISBN",
@@ -4376,7 +4407,8 @@
    "en": "ISBN and catalogue review",
    "ar": "مراجعة الرقم الدولي والكتالوج",
    "secondApproval": false,
-   "writeback": ""
+   "writeback": "",
+   "templates": []
   },
   {
    "id": "WF_EMPLOYEE_HIRE",
@@ -4384,7 +4416,10 @@
    "en": "New hire in SuccessFactors",
    "ar": "تعيين جديد في SuccessFactors",
    "secondApproval": false,
-   "writeback": "sf"
+   "writeback": "sf",
+   "templates": [
+    "TPL_EMPLOYEE_HIRE"
+   ]
   },
   {
    "id": "WF_EMPLOYEE_JOB",
@@ -4392,7 +4427,10 @@
    "en": "Job change with HR approval",
    "ar": "تغيير الوظيفة بموافقة الموارد البشرية",
    "secondApproval": false,
-   "writeback": "sf"
+   "writeback": "sf",
+   "templates": [
+    "TPL_EMPLOYEE_JOB"
+   ]
   },
   {
    "id": "WF_EMPLOYEE_BANK",
@@ -4400,7 +4438,10 @@
    "en": "Payroll bank account change (two approvals)",
    "ar": "تعديل حساب الراتب (موافقتان)",
    "secondApproval": true,
-   "writeback": "sf"
+   "writeback": "sf",
+   "templates": [
+    "TPL_EMPLOYEE_BANK"
+   ]
   },
   {
    "id": "WF_EMPLOYEE_EXIT",
@@ -4408,7 +4449,10 @@
    "en": "Employee exit",
    "ar": "انتهاء خدمة موظف",
    "secondApproval": true,
-   "writeback": "sf"
+   "writeback": "sf",
+   "templates": [
+    "TPL_EMPLOYEE_EXIT"
+   ]
   },
   {
    "id": "WF_DATA_ISSUE",
@@ -4416,7 +4460,10 @@
    "en": "Data issue triage (no write-back)",
    "ar": "فرز بلاغات البيانات (دون كتابة عكسية)",
    "secondApproval": false,
-   "writeback": ""
+   "writeback": "",
+   "templates": [
+    "TPL_CUSTOMER_ISSUE"
+   ]
   }
  ],
  "attachKinds": [
@@ -4670,9 +4717,6 @@
     ],
     "attachments": [
      "cr"
-    ],
-    "workflows": [
-     "WF_CUSTOMER_CREATE"
     ]
    },
    "usage": {
@@ -4894,9 +4938,6 @@
     ],
     "attachments": [
      "school"
-    ],
-    "workflows": [
-     "WF_CUSTOMER_CREATE"
     ]
    },
    "usage": {
@@ -5037,10 +5078,7 @@
      "mobile",
      "nationalId"
     ],
-    "attachments": [],
-    "workflows": [
-     "WF_CUSTOMER_CREATE"
-    ]
+    "attachments": []
    },
    "usage": {
     "requests": 64,
@@ -5208,9 +5246,6 @@
     "attachments": [
      "cr",
      "tax"
-    ],
-    "workflows": [
-     "WF_CUSTOMER_CREATE_ERP"
     ]
    },
    "usage": {
@@ -5333,10 +5368,7 @@
      "mobile",
      "phone2"
     ],
-    "attachments": [],
-    "workflows": [
-     "WF_CUSTOMER_ADDRESS"
-    ]
+    "attachments": []
    },
    "usage": {
     "requests": 268,
@@ -5464,8 +5496,7 @@
    "settings": {
     "matchCheck": false,
     "matchFields": [],
-    "attachments": [],
-    "workflows": []
+    "attachments": []
    },
    "usage": {
     "requests": 0,
@@ -5528,10 +5559,7 @@
    "settings": {
     "matchCheck": false,
     "matchFields": [],
-    "attachments": [],
-    "workflows": [
-     "WF_CUSTOMER_BLOCK"
-    ]
+    "attachments": []
    },
    "usage": {
     "requests": 0,
@@ -5587,10 +5615,7 @@
    "settings": {
     "matchCheck": false,
     "matchFields": [],
-    "attachments": [],
-    "workflows": [
-     "WF_CUSTOMER_MERGE"
-    ]
+    "attachments": []
    },
    "usage": {
     "requests": 57,
@@ -5732,9 +5757,6 @@
     "attachments": [
      "cr",
      "tax"
-    ],
-    "workflows": [
-     "WF_VENDOR_CREATE"
     ]
    },
    "usage": {
@@ -5829,9 +5851,6 @@
     "attachments": [
      "bank",
      "id"
-    ],
-    "workflows": [
-     "WF_VENDOR_BANK"
     ]
    },
    "usage": {
@@ -5918,10 +5937,7 @@
      "name",
      "mobile"
     ],
-    "attachments": [],
-    "workflows": [
-     "WF_CUSTOMER_CREATE"
-    ]
+    "attachments": []
    },
    "usage": {
     "requests": 1904,
@@ -6068,9 +6084,6 @@
     ],
     "attachments": [
      "rights"
-    ],
-    "workflows": [
-     "WF_BOOK_CREATE"
     ]
    },
    "usage": {
@@ -6171,9 +6184,6 @@
     "matchFields": [],
     "attachments": [
      "rights"
-    ],
-    "workflows": [
-     "WF_BOOK_PRICE"
     ]
    },
    "usage": {
@@ -6263,8 +6273,7 @@
    "settings": {
     "matchCheck": false,
     "matchFields": [],
-    "attachments": [],
-    "workflows": []
+    "attachments": []
    },
    "usage": {
     "requests": 0,
@@ -6382,9 +6391,6 @@
     ],
     "attachments": [
      "offer"
-    ],
-    "workflows": [
-     "WF_EMPLOYEE_HIRE"
     ]
    },
    "usage": {
@@ -6487,10 +6493,7 @@
    "settings": {
     "matchCheck": false,
     "matchFields": [],
-    "attachments": [],
-    "workflows": [
-     "WF_EMPLOYEE_JOB"
-    ]
+    "attachments": []
    },
    "usage": {
     "requests": 63,
@@ -6575,9 +6578,6 @@
     "matchFields": [],
     "attachments": [
      "bank"
-    ],
-    "workflows": [
-     "WF_EMPLOYEE_BANK"
     ]
    },
    "usage": {
@@ -6645,9 +6645,6 @@
     "matchFields": [],
     "attachments": [
      "resign"
-    ],
-    "workflows": [
-     "WF_EMPLOYEE_EXIT"
     ]
    },
    "usage": {
@@ -6815,9 +6812,6 @@
     ],
     "attachments": [
      "school"
-    ],
-    "workflows": [
-     "WF_CUSTOMER_CREATE"
     ]
    },
    "usage": {
@@ -6945,10 +6939,7 @@
      "c:issueCategory",
      "c:issueField"
     ],
-    "attachments": [],
-    "workflows": [
-     "WF_DATA_ISSUE"
-    ]
+    "attachments": []
    },
    "usage": {
     "requests": 118,

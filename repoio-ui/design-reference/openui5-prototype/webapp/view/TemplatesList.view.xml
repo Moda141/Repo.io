@@ -124,7 +124,6 @@
 						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>tl.c.writes}"/></Column>
 						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.type}"/></Column>
 						<Column minScreenWidth="1600px" demandPopin="true"><Text text="{i18n>tl.vf.scope}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.workflow}"/></Column>
 						<Column hAlign="End"><Text text="{i18n>tl.c.rejected}"/></Column>
 						<Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>tl.c.requests}"/></Column>
 						<Column minScreenWidth="Tablet" demandPopin="true" hAlign="Center" width="7rem"><Text text="{i18n>tl.c.trend}"/></Column>
@@ -152,7 +151,6 @@
 								<Text text="{tl>typeText}" wrapping="false"/>
 							</HBox>
 							<Text text="{tl>scopeText}" wrapping="false"/>
-							<ObjectStatus text="{tl>wfText}" state="{tl>wfState}" icon="{tl>wfIcon}"/>
 							<VBox renderType="Bare" alignItems="End">
 								<ObjectStatus text="{tl>rejectText}" state="{tl>rejectState}" icon="{tl>rejectIcon}" textDirection="LTR"/>
 								<Text text="{tl>rejectSub}" class="repoioUmMuted repoioDqTh"/>
