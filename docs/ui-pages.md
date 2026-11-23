@@ -154,7 +154,8 @@
        as a tree with codes per system, status (proposed / approved /
        retired), rows found in the source, and where the list is used.
        *New list* starts with where values come from, no default:
-       source system → table → column, or Excel upload; then names,
+       any connected source system (Connections hub) → table → column,
+       or Excel upload; then names,
        domain and the hierarchy kind. The list code is generated.
        Values come only from the list's **origin** (ADR-0017 §1a): *Sync
        from source*, or *Download template* / *Upload Excel*; the

@@ -45,9 +45,12 @@ A list has:
 Every list has exactly one **origin**, and values enter a list only through
 it. Nobody types a value into the console. Creating a list starts with the
 origin, which has **no default**, and the rest of the form follows from it:
-- **source system** → the system, then a table of it, then a column of that
-  table (a column feeds at most one list); the names and domain come from
-  the model field the column maps to and can be edited;
+- **source system** → any connected source in the Connections hub (SAP
+  C4C, S/4HANA, SQL Server, a custom REST API — ADR-0016 — and future
+  connections; file uploads are the Excel origin), then a table its catalog
+  discovered, then a column of that table (a column feeds at most one list);
+  the English name starts from the column label. A source outside SAP
+  becomes a system of the list, with its own code column in the template;
 - **Excel upload** → names and domain.
 
 Then the hierarchy kind (flat, under a parent list, levels). The list code
