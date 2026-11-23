@@ -104,6 +104,38 @@ never spans domains.
 - Switching the source system of a draft re-lists the fields; fields with no
   column in the new system are flagged and block publishing.
 
+### 1c. Custom fields and a required duplicate check
+
+*Amended 2026-11-23 (Mohamed).*
+
+- A new template starts **from a source system** (§1b) or **custom**. Both
+  can mix: a source template can add custom fields, and a custom template can
+  add source columns. A template with no source column writes nothing back.
+- A **custom field** is defined by the author on the template: a key, names in
+  Arabic and English, a type (text, number, date, yes/no, list, several
+  values, table, record, attachment) and help text.
+  - A list field **must be bound to an existing reference list** of the
+    domain (Reference data management); values are never typed into the
+    template. A missing list is requested from Reference data management and
+    created after a steward approves it.
+  - A custom field is kept with the request and its audit, shown to
+    approvers, and usable in conditions and workflow routing. It is **never
+    written back and never becomes a golden-record attribute**. When one is
+    needed as master data, the author proposes it as a model attribute: a
+    new model version in Models & rules, mapped to a source column, after
+    which it is a source field like any other.
+- **The duplicate check is required** on create templates and on custom
+  templates. The author chooses **which fields** it compares, so the schema
+  stays untouched:
+  - the name, within the request's account type (§1a);
+  - identifiers (phones, tax number, national ID, ISBN) across the domain;
+  - custom fields the author marks *use in duplicate check*, compared with
+    the values captured on earlier requests in the domain that carry the same
+    custom key (the control plane's request store).
+
+  At least one field must be chosen. Custom fields take no part in Splink
+  matching of golden records.
+
 ### 2. The studio
 
 The studio has three panes.
@@ -204,6 +236,9 @@ its own.
   - the template registry stores versions and validates layouts against the
     entity schema;
   - a test-submit endpoint.
+- **`repoio-spec`:** the template schema also carries `customFields`
+  (key, names, type, reference list, help, use in duplicate check); keys
+  never collide with entity-schema paths.
 - **M4:** the studio screen with design, preview, properties and settings.
   Its controls are in OpenUI5: `sap.m.SelectDialog` / `TableSelectDialog`
   instead of the SAPUI5-only `ValueHelpDialog`, and `sap.m.upload.UploadSet`.

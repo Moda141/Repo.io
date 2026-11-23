@@ -59,6 +59,11 @@ request templates + reference data registry.
       terms, price list; the combination unique per customer), mapped
       to C4C account sales data and ERP KNVV — not a single division
       field.
+- [ ] Template custom fields (ADR-0015 §1c): stored on the template version,
+      list fields bound to existing reference lists, values kept on the
+      request and its audit (never written back); duplicate check required
+      on create and custom templates, comparing author-chosen fields incl.
+      custom ones against earlier requests' captured values.
 - [ ] Template studio fields API (ADR-0015 §1b): for a (domain, source
       system), the source tables and columns mapped to model attributes,
       plus request-only fields; reference lists seeded from a column's

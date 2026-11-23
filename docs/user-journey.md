@@ -175,7 +175,7 @@ with this customer's values on the traced columns.
    and so does the account type for a C4C template; the requester does not
    choose them. On an ERP template the account type is a field of the form
    (ADR-0015).
-4. **Duplicate check** (creation templates with `match_check` enabled):
+4. **Duplicate check** (required on creation and custom templates, ADR-0015 §1c):
    the form surfaces potential matches against existing golden records —
    similar names within the template's account type, and the same phone,
    tax number or national ID anywhere in the domain;
@@ -336,7 +336,13 @@ history (unmerge is a governed change, not an undo button).
      max rows, unique rows. Simple conditions only: show or require a
      field when another field equals, does not equal, is one of, or is
      filled.
-   - Settings: `match_check` on/off and its fields, required
+   - **Custom fields** (ADR-0015 §1c): the author can start a custom
+     template or add custom fields to a source one — names, type, a list
+     bound to an existing reference list, *use in duplicate check*. They
+     stay with the request, are never written back; a field needed as
+     master data is proposed as a model attribute.
+   - Settings: `match_check` (required on create and custom templates)
+     and the fields it compares, required
      attachments, applicable workflows (they must write back to the
      template's target system, or not at all).
    - **Preview** the form in Arabic and English with the template's

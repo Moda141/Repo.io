@@ -143,7 +143,7 @@ Kafka topics (one subject per entity):
 |---------------------|---------------------|----------------------------------------|
 | **Customer**        | Sales / Marketing   | SAP C4C, CRM, campaigns, loyalty       |
 | **Vendor**          | Procurement         | SAP ERP, payments                      |
-| **Product (Book)**  | Publishing          | ISBN registry, warehouse, bookshops    |
+| **Product**         | Publishing / Supply | Books, e-books, educational kits, stationery and other sold items: ISBN registry (books), warehouse, bookshops |
 | **Author**          | Publishing          | Contracts, royalties                   |
 | **Employee**        | HR                  | SAP SuccessFactors sync                |
 | **Store / Outlet**  | Retail              | POS, inventory                         |

@@ -28,7 +28,7 @@ description: Use when working on Repo.io entity JSON Schemas, the Dropwizard RES
    into Postgres tables.
 4. **The UI is a consumer.** Never add business rules or entity definitions
    to `repoio-ui`; they belong in the spec and the service.
-5. **Entities are the Phase 1 set:** Customer, Vendor, Product (Book),
+5. **Entities are the Phase 1 set:** Customer, Vendor, Product (all sold items, not only books),
    Author, Employee, Store/Outlet — with GoldenRecord and ChangeRequest as
    first-class APIs. Adding a new entity is a spec change with a
    corresponding `openspec/changes/` entry.

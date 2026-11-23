@@ -37,7 +37,8 @@ Spark Structured Streaming, FastAPI and a Jena ontology service.
 
 - **Repo state:** M0 (scaffold, 12 modules, pom, Makefile, CI) is complete.
   M1–M9 are pending. Work milestone by milestone, in order.
-- **Phase 1 entities:** Customer, Vendor, Product (Book), Author, Employee,
+- **Phase 1 entities:** Customer, Vendor, Product (all sold items: books,
+  e-books, educational kits, stationery…), Author, Employee,
   Store/Outlet. `repoio-spec` owns their JSON Schemas.
 - **Two planes, cleanly split:** Postgres 15 is the *control plane*
   (metadata, workflow state, scripts, audit). Apache Iceberg is the *data

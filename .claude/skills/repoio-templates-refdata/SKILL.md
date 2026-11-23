@@ -83,13 +83,18 @@ description: Use when working on Repo.io request templates or reference data —
    attributes, plus request-only fields. A coded column's list is the
    (domain, system) reference list seeded from the column's distinct
    values and approved by a steward — never the raw distinct values.
-10. **Arrays are tables, rows are governed lines.** For a repeating group
+10. **Custom fields are request data** (ADR-0015 §1c): defined on the
+    template, list fields bound to an existing reference list, never
+    written back or mastered; promoting one is a model change. The
+    duplicate check is required on create and custom templates, on
+    author-chosen fields (custom ones compared with earlier requests).
+11. **Arrays are tables, rows are governed lines.** For a repeating group
    (sales areas, phones, bank accounts) each row is validated on its own;
    removing an existing row in a change request becomes a block line
    (for a sales area) — never a hard delete.
-11. **Template pre-fill fields validate against `repoio-spec`** entity
+12. **Template pre-fill fields validate against `repoio-spec`** entity
    schemas — a template is not a place to invent fields.
-12. **The UI owns nothing here** — templates, domains, roles and
+13. **The UI owns nothing here** — templates, domains, roles and
    reference data all come from APIs; the screens consume.
 
 ## Data model sketch

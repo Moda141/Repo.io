@@ -383,6 +383,12 @@ system (ADR-0015).**
   type, account group, governorate, …) becomes a reference list whose
   values come from Reference data management, seeded from the column's
   distinct values and approved by a steward (ADR-0015 §1b).
+- The author may also add **custom fields** (or start a custom template):
+  defined on the template, lists bound to existing reference lists, kept
+  with the request, never written back nor mastered — a field needed as
+  master data is proposed as a model attribute. The **duplicate check is
+  required** on create and custom templates; the author chooses the
+  fields it compares, custom ones included (ADR-0015 §1c).
 - A **C4C** template is made for **one account type** (for example a
   teacher template, a school template), because C4C validates by account
   type; its form has no unused fields. An **ERP** template does not fix the
@@ -588,7 +594,7 @@ Never split across emails, never stored for linking.
 |---------------------|---------------------|----------------------------------------|
 | **Customer**        | Sales / Marketing   | SAP C4C, CRM, campaigns, loyalty       |
 | **Vendor**          | Procurement         | SAP ERP, payments                      |
-| **Product (Book)**  | Publishing          | ISBN registry, warehouse, bookshops    |
+| **Product**         | Publishing / Supply | Books, e-books, educational kits, stationery and other sold items: ISBN registry (books), warehouse, bookshops |
 | **Author**          | Publishing          | Contracts, royalties                   |
 | **Employee**        | HR                  | SAP SuccessFactors sync                |
 | **Store / Outlet**  | Retail              | POS, inventory                         |
