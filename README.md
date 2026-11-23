@@ -383,6 +383,10 @@ system (ADR-0015).**
   type, account group, governorate, …) becomes a reference list whose
   values come from Reference data management, seeded from the column's
   distinct values and approved by a steward (ADR-0015 §1b).
+- **Every list a template shows comes from Reference data management**
+  (coded columns, custom list fields, condition and default values,
+  attachment document types); a template never holds its own values
+  (ADR-0015 §1d).
 - The author may also add **custom fields** (or start a custom template):
   defined on the template, lists bound to existing reference lists, kept
   with the request, never written back nor mastered — a field needed as

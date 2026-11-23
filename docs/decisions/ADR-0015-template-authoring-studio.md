@@ -104,6 +104,17 @@ never spans domains.
 - Switching the source system of a draft re-lists the fields; fields with no
   column in the new system are flagged and block publishing.
 
+### 1d. Every list comes from reference data
+
+*Amended 2026-11-23 (Mohamed).*
+
+Any list a template shows is a reference list from Reference data
+management: coded source columns, custom list fields, the values offered in
+conditions and defaults, and the document types of required attachments. A
+template never holds its own list of values, and the studio never reads raw
+column values as choices. A missing list or value is requested from
+Reference data management and appears after a steward approves it.
+
 ### 1c. Custom fields and a required duplicate check
 
 *Amended 2026-11-23 (Mohamed).*

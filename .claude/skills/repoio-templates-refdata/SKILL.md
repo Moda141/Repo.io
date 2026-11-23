@@ -83,6 +83,9 @@ description: Use when working on Repo.io request templates or reference data —
    attributes, plus request-only fields. A coded column's list is the
    (domain, system) reference list seeded from the column's distinct
    values and approved by a steward — never the raw distinct values.
+9b. **Every list is reference data** (ADR-0015 §1d): coded columns, custom
+    list fields, condition and default values, attachment document types —
+    never values held in a template or raw column values.
 10. **Custom fields are request data** (ADR-0015 §1c): defined on the
     template, list fields bound to an existing reference list, never
     written back or mastered; promoting one is a model change. The
