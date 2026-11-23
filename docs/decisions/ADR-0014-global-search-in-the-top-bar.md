@@ -25,10 +25,17 @@ to do this from the bar itself, without leaving the page they are on.
   panel.
 - **What the panel shows:**
   - the result count;
-  - type chips with counts, to narrow to one type;
-  - the best four results of each type, with a "Show all" link per type;
-  - for each result, the matched words highlighted, its ID and its path
-    (domain › repository, or source › schema).
+  - typed filters as removable chips (`type:`, `domain:`, `owner:`,
+    `source:`, in English or Arabic, such as `نوع:جدول`);
+  - type chips with counts: the four most relevant types, the rest under
+    More;
+  - a **best match** row on top;
+  - the groups ordered by their best result, four per type, with a "Show
+    all" link per type;
+  - a **preview pane** next to the list, which follows the mouse or the
+    keyboard. It has enough to tell same-name records apart: for a golden
+    record, its phones, place, source records, quality and last change. It
+    also has actions: Open, Lineage or Test cases, and Copy ID.
 - **Empty field:** the panel shows this browser's recent searches (local only)
   and "browse by type".
 - **Types searched:**
