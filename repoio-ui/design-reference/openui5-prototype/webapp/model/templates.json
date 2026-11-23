@@ -3487,6 +3487,92 @@
      ]
     }
    ]
+  },
+  "DOC_TYPE": {
+   "en": "Document type",
+   "ar": "نوع المستند",
+   "values": [
+    {
+     "code": "cr",
+     "en": "Commercial register extract",
+     "ar": "مستخرج السجل التجاري",
+     "systems": [
+      "c4c",
+      "erp",
+      "sf"
+     ]
+    },
+    {
+     "code": "tax",
+     "en": "Tax card",
+     "ar": "البطاقة الضريبية",
+     "systems": [
+      "c4c",
+      "erp",
+      "sf"
+     ]
+    },
+    {
+     "code": "bank",
+     "en": "Bank letter confirming the account",
+     "ar": "خطاب من البنك يؤكد الحساب",
+     "systems": [
+      "c4c",
+      "erp",
+      "sf"
+     ]
+    },
+    {
+     "code": "id",
+     "en": "ID of the authorised signatory",
+     "ar": "إثبات هوية المفوّض بالتوقيع",
+     "systems": [
+      "c4c",
+      "erp",
+      "sf"
+     ]
+    },
+    {
+     "code": "school",
+     "en": "School licence",
+     "ar": "ترخيص المدرسة",
+     "systems": [
+      "c4c",
+      "erp",
+      "sf"
+     ]
+    },
+    {
+     "code": "rights",
+     "en": "Publishing rights contract",
+     "ar": "عقد حقوق النشر",
+     "systems": [
+      "c4c",
+      "erp",
+      "sf"
+     ]
+    },
+    {
+     "code": "offer",
+     "en": "Signed offer letter",
+     "ar": "خطاب العرض الموقّع",
+     "systems": [
+      "c4c",
+      "erp",
+      "sf"
+     ]
+    },
+    {
+     "code": "resign",
+     "en": "Resignation letter",
+     "ar": "خطاب الاستقالة",
+     "systems": [
+      "c4c",
+      "erp",
+      "sf"
+     ]
+    }
+   ]
   }
  },
  "widgets": {
@@ -4313,6 +4399,7 @@
    "ar": "خطاب الاستقالة"
   }
  ],
+ "attachList": "DOC_TYPE",
  "visibility": {
   "customers": [
    {

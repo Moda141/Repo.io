@@ -662,7 +662,7 @@ sap.ui.define([
 			var wfs = T.workflows.filter(function (x) { return x.domain === dom && (!x.writeback || x.writeback === w.target || (st.workflows || []).indexOf(x.id) >= 0); });
 			box.addItem(new VBox(bare({ items: [
 				this._row(this.text("ts.p.attach"), new MultiComboBox({ width: "100%", editable: editable, selectedKeys: st.attachments || [],
-					items: T.attachKinds.map(function (a) { return new Item({ key: a.key, text: ar ? a.ar : a.en }); }), selectionFinish: function (e) { st.attachments = e.getSource().getSelectedKeys(); that._changed(); } }), this.text("ts.p.attachHint")),
+					items: (T.refLists[T.attachList] || { values: [] }).values.map(function (a) { return new Item({ key: a.code, text: ar ? a.ar : a.en }); }), selectionFinish: function (e) { st.attachments = e.getSource().getSelectedKeys(); that._changed(); } }), this.text("ts.p.attachHint") + " " + this.text("ts.p.attachRef")),
 				this._row(this.text("ts.p.workflows"), new MultiComboBox({ width: "100%", editable: editable, selectedKeys: st.workflows || [],
 					items: wfs.map(function (x) { return new Item({ key: x.id, text: (ar ? x.ar : x.en) + (x.secondApproval ? " · " + that.text("ts.twoApprovals") : "") + (x.writeback ? " · " + that._sysName(x.writeback) : "") }); }),
 					selectionFinish: function (e) { st.workflows = e.getSource().getSelectedKeys(); that._changed(); } }), this.text("ts.p.workflowsHint"), true),

@@ -827,6 +827,9 @@ REQUEST_VALUES = {
 
 def main():
     apply_src()
+    # Attachment document types are a reference list too (ADR-0015 §1d)
+    REF["DOC_TYPE"] = {"en": "Document type", "ar": "نوع المستند",
+                       "values": [v(a["key"], a["en"], a["ar"], ("c4c", "erp", "sf")) for a in ATTACH_KINDS]}
     import random
     rnd = random.Random(7)
     for t in TEMPLATES:
@@ -848,7 +851,7 @@ def main():
            # Identifiers compared across the whole domain by the duplicate check; names only within the account type
            "identifiers": ["mobile", "phone2", "taxNumber", "nationalId", "isbn"],
            "schema": SCHEMA, "refLists": REF, "widgets": WIDGETS, "types": TYPES, "starters": STARTERS,
-           "workflows": WORKFLOWS, "attachKinds": ATTACH_KINDS, "visibility": VISIBILITY,
+           "workflows": WORKFLOWS, "attachKinds": ATTACH_KINDS, "attachList": "DOC_TYPE", "visibility": VISIBILITY,
            "templates": TEMPLATES, "records": RECORDS, "requestValues": REQUEST_VALUES,
            # Custom-field types and the widgets each allows (ADR-0015 §1c)
            "customTypes": ["text", "longtext", "number", "date", "bool", "ref", "refMulti", "record"]}
