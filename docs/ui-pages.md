@@ -133,18 +133,19 @@
        - **(+) Template authoring** — steward side: a list of templates
          (domain, request type, status, version, usage) and the
          **template studio** (ADR-0015): fields from the schema ·
-         sections canvas (Design / Preview in AR·EN for C4C·ERP) ·
+         target system and account type set by the author · sections
+         canvas (Design / Preview in AR·EN) ·
          properties (widget by schema type — text, formatted input,
          dropdown / radio / value help from reference data, table for
          arrays such as sales areas, record picker, upload; tighten-only
          rules; simple conditions) · template settings (duplicate check,
-         attachments, workflows, write-back) · live checks and test
+         attachments, workflows) · live checks and test
          submit; draft → approve → publish, versioning, archive,
          visibility preview. [J6]
      - **(+) Reference data management** — governed code lists per
        (domain, source/target system pair): values, versions, activation;
        served to request forms as dropdowns — governed values are never
-       free-typed, switching the target system re-filters the lists live.
+       free-typed; the lists follow the template's target system (set by its author).
        Steward-maintained. [supports J3]
    - **Data Quality management**
      - **Test cases** — Great Expectations tests: repository gate tests

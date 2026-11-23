@@ -12,7 +12,7 @@
   - one template belongs to one domain;
   - fields come only from the `repoio-spec` entity schema;
   - reference values come only from Reference data management, filtered
-    by target system;
+    by target system (the template's, §1a);
   - author, approve and publish are separate RBAC actions, and published
     versions are immutable;
   - a template does not hard-bind one workflow.
@@ -45,6 +45,28 @@ layout, the fields that fit it, and sensible defaults:
 The domain is chosen first, from the user's granted domains only. A template
 never spans domains.
 
+### 1a. The author fixes the target system and the account type
+
+*Amended 2026-11-23 (Mohamed).*
+
+- **Target system:** the template's author sets it (SAP C4C or SAP ERP), not
+  the requester. The reference lists of every request made from the template
+  are the (domain, target system) lists. The workflows offered must write back
+  to that system, or not write back at all.
+- **Account type:** a template is made for one account type (for Customer:
+  bookshop, school, teacher, distributor, …; for Vendor: the vendor group). A
+  teacher gets a teacher template, and fields that a teacher never uses are
+  simply not on it. The value is fixed by the template: requesters do not
+  choose it, and it cannot drive a condition. A create template must have
+  one. Change, status, sensitive-data and link templates may be for all account
+  types; the record picker then offers only records of the template's account
+  type when it has one.
+- **Duplicate check scope:**
+  - name similarity is looked for **within the template's account type only**;
+  - identifiers (mobile, landline, tax number, national ID) are compared
+    **across the whole domain**, whatever the account type, as agreed for
+    matching.
+
 ### 2. The studio
 
 The studio has three panes.
@@ -55,11 +77,11 @@ The studio has three panes.
 - **Canvas:** sections with ordered fields. There are two views. *Design*
   shows each field's widget, badges and errors. *Preview* renders the real
   form as the requester will see it, in Arabic or English and for a chosen
-  target system (C4C or ERP).
+  target system the author set (C4C or ERP).
 - **Properties:** the selected field's or section's settings. When nothing is
   selected, it shows the template's settings: duplicate check and its fields,
-  required attachments, applicable workflows, write-back targets and a
-  visibility preview.
+  required attachments, applicable workflows and a visibility preview. The
+  target system and the account type are in the studio header.
 
 ### 3. How a field is presented, as allowed by its schema type
 
@@ -80,8 +102,8 @@ The studio has three panes.
   schema-required field optional or accept values the schema rejects.
 - **Reference lists** are bound by the schema. The studio picks the
   presentation, not the values. The values come from Reference data
-  management for the selected target system, so a list updated there updates
-  every template.
+  management for the template's target system, so a list updated there
+  updates every template.
 - **Cascades** (governorate → territory → school, sales org → distribution
   channel and division) come from the parent links in the reference data. The
   studio only switches a cascade on; it never defines the mapping.
@@ -105,6 +127,11 @@ The studio has three panes.
   - conditions refer to fields that are on the form;
   - no field is hidden while it is required;
   - cascades have their parent on the form;
+  - a create template has an account type, and the account-type field is not
+    also on the form;
+  - the workflows offered write back to the template's target system (or not
+    at all);
+  - defaults and condition values are valid in the target system;
   - the type-specific rules hold (for example, a sensitive-data template has
     an attachment and a second-approval workflow).
 - **Test submit** runs, in Preview, the same server-side validation and
@@ -147,3 +174,5 @@ its own.
    starting set.
 2. Whether conditions may also make a field read-only, not only shown or
    required.
+3. The full list of customer account types (the sample adds *teacher* to
+   bookshop, school, distributor and consumer).

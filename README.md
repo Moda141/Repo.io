@@ -12,8 +12,9 @@ through a connections hub where tokens live in a secret store; data
 platforms (Databricks, Snowflake, Data Fabric, …) read golden tables in
 place from each repository's connection details — see §2.4, §2.5 and
 ADR-0006. Change requests start
-from domain-scoped request templates, with reference lists filtered by
-the selected target system — see §2.6.
+from domain-scoped request templates, each made for one target system and
+account type, with reference lists filtered by that target system — see
+§2.6.
 
 The repo tree mirrors OpenMetadata, while the runtime stack is extended with
 **Apache Iceberg** (catalog + tables + indexing), **Apache Kafka** (event bus),
@@ -332,8 +333,9 @@ the control plane instead of editing environment variables per deploy.
 **Decision: request templates are scoped to exactly one domain, and the
 Templates catalog each user sees is filtered by their role's domain
 grants. Reference data is assigned by domain and by source/target
-system, and the reference lists in request forms follow the selected
-target system.**
+system. The template's author sets the target system (and the account
+type), and the reference lists in request forms follow that target
+system (ADR-0015).**
 
 - A domain is a master-data entity type — Customer, Vendor, Product,
   Author, Employee, Store (the Entity list in §3) — and nothing else.
@@ -372,9 +374,14 @@ target system.**
   schema in `repoio-spec`.
 - Reference data (code lists, picklists) entries are assigned to a
   (domain, source-or-target system) pair — SAP C4C, SAP ERP, SQL Server,
-  … In request forms, the reference lists shown are filtered by the
-  selected target system: values valid for C4C never leak into an
-  ERP-targeted request.
+  … The template's author sets the target system, not the requester; in
+  request forms, the reference lists shown are filtered by it: values
+  valid for C4C never leak into an ERP-targeted request.
+- A template is made for **one account type** (for example a teacher
+  template, a school template), so its form has no unused fields. The
+  duplicate check looks for similar names within that account type only;
+  phones, tax numbers and national IDs are compared across the whole
+  domain.
 - Templates are the front door of the governed chain: template →
   request → workflow (§2.4) → optional write-back to C4C/ERP. The
   end-to-end user journeys for this chain — and for every other console
@@ -890,8 +897,8 @@ Recommended order:
    theme, RTL/LTR, authentication integration and reusable controls; then
    migrate existing screens incrementally. Include the role-filtered
    Templates catalog (grouped by domain), the request form with
-   target-system-filtered reference lists, and the potential-match
-   duplicate check.
+   reference lists filtered by the template's target system, the
+   potential-match duplicate check, and the template studio (ADR-0015).
 5. **M5 — MCP and identity:** Entra ID, role-based access and per-user
    agent scopes. Server-side role→domain template visibility lands with
    the identity work.
@@ -942,8 +949,8 @@ Recommended order:
   Admin (typically master data stewards); the user selects from applicable
   published workflows at request creation.
 - **Reference data:** code lists are assigned by (domain, source/target
-  system); reference lists in request forms are filtered by the selected
-  target system.
+  system); reference lists in request forms are filtered by the target
+  system the template's author set (ADR-0015).
 
 ### Remaining implementation details
 

@@ -12,8 +12,8 @@ description: Use when working on Repo.io request templates or reference data —
    exactly one domain — cross-domain templates are explicitly rejected.
 2. **Reference data is assigned by domain and by data source / target
    system (SAP C4C, SAP ERP, …).** The reference lists in request forms
-   show only the entries assigned to the pair — filtered live when the
-   user selects the target system.
+   show only the entries assigned to the pair — the target system is set
+   by the template's author, never by the requester (ADR-0015).
 
 ## What this domain owns
 
@@ -62,7 +62,7 @@ description: Use when working on Repo.io request templates or reference data —
    audited (who, what, when, which version).
 6. **Reference data follows the (domain, system) pair.** Entries assigned
    to C4C never appear in an ERP-targeted request's lists. The filter is
-   applied by the API serving the lists — the UI passes the selected
+   applied by the API serving the lists — the UI passes the template's
    target system as a parameter; it must not receive the full list and
    filter client-side.
 7. **Templates tighten, never loosen** (ADR-0015). A layout may make a
@@ -72,13 +72,18 @@ description: Use when working on Repo.io request templates or reference data —
    values or cascade mappings — those come from reference data.
    Conditions are only "show / require when another field equals, does
    not equal, is one of, or is filled": no scripts or formulas.
-8. **Arrays are tables, rows are governed lines.** For a repeating group
+8. **One target system and one account type per template** (ADR-0015
+   §1a), both set by the author. A create template must have an account
+   type; its account-type field is fixed, never on the form or in a
+   condition. Workflows offered write back to that target system or not
+   at all.
+9. **Arrays are tables, rows are governed lines.** For a repeating group
    (sales areas, phones, bank accounts) each row is validated on its own;
    removing an existing row in a change request becomes a block line
    (for a sales area) — never a hard delete.
-9. **Template pre-fill fields validate against `repoio-spec`** entity
+10. **Template pre-fill fields validate against `repoio-spec`** entity
    schemas — a template is not a place to invent fields.
-10. **The UI owns nothing here** — templates, domains, roles and
+11. **The UI owns nothing here** — templates, domains, roles and
    reference data all come from APIs; the screens consume.
 
 ## Data model sketch
@@ -89,6 +94,9 @@ request_template {
   domain            → customer | vendor | product | author | employee | store
                       // domain IS the entity type (README §3); one or more repos per domain (ADR-0001)
   request_type      → create | change | status | sensitive | link   (ADR-0015)
+  target_system     → sap_c4c | sap_erp        // set by the author, not the requester
+  account_type      → code from the domain's account-type list, or null = all
+                      (required for create)
   layout            → JSON: sections[] → fields[] {path, widget, required,
                       readonly, prefill, default, help{en,ar}, cascade,
                       condition{field, op: eq|ne|in|filled, value},
@@ -118,7 +126,7 @@ README). User journey:
    role-filtered server-side, grouped by domain.
 2. Selecting a template opens the request form — pre-filled, fields
    validated against the `repoio-spec` entity schema, reference-list
-   fields as dropdowns filtered by (domain, selected target system).
+   fields as dropdowns filtered by (domain, template's target system).
 3. For creation templates with `match_check` enabled, the form runs a
    potential-match check against existing golden records; the user
    confirms "not a duplicate" or links the request to the existing
@@ -142,9 +150,11 @@ journey: `docs/user-journey.md`.
   call, not just the UI.
 - Creating a template with two domains (or a domain outside the enum) is
   rejected by the API.
-- Request form: selecting target system C4C shows only (domain, C4C)
-  reference entries; switching to ERP swaps the lists — verified at the
-  API level with both parameters.
+- Request form: a C4C template's form shows only (domain, C4C) reference
+  entries and an ERP template's only (domain, ERP) — verified at the API
+  level with both parameters.
+- Duplicate check: names compared within the template's account type
+  only; phone, tax number and national ID across the whole domain.
 - A user without the template-authoring role cannot create or publish
   templates; approve is a different action than author.
 - Published template edits create version N+1; version N remains

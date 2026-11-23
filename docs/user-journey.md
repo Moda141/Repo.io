@@ -170,11 +170,14 @@ with this customer's values on the traced columns.
 3. Selecting a template opens the request form, pre-filled from the
    template; fields validate against the `repoio-spec` entity schema,
    and reference-list fields are dropdowns served by the
-   (domain, selected target system) reference-data API — governed
-   values are never free-typed. Switching the target system re-filters
-   the lists live.
+   (domain, template's target system) reference-data API — governed
+   values are never free-typed. The target system and the account type
+   come from the template (the author set them); the requester does not
+   choose them (ADR-0015).
 4. **Duplicate check** (creation templates with `match_check` enabled):
-   the form surfaces potential matches against existing golden records;
+   the form surfaces potential matches against existing golden records —
+   similar names within the template's account type, and the same phone,
+   tax number or national ID anywhere in the domain;
    the user confirms "not a duplicate" or links the request to the
    existing record. Submitting with an unresolved flagged match is
    rejected or routed to review.
@@ -312,7 +315,10 @@ history (unmerge is a governed change, not an undo button).
    closed enum from README §3, the entity type, from the steward's
    granted domains only) and the **request type** (create · change
    selected fields · change status · change sensitive data · link
-   records), which gives a starter layout.
+   records), which gives a starter layout; then the **target system**
+   (C4C or ERP) and the **account type** the template is for (a teacher
+   template carries only what a teacher needs; a create template must
+   have one).
    - Add fields from the `repoio-spec` schema to sections on the canvas;
      nothing outside the schema can be added.
    - Choose how each field is presented, from what its schema type allows:
@@ -326,9 +332,10 @@ history (unmerge is a governed change, not an undo button).
      field when another field equals, does not equal, is one of, or is
      filled.
    - Settings: `match_check` on/off and its fields, required
-     attachments, applicable workflows, write-back targets.
-   - **Preview** the form in Arabic and English for C4C or ERP (the
-     reference lists re-filter), and **test submit** it: the same
+     attachments, applicable workflows (they must write back to the
+     template's target system, or not at all).
+   - **Preview** the form in Arabic and English with the template's
+     target system's lists, and **test submit** it: the same
      validation and duplicate check as a real request, without creating
      one.
 3. **Author → Approve → Publish are separate RBAC actions**; a second

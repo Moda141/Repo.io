@@ -231,8 +231,9 @@ rule has a reason — understand it, then follow it.
     sources; a source may feed several repositories. The Templates catalog is filtered **server-side** by the
     user's role→domain grants — hiding rows in the UI is presentation,
     not authorization.
-    Reference-data lists are filtered by the selected target system at
-    the API level: C4C values must never reach an ERP-targeted request.
+    Reference-data lists are filtered by the template's target system
+    (set by the author, never by the requester — ADR-0015) at the API
+    level: C4C values must never reach an ERP-targeted request.
 15. **Relationships are governed first-class data, steward-edited.**
     The relationship type catalog (README §2.3 seed catalog) is the
     only source of relationship types — never invent a type per
@@ -307,7 +308,8 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   only; ADR-0014: global search in the top bar on OpenSearch, with a
   discovery-only golden-record search projection; ADR-0015: template
   authoring studio — widgets by schema type, tables for arrays,
-  tighten-only rules, simple conditions).
+  tighten-only rules, simple conditions; the author fixes the target
+  system and the account type).
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
   config or commands.
