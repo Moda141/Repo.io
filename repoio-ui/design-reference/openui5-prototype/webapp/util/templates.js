@@ -85,7 +85,8 @@ sap.ui.define([], function () {
 			var L = this.T.refLists[list];
 			if (!L) { return []; }
 			return L.values.filter(function (v) {
-				return (!system || v.systems.indexOf(system) >= 0) && (parentValue === undefined || !v.parents || v.parents.indexOf(parentValue) >= 0);
+				// A tree list chosen at its leaves offers no category nodes (ADR-0017 §2)
+				return !(L.leafOnly && v.node) && (!system || v.systems.indexOf(system) >= 0) && (parentValue === undefined || !v.parents || v.parents.indexOf(parentValue) >= 0);
 			});
 		},
 		/* The largest number of values a list has in any one system (radio buttons allow at most five) */

@@ -170,7 +170,7 @@ sap.ui.define([
 		},
 		onTab: function () { this._apply(); },
 		onClear: function () { var m = this.getView().getModel("tl"), f = EMPTY(); f.q = m.getProperty("/f/q"); m.setProperty("/f", f); this._apply(); },
-		onRefData: function () { this.router().navTo("page", { key: "referenceData" }); },
+		onRefData: function () { this.router().navTo("refdata"); },
 		/* Selection: new version (published, no draft yet), archive (published, no draft), delete (drafts only) */
 		_selected: function () {
 			var T = this._T(), t = this.byId("tlTable");

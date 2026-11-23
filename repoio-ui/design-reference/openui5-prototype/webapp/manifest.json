@@ -139,6 +139,10 @@
 			"templates": {
 				"type": "sap.ui.model.json.JSONModel",
 				"uri": "model/templates.json"
+			},
+			"refdata": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/refdata.json"
 			}
 		},
 		"resources": {
@@ -353,6 +357,16 @@
 					"target": "template"
 				},
 				{
+					"name": "refdata",
+					"pattern": "requests/reference-data",
+					"target": "refdata"
+				},
+				{
+					"name": "refList",
+					"pattern": "requests/reference-data/{id}",
+					"target": "refList"
+				},
+				{
 					"name": "page",
 					"pattern": "page/{key}",
 					"target": "placeholder"
@@ -552,6 +566,16 @@
 				"template": {
 					"id": "template",
 					"name": "TemplateStudio",
+					"level": 3
+				},
+				"refdata": {
+					"id": "refdata",
+					"name": "RefData",
+					"level": 2
+				},
+				"refList": {
+					"id": "refList",
+					"name": "RefList",
 					"level": 3
 				}
 			}

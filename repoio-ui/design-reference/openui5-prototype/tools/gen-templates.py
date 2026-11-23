@@ -611,10 +611,14 @@ REF.update({
         v("ZBOK", "Printed book", "كتاب مطبوع", ("erp",)), v("ZEBK", "E-book", "كتاب إلكتروني", ("erp",)),
         v("ZEDU", "Educational kit", "حقيبة تعليمية", ("erp",)), v("ZSTA", "Stationery", "أدوات مكتبية", ("erp",)),
         v("ZDIG", "Digital subscription", "اشتراك رقمي", ("erp",)), v("ZMER", "Merchandise", "منتجات ترويجية", ("erp",))]},
-    "MATERIAL_GROUP": {"en": "Product group", "ar": "مجموعة المنتجات", "values": [
-        v("SCHL", "School books", "الكتب المدرسية", ("erp",)), v("CHLD", "Children's books", "كتب الأطفال", ("erp",)), v("NOVL", "Fiction and general", "الروايات والكتب العامة", ("erp",)),
-        v("LRNG", "Learning tools", "الوسائل التعليمية", ("erp",)), v("OFFC", "Office and school supplies", "الأدوات المكتبية والمدرسية", ("erp",)),
-        v("PLTF", "Digital platforms", "المنصات الرقمية", ("erp",))]},
+    # A tree inside the list (ADR-0017 §2): Category → Group, chosen at the group level (leaves only)
+    "MATERIAL_GROUP": {"en": "Product group", "ar": "مجموعة المنتجات", "levels": [{"en": "Category", "ar": "الفئة"}, {"en": "Group", "ar": "المجموعة"}], "leafOnly": True, "values": [
+        dict(v("BOOK", "Books", "الكتب", ("erp",)), node=True), dict(v("SUPP", "Supplies and tools", "المستلزمات والأدوات", ("erp",)), node=True),
+        dict(v("DIGI", "Digital", "الرقمي", ("erp",)), node=True),
+        dict(v("SCHL", "School books", "الكتب المدرسية", ("erp",)), up="BOOK"), dict(v("CHLD", "Children's books", "كتب الأطفال", ("erp",)), up="BOOK"),
+        dict(v("NOVL", "Fiction and general", "الروايات والكتب العامة", ("erp",)), up="BOOK"),
+        dict(v("LRNG", "Learning tools", "الوسائل التعليمية", ("erp",)), up="SUPP"), dict(v("OFFC", "Office and school supplies", "الأدوات المكتبية والمدرسية", ("erp",)), up="SUPP"),
+        dict(v("PLTF", "Digital platforms", "المنصات الرقمية", ("erp",)), up="DIGI")]},
     "UNIT": {"en": "Unit", "ar": "الوحدة", "values": [
         v("EA", "Each", "قطعة", ("erp",)), v("PAK", "Pack", "عبوة", ("erp",)), v("SET", "Set", "طقم", ("erp",)), v("LIC", "Licence", "ترخيص", ("erp",))]},
     "GRADE": {"en": "Grade level", "ar": "المرحلة الدراسية", "values": [
@@ -762,8 +766,9 @@ RECORDS["employees"] = [
 # an existing reference list. Fields marked "match" take part in the duplicate check against earlier requests' values.
 REF.update({
     "EDU_ADMIN": {"en": "Education administration", "ar": "الإدارة التعليمية", "values": [
-        v("NC", "Nasr City", "مدينة نصر"), v("HEL", "Heliopolis", "مصر الجديدة"), v("DOK", "Dokki", "الدقي"), v("OCT", "6th of October", "السادس من أكتوبر"),
-        v("MON", "Montaza – Alexandria", "المنتزه – الإسكندرية"), v("MNS", "Mansoura", "المنصورة")]},
+        v("NC", "Nasr City", "مدينة نصر", parents=["01"]), v("HEL", "Heliopolis", "مصر الجديدة", parents=["01"]), v("DOK", "Dokki", "الدقي", parents=["02"]),
+        v("OCT", "6th of October", "السادس من أكتوبر", parents=["02"]), v("MON", "Montaza – Alexandria", "المنتزه – الإسكندرية", parents=["03"]),
+        v("MNS", "Mansoura", "المنصورة", parents=["04"])]},
     "ISSUE_CATEGORY": {"en": "Issue category", "ar": "فئة المشكلة", "values": [
         v("DUP", "Looks like a duplicate", "يبدو مكرراً"), v("WRN", "Wrong value", "قيمة خاطئة"), v("OLD", "Out of date", "بيانات قديمة"),
         v("MIS", "Missing data", "بيانات ناقصة"), v("LNK", "Wrong relationship", "علاقة خاطئة")]},
@@ -825,6 +830,111 @@ REQUEST_VALUES = {
 }
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Reference data management (ADR-0017): list metadata, hierarchies, codes per system, proposals, usage.
+OWNERS = {"customers": "سارة عادل", "vendors": "هالة سمير", "products": "كريم فوزي", "employees": "هالة سمير"}
+# Explicit parent lists where no schema cascade says it (EDU_ADMIN is a custom-field list)
+PARENT_LIST = {"EDU_ADMIN": "GOVERNORATE"}
+# Codes that differ in a system (crosswalk): list → system → master code → system code
+SYS_CODES = {
+    "GOVERNORATE": {"erp": {"01": "C", "02": "GZ", "03": "ALX", "04": "DK", "05": "SHR", "06": "KB", "07": "GH", "08": "AST", "09": "SHG", "10": "ASN"},
+                    "sf": {"01": "EG-C", "02": "EG-GZ", "03": "EG-ALX", "04": "EG-DK", "05": "EG-SHR", "06": "EG-KB", "07": "EG-GH", "08": "EG-AST", "09": "EG-SHG", "10": "EG-ASN"}},
+    "PAYMENT_TERMS": {"c4c": {"NT30": "Z030", "NT60": "Z060"}},
+    "BLOCK_STATUS": {"erp": {"ACT": "", "BLK": "01", "OBS": "X"}},
+    "CURRENCY": {},
+}
+# Proposed values (status "proposed"): from seeding a source column, from a steward or from a request
+PROPOSED = {
+    "ACCOUNT_TYPE": [{"code": "01b", "en": "Retailr", "ar": "Retailr", "systems": ["c4c"], "source": "seed", "found": {"c4c": 37}, "by": "", "note": "Typo of Retailer (bookshop)"},
+                     {"code": "06", "en": "Book club", "ar": "نادي كتاب", "systems": ["c4c"], "source": "seed", "found": {"c4c": 112}, "by": "", "note": ""}],
+    "ACCOUNT_GROUP": [{"code": "Z099", "en": "Old domestic group", "ar": "مجموعة محلية قديمة", "systems": ["erp"], "source": "seed", "found": {"erp": 9}, "by": "", "note": "Retired in ERP 2024"}],
+    "GOVERNORATE": [{"code": "11", "en": "Red Sea", "ar": "البحر الأحمر", "systems": ["c4c", "erp", "sf"], "source": "steward", "found": {}, "by": "سارة عادل", "note": ""},
+                    {"code": "12", "en": "Luxor", "ar": "الأقصر", "systems": ["c4c", "erp", "sf"], "source": "steward", "found": {}, "by": "محمد", "note": ""}],
+    "TERRITORY": [{"code": "UPE-4", "en": "Upper Egypt – Luxor", "ar": "الصعيد – الأقصر", "systems": ["c4c", "erp"], "parents": ["12"], "source": "steward", "found": {}, "by": "محمد",
+                   "note": "Waits for its parent governorate"}],
+    "EDU_ADMIN": [{"code": "ZAG", "en": "Zagazig", "ar": "الزقازيق", "systems": ["c4c", "erp"], "parents": ["05"], "source": "request", "found": {}, "by": "سارة عادل", "note": "Asked by CR-2026-10533"}],
+    "MATERIAL_GROUP": [{"code": "MAPS", "en": "Maps and atlases", "ar": "الخرائط والأطالس", "systems": ["erp"], "up": "BOOK", "source": "seed", "found": {"erp": 64}, "by": "", "note": ""},
+                       {"code": "SCH", "en": "School bks", "ar": "School bks", "systems": ["erp"], "up": "BOOK", "source": "seed", "found": {"erp": 18}, "by": "", "note": "Same as School books"}],
+    "DEPARTMENT": [{"code": "LOG", "en": "Logistics", "ar": "الخدمات اللوجستية", "systems": ["sf"], "source": "seed", "found": {"sf": 41}, "by": "", "note": ""}],
+}
+
+
+def build_refdata():
+    import random
+    rnd = random.Random(11)
+    use = {}
+    domains = {}
+    for dom, groups in SCHEMA.items():
+        for g in groups:
+            for fld in g["fields"]:
+                for x in [fld] + fld.get("columns", []):
+                    if x.get("list"):
+                        domains.setdefault(x["list"], set()).add(dom)
+    parent = dict(PARENT_LIST)
+    for dom, groups in SCHEMA.items():
+        for g in groups:
+            fields = {f["path"]: f for f in g["fields"]}
+            for gg in groups:
+                fields.update({f["path"]: f for f in gg["fields"]})
+            for fld in g["fields"]:
+                for x in [fld] + fld.get("columns", []):
+                    if x.get("parent"):
+                        par = fields.get(x["parent"]) or next((c for c in fld.get("columns", []) if c["path"] == x["parent"]), None)
+                        if par and par.get("list"):
+                            parent[x["list"]] = par["list"]
+    for t in TEMPLATES:
+        cf = {c["key"]: c for c in t.get("customFields", [])}
+        for sec_ in t["sections"]:
+            for f_ in sec_["fields"]:
+                if f_["path"].startswith("c:"):
+                    c = cf.get(f_["path"][2:])
+                    if c and c.get("list"):
+                        domains.setdefault(c["list"], set()).add(t["domain"])
+                        use.setdefault(c["list"], []).append({"template": t["id"], "en": t["en"], "ar": t["ar"], "field": c["en"], "fieldAr": c["ar"], "custom": True})
+                    continue
+                d = next((fl_ for g in SCHEMA[t["domain"]] for fl_ in g["fields"] if fl_["path"] == f_["path"]), None)
+                if not d:
+                    continue
+                for x in [d] + d.get("columns", []):
+                    if x.get("list"):
+                        use.setdefault(x["list"], []).append({"template": t["id"], "en": t["en"], "ar": t["ar"], "field": x["en"], "fieldAr": x["ar"], "custom": False})
+    domains.setdefault("DOC_TYPE", set()).update(["customers", "vendors", "products", "employees"])
+    lists = []
+    for code, L in REF.items():
+        doms = sorted(domains.get(code, []))
+        systems = sorted({s_ for val in L["values"] for s_ in val["systems"]})
+        vals = []
+        for val in L["values"]:
+            o = {"code": val["code"], "en": val["en"], "ar": val["ar"], "systems": val["systems"], "status": "approved"}
+            if val.get("parents"): o["parents"] = val["parents"]
+            if val.get("up"): o["up"] = val["up"]
+            if val.get("node"): o["node"] = True
+            codes = {sy: m[val["code"]] for sy, m in SYS_CODES.get(code, {}).items() if val["code"] in m}
+            if codes: o["codes"] = codes
+            seed = L.get("seed", {})
+            o["found"] = {sy: rnd.randint(40, 90000) for sy in seed if sy in val["systems"]} if not val.get("node") else {}
+            vals.append(o)
+        for pv in PROPOSED.get(code, []):
+            o = dict(pv, status="proposed")
+            vals.append(o)
+        owner = OWNERS.get(doms[0], "محمد") if len(doms) == 1 else "محمد"
+        lists.append({
+            "code": code, "en": L["en"], "ar": L["ar"], "domains": doms, "systems": systems, "parent": parent.get(code, ""),
+            "children": [], "levels": L.get("levels", []), "leafOnly": bool(L.get("leafOnly")), "owner": owner,
+            "version": rnd.randint(1, 9), "updated": "2026-%02d-%02d %02d:%02d" % (rnd.randint(6, 11), rnd.randint(1, 22), rnd.randint(8, 17), rnd.choice([0, 15, 30, 45])),
+            "seed": L.get("seed", {}), "values": vals, "usedBy": use.get(code, []),
+            "history": [{"at": "2026-11-20 10:00", "who": owner, "en": "Version published", "ar": "نُشر إصدار"}]})
+    by = {l_["code"]: l_ for l_ in lists}
+    for l_ in lists:
+        if l_["parent"] and l_["parent"] in by:
+            by[l_["parent"]]["children"].append(l_["code"])
+    with open(os.path.join(ROOT, "refdata.json"), "w", encoding="utf-8") as fh:
+        json.dump({"_comment": "Sample for Reference data management (ADR-0017). In the product: the refdata API over ref_list, ref_value, ref_value_code, ref_value_parent and ref_change in the control plane.",
+                   "me": "محمد", "systemNames": {"c4c": "SAP C4C", "erp": "SAP ERP", "sf": "SAP SuccessFactors"}, "lists": lists}, fh, ensure_ascii=False, indent=1)
+    print("refdata.json:", len(lists), "lists,", sum(1 for l_ in lists if l_["parent"] or l_["levels"]), "hierarchies,",
+          sum(1 for l_ in lists for x in l_["values"] if x["status"] == "proposed"), "proposed values")
+
+
 def main():
     apply_src()
     # Attachment document types are a reference list too (ADR-0015 §1d)
@@ -855,6 +965,7 @@ def main():
            "templates": TEMPLATES, "records": RECORDS, "requestValues": REQUEST_VALUES,
            # Custom-field types and the widgets each allows (ADR-0015 §1c)
            "customTypes": ["text", "longtext", "number", "date", "bool", "ref", "refMulti", "record"]}
+    build_refdata()
     with open(os.path.join(ROOT, "templates.json"), "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=1)
     print("templates.json:", len(TEMPLATES), "templates,", sum(len(g["fields"]) for d in SCHEMA.values() for g in d), "schema fields,", len(REF), "reference lists")

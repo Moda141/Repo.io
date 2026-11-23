@@ -2721,14 +2721,53 @@
   "MATERIAL_GROUP": {
    "en": "Product group",
    "ar": "مجموعة المنتجات",
+   "levels": [
+    {
+     "en": "Category",
+     "ar": "الفئة"
+    },
+    {
+     "en": "Group",
+     "ar": "المجموعة"
+    }
+   ],
+   "leafOnly": true,
    "values": [
+    {
+     "code": "BOOK",
+     "en": "Books",
+     "ar": "الكتب",
+     "systems": [
+      "erp"
+     ],
+     "node": true
+    },
+    {
+     "code": "SUPP",
+     "en": "Supplies and tools",
+     "ar": "المستلزمات والأدوات",
+     "systems": [
+      "erp"
+     ],
+     "node": true
+    },
+    {
+     "code": "DIGI",
+     "en": "Digital",
+     "ar": "الرقمي",
+     "systems": [
+      "erp"
+     ],
+     "node": true
+    },
     {
      "code": "SCHL",
      "en": "School books",
      "ar": "الكتب المدرسية",
      "systems": [
       "erp"
-     ]
+     ],
+     "up": "BOOK"
     },
     {
      "code": "CHLD",
@@ -2736,7 +2775,8 @@
      "ar": "كتب الأطفال",
      "systems": [
       "erp"
-     ]
+     ],
+     "up": "BOOK"
     },
     {
      "code": "NOVL",
@@ -2744,7 +2784,8 @@
      "ar": "الروايات والكتب العامة",
      "systems": [
       "erp"
-     ]
+     ],
+     "up": "BOOK"
     },
     {
      "code": "LRNG",
@@ -2752,7 +2793,8 @@
      "ar": "الوسائل التعليمية",
      "systems": [
       "erp"
-     ]
+     ],
+     "up": "SUPP"
     },
     {
      "code": "OFFC",
@@ -2760,7 +2802,8 @@
      "ar": "الأدوات المكتبية والمدرسية",
      "systems": [
       "erp"
-     ]
+     ],
+     "up": "SUPP"
     },
     {
      "code": "PLTF",
@@ -2768,14 +2811,15 @@
      "ar": "المنصات الرقمية",
      "systems": [
       "erp"
-     ]
+     ],
+     "up": "DIGI"
     }
    ],
    "seed": {
     "erp": {
      "column": "mm.mara.MATKL",
-     "distinct": 9,
-     "approved": 6
+     "distinct": 12,
+     "approved": 9
     }
    }
   },
@@ -3355,6 +3399,9 @@
      "systems": [
       "c4c",
       "erp"
+     ],
+     "parents": [
+      "01"
      ]
     },
     {
@@ -3364,6 +3411,9 @@
      "systems": [
       "c4c",
       "erp"
+     ],
+     "parents": [
+      "01"
      ]
     },
     {
@@ -3373,6 +3423,9 @@
      "systems": [
       "c4c",
       "erp"
+     ],
+     "parents": [
+      "02"
      ]
     },
     {
@@ -3382,6 +3435,9 @@
      "systems": [
       "c4c",
       "erp"
+     ],
+     "parents": [
+      "02"
      ]
     },
     {
@@ -3391,6 +3447,9 @@
      "systems": [
       "c4c",
       "erp"
+     ],
+     "parents": [
+      "03"
      ]
     },
     {
@@ -3400,6 +3459,9 @@
      "systems": [
       "c4c",
       "erp"
+     ],
+     "parents": [
+      "04"
      ]
     }
    ]
