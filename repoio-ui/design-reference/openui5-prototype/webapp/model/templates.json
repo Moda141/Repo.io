@@ -3,8 +3,15 @@
  "me": "محمد",
  "grants": [
   "customers",
-  "vendors"
+  "vendors",
+  "products",
+  "employees"
  ],
+ "systemNames": {
+  "c4c": "SAP C4C",
+  "erp": "SAP ERP",
+  "sf": "SAP SuccessFactors"
+ },
  "scope": {
   "customers": {
    "c4c": "accountType",
@@ -12,6 +19,12 @@
   },
   "vendors": {
    "erp": "vendorGroup"
+  },
+  "products": {
+   "erp": "materialType"
+  },
+  "employees": {
+   "sf": "employeeClass"
   }
  },
  "systems": {
@@ -21,6 +34,12 @@
   ],
   "vendors": [
    "erp"
+  ],
+  "products": [
+   "erp"
+  ],
+  "employees": [
+   "sf"
   ]
  },
  "scopeSystems": [
@@ -30,7 +49,8 @@
   "mobile",
   "phone2",
   "taxNumber",
-  "nationalId"
+  "nationalId",
+  "isbn"
  ],
  "schema": {
   "customers": [
@@ -818,6 +838,513 @@
      }
     ]
    }
+  ],
+  "products": [
+   {
+    "key": "identity",
+    "en": "Book",
+    "ar": "الكتاب",
+    "fields": [
+     {
+      "path": "name",
+      "en": "Title (Arabic)",
+      "ar": "العنوان (عربي)",
+      "type": "text",
+      "required": true,
+      "src": {
+       "erp": "mm.makt.MAKTX"
+      }
+     },
+     {
+      "path": "nameEn",
+      "en": "Title (English)",
+      "ar": "العنوان (إنجليزي)",
+      "type": "text",
+      "required": false,
+      "src": {
+       "erp": "mm.makt.MAKTX_EN"
+      }
+     },
+     {
+      "path": "materialType",
+      "en": "Material type",
+      "ar": "نوع المادة",
+      "type": "ref",
+      "required": true,
+      "list": "MATERIAL_TYPE",
+      "src": {
+       "erp": "mm.mara.MTART"
+      }
+     },
+     {
+      "path": "materialGroup",
+      "en": "Subject",
+      "ar": "المادة الدراسية / التصنيف",
+      "type": "ref",
+      "required": true,
+      "list": "MATERIAL_GROUP",
+      "src": {
+       "erp": "mm.mara.MATKL"
+      }
+     },
+     {
+      "path": "isbn",
+      "en": "ISBN",
+      "ar": "الرقم الدولي (ISBN)",
+      "type": "isbn",
+      "required": false,
+      "src": {
+       "erp": "mm.mara.EAN11"
+      }
+     },
+     {
+      "path": "authorName",
+      "en": "Author (as printed)",
+      "ar": "المؤلف (كما في الكتاب)",
+      "type": "text",
+      "required": false,
+      "src": {
+       "erp": "mm.mara.ZZAUTHOR"
+      }
+     },
+     {
+      "path": "edition",
+      "en": "Edition",
+      "ar": "الطبعة",
+      "type": "number",
+      "required": false,
+      "src": {
+       "erp": "mm.mara.ZZEDITION"
+      }
+     },
+     {
+      "path": "pages",
+      "en": "Pages",
+      "ar": "عدد الصفحات",
+      "type": "number",
+      "required": false,
+      "src": {
+       "erp": "mm.mara.ZZPAGES"
+      }
+     },
+     {
+      "path": "weight",
+      "en": "Weight (kg)",
+      "ar": "الوزن (كجم)",
+      "type": "number",
+      "required": false,
+      "src": {
+       "erp": "mm.mara.BRGEW"
+      }
+     },
+     {
+      "path": "gradeLevels",
+      "en": "Grade levels",
+      "ar": "المراحل الدراسية",
+      "type": "refMulti",
+      "required": false,
+      "list": "GRADE",
+      "src": {
+       "erp": "mm.mara.ZZGRADES"
+      }
+     }
+    ]
+   },
+   {
+    "key": "sales",
+    "en": "Sales",
+    "ar": "المبيعات",
+    "fields": [
+     {
+      "path": "price",
+      "en": "Printed price (EGP)",
+      "ar": "السعر المطبوع (ج.م)",
+      "type": "number",
+      "required": true,
+      "src": {
+       "erp": "sd.a004.KBETR"
+      }
+     },
+     {
+      "path": "plants",
+      "en": "Plants",
+      "ar": "المصانع والمخازن",
+      "type": "array",
+      "required": false,
+      "columns": [
+       {
+        "path": "plant",
+        "en": "Plant",
+        "ar": "المصنع / المخزن",
+        "type": "ref",
+        "required": true,
+        "list": "PLANT",
+        "src": {
+         "erp": "WERKS"
+        }
+       },
+       {
+        "path": "plantStatus",
+        "en": "Plant status",
+        "ar": "حالة المادة في المصنع",
+        "type": "ref",
+        "required": false,
+        "list": "PLANT_STATUS",
+        "src": {
+         "erp": "MMSTA"
+        }
+       },
+       {
+        "path": "reorderPoint",
+        "en": "Reorder point",
+        "ar": "حد إعادة الطلب",
+        "type": "number",
+        "required": false,
+        "src": {
+         "erp": "MINBE"
+        }
+       }
+      ],
+      "src": {
+       "erp": "mm.marc"
+      }
+     }
+    ]
+   },
+   {
+    "key": "status",
+    "en": "Status",
+    "ar": "الحالة",
+    "fields": [
+     {
+      "path": "blockStatus",
+      "en": "Sales status",
+      "ar": "حالة البيع",
+      "type": "ref",
+      "required": false,
+      "list": "SALES_STATUS",
+      "src": {
+       "erp": "mm.mvke.VMSTA"
+      }
+     },
+     {
+      "path": "blockReason",
+      "en": "Reason",
+      "ar": "السبب",
+      "type": "ref",
+      "required": false,
+      "list": "PRODUCT_REASON",
+      "src": {
+       "erp": "request"
+      }
+     },
+     {
+      "path": "effectiveDate",
+      "en": "Effective date",
+      "ar": "تاريخ السريان",
+      "type": "date",
+      "required": false,
+      "src": {
+       "erp": "request"
+      }
+     },
+     {
+      "path": "comment",
+      "en": "Comment",
+      "ar": "ملاحظات",
+      "type": "longtext",
+      "required": false,
+      "src": {
+       "erp": "request"
+      }
+     }
+    ]
+   },
+   {
+    "key": "docs",
+    "en": "Documents",
+    "ar": "المستندات",
+    "fields": [
+     {
+      "path": "attachments",
+      "en": "Attachments",
+      "ar": "المرفقات",
+      "type": "attachment",
+      "required": false,
+      "src": {
+       "erp": "request"
+      }
+     }
+    ]
+   }
+  ],
+  "employees": [
+   {
+    "key": "identity",
+    "en": "Person",
+    "ar": "الشخص",
+    "fields": [
+     {
+      "path": "name",
+      "en": "Full name (Arabic)",
+      "ar": "الاسم الكامل (عربي)",
+      "type": "text",
+      "required": true,
+      "src": {
+       "sf": "PerPersonal.displayName_ar"
+      }
+     },
+     {
+      "path": "nameEn",
+      "en": "Full name (English)",
+      "ar": "الاسم الكامل (إنجليزي)",
+      "type": "text",
+      "required": true,
+      "src": {
+       "sf": "PerPersonal.displayName"
+      }
+     },
+     {
+      "path": "nationalId",
+      "en": "National ID",
+      "ar": "الرقم القومي",
+      "type": "nid",
+      "required": true,
+      "src": {
+       "sf": "PerNationalId.nationalId"
+      }
+     },
+     {
+      "path": "birthDate",
+      "en": "Date of birth",
+      "ar": "تاريخ الميلاد",
+      "type": "date",
+      "required": false,
+      "src": {
+       "sf": "PerPerson.dateOfBirth"
+      }
+     },
+     {
+      "path": "mobile",
+      "en": "Mobile",
+      "ar": "الهاتف المحمول",
+      "type": "phone",
+      "required": true,
+      "src": {
+       "sf": "PerPhone.phoneNumber"
+      }
+     },
+     {
+      "path": "email",
+      "en": "Work email",
+      "ar": "البريد الإلكتروني للعمل",
+      "type": "email",
+      "required": false,
+      "src": {
+       "sf": "PerEmail.emailAddress"
+      }
+     },
+     {
+      "path": "state",
+      "en": "Governorate",
+      "ar": "المحافظة",
+      "type": "ref",
+      "required": false,
+      "list": "GOVERNORATE",
+      "src": {
+       "sf": "PerAddressDEFLT.province"
+      }
+     }
+    ]
+   },
+   {
+    "key": "job",
+    "en": "Job",
+    "ar": "الوظيفة",
+    "fields": [
+     {
+      "path": "employeeClass",
+      "en": "Employee class",
+      "ar": "فئة الموظف",
+      "type": "ref",
+      "required": true,
+      "list": "EMP_CLASS",
+      "src": {
+       "sf": "EmpJob.employeeClass"
+      }
+     },
+     {
+      "path": "department",
+      "en": "Department",
+      "ar": "الإدارة",
+      "type": "ref",
+      "required": true,
+      "list": "DEPARTMENT",
+      "src": {
+       "sf": "EmpJob.department"
+      }
+     },
+     {
+      "path": "jobTitle",
+      "en": "Job title",
+      "ar": "المسمى الوظيفي",
+      "type": "ref",
+      "required": true,
+      "list": "JOB_TITLE",
+      "parent": "department",
+      "src": {
+       "sf": "EmpJob.jobCode"
+      }
+     },
+     {
+      "path": "location",
+      "en": "Location",
+      "ar": "مقر العمل",
+      "type": "ref",
+      "required": true,
+      "list": "LOCATION",
+      "src": {
+       "sf": "EmpJob.location"
+      }
+     },
+     {
+      "path": "manager",
+      "en": "Manager",
+      "ar": "المدير المباشر",
+      "type": "record",
+      "required": false,
+      "src": {
+       "sf": "EmpJob.managerId"
+      }
+     },
+     {
+      "path": "hireDate",
+      "en": "Hire date",
+      "ar": "تاريخ التعيين",
+      "type": "date",
+      "required": true,
+      "src": {
+       "sf": "EmpEmployment.startDate"
+      }
+     }
+    ]
+   },
+   {
+    "key": "payroll",
+    "en": "Payroll",
+    "ar": "الرواتب",
+    "fields": [
+     {
+      "path": "bankAccounts",
+      "en": "Payroll bank account",
+      "ar": "الحساب البنكي للراتب",
+      "type": "array",
+      "required": false,
+      "columns": [
+       {
+        "path": "bank",
+        "en": "Bank",
+        "ar": "البنك",
+        "type": "ref",
+        "required": true,
+        "list": "BANK",
+        "src": {
+         "sf": "bank"
+        }
+       },
+       {
+        "path": "iban",
+        "en": "IBAN",
+        "ar": "رقم الحساب الدولي (IBAN)",
+        "type": "iban",
+        "required": true,
+        "src": {
+         "sf": "iban"
+        }
+       },
+       {
+        "path": "holder",
+        "en": "Account holder",
+        "ar": "صاحب الحساب",
+        "type": "text",
+        "required": true,
+        "src": {
+         "sf": "accountOwner"
+        }
+       }
+      ],
+      "src": {
+       "sf": "PaymentInformationDetailV3"
+      }
+     }
+    ]
+   },
+   {
+    "key": "status",
+    "en": "Leaving",
+    "ar": "انتهاء الخدمة",
+    "fields": [
+     {
+      "path": "blockStatus",
+      "en": "Employment status",
+      "ar": "حالة التوظيف",
+      "type": "ref",
+      "required": false,
+      "list": "EMP_STATUS",
+      "src": {
+       "sf": "EmpJob.emplStatus"
+      }
+     },
+     {
+      "path": "blockReason",
+      "en": "Reason for leaving",
+      "ar": "سبب انتهاء الخدمة",
+      "type": "ref",
+      "required": false,
+      "list": "EXIT_REASON",
+      "src": {
+       "sf": "EmpJob.eventReason"
+      }
+     },
+     {
+      "path": "effectiveDate",
+      "en": "Last working day",
+      "ar": "آخر يوم عمل",
+      "type": "date",
+      "required": false,
+      "src": {
+       "sf": "EmpEmploymentTermination.endDate"
+      }
+     },
+     {
+      "path": "comment",
+      "en": "Comment",
+      "ar": "ملاحظات",
+      "type": "longtext",
+      "required": false,
+      "src": {
+       "sf": "request"
+      }
+     }
+    ]
+   },
+   {
+    "key": "docs",
+    "en": "Documents",
+    "ar": "المستندات",
+    "fields": [
+     {
+      "path": "attachments",
+      "en": "Attachments",
+      "ar": "المرفقات",
+      "type": "attachment",
+      "required": false,
+      "src": {
+       "sf": "request"
+      }
+     }
+    ]
+   }
   ]
  },
  "refLists": {
@@ -991,7 +1518,8 @@
      "ar": "القاهرة",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1000,7 +1528,8 @@
      "ar": "الجيزة",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1009,7 +1538,8 @@
      "ar": "الإسكندرية",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1018,7 +1548,8 @@
      "ar": "الدقهلية",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1027,7 +1558,8 @@
      "ar": "الشرقية",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1036,7 +1568,8 @@
      "ar": "القليوبية",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1045,7 +1578,8 @@
      "ar": "الغربية",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1054,7 +1588,8 @@
      "ar": "أسيوط",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1063,7 +1598,8 @@
      "ar": "سوهاج",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1072,7 +1608,8 @@
      "ar": "أسوان",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     }
    ],
@@ -1085,6 +1622,11 @@
     "erp": {
      "column": "mm.lfa1.REGIO",
      "distinct": 13,
+     "approved": 10
+    },
+    "sf": {
+     "column": "PerAddressDEFLT.province",
+     "distinct": 10,
      "approved": 10
     }
    }
@@ -1930,7 +2472,8 @@
      "ar": "البنك الأهلي المصري",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1939,7 +2482,8 @@
      "ar": "بنك مصر",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1948,7 +2492,8 @@
      "ar": "البنك التجاري الدولي",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1957,7 +2502,8 @@
      "ar": "بنك QNB مصر",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1966,7 +2512,8 @@
      "ar": "البنك العربي الأفريقي الدولي",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1975,7 +2522,8 @@
      "ar": "بنك HSBC مصر",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1984,7 +2532,8 @@
      "ar": "بنك الإسكندرية",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     },
     {
@@ -1993,13 +2542,19 @@
      "ar": "بنك أبوظبي الأول مصر",
      "systems": [
       "c4c",
-      "erp"
+      "erp",
+      "sf"
      ]
     }
    ],
    "seed": {
     "erp": {
      "column": "mm.lfbk.BANKL",
+     "distinct": 8,
+     "approved": 8
+    },
+    "sf": {
+     "column": "PaymentInformationDetailV3.bank",
      "distinct": 8,
      "approved": 8
     }
@@ -2073,6 +2628,632 @@
      "approved": 2
     }
    }
+  },
+  "MATERIAL_TYPE": {
+   "en": "Material type",
+   "ar": "نوع المادة",
+   "values": [
+    {
+     "code": "ZBOK",
+     "en": "Printed book",
+     "ar": "كتاب مطبوع",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "ZEBK",
+     "en": "E-book",
+     "ar": "كتاب إلكتروني",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "ZEDU",
+     "en": "Educational kit",
+     "ar": "حقيبة تعليمية",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "ZSTA",
+     "en": "Stationery",
+     "ar": "أدوات مكتبية",
+     "systems": [
+      "erp"
+     ]
+    }
+   ],
+   "seed": {
+    "erp": {
+     "column": "mm.mara.MTART",
+     "distinct": 4,
+     "approved": 4
+    }
+   }
+  },
+  "MATERIAL_GROUP": {
+   "en": "Subject",
+   "ar": "التصنيف",
+   "values": [
+    {
+     "code": "ARAB",
+     "en": "Arabic language",
+     "ar": "اللغة العربية",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "ENGL",
+     "en": "English language",
+     "ar": "اللغة الإنجليزية",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "MATH",
+     "en": "Mathematics",
+     "ar": "الرياضيات",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "SCIE",
+     "en": "Science",
+     "ar": "العلوم",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "CHLD",
+     "en": "Children's stories",
+     "ar": "قصص الأطفال",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "NOVL",
+     "en": "Fiction",
+     "ar": "الروايات",
+     "systems": [
+      "erp"
+     ]
+    }
+   ],
+   "seed": {
+    "erp": {
+     "column": "mm.mara.MATKL",
+     "distinct": 9,
+     "approved": 6
+    }
+   }
+  },
+  "GRADE": {
+   "en": "Grade level",
+   "ar": "المرحلة الدراسية",
+   "values": [
+    {
+     "code": "KG",
+     "en": "Kindergarten",
+     "ar": "رياض الأطفال",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "PRI",
+     "en": "Primary",
+     "ar": "الابتدائية",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "PREP",
+     "en": "Preparatory",
+     "ar": "الإعدادية",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "SEC",
+     "en": "Secondary",
+     "ar": "الثانوية",
+     "systems": [
+      "erp"
+     ]
+    }
+   ],
+   "seed": {
+    "erp": {
+     "column": "mm.mara.ZZGRADES",
+     "distinct": 4,
+     "approved": 4
+    }
+   }
+  },
+  "PLANT": {
+   "en": "Plant",
+   "ar": "المصنع / المخزن",
+   "values": [
+    {
+     "code": "1100",
+     "en": "6th of October printing plant",
+     "ar": "مطبعة السادس من أكتوبر",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "1200",
+     "en": "Cairo central warehouse",
+     "ar": "المخزن المركزي بالقاهرة",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "1300",
+     "en": "Alexandria warehouse",
+     "ar": "مخزن الإسكندرية",
+     "systems": [
+      "erp"
+     ]
+    }
+   ],
+   "seed": {
+    "erp": {
+     "column": "mm.marc.WERKS",
+     "distinct": 3,
+     "approved": 3
+    }
+   }
+  },
+  "PLANT_STATUS": {
+   "en": "Plant status",
+   "ar": "حالة المادة في المصنع",
+   "values": [
+    {
+     "code": "00",
+     "en": "Active",
+     "ar": "نشط",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "01",
+     "en": "Blocked for purchasing",
+     "ar": "محظور للشراء",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "02",
+     "en": "Phase out",
+     "ar": "إيقاف تدريجي",
+     "systems": [
+      "erp"
+     ]
+    }
+   ],
+   "seed": {
+    "erp": {
+     "column": "mm.marc.MMSTA",
+     "distinct": 3,
+     "approved": 3
+    }
+   }
+  },
+  "SALES_STATUS": {
+   "en": "Sales status",
+   "ar": "حالة البيع",
+   "values": [
+    {
+     "code": "AV",
+     "en": "Available",
+     "ar": "متاح للبيع",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "BL",
+     "en": "Blocked for sale",
+     "ar": "محظور البيع",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "OP",
+     "en": "Out of print",
+     "ar": "نفدت الطبعة",
+     "systems": [
+      "erp"
+     ]
+    }
+   ],
+   "seed": {
+    "erp": {
+     "column": "mm.mvke.VMSTA",
+     "distinct": 3,
+     "approved": 3
+    }
+   }
+  },
+  "PRODUCT_REASON": {
+   "en": "Reason",
+   "ar": "السبب",
+   "values": [
+    {
+     "code": "CUR",
+     "en": "Curriculum changed",
+     "ar": "تغيّر المنهج",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "ERR",
+     "en": "Printing error",
+     "ar": "خطأ طباعة",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "RIG",
+     "en": "Rights expired",
+     "ar": "انتهاء حقوق النشر",
+     "systems": [
+      "erp"
+     ]
+    },
+    {
+     "code": "OTH",
+     "en": "Other",
+     "ar": "أخرى",
+     "systems": [
+      "erp"
+     ]
+    }
+   ]
+  },
+  "EMP_CLASS": {
+   "en": "Employee class",
+   "ar": "فئة الموظف",
+   "values": [
+    {
+     "code": "P",
+     "en": "Permanent",
+     "ar": "دائم",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "C",
+     "en": "Fixed-term contract",
+     "ar": "عقد محدد المدة",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "I",
+     "en": "Intern",
+     "ar": "متدرب",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "S",
+     "en": "Seasonal (book fair)",
+     "ar": "موسمي (معرض الكتاب)",
+     "systems": [
+      "sf"
+     ]
+    }
+   ],
+   "seed": {
+    "sf": {
+     "column": "EmpJob.employeeClass",
+     "distinct": 4,
+     "approved": 4
+    }
+   }
+  },
+  "DEPARTMENT": {
+   "en": "Department",
+   "ar": "الإدارة",
+   "values": [
+    {
+     "code": "PUB",
+     "en": "Publishing",
+     "ar": "النشر",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "SAL",
+     "en": "Sales",
+     "ar": "المبيعات",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "EDU",
+     "en": "Education services",
+     "ar": "الخدمات التعليمية",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "FIN",
+     "en": "Finance",
+     "ar": "المالية",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "IT",
+     "en": "IT and data",
+     "ar": "تقنية المعلومات والبيانات",
+     "systems": [
+      "sf"
+     ]
+    }
+   ],
+   "seed": {
+    "sf": {
+     "column": "EmpJob.department",
+     "distinct": 6,
+     "approved": 5
+    }
+   }
+  },
+  "JOB_TITLE": {
+   "en": "Job title",
+   "ar": "المسمى الوظيفي",
+   "values": [
+    {
+     "code": "EDT",
+     "en": "Editor",
+     "ar": "محرر",
+     "systems": [
+      "sf"
+     ],
+     "parents": [
+      "PUB"
+     ]
+    },
+    {
+     "code": "DSG",
+     "en": "Designer",
+     "ar": "مصمم",
+     "systems": [
+      "sf"
+     ],
+     "parents": [
+      "PUB"
+     ]
+    },
+    {
+     "code": "REP",
+     "en": "Sales representative",
+     "ar": "مندوب مبيعات",
+     "systems": [
+      "sf"
+     ],
+     "parents": [
+      "SAL"
+     ]
+    },
+    {
+     "code": "KAM",
+     "en": "Key account manager",
+     "ar": "مدير حسابات رئيسية",
+     "systems": [
+      "sf"
+     ],
+     "parents": [
+      "SAL"
+     ]
+    },
+    {
+     "code": "TRN",
+     "en": "Trainer",
+     "ar": "مدرب",
+     "systems": [
+      "sf"
+     ],
+     "parents": [
+      "EDU"
+     ]
+    },
+    {
+     "code": "ACC",
+     "en": "Accountant",
+     "ar": "محاسب",
+     "systems": [
+      "sf"
+     ],
+     "parents": [
+      "FIN"
+     ]
+    },
+    {
+     "code": "DST",
+     "en": "Data steward",
+     "ar": "مسؤول بيانات",
+     "systems": [
+      "sf"
+     ],
+     "parents": [
+      "IT"
+     ]
+    },
+    {
+     "code": "DEV",
+     "en": "Developer",
+     "ar": "مطوّر",
+     "systems": [
+      "sf"
+     ],
+     "parents": [
+      "IT"
+     ]
+    }
+   ],
+   "seed": {
+    "sf": {
+     "column": "EmpJob.jobCode",
+     "distinct": 8,
+     "approved": 8
+    }
+   }
+  },
+  "LOCATION": {
+   "en": "Location",
+   "ar": "مقر العمل",
+   "values": [
+    {
+     "code": "HQ",
+     "en": "Head office – 6th of October",
+     "ar": "المقر الرئيسي – السادس من أكتوبر",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "CAI",
+     "en": "Cairo branch",
+     "ar": "فرع القاهرة",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "ALX",
+     "en": "Alexandria branch",
+     "ar": "فرع الإسكندرية",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "PLT",
+     "en": "Printing plant",
+     "ar": "المطبعة",
+     "systems": [
+      "sf"
+     ]
+    }
+   ],
+   "seed": {
+    "sf": {
+     "column": "EmpJob.location",
+     "distinct": 4,
+     "approved": 4
+    }
+   }
+  },
+  "EMP_STATUS": {
+   "en": "Employment status",
+   "ar": "حالة التوظيف",
+   "values": [
+    {
+     "code": "A",
+     "en": "Active",
+     "ar": "على رأس العمل",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "T",
+     "en": "Terminated",
+     "ar": "انتهت الخدمة",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "U",
+     "en": "Unpaid leave",
+     "ar": "إجازة بدون أجر",
+     "systems": [
+      "sf"
+     ]
+    }
+   ],
+   "seed": {
+    "sf": {
+     "column": "EmpJob.emplStatus",
+     "distinct": 3,
+     "approved": 3
+    }
+   }
+  },
+  "EXIT_REASON": {
+   "en": "Reason for leaving",
+   "ar": "سبب انتهاء الخدمة",
+   "values": [
+    {
+     "code": "RES",
+     "en": "Resignation",
+     "ar": "استقالة",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "END",
+     "en": "End of contract",
+     "ar": "انتهاء العقد",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "RET",
+     "en": "Retirement",
+     "ar": "تقاعد",
+     "systems": [
+      "sf"
+     ]
+    },
+    {
+     "code": "DIS",
+     "en": "Dismissal",
+     "ar": "فصل",
+     "systems": [
+      "sf"
+     ]
+    }
+   ],
+   "seed": {
+    "sf": {
+     "column": "EmpJob.eventReason",
+     "distinct": 4,
+     "approved": 4
+    }
+   }
   }
  },
  "widgets": {
@@ -2126,6 +3307,9 @@
   ],
   "attachment": [
    "upload"
+  ],
+  "isbn": [
+   "isbn"
   ]
  },
  "types": [
@@ -2492,6 +3676,247 @@
     }
    ],
    "link": []
+  },
+  "products": {
+   "create": [
+    {
+     "id": "s1",
+     "en": "Book",
+     "ar": "الكتاب",
+     "fields": [
+      {
+       "path": "materialType"
+      },
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "materialGroup"
+      },
+      {
+       "path": "isbn"
+      },
+      {
+       "path": "authorName"
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Sales",
+     "ar": "المبيعات",
+     "fields": [
+      {
+       "path": "price"
+      },
+      {
+       "path": "plants",
+       "minRows": 1,
+       "unique": [
+        "plant"
+       ]
+      }
+     ]
+    }
+   ],
+   "change": [
+    {
+     "id": "s1",
+     "en": "What changes",
+     "ar": "ما الذي سيتغير",
+     "fields": [
+      {
+       "path": "price",
+       "prefill": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Why",
+     "ar": "السبب",
+     "fields": [
+      {
+       "path": "comment",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "status": [
+    {
+     "id": "s1",
+     "en": "Status",
+     "ar": "الحالة",
+     "fields": [
+      {
+       "path": "blockStatus",
+       "required": true,
+       "prefill": true
+      },
+      {
+       "path": "blockReason",
+       "required": true
+      },
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "comment"
+      }
+     ]
+    }
+   ],
+   "sensitive": [],
+   "link": []
+  },
+  "employees": {
+   "create": [
+    {
+     "id": "s1",
+     "en": "Person",
+     "ar": "الشخص",
+     "fields": [
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "nationalId"
+      },
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "email"
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Job",
+     "ar": "الوظيفة",
+     "fields": [
+      {
+       "path": "employeeClass"
+      },
+      {
+       "path": "department"
+      },
+      {
+       "path": "jobTitle",
+       "cascade": true
+      },
+      {
+       "path": "location"
+      },
+      {
+       "path": "manager"
+      },
+      {
+       "path": "hireDate"
+      }
+     ]
+    }
+   ],
+   "change": [
+    {
+     "id": "s1",
+     "en": "Job",
+     "ar": "الوظيفة",
+     "fields": [
+      {
+       "path": "department",
+       "prefill": true
+      },
+      {
+       "path": "jobTitle",
+       "prefill": true,
+       "cascade": true
+      },
+      {
+       "path": "location",
+       "prefill": true
+      },
+      {
+       "path": "manager",
+       "prefill": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "When",
+     "ar": "متى",
+     "fields": [
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "comment"
+      }
+     ]
+    }
+   ],
+   "status": [
+    {
+     "id": "s1",
+     "en": "Leaving",
+     "ar": "انتهاء الخدمة",
+     "fields": [
+      {
+       "path": "blockStatus",
+       "required": true,
+       "prefill": true
+      },
+      {
+       "path": "blockReason",
+       "required": true
+      },
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "comment"
+      }
+     ]
+    }
+   ],
+   "sensitive": [
+    {
+     "id": "s1",
+     "en": "Payroll bank account",
+     "ar": "الحساب البنكي للراتب",
+     "fields": [
+      {
+       "path": "bankAccounts",
+       "prefill": true,
+       "minRows": 1,
+       "maxRows": 1
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Evidence",
+     "ar": "المستندات المؤيدة",
+     "fields": [
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "link": []
   }
  },
  "workflows": [
@@ -2550,6 +3975,62 @@
    "ar": "تعديل الحساب البنكي للمورد (موافقتان)",
    "secondApproval": true,
    "writeback": "erp"
+  },
+  {
+   "id": "WF_BOOK_CREATE",
+   "domain": "products",
+   "en": "New book with ERP material creation",
+   "ar": "كتاب جديد مع إنشاء المادة في ERP",
+   "secondApproval": false,
+   "writeback": "erp"
+  },
+  {
+   "id": "WF_BOOK_PRICE",
+   "domain": "products",
+   "en": "Book price change (finance approval)",
+   "ar": "تعديل سعر الكتاب (موافقة المالية)",
+   "secondApproval": true,
+   "writeback": "erp"
+  },
+  {
+   "id": "WF_BOOK_ISBN",
+   "domain": "products",
+   "en": "ISBN and catalogue review",
+   "ar": "مراجعة الرقم الدولي والكتالوج",
+   "secondApproval": false,
+   "writeback": ""
+  },
+  {
+   "id": "WF_EMPLOYEE_HIRE",
+   "domain": "employees",
+   "en": "New hire in SuccessFactors",
+   "ar": "تعيين جديد في SuccessFactors",
+   "secondApproval": false,
+   "writeback": "sf"
+  },
+  {
+   "id": "WF_EMPLOYEE_JOB",
+   "domain": "employees",
+   "en": "Job change with HR approval",
+   "ar": "تغيير الوظيفة بموافقة الموارد البشرية",
+   "secondApproval": false,
+   "writeback": "sf"
+  },
+  {
+   "id": "WF_EMPLOYEE_BANK",
+   "domain": "employees",
+   "en": "Payroll bank account change (two approvals)",
+   "ar": "تعديل حساب الراتب (موافقتان)",
+   "secondApproval": true,
+   "writeback": "sf"
+  },
+  {
+   "id": "WF_EMPLOYEE_EXIT",
+   "domain": "employees",
+   "en": "Employee exit",
+   "ar": "انتهاء خدمة موظف",
+   "secondApproval": true,
+   "writeback": "sf"
   }
  ],
  "attachKinds": [
@@ -2577,6 +4058,21 @@
    "key": "school",
    "en": "School licence",
    "ar": "ترخيص المدرسة"
+  },
+  {
+   "key": "rights",
+   "en": "Publishing rights contract",
+   "ar": "عقد حقوق النشر"
+  },
+  {
+   "key": "offer",
+   "en": "Signed offer letter",
+   "ar": "خطاب العرض الموقّع"
+  },
+  {
+   "key": "resign",
+   "en": "Resignation letter",
+   "ar": "خطاب الاستقالة"
   }
  ],
  "visibility": {
@@ -2612,6 +4108,40 @@
     "en": "Accounts payable",
     "ar": "الحسابات الدائنة",
     "users": 6
+   }
+  ],
+  "products": [
+   {
+    "en": "Editorial and product managers",
+    "ar": "مديرو التحرير والمنتجات",
+    "users": 12
+   },
+   {
+    "en": "Product data stewards",
+    "ar": "مسؤولو بيانات المنتجات",
+    "users": 3
+   },
+   {
+    "en": "Pricing – Finance",
+    "ar": "التسعير – المالية",
+    "users": 4
+   }
+  ],
+  "employees": [
+   {
+    "en": "HR business partners",
+    "ar": "شركاء الموارد البشرية",
+    "users": 7
+   },
+   {
+    "en": "Employee data stewards",
+    "ar": "مسؤولو بيانات الموظفين",
+    "users": 2
+   },
+   {
+    "en": "Payroll",
+    "ar": "الرواتب",
+    "users": 3
    }
   ]
  },
@@ -2774,6 +4304,34 @@
       "path": "salesAreas",
       "n": 9
      }
+    ],
+    "weeks": [
+     9,
+     7,
+     12,
+     7,
+     11,
+     9,
+     7,
+     10,
+     6,
+     10,
+     7,
+     7
+    ],
+    "rejWeeks": [
+     6.3,
+     9.0,
+     4.2,
+     4.9,
+     7.7,
+     9.8,
+     7.3,
+     6.1,
+     10.0,
+     3.7,
+     9.2,
+     5.4
     ]
    },
    "history": [
@@ -2960,6 +4518,34 @@
       "path": "contacts",
       "n": 6
      }
+    ],
+    "weeks": [
+     3,
+     3,
+     4,
+     6,
+     3,
+     5,
+     5,
+     4,
+     5,
+     3,
+     3,
+     4
+    ],
+    "rejWeeks": [
+     6.9,
+     5.4,
+     4.8,
+     6.4,
+     5.6,
+     4.7,
+     7.6,
+     7.0,
+     4.4,
+     6.3,
+     6.0,
+     8.0
     ]
    },
    "history": []
@@ -3068,7 +4654,35 @@
    "usage": {
     "requests": 64,
     "rejected": 2,
-    "corrected": []
+    "corrected": [],
+    "weeks": [
+     2,
+     1,
+     2,
+     1,
+     1,
+     2,
+     1,
+     2,
+     1,
+     2,
+     2,
+     2
+    ],
+    "rejWeeks": [
+     4.3,
+     2.5,
+     3.7,
+     3.4,
+     3.4,
+     3.0,
+     4.2,
+     4.5,
+     3.0,
+     3.6,
+     1.8,
+     3.8
+    ]
    },
    "history": []
   },
@@ -3214,6 +4828,34 @@
       "path": "creditLimit",
       "n": 4
      }
+    ],
+    "weeks": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "rejWeeks": [
+     7.7,
+     9.1,
+     10.9,
+     16.7,
+     7.1,
+     11.6,
+     12.8,
+     16.9,
+     16.1,
+     16.6,
+     9.5,
+     11.2
     ]
    },
    "history": []
@@ -3309,6 +4951,34 @@
       "path": "territory",
       "n": 6
      }
+    ],
+    "weeks": [
+     6,
+     9,
+     9,
+     5,
+     5,
+     5,
+     5,
+     7,
+     7,
+     5,
+     4,
+     6
+    ],
+    "rejWeeks": [
+     2.9,
+     3.6,
+     4.9,
+     4.0,
+     3.4,
+     3.8,
+     3.9,
+     1.9,
+     4.7,
+     4.3,
+     4.6,
+     4.4
     ]
    },
    "history": [
@@ -3403,7 +5073,9 @@
    "usage": {
     "requests": 0,
     "rejected": 0,
-    "corrected": []
+    "corrected": [],
+    "weeks": [],
+    "rejWeeks": []
    },
    "history": []
   },
@@ -3465,7 +5137,9 @@
    "usage": {
     "requests": 0,
     "rejected": 0,
-    "corrected": []
+    "corrected": [],
+    "weeks": [],
+    "rejWeeks": []
    },
    "history": []
   },
@@ -3520,7 +5194,35 @@
    "usage": {
     "requests": 57,
     "rejected": 4,
-    "corrected": []
+    "corrected": [],
+    "weeks": [
+     1,
+     1,
+     1,
+     2,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "rejWeeks": [
+     4.2,
+     6.1,
+     3.7,
+     9.6,
+     7.8,
+     4.6,
+     5.3,
+     5.9,
+     6.1,
+     4.4,
+     9.5,
+     10.5
+    ]
    },
    "history": []
   },
@@ -3640,6 +5342,34 @@
       "path": "bankAccounts",
       "n": 5
      }
+    ],
+    "weeks": [
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     3,
+     2,
+     1,
+     3,
+     2,
+     2
+    ],
+    "rejWeeks": [
+     7.6,
+     3.8,
+     7.5,
+     10.8,
+     9.9,
+     8.7,
+     5.5,
+     6.3,
+     4.9,
+     9.3,
+     7.5,
+     9.3
     ]
    },
    "history": []
@@ -3707,6 +5437,34 @@
       "path": "bankAccounts",
       "n": 4
      }
+    ],
+    "weeks": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "rejWeeks": [
+     6.9,
+     10.3,
+     10.0,
+     15.7,
+     19.2,
+     12.5,
+     18.9,
+     19.6,
+     19.1,
+     11.4,
+     9.5,
+     9.6
     ]
    },
    "history": []
@@ -3766,6 +5524,721 @@
       "path": "state",
       "n": 140
      }
+    ],
+    "weeks": [],
+    "rejWeeks": [
+     8.5,
+     8.6,
+     13.8,
+     17.1,
+     16.4,
+     12.0,
+     14.1,
+     15.9,
+     7.2,
+     14.2,
+     17.3,
+     15.7
+    ]
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_PRODUCT_CREATE",
+   "domain": "products",
+   "type": "create",
+   "target": "erp",
+   "accountType": "",
+   "en": "Book – create",
+   "ar": "إنشاء كتاب",
+   "descEn": "A new printed or digital book, with its plants and printed price.",
+   "descAr": "كتاب مطبوع أو رقمي جديد مع المصانع والسعر المطبوع.",
+   "status": "published",
+   "version": 3,
+   "owner": "كريم فوزي",
+   "approver": "محمد",
+   "updated": "2026-10-14 11:40",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Book",
+     "ar": "الكتاب",
+     "fields": [
+      {
+       "path": "materialType",
+       "def": "ZBOK"
+      },
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "materialGroup",
+       "widget": "combo"
+      },
+      {
+       "path": "isbn",
+       "required": true
+      },
+      {
+       "path": "authorName",
+       "required": true
+      },
+      {
+       "path": "edition",
+       "widget": "step",
+       "def": 1
+      },
+      {
+       "path": "pages"
+      },
+      {
+       "path": "gradeLevels"
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Sales",
+     "ar": "المبيعات",
+     "fields": [
+      {
+       "path": "price"
+      },
+      {
+       "path": "weight"
+      },
+      {
+       "path": "plants",
+       "minRows": 1,
+       "unique": [
+        "plant"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "en": "Documents",
+     "ar": "المستندات",
+     "fields": [
+      {
+       "path": "attachments"
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": true,
+    "matchFields": [
+     "name",
+     "isbn"
+    ],
+    "attachments": [
+     "rights"
+    ],
+    "workflows": [
+     "WF_BOOK_CREATE"
+    ]
+   },
+   "usage": {
+    "requests": 236,
+    "rejected": 19,
+    "corrected": [
+     {
+      "path": "materialGroup",
+      "n": 12
+     },
+     {
+      "path": "isbn",
+      "n": 7
+     }
+    ],
+    "weeks": [
+     7,
+     6,
+     4,
+     7,
+     5,
+     7,
+     8,
+     5,
+     5,
+     8,
+     7,
+     4
+    ],
+    "rejWeeks": [
+     5.0,
+     5.2,
+     11.3,
+     10.5,
+     5.2,
+     10.7,
+     11.9,
+     9.3,
+     6.8,
+     8.4,
+     5.1,
+     4.1
+    ]
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_PRODUCT_PRICE",
+   "domain": "products",
+   "type": "sensitive",
+   "target": "erp",
+   "accountType": "",
+   "en": "Book – change printed price",
+   "ar": "تعديل السعر المطبوع للكتاب",
+   "descEn": "Change the printed price, approved by finance before it reaches ERP pricing.",
+   "descAr": "تعديل السعر المطبوع بموافقة المالية قبل وصوله إلى تسعير ERP.",
+   "status": "published",
+   "version": 2,
+   "owner": "كريم فوزي",
+   "approver": "محمد",
+   "updated": "2026-09-02 09:10",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Price",
+     "ar": "السعر",
+     "fields": [
+      {
+       "path": "price",
+       "prefill": true
+      },
+      {
+       "path": "effectiveDate",
+       "required": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Evidence",
+     "ar": "المستندات المؤيدة",
+     "fields": [
+      {
+       "path": "comment",
+       "required": true
+      },
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": false,
+    "matchFields": [],
+    "attachments": [
+     "rights"
+    ],
+    "workflows": [
+     "WF_BOOK_PRICE"
+    ]
+   },
+   "usage": {
+    "requests": 154,
+    "rejected": 6,
+    "corrected": [],
+    "weeks": [
+     5,
+     4,
+     4,
+     5,
+     4,
+     5,
+     5,
+     3,
+     3,
+     3,
+     3,
+     4
+    ],
+    "rejWeeks": [
+     3.0,
+     3.6,
+     2.5,
+     5.5,
+     3.3,
+     3.7,
+     4.2,
+     5.5,
+     3.6,
+     5.5,
+     3.9,
+     4.0
+    ]
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_PRODUCT_STATUS",
+   "domain": "products",
+   "type": "status",
+   "target": "erp",
+   "accountType": "",
+   "en": "Book – stop or resume sales",
+   "ar": "إيقاف بيع الكتاب أو استئنافه",
+   "descEn": "Block a title for sale (curriculum change, printing error, rights) or make it available again.",
+   "descAr": "حظر بيع عنوان (تغيّر المنهج أو خطأ طباعة أو الحقوق) أو إتاحته من جديد.",
+   "status": "draft",
+   "version": 1,
+   "owner": "محمد",
+   "approver": "",
+   "updated": "2026-11-21 14:05",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Status",
+     "ar": "الحالة",
+     "fields": [
+      {
+       "path": "blockStatus",
+       "required": true,
+       "prefill": true,
+       "widget": "radio"
+      },
+      {
+       "path": "blockReason",
+       "required": true
+      },
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "comment",
+       "cond": {
+        "field": "blockReason",
+        "op": "eq",
+        "value": "OTH",
+        "effect": "require"
+       }
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": false,
+    "matchFields": [],
+    "attachments": [],
+    "workflows": []
+   },
+   "usage": {
+    "requests": 0,
+    "rejected": 0,
+    "corrected": [],
+    "weeks": [],
+    "rejWeeks": []
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_EMPLOYEE_HIRE",
+   "domain": "employees",
+   "type": "create",
+   "target": "sf",
+   "accountType": "",
+   "en": "Employee – hire",
+   "ar": "تعيين موظف",
+   "descEn": "A new employee in SuccessFactors, with job, manager and payroll account.",
+   "descAr": "موظف جديد في SuccessFactors مع الوظيفة والمدير وحساب الراتب.",
+   "status": "published",
+   "version": 2,
+   "owner": "هالة سمير",
+   "approver": "محمد",
+   "updated": "2026-10-05 10:30",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Person",
+     "ar": "الشخص",
+     "fields": [
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "nationalId"
+      },
+      {
+       "path": "birthDate"
+      },
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "email"
+      },
+      {
+       "path": "state"
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Job",
+     "ar": "الوظيفة",
+     "fields": [
+      {
+       "path": "employeeClass",
+       "widget": "radio"
+      },
+      {
+       "path": "department"
+      },
+      {
+       "path": "jobTitle",
+       "cascade": true
+      },
+      {
+       "path": "location"
+      },
+      {
+       "path": "manager"
+      },
+      {
+       "path": "hireDate"
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "en": "Payroll",
+     "ar": "الرواتب",
+     "fields": [
+      {
+       "path": "bankAccounts",
+       "minRows": 1,
+       "maxRows": 1,
+       "widget": "cards"
+      }
+     ]
+    },
+    {
+     "id": "s4",
+     "en": "Documents",
+     "ar": "المستندات",
+     "fields": [
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": true,
+    "matchFields": [
+     "name",
+     "nationalId",
+     "mobile"
+    ],
+    "attachments": [
+     "offer"
+    ],
+    "workflows": [
+     "WF_EMPLOYEE_HIRE"
+    ]
+   },
+   "usage": {
+    "requests": 87,
+    "rejected": 4,
+    "corrected": [
+     {
+      "path": "jobTitle",
+      "n": 5
+     }
+    ],
+    "weeks": [
+     2,
+     1,
+     2,
+     2,
+     1,
+     3,
+     2,
+     2,
+     3,
+     2,
+     2,
+     2
+    ],
+    "rejWeeks": [
+     4.9,
+     5.9,
+     2.8,
+     4.9,
+     3.4,
+     3.6,
+     5.8,
+     4.6,
+     4.9,
+     5.8,
+     6.5,
+     4.3
+    ]
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_EMPLOYEE_JOB",
+   "domain": "employees",
+   "type": "change",
+   "target": "sf",
+   "accountType": "",
+   "en": "Employee – change job",
+   "ar": "تغيير وظيفة موظف",
+   "descEn": "Move an employee to another department, job, location or manager.",
+   "descAr": "نقل موظف إلى إدارة أو وظيفة أو مقر أو مدير آخر.",
+   "status": "published",
+   "version": 1,
+   "owner": "هالة سمير",
+   "approver": "محمد",
+   "updated": "2026-10-20 15:00",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Job",
+     "ar": "الوظيفة",
+     "fields": [
+      {
+       "path": "department",
+       "prefill": true
+      },
+      {
+       "path": "jobTitle",
+       "prefill": true,
+       "cascade": true
+      },
+      {
+       "path": "location",
+       "prefill": true
+      },
+      {
+       "path": "manager",
+       "prefill": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "When",
+     "ar": "متى",
+     "fields": [
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "comment"
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": false,
+    "matchFields": [],
+    "attachments": [],
+    "workflows": [
+     "WF_EMPLOYEE_JOB"
+    ]
+   },
+   "usage": {
+    "requests": 63,
+    "rejected": 2,
+    "corrected": [],
+    "weeks": [
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     1
+    ],
+    "rejWeeks": [
+     3.4,
+     4.6,
+     4.3,
+     2.0,
+     2.0,
+     3.0,
+     1.8,
+     2.4,
+     1.8,
+     3.7,
+     4.1,
+     4.4
+    ]
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_EMPLOYEE_BANK",
+   "domain": "employees",
+   "type": "sensitive",
+   "target": "sf",
+   "accountType": "",
+   "en": "Employee – change payroll bank account",
+   "ar": "تعديل الحساب البنكي لراتب الموظف",
+   "descEn": "Replace the payroll account, with the bank letter and two approvals.",
+   "descAr": "استبدال حساب الراتب مع خطاب البنك وموافقتين.",
+   "status": "inReview",
+   "version": 1,
+   "owner": "هالة سمير",
+   "approver": "",
+   "updated": "2026-11-19 12:20",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Payroll bank account",
+     "ar": "الحساب البنكي للراتب",
+     "fields": [
+      {
+       "path": "bankAccounts",
+       "prefill": true,
+       "minRows": 1,
+       "maxRows": 1
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Evidence",
+     "ar": "المستندات المؤيدة",
+     "fields": [
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": false,
+    "matchFields": [],
+    "attachments": [
+     "bank"
+    ],
+    "workflows": [
+     "WF_EMPLOYEE_BANK"
+    ]
+   },
+   "usage": {
+    "requests": 0,
+    "rejected": 0,
+    "corrected": [],
+    "weeks": [],
+    "rejWeeks": []
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_EMPLOYEE_EXIT",
+   "domain": "employees",
+   "type": "status",
+   "target": "sf",
+   "accountType": "",
+   "en": "Employee – leave the company",
+   "ar": "انتهاء خدمة موظف",
+   "descEn": "Resignation, end of contract, retirement or dismissal.",
+   "descAr": "استقالة أو انتهاء عقد أو تقاعد أو فصل.",
+   "status": "published",
+   "version": 1,
+   "owner": "هالة سمير",
+   "approver": "محمد",
+   "updated": "2026-08-12 13:45",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Leaving",
+     "ar": "انتهاء الخدمة",
+     "fields": [
+      {
+       "path": "blockStatus",
+       "required": true,
+       "prefill": true
+      },
+      {
+       "path": "blockReason",
+       "required": true
+      },
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "attachments",
+       "cond": {
+        "field": "blockReason",
+        "op": "eq",
+        "value": "RES",
+        "effect": "require"
+       }
+      },
+      {
+       "path": "comment"
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": false,
+    "matchFields": [],
+    "attachments": [
+     "resign"
+    ],
+    "workflows": [
+     "WF_EMPLOYEE_EXIT"
+    ]
+   },
+   "usage": {
+    "requests": 29,
+    "rejected": 1,
+    "corrected": [],
+    "weeks": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "rejWeeks": [
+     2.3,
+     3.2,
+     3.5,
+     2.9,
+     2.4,
+     2.8,
+     4.2,
+     1.8,
+     3.6,
+     3.2,
+     1.8,
+     2.9
     ]
    },
    "history": []
@@ -3963,6 +6436,103 @@
       "currency": "USD"
      }
     ]
+   }
+  ],
+  "products": [
+   {
+    "id": "GR-P-001204",
+    "name": "سلاح التلميذ – الرياضيات للصف الرابع",
+    "nameEn": "Selah El Telmeez – Maths Grade 4",
+    "materialType": "ZBOK",
+    "materialGroup": "MATH",
+    "isbn": "9789771456789",
+    "price": 165,
+    "blockStatus": "AV",
+    "plants": [
+     {
+      "plant": "1100",
+      "plantStatus": "00",
+      "reorderPoint": 2000
+     },
+     {
+      "plant": "1200",
+      "plantStatus": "00",
+      "reorderPoint": 5000
+     }
+    ]
+   },
+   {
+    "id": "GR-P-001377",
+    "name": "حكايات جدتي",
+    "nameEn": "My Grandmother's Tales",
+    "materialType": "ZBOK",
+    "materialGroup": "CHLD",
+    "isbn": "9789771498765",
+    "price": 85,
+    "blockStatus": "AV",
+    "plants": [
+     {
+      "plant": "1200",
+      "plantStatus": "00",
+      "reorderPoint": 800
+     }
+    ]
+   },
+   {
+    "id": "GR-P-002051",
+    "name": "سلاح التلميذ – العلوم للصف السادس (إلكتروني)",
+    "nameEn": "Selah El Telmeez – Science Grade 6 (e-book)",
+    "materialType": "ZEBK",
+    "materialGroup": "SCIE",
+    "isbn": "9789771400012",
+    "price": 120,
+    "blockStatus": "AV"
+   }
+  ],
+  "employees": [
+   {
+    "id": "GR-E-000310",
+    "name": "سارة عادل",
+    "nameEn": "Sara Adel",
+    "nationalId": "29001010101234",
+    "mobile": "01001112223",
+    "employeeClass": "P",
+    "department": "IT",
+    "jobTitle": "DST",
+    "location": "HQ",
+    "blockStatus": "A",
+    "bankAccounts": [
+     {
+      "bank": "CIB",
+      "iban": "EG800002001156789012345180099",
+      "holder": "سارة عادل"
+     }
+    ]
+   },
+   {
+    "id": "GR-E-000452",
+    "name": "كريم فوزي",
+    "nameEn": "Karim Fawzy",
+    "nationalId": "28805050105678",
+    "mobile": "01112224445",
+    "employeeClass": "P",
+    "department": "PUB",
+    "jobTitle": "EDT",
+    "location": "HQ",
+    "manager": "GR-E-000310",
+    "blockStatus": "A"
+   },
+   {
+    "id": "GR-E-000519",
+    "name": "هالة سمير",
+    "nameEn": "Hala Samir",
+    "nationalId": "29203030109876",
+    "mobile": "01223334446",
+    "employeeClass": "C",
+    "department": "SAL",
+    "jobTitle": "REP",
+    "location": "ALX",
+    "blockStatus": "A"
    }
   ]
  }

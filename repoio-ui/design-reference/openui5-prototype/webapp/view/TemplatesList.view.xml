@@ -1,9 +1,9 @@
 <mvc:View controllerName="repoio.proto.controller.TemplatesList"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.proto.control">
-	<!-- J6 / ADR-0015: the steward side of request templates. Every template belongs to one domain and starts from a request
-	     type; opening one goes to the template studio. The list is what the templates API returns for the steward's granted
-	     domains; author, approve and publish are separate RBAC actions. -->
-	<f:DynamicPage id="tlPage" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioTl">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.proto.control" height="100%">
+	<!-- J6 / ADR-0015: Template authoring, in the analytical list layout of Test cases: visual or compact filters, tabs by
+	     lifecycle, then the templates of the steward's granted domains. Opening one goes to the template studio. The list is
+	     what the templates API returns for the granted domains; author, approve and publish are separate RBAC actions. -->
+	<f:DynamicPage id="tlPage" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioTl">
 		<f:title>
 			<f:DynamicPageTitle>
 				<f:heading><Title text="{i18n>nav.templateAuthoring}" level="H1"/></f:heading>
@@ -17,7 +17,7 @@
 							<SegmentedButtonItem key="visual" icon="sap-icon://filter-analytics" tooltip="{i18n>rp.visual}"/>
 						</items>
 					</SegmentedButton>
-					<ObjectStatus text="{i18n>tl.roleTag}" icon="sap-icon://locked" state="Information" class="repoioApiAdminTag"/>
+					<Button text="{i18n>tl.refData}" icon="sap-icon://list" type="Transparent" press=".onRefData"/>
 					<Button id="tlNew" text="{i18n>tl.new}" icon="sap-icon://add" type="Emphasized" press=".onNew"/>
 				</f:actions>
 			</f:DynamicPageTitle>
@@ -28,9 +28,9 @@
 					<!-- Visual filters: each chart counts the templates the other filters leave; a click toggles a filter -->
 					<HBox class="repoioAlpVisual" visible="{= ${tl>/filterMode} === 'visual' }" renderType="Bare">
 						<VBox class="repoioAlpVf" renderType="Bare">
-							<Title text="{i18n>tl.vf.status}" level="H4" titleStyle="H6" wrapping="false"/>
-							<rc:EChart id="vfTlStatus" height="7.5rem" select=".onVfSelect">
-								<rc:customData><core:CustomData key="dim" value="status"/></rc:customData>
+							<Title text="{i18n>tl.vf.rej}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfTlRej" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="rej"/></rc:customData>
 							</rc:EChart>
 						</VBox>
 						<VBox class="repoioAlpVf" renderType="Bare">
@@ -40,9 +40,9 @@
 							</rc:EChart>
 						</VBox>
 						<VBox class="repoioAlpVf" renderType="Bare">
-							<Title text="{i18n>tl.vf.scope}" level="H4" titleStyle="H6" wrapping="false"/>
-							<rc:EChart id="vfTlScope" height="7.5rem" select=".onVfSelect">
-								<rc:customData><core:CustomData key="dim" value="scopes"/></rc:customData>
+							<Title text="{i18n>tl.vf.domain}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfTlDomain" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="domains"/></rc:customData>
 							</rc:EChart>
 						</VBox>
 						<VBox class="repoioAlpVf" renderType="Bare">
@@ -54,7 +54,7 @@
 					</HBox>
 					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= ${tl>/filterMode} === 'compact' }">
 						<VBox class="repoioGrFilter">
-							<Label text="{i18n>tl.c.domain}" labelFor="tlfDomain"/>
+							<Label text="{i18n>tl.vf.domain}" labelFor="tlfDomain"/>
 							<MultiComboBox id="tlfDomain" selectedKeys="{tl>/f/domains}" items="{tl>/opts/domains}" width="100%" selectionFinish=".onFilter">
 								<core:Item key="{tl>key}" text="{tl>text}"/>
 							</MultiComboBox>
@@ -78,8 +78,14 @@
 							</MultiComboBox>
 						</VBox>
 						<VBox class="repoioGrFilter">
-							<Label text="{i18n>tl.c.status}" labelFor="tlfStatus"/>
-							<MultiComboBox id="tlfStatus" selectedKeys="{tl>/f/status}" items="{tl>/opts/status}" width="100%" selectionFinish=".onFilter">
+							<Label text="{i18n>tl.vf.rej}" labelFor="tlfRej"/>
+							<MultiComboBox id="tlfRej" selectedKeys="{tl>/f/rej}" items="{tl>/opts/rej}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{tl>key}" text="{tl>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>tl.c.owner}" labelFor="tlfOwner"/>
+							<MultiComboBox id="tlfOwner" selectedKeys="{tl>/f/owners}" items="{tl>/opts/owners}" width="100%" selectionFinish=".onFilter">
 								<core:Item key="{tl>key}" text="{tl>text}"/>
 							</MultiComboBox>
 						</VBox>
@@ -88,54 +94,81 @@
 			</f:DynamicPageHeader>
 		</f:header>
 		<f:content>
-			<Table id="tlTable" items="{tl>/rows}" class="repoioDenseTable" popinLayout="GridSmall" sticky="ColumnHeaders,HeaderToolbar" noDataText="{i18n>tl.none}">
-				<headerToolbar>
-					<OverflowToolbar>
-						<Title text="{tl>/title}" level="H2"/>
-						<ToolbarSpacer/>
-						<SearchField width="16rem" value="{tl>/f/q}" liveChange=".onFilter" placeholder="{i18n>common.search}"/>
-					</OverflowToolbar>
-				</headerToolbar>
-				<columns>
-					<Column width="30%"><Text text="{i18n>tl.c.template}"/></Column>
-					<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>tl.c.domain}"/></Column>
-					<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>tl.c.type}"/></Column>
-					<Column hAlign="Center" width="5rem"><Text text="{i18n>tl.c.version}"/></Column>
-					<Column><Text text="{i18n>tl.c.status}"/></Column>
-					<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.owner}"/></Column>
-					<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.updated}"/></Column>
-					<Column hAlign="End" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.requests}"/></Column>
-					<Column hAlign="End" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.rejected}"/></Column>
-				</columns>
-				<items>
-					<ColumnListItem type="Navigation" press=".onOpen">
-						<cells>
+			<VBox renderType="Bare">
+				<!-- Lifecycle: published templates serve requests; drafts and versions waiting for approval do not yet -->
+				<IconTabHeader id="tlTabs" selectedKey="{tl>/tab}" select=".onTab" mode="Inline" class="repoioDqTabs">
+					<items>
+						<IconTabFilter key="all" text="{tl>/tabs/all}"/>
+						<IconTabFilter key="published" text="{tl>/tabs/published}"/>
+						<IconTabFilter key="work" text="{tl>/tabs/work}"/>
+						<IconTabFilter key="archived" text="{tl>/tabs/archived}"/>
+					</items>
+				</IconTabHeader>
+				<Text text="{tl>/tabHint}" class="repoioUmMuted repoioDqTabHint"/>
+				<Table id="tlTable" items="{tl>/rows}" mode="MultiSelect" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall"
+					class="repoioDenseTable" noDataText="{i18n>tl.none}" sticky="ColumnHeaders,HeaderToolbar">
+					<headerToolbar>
+						<OverflowToolbar style="Clear">
+							<Title text="{tl>/title}" level="H2"/>
+							<ToolbarSpacer/>
+							<SearchField value="{tl>/f/q}" liveChange=".onFilter" placeholder="{i18n>tl.search}" width="16rem">
+								<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
+							</SearchField>
+							<Button text="{i18n>ts.newVersion}" icon="sap-icon://write-new-document" type="Transparent" enabled="{tl>/can/newVersion}" press=".onNewVersions"/>
+							<Button text="{i18n>ts.archive}" icon="sap-icon://inbox" type="Transparent" enabled="{tl>/can/archive}" press=".onArchive"/>
+							<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>tl.deleteDrafts}" enabled="{tl>/can/delete}" press=".onDelete"/>
+						</OverflowToolbar>
+					</headerToolbar>
+					<columns>
+						<Column><Text text="{i18n>tl.c.template}"/></Column>
+						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>tl.c.writes}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.type}"/></Column>
+						<Column minScreenWidth="1600px" demandPopin="true"><Text text="{i18n>tl.vf.scope}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.workflow}"/></Column>
+						<Column hAlign="End"><Text text="{i18n>tl.c.rejected}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>tl.c.requests}"/></Column>
+						<Column minScreenWidth="Tablet" demandPopin="true" hAlign="Center" width="7rem"><Text text="{i18n>tl.c.trend}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.status}"/></Column>
+					</columns>
+					<items>
+						<ColumnListItem type="Navigation" press=".onOpen" highlight="{tl>highlight}">
 							<VBox renderType="Bare">
-								<Link text="{tl>name}" press=".onOpen" class="repoioTlName"/>
-								<Text text="{tl>desc}" maxLines="1" class="repoioMuted"/>
-								<Text text="{tl>id}" class="repoioMono repoioMuted"/>
+								<Link text="{tl>name}" press=".onOpen" wrapping="true" class="repoioDqName"/>
+								<FlexBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioDqIdLine">
+									<Text text="{tl>id}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
+									<ObjectStatus text="{tl>versionText}" state="Information" class="repoioDqPyTag"/>
+								</FlexBox>
 							</VBox>
-							<Text text="{tl>domainText}"/>
-							<VBox renderType="Bare">
-								<HBox alignItems="Center" renderType="Bare">
-									<core:Icon src="{tl>typeIcon}" class="repoioTlTypeIcon"/>
-									<Text text="{tl>typeText}"/>
-								</HBox>
-								<Text text="{tl>scopeText}" class="repoioMuted"/>
+							<HBox alignItems="Center" renderType="Bare">
+								<core:Icon src="sap-icon://table-view" class="repoioExRowIcon" decorative="true"/>
+								<VBox renderType="Bare">
+									<Text text="{tl>sysText}" wrapping="false"/>
+									<Text text="{tl>whereSub}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
+								</VBox>
+							</HBox>
+							<HBox alignItems="Center" renderType="Bare">
+								<core:Icon src="{tl>typeIcon}" class="repoioExRowIcon" decorative="true"/>
+								<Text text="{tl>typeText}" wrapping="false"/>
+							</HBox>
+							<Text text="{tl>scopeText}" wrapping="false"/>
+							<ObjectStatus text="{tl>wfText}" state="{tl>wfState}" icon="{tl>wfIcon}"/>
+							<VBox renderType="Bare" alignItems="End">
+								<ObjectStatus text="{tl>rejectText}" state="{tl>rejectState}" icon="{tl>rejectIcon}" textDirection="LTR"/>
+								<Text text="{tl>rejectSub}" class="repoioUmMuted repoioDqTh"/>
 							</VBox>
-							<Text text="{tl>versionText}"/>
+							<VBox renderType="Bare" alignItems="End">
+								<Text text="{tl>requests}" textDirection="LTR"/>
+								<Text text="{tl>correctedText}" class="repoioUmMuted repoioDqTh" visible="{= !!${tl>correctedText} }"/>
+							</VBox>
+							<core:HTML content="{tl>spark}" sanitizeContent="false" preferDOM="false"/>
 							<VBox renderType="Bare">
 								<ObjectStatus text="{tl>statusText}" state="{tl>statusState}" icon="{tl>statusIcon}"/>
-								<Text text="{tl>draftText}" visible="{= !!${tl>draftText} }" class="repoioMuted"/>
+								<Text text="{tl>draftText}" visible="{= !!${tl>draftText} }" class="repoioUmMuted repoioDqTh"/>
 							</VBox>
-							<Text text="{tl>owner}"/>
-							<Text text="{tl>updated}"/>
-							<Text text="{tl>requests}"/>
-							<ObjectNumber number="{tl>rejectText}" state="{tl>rejectState}"/>
-						</cells>
-					</ColumnListItem>
-				</items>
-			</Table>
+						</ColumnListItem>
+					</items>
+				</Table>
+			</VBox>
 		</f:content>
 	</f:DynamicPage>
 </mvc:View>

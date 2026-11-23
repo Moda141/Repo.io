@@ -28,6 +28,7 @@ sap.ui.define([], function () {
 		phone: function (v) { var d = normPhone(v); return /^01[0125]\d{8}$/.test(d) || /^0[2-9]\d{7,8}$/.test(d); },
 		email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim()); },
 		nid: function (v) { return /^[23]\d{13}$/.test(digits(v)); },
+		isbn: function (v) { return /^97[89]\d{10}$/.test(digits(v)); },
 		iban: function (v) { return /^EG\d{27}$/.test(String(v).replace(/\s/g, "").toUpperCase()); }
 	};
 

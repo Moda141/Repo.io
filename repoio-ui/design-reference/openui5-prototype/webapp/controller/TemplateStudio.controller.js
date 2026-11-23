@@ -88,7 +88,7 @@ sap.ui.define([
 			if (k) { return this.L(p, k.split("/")[0], lang); }
 			var a = this._T().attachKinds.filter(function (x) { return x.key === p; })[0];
 			if (a) { return (lang || this.lang()) === "ar" ? a.ar : a.en; }
-			if (p === "c4c" || p === "erp") { return this._sysName(p); }
+			if ((this._T().systemNames || {})[p]) { return this._sysName(p); }
 			var wf = this._T().workflows.filter(function (x) { return x.id === p; })[0];
 			if (wf) { return (lang || this.lang()) === "ar" ? wf.ar : wf.en; }
 			return p;
@@ -97,7 +97,7 @@ sap.ui.define([
 			var that = this;
 			return this.text(o.key, (o.args || []).map(function (a) { return that._anyLabel(a, lang); }));
 		},
-		_sysName: function (k) { return k === "erp" ? "SAP ERP" : "SAP C4C"; },
+		_sysName: function (k) { return (this._T().systemNames || {})[k] || k; },
 		_scopeField: function () { return this.S.scopeField(this._w.target); },
 		_scopeList: function () { var d = this.S.def(this._scopeField()); return d && d.list; },
 		_valText: function (list, code, lang) {
@@ -130,7 +130,7 @@ sap.ui.define([
 			m.setProperty("/editable", editable);
 			// Target system and account type: set by the author (ADR-0015 §1a)
 			m.setProperty("/scoped", this.S.scoped(w));
-			m.setProperty("/systems", (this._T().systems[t.domain] || ["c4c", "erp"]).map(function (k) { return { key: k, text: k === "erp" ? "SAP ERP" : "SAP C4C" }; }));
+			m.setProperty("/systems", (this._T().systems[t.domain] || ["c4c", "erp"]).map(function (k) { return { key: k, text: this._sysName(k) }; }, this));
 			m.setProperty("/targetText", this._sysName(w.target));
 			var own = w.owner === me;
 			m.setProperty("/can", {
@@ -688,7 +688,7 @@ sap.ui.define([
 				if (!grid.getContent().length) { return; }
 				form.addItem(new VBox(bare({ items: [new Title({ text: lang === "ar" ? s.ar : s.en, level: "H4" }), grid] })).addStyleClass("repoioTsPvSec"));
 			});
-			form.addItem(new Text({ text: this.text("ts.pv.note", [this._w.target === "c4c" ? "SAP C4C" : "SAP ERP"]) }).addStyleClass("repoioMuted repoioTsPvNote"));
+			form.addItem(new Text({ text: this.text("ts.pv.note", [this._sysName(this._w.target)]) }).addStyleClass("repoioMuted repoioTsPvNote"));
 			box.addItem(form);
 		},
 		/* One control for a field (row = a table row, for a column) */
@@ -768,6 +768,7 @@ sap.ui.define([
 				case "phone": o = new Input({ width: "100%", type: "Tel", value: get() || "", editable: !ro, placeholder: "01XXXXXXXXX" }); o.attachChange(check(o, "phone")); return o;
 				case "email": o = new Input({ width: "100%", type: "Email", value: get() || "", editable: !ro, placeholder: "name@example.com" }); o.attachChange(check(o, "email")); return o;
 				case "nid": o = new MaskInput({ width: "100%", mask: "99999999999999", placeholderSymbol: "_", value: get() || "", editable: !ro }); o.attachChange(check(o, "nid")); return o;
+				case "isbn": o = new Input({ width: "100%", value: get() || "", editable: !ro, placeholder: "978XXXXXXXXXX" }); o.attachChange(check(o, "isbn")); return o;
 				case "iban": o = new MaskInput({ width: "100%", mask: "EG99 9999 9999 9999 9999 9999 9999 9", placeholderSymbol: "_", value: get() || "", editable: !ro }); o.attachChange(check(o, "iban")); return o;
 				case "number": return new Input({ width: "100%", type: "Number", value: get() === undefined ? "" : String(get()), editable: !ro, change: function (e) { var v = e.getParameter("value"); put(v === "" ? undefined : Number(v)); } });
 				case "step": return new StepInput({ width: "100%", value: get() || 0, step: 1000, min: 0, editable: !ro, change: function (e) { put(e.getParameter("value")); } });

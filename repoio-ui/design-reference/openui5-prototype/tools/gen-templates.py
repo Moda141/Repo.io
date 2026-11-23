@@ -518,20 +518,254 @@ RECORDS = {
     ],
 }
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Products (books, ERP material master) and Employees (SAP SuccessFactors Employee Central)
+SCHEMA["products"] = [
+    grp("identity", "Book", "الكتاب", [
+        f("name", "Title (Arabic)", "العنوان (عربي)", "text", True),
+        f("nameEn", "Title (English)", "العنوان (إنجليزي)", "text"),
+        f("materialType", "Material type", "نوع المادة", "ref", True, "MATERIAL_TYPE"),
+        f("materialGroup", "Subject", "المادة الدراسية / التصنيف", "ref", True, "MATERIAL_GROUP"),
+        f("isbn", "ISBN", "الرقم الدولي (ISBN)", "isbn"),
+        f("authorName", "Author (as printed)", "المؤلف (كما في الكتاب)", "text"),
+        f("edition", "Edition", "الطبعة", "number"),
+        f("pages", "Pages", "عدد الصفحات", "number"),
+        f("weight", "Weight (kg)", "الوزن (كجم)", "number"),
+        f("gradeLevels", "Grade levels", "المراحل الدراسية", "refMulti", False, "GRADE"),
+    ]),
+    grp("sales", "Sales", "المبيعات", [
+        f("price", "Printed price (EGP)", "السعر المطبوع (ج.م)", "number", True),
+        f("plants", "Plants", "المصانع والمخازن", "array", cols=[
+            f("plant", "Plant", "المصنع / المخزن", "ref", True, "PLANT"),
+            f("plantStatus", "Plant status", "حالة المادة في المصنع", "ref", False, "PLANT_STATUS"),
+            f("reorderPoint", "Reorder point", "حد إعادة الطلب", "number"),
+        ]),
+    ]),
+    grp("status", "Status", "الحالة", [
+        f("blockStatus", "Sales status", "حالة البيع", "ref", False, "SALES_STATUS"),
+        f("blockReason", "Reason", "السبب", "ref", False, "PRODUCT_REASON"),
+        f("effectiveDate", "Effective date", "تاريخ السريان", "date"),
+        f("comment", "Comment", "ملاحظات", "longtext"),
+    ]),
+    grp("docs", "Documents", "المستندات", [f("attachments", "Attachments", "المرفقات", "attachment")]),
+]
+SCHEMA["employees"] = [
+    grp("identity", "Person", "الشخص", [
+        f("name", "Full name (Arabic)", "الاسم الكامل (عربي)", "text", True),
+        f("nameEn", "Full name (English)", "الاسم الكامل (إنجليزي)", "text", True),
+        f("nationalId", "National ID", "الرقم القومي", "nid", True),
+        f("birthDate", "Date of birth", "تاريخ الميلاد", "date"),
+        f("mobile", "Mobile", "الهاتف المحمول", "phone", True),
+        f("email", "Work email", "البريد الإلكتروني للعمل", "email"),
+        f("state", "Governorate", "المحافظة", "ref", False, "GOVERNORATE"),
+    ]),
+    grp("job", "Job", "الوظيفة", [
+        f("employeeClass", "Employee class", "فئة الموظف", "ref", True, "EMP_CLASS"),
+        f("department", "Department", "الإدارة", "ref", True, "DEPARTMENT"),
+        f("jobTitle", "Job title", "المسمى الوظيفي", "ref", True, "JOB_TITLE", parent="department"),
+        f("location", "Location", "مقر العمل", "ref", True, "LOCATION"),
+        f("manager", "Manager", "المدير المباشر", "record"),
+        f("hireDate", "Hire date", "تاريخ التعيين", "date", True),
+    ]),
+    grp("payroll", "Payroll", "الرواتب", [
+        f("bankAccounts", "Payroll bank account", "الحساب البنكي للراتب", "array", cols=[
+            f("bank", "Bank", "البنك", "ref", True, "BANK"),
+            f("iban", "IBAN", "رقم الحساب الدولي (IBAN)", "iban", True),
+            f("holder", "Account holder", "صاحب الحساب", "text", True),
+        ]),
+    ]),
+    grp("status", "Leaving", "انتهاء الخدمة", [
+        f("blockStatus", "Employment status", "حالة التوظيف", "ref", False, "EMP_STATUS"),
+        f("blockReason", "Reason for leaving", "سبب انتهاء الخدمة", "ref", False, "EXIT_REASON"),
+        f("effectiveDate", "Last working day", "آخر يوم عمل", "date"),
+        f("comment", "Comment", "ملاحظات", "longtext"),
+    ]),
+    grp("docs", "Documents", "المستندات", [f("attachments", "Attachments", "المرفقات", "attachment")]),
+]
+SRC["products"] = {
+    "name": {"erp": "mm.makt.MAKTX"}, "nameEn": {"erp": "mm.makt.MAKTX_EN"}, "materialType": {"erp": "mm.mara.MTART"}, "materialGroup": {"erp": "mm.mara.MATKL"},
+    "isbn": {"erp": "mm.mara.EAN11"}, "authorName": {"erp": "mm.mara.ZZAUTHOR"}, "edition": {"erp": "mm.mara.ZZEDITION"}, "pages": {"erp": "mm.mara.ZZPAGES"},
+    "weight": {"erp": "mm.mara.BRGEW"}, "gradeLevels": {"erp": "mm.mara.ZZGRADES"}, "price": {"erp": "sd.a004.KBETR"},
+    "plants": {"erp": "mm.marc", "cols": {"plant": {"erp": "WERKS"}, "plantStatus": {"erp": "MMSTA"}, "reorderPoint": {"erp": "MINBE"}}},
+    "blockStatus": {"erp": "mm.mvke.VMSTA"}, "blockReason": {"erp": REQ}, "effectiveDate": {"erp": REQ}, "comment": {"erp": REQ}, "attachments": {"erp": REQ},
+}
+SRC["employees"] = {
+    "name": {"sf": "PerPersonal.displayName_ar"}, "nameEn": {"sf": "PerPersonal.displayName"}, "nationalId": {"sf": "PerNationalId.nationalId"},
+    "birthDate": {"sf": "PerPerson.dateOfBirth"}, "mobile": {"sf": "PerPhone.phoneNumber"}, "email": {"sf": "PerEmail.emailAddress"},
+    "state": {"sf": "PerAddressDEFLT.province"}, "employeeClass": {"sf": "EmpJob.employeeClass"}, "department": {"sf": "EmpJob.department"},
+    "jobTitle": {"sf": "EmpJob.jobCode"}, "location": {"sf": "EmpJob.location"}, "manager": {"sf": "EmpJob.managerId"},
+    "hireDate": {"sf": "EmpEmployment.startDate"},
+    "bankAccounts": {"sf": "PaymentInformationDetailV3", "cols": {"bank": {"sf": "bank"}, "iban": {"sf": "iban"}, "holder": {"sf": "accountOwner"}}},
+    "blockStatus": {"sf": "EmpJob.emplStatus"}, "blockReason": {"sf": "EmpJob.eventReason"}, "effectiveDate": {"sf": "EmpEmploymentTermination.endDate"},
+    "comment": {"sf": REQ}, "attachments": {"sf": REQ},
+}
+REF.update({
+    "MATERIAL_TYPE": {"en": "Material type", "ar": "نوع المادة", "values": [
+        v("ZBOK", "Printed book", "كتاب مطبوع", ("erp",)), v("ZEBK", "E-book", "كتاب إلكتروني", ("erp",)),
+        v("ZEDU", "Educational kit", "حقيبة تعليمية", ("erp",)), v("ZSTA", "Stationery", "أدوات مكتبية", ("erp",))]},
+    "MATERIAL_GROUP": {"en": "Subject", "ar": "التصنيف", "values": [
+        v("ARAB", "Arabic language", "اللغة العربية", ("erp",)), v("ENGL", "English language", "اللغة الإنجليزية", ("erp",)),
+        v("MATH", "Mathematics", "الرياضيات", ("erp",)), v("SCIE", "Science", "العلوم", ("erp",)), v("CHLD", "Children's stories", "قصص الأطفال", ("erp",)),
+        v("NOVL", "Fiction", "الروايات", ("erp",))]},
+    "GRADE": {"en": "Grade level", "ar": "المرحلة الدراسية", "values": [
+        v("KG", "Kindergarten", "رياض الأطفال", ("erp",)), v("PRI", "Primary", "الابتدائية", ("erp",)), v("PREP", "Preparatory", "الإعدادية", ("erp",)),
+        v("SEC", "Secondary", "الثانوية", ("erp",))]},
+    "PLANT": {"en": "Plant", "ar": "المصنع / المخزن", "values": [
+        v("1100", "6th of October printing plant", "مطبعة السادس من أكتوبر", ("erp",)), v("1200", "Cairo central warehouse", "المخزن المركزي بالقاهرة", ("erp",)),
+        v("1300", "Alexandria warehouse", "مخزن الإسكندرية", ("erp",))]},
+    "PLANT_STATUS": {"en": "Plant status", "ar": "حالة المادة في المصنع", "values": [
+        v("00", "Active", "نشط", ("erp",)), v("01", "Blocked for purchasing", "محظور للشراء", ("erp",)), v("02", "Phase out", "إيقاف تدريجي", ("erp",))]},
+    "SALES_STATUS": {"en": "Sales status", "ar": "حالة البيع", "values": [
+        v("AV", "Available", "متاح للبيع", ("erp",)), v("BL", "Blocked for sale", "محظور البيع", ("erp",)), v("OP", "Out of print", "نفدت الطبعة", ("erp",))]},
+    "PRODUCT_REASON": {"en": "Reason", "ar": "السبب", "values": [
+        v("CUR", "Curriculum changed", "تغيّر المنهج", ("erp",)), v("ERR", "Printing error", "خطأ طباعة", ("erp",)), v("RIG", "Rights expired", "انتهاء حقوق النشر", ("erp",)),
+        v("OTH", "Other", "أخرى", ("erp",))]},
+    "EMP_CLASS": {"en": "Employee class", "ar": "فئة الموظف", "values": [
+        v("P", "Permanent", "دائم", ("sf",)), v("C", "Fixed-term contract", "عقد محدد المدة", ("sf",)), v("I", "Intern", "متدرب", ("sf",)),
+        v("S", "Seasonal (book fair)", "موسمي (معرض الكتاب)", ("sf",))]},
+    "DEPARTMENT": {"en": "Department", "ar": "الإدارة", "values": [
+        v("PUB", "Publishing", "النشر", ("sf",)), v("SAL", "Sales", "المبيعات", ("sf",)), v("EDU", "Education services", "الخدمات التعليمية", ("sf",)),
+        v("FIN", "Finance", "المالية", ("sf",)), v("IT", "IT and data", "تقنية المعلومات والبيانات", ("sf",))]},
+    "JOB_TITLE": {"en": "Job title", "ar": "المسمى الوظيفي", "values": [
+        v("EDT", "Editor", "محرر", ("sf",), ["PUB"]), v("DSG", "Designer", "مصمم", ("sf",), ["PUB"]), v("REP", "Sales representative", "مندوب مبيعات", ("sf",), ["SAL"]),
+        v("KAM", "Key account manager", "مدير حسابات رئيسية", ("sf",), ["SAL"]), v("TRN", "Trainer", "مدرب", ("sf",), ["EDU"]),
+        v("ACC", "Accountant", "محاسب", ("sf",), ["FIN"]), v("DST", "Data steward", "مسؤول بيانات", ("sf",), ["IT"]), v("DEV", "Developer", "مطوّر", ("sf",), ["IT"])]},
+    "LOCATION": {"en": "Location", "ar": "مقر العمل", "values": [
+        v("HQ", "Head office – 6th of October", "المقر الرئيسي – السادس من أكتوبر", ("sf",)), v("CAI", "Cairo branch", "فرع القاهرة", ("sf",)),
+        v("ALX", "Alexandria branch", "فرع الإسكندرية", ("sf",)), v("PLT", "Printing plant", "المطبعة", ("sf",))]},
+    "EMP_STATUS": {"en": "Employment status", "ar": "حالة التوظيف", "values": [
+        v("A", "Active", "على رأس العمل", ("sf",)), v("T", "Terminated", "انتهت الخدمة", ("sf",)), v("U", "Unpaid leave", "إجازة بدون أجر", ("sf",))]},
+    "EXIT_REASON": {"en": "Reason for leaving", "ar": "سبب انتهاء الخدمة", "values": [
+        v("RES", "Resignation", "استقالة", ("sf",)), v("END", "End of contract", "انتهاء العقد", ("sf",)), v("RET", "Retirement", "تقاعد", ("sf",)),
+        v("DIS", "Dismissal", "فصل", ("sf",))]},
+})
+REF["BANK"]["values"] = [dict(x, systems=x["systems"] + ["sf"]) for x in REF["BANK"]["values"]]
+REF["GOVERNORATE"]["values"] = [dict(x, systems=x["systems"] + ["sf"]) for x in REF["GOVERNORATE"]["values"]]
+UNAPPROVED.update({("MATERIAL_GROUP", "erp"): 3, ("DEPARTMENT", "sf"): 1})
+WIDGETS["isbn"] = ["isbn"]
+
+STARTERS["products"] = {
+    "create": [sec("s1", "Book", "الكتاب", [fl("materialType"), fl("name"), fl("nameEn"), fl("materialGroup"), fl("isbn"), fl("authorName")]),
+               sec("s2", "Sales", "المبيعات", [fl("price"), fl("plants", minRows=1, unique=["plant"])])],
+    "change": [sec("s1", "What changes", "ما الذي سيتغير", [fl("price", prefill=True)]), sec("s2", "Why", "السبب", [fl("comment", required=True)])],
+    "status": [sec("s1", "Status", "الحالة", [fl("blockStatus", required=True, prefill=True), fl("blockReason", required=True), fl("effectiveDate", required=True), fl("comment")])],
+    "sensitive": [], "link": [],
+}
+STARTERS["employees"] = {
+    "create": [sec("s1", "Person", "الشخص", [fl("name"), fl("nameEn"), fl("nationalId"), fl("mobile"), fl("email")]),
+               sec("s2", "Job", "الوظيفة", [fl("employeeClass"), fl("department"), fl("jobTitle", cascade=True), fl("location"), fl("manager"), fl("hireDate")])],
+    "change": [sec("s1", "Job", "الوظيفة", [fl("department", prefill=True), fl("jobTitle", prefill=True, cascade=True), fl("location", prefill=True), fl("manager", prefill=True)]),
+               sec("s2", "When", "متى", [fl("effectiveDate", required=True), fl("comment")])],
+    "status": [sec("s1", "Leaving", "انتهاء الخدمة", [fl("blockStatus", required=True, prefill=True), fl("blockReason", required=True), fl("effectiveDate", required=True), fl("comment")])],
+    "sensitive": [sec("s1", "Payroll bank account", "الحساب البنكي للراتب", [fl("bankAccounts", prefill=True, minRows=1, maxRows=1)]),
+                  sec("s2", "Evidence", "المستندات المؤيدة", [fl("attachments", required=True)])],
+    "link": [],
+}
+WORKFLOWS.extend([
+    {"id": "WF_BOOK_CREATE", "domain": "products", "en": "New book with ERP material creation", "ar": "كتاب جديد مع إنشاء المادة في ERP", "secondApproval": False, "writeback": "erp"},
+    {"id": "WF_BOOK_PRICE", "domain": "products", "en": "Book price change (finance approval)", "ar": "تعديل سعر الكتاب (موافقة المالية)", "secondApproval": True, "writeback": "erp"},
+    {"id": "WF_BOOK_ISBN", "domain": "products", "en": "ISBN and catalogue review", "ar": "مراجعة الرقم الدولي والكتالوج", "secondApproval": False, "writeback": ""},
+    {"id": "WF_EMPLOYEE_HIRE", "domain": "employees", "en": "New hire in SuccessFactors", "ar": "تعيين جديد في SuccessFactors", "secondApproval": False, "writeback": "sf"},
+    {"id": "WF_EMPLOYEE_JOB", "domain": "employees", "en": "Job change with HR approval", "ar": "تغيير الوظيفة بموافقة الموارد البشرية", "secondApproval": False, "writeback": "sf"},
+    {"id": "WF_EMPLOYEE_BANK", "domain": "employees", "en": "Payroll bank account change (two approvals)", "ar": "تعديل حساب الراتب (موافقتان)", "secondApproval": True, "writeback": "sf"},
+    {"id": "WF_EMPLOYEE_EXIT", "domain": "employees", "en": "Employee exit", "ar": "انتهاء خدمة موظف", "secondApproval": True, "writeback": "sf"},
+])
+ATTACH_KINDS.extend([
+    {"key": "rights", "en": "Publishing rights contract", "ar": "عقد حقوق النشر"},
+    {"key": "offer", "en": "Signed offer letter", "ar": "خطاب العرض الموقّع"},
+    {"key": "resign", "en": "Resignation letter", "ar": "خطاب الاستقالة"},
+])
+VISIBILITY["products"] = [{"en": "Editorial and product managers", "ar": "مديرو التحرير والمنتجات", "users": 12},
+                          {"en": "Product data stewards", "ar": "مسؤولو بيانات المنتجات", "users": 3}, {"en": "Pricing – Finance", "ar": "التسعير – المالية", "users": 4}]
+VISIBILITY["employees"] = [{"en": "HR business partners", "ar": "شركاء الموارد البشرية", "users": 7},
+                           {"en": "Employee data stewards", "ar": "مسؤولو بيانات الموظفين", "users": 2}, {"en": "Payroll", "ar": "الرواتب", "users": 3}]
+
+TEMPLATES.extend([
+    tpl("TPL_PRODUCT_CREATE", "products", "create", "erp", "", "Book – create", "إنشاء كتاب", "published", 3, "كريم فوزي", "2026-10-14 11:40",
+        [sec("s1", "Book", "الكتاب", [fl("materialType", def_="ZBOK"), fl("name"), fl("nameEn"), fl("materialGroup", widget="combo"), fl("isbn", required=True),
+                                     fl("authorName", required=True), fl("edition", widget="step", def_=1), fl("pages"), fl("gradeLevels")]),
+         sec("s2", "Sales", "المبيعات", [fl("price"), fl("weight"), fl("plants", minRows=1, unique=["plant"])]),
+         sec("s3", "Documents", "المستندات", [fl("attachments")])],
+        st(True, ["name", "isbn"], ["rights"], ["WF_BOOK_CREATE"]),
+        {"requests": 236, "rejected": 19, "corrected": [{"path": "materialGroup", "n": 12}, {"path": "isbn", "n": 7}]}, approver="محمد",
+        desc_en="A new printed or digital book, with its plants and printed price.", desc_ar="كتاب مطبوع أو رقمي جديد مع المصانع والسعر المطبوع."),
+    tpl("TPL_PRODUCT_PRICE", "products", "sensitive", "erp", "", "Book – change printed price", "تعديل السعر المطبوع للكتاب", "published", 2, "كريم فوزي", "2026-09-02 09:10",
+        [sec("s1", "Price", "السعر", [fl("price", prefill=True), fl("effectiveDate", required=True)]),
+         sec("s2", "Evidence", "المستندات المؤيدة", [fl("comment", required=True), fl("attachments", required=True)])],
+        st(False, [], ["rights"], ["WF_BOOK_PRICE"]),
+        {"requests": 154, "rejected": 6, "corrected": []}, approver="محمد",
+        desc_en="Change the printed price, approved by finance before it reaches ERP pricing.", desc_ar="تعديل السعر المطبوع بموافقة المالية قبل وصوله إلى تسعير ERP."),
+    tpl("TPL_PRODUCT_STATUS", "products", "status", "erp", "", "Book – stop or resume sales", "إيقاف بيع الكتاب أو استئنافه", "draft", 1, "محمد", "2026-11-21 14:05",
+        [sec("s1", "Status", "الحالة", [fl("blockStatus", required=True, prefill=True, widget="radio"), fl("blockReason", required=True),
+                                         fl("effectiveDate", required=True), fl("comment", cond={"field": "blockReason", "op": "eq", "value": "OTH", "effect": "require"})])],
+        st(False, [], [], []),
+        desc_en="Block a title for sale (curriculum change, printing error, rights) or make it available again.", desc_ar="حظر بيع عنوان (تغيّر المنهج أو خطأ طباعة أو الحقوق) أو إتاحته من جديد."),
+    tpl("TPL_EMPLOYEE_HIRE", "employees", "create", "sf", "", "Employee – hire", "تعيين موظف", "published", 2, "هالة سمير", "2026-10-05 10:30",
+        [sec("s1", "Person", "الشخص", [fl("name"), fl("nameEn"), fl("nationalId"), fl("birthDate"), fl("mobile"), fl("email"), fl("state")]),
+         sec("s2", "Job", "الوظيفة", [fl("employeeClass", widget="radio"), fl("department"), fl("jobTitle", cascade=True), fl("location"), fl("manager"), fl("hireDate")]),
+         sec("s3", "Payroll", "الرواتب", [fl("bankAccounts", minRows=1, maxRows=1, widget="cards")]),
+         sec("s4", "Documents", "المستندات", [fl("attachments", required=True)])],
+        st(True, ["name", "nationalId", "mobile"], ["offer"], ["WF_EMPLOYEE_HIRE"]),
+        {"requests": 87, "rejected": 4, "corrected": [{"path": "jobTitle", "n": 5}]}, approver="محمد",
+        desc_en="A new employee in SuccessFactors, with job, manager and payroll account.", desc_ar="موظف جديد في SuccessFactors مع الوظيفة والمدير وحساب الراتب."),
+    tpl("TPL_EMPLOYEE_JOB", "employees", "change", "sf", "", "Employee – change job", "تغيير وظيفة موظف", "published", 1, "هالة سمير", "2026-10-20 15:00",
+        [sec("s1", "Job", "الوظيفة", [fl("department", prefill=True), fl("jobTitle", prefill=True, cascade=True), fl("location", prefill=True), fl("manager", prefill=True)]),
+         sec("s2", "When", "متى", [fl("effectiveDate", required=True), fl("comment")])],
+        st(False, [], [], ["WF_EMPLOYEE_JOB"]),
+        {"requests": 63, "rejected": 2, "corrected": []}, approver="محمد",
+        desc_en="Move an employee to another department, job, location or manager.", desc_ar="نقل موظف إلى إدارة أو وظيفة أو مقر أو مدير آخر."),
+    tpl("TPL_EMPLOYEE_BANK", "employees", "sensitive", "sf", "", "Employee – change payroll bank account", "تعديل الحساب البنكي لراتب الموظف", "inReview", 1, "هالة سمير", "2026-11-19 12:20",
+        [sec("s1", "Payroll bank account", "الحساب البنكي للراتب", [fl("bankAccounts", prefill=True, minRows=1, maxRows=1)]),
+         sec("s2", "Evidence", "المستندات المؤيدة", [fl("attachments", required=True)])],
+        st(False, [], ["bank"], ["WF_EMPLOYEE_BANK"]),
+        desc_en="Replace the payroll account, with the bank letter and two approvals.", desc_ar="استبدال حساب الراتب مع خطاب البنك وموافقتين."),
+    tpl("TPL_EMPLOYEE_EXIT", "employees", "status", "sf", "", "Employee – leave the company", "انتهاء خدمة موظف", "published", 1, "هالة سمير", "2026-08-12 13:45",
+        [sec("s1", "Leaving", "انتهاء الخدمة", [fl("blockStatus", required=True, prefill=True), fl("blockReason", required=True), fl("effectiveDate", required=True),
+                                                fl("attachments", cond={"field": "blockReason", "op": "eq", "value": "RES", "effect": "require"}), fl("comment")])],
+        st(False, [], ["resign"], ["WF_EMPLOYEE_EXIT"]),
+        {"requests": 29, "rejected": 1, "corrected": []}, approver="محمد",
+        desc_en="Resignation, end of contract, retirement or dismissal.", desc_ar="استقالة أو انتهاء عقد أو تقاعد أو فصل."),
+])
+RECORDS["products"] = [
+    {"id": "GR-P-001204", "name": "سلاح التلميذ – الرياضيات للصف الرابع", "nameEn": "Selah El Telmeez – Maths Grade 4", "materialType": "ZBOK", "materialGroup": "MATH",
+     "isbn": "9789771456789", "price": 165, "blockStatus": "AV", "plants": [{"plant": "1100", "plantStatus": "00", "reorderPoint": 2000}, {"plant": "1200", "plantStatus": "00", "reorderPoint": 5000}]},
+    {"id": "GR-P-001377", "name": "حكايات جدتي", "nameEn": "My Grandmother's Tales", "materialType": "ZBOK", "materialGroup": "CHLD", "isbn": "9789771498765", "price": 85,
+     "blockStatus": "AV", "plants": [{"plant": "1200", "plantStatus": "00", "reorderPoint": 800}]},
+    {"id": "GR-P-002051", "name": "سلاح التلميذ – العلوم للصف السادس (إلكتروني)", "nameEn": "Selah El Telmeez – Science Grade 6 (e-book)", "materialType": "ZEBK",
+     "materialGroup": "SCIE", "isbn": "9789771400012", "price": 120, "blockStatus": "AV"},
+]
+RECORDS["employees"] = [
+    {"id": "GR-E-000310", "name": "سارة عادل", "nameEn": "Sara Adel", "nationalId": "29001010101234", "mobile": "01001112223", "employeeClass": "P", "department": "IT",
+     "jobTitle": "DST", "location": "HQ", "blockStatus": "A", "bankAccounts": [{"bank": "CIB", "iban": "EG800002001156789012345180099", "holder": "سارة عادل"}]},
+    {"id": "GR-E-000452", "name": "كريم فوزي", "nameEn": "Karim Fawzy", "nationalId": "28805050105678", "mobile": "01112224445", "employeeClass": "P", "department": "PUB",
+     "jobTitle": "EDT", "location": "HQ", "manager": "GR-E-000310", "blockStatus": "A"},
+    {"id": "GR-E-000519", "name": "هالة سمير", "nameEn": "Hala Samir", "nationalId": "29203030109876", "mobile": "01223334446", "employeeClass": "C", "department": "SAL",
+     "jobTitle": "REP", "location": "ALX", "blockStatus": "A"},
+]
+
 
 def main():
     apply_src()
+    import random
+    rnd = random.Random(7)
+    for t in TEMPLATES:
+        n = t["usage"]["requests"]
+        base = n / 40.0 if t["status"] != "archived" else 0
+        t["usage"]["weeks"] = [max(0, int(round(base * (0.6 + rnd.random() * 0.8)))) for _ in range(12)] if n and t["status"] != "archived" else []
+        t["usage"]["rejWeeks"] = [round(min(30, max(0, t["usage"]["rejected"] / n * 100 * (0.5 + rnd.random()))), 1) for _ in range(12)] if n else []
     out = {"_comment": " ".join(__doc__.strip().split("\n\n")[1].split()),
-           "me": "محمد", "grants": ["customers", "vendors"],
+           "me": "محمد", "grants": ["customers", "vendors", "products", "employees"],
+           "systemNames": {"c4c": "SAP C4C", "erp": "SAP ERP", "sf": "SAP SuccessFactors"},
            # The field that says what kind of record it is, per domain: a template is made for one value of it (ADR-0015 §1a)
            # Per source system: C4C by account type, ERP by account group
-           "scope": {"customers": {"c4c": "accountType", "erp": "accountGroup"}, "vendors": {"erp": "vendorGroup"}},
-           "systems": {"customers": ["c4c", "erp"], "vendors": ["erp"]},
+           "scope": {"customers": {"c4c": "accountType", "erp": "accountGroup"}, "vendors": {"erp": "vendorGroup"},
+                     "products": {"erp": "materialType"}, "employees": {"sf": "employeeClass"}},
+           "systems": {"customers": ["c4c", "erp"], "vendors": ["erp"], "products": ["erp"], "employees": ["sf"]},
            # Only these target systems fix the account type in the template: C4C validates by account type, ERP in its
            # application layer, so an ERP template keeps the field on the form
            "scopeSystems": ["c4c"],
            # Identifiers compared across the whole domain by the duplicate check; names only within the account type
-           "identifiers": ["mobile", "phone2", "taxNumber", "nationalId"],
+           "identifiers": ["mobile", "phone2", "taxNumber", "nationalId", "isbn"],
            "schema": SCHEMA, "refLists": REF, "widgets": WIDGETS, "types": TYPES, "starters": STARTERS,
            "workflows": WORKFLOWS, "attachKinds": ATTACH_KINDS, "visibility": VISIBILITY,
            "templates": TEMPLATES, "records": RECORDS}
