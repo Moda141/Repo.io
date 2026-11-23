@@ -17,6 +17,7 @@
 						</items>
 					</SegmentedButton>
 					<Button text="{i18n>nav.templateAuthoring}" icon="sap-icon://form" type="Transparent" press=".onTemplates"/>
+					<Button text="{i18n>rd.nl.new}" icon="sap-icon://add" type="Emphasized" press=".onNewList"/>
 				</f:actions>
 			</f:DynamicPageTitle>
 		</f:title>
