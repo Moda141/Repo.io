@@ -34,10 +34,13 @@ sap.ui.define([
 	"sap/m/CustomListItem",
 	"sap/m/GroupHeaderListItem",
 	"sap/m/FormattedText",
-	"sap/m/ToggleButton"
+	"sap/m/ToggleButton",
+	"sap/m/MenuButton",
+	"sap/m/Menu",
+	"sap/m/MenuItem"
 ], function (Controller, NavigationListItem, NavigationListGroup, ResponsivePopover, VBox, HBox, Avatar, Title, Text, Label, ObjectStatus, List,
 	StandardListItem, MessageToast, Tour, Access, BaseController, HashChanger, NotificationList, NotificationListGroup, NotificationListItem,
-	Button, Bar, IllustratedMessage, people, PersonLink, Icon, Link, FlexBox, SuggestionItem, Search, Popover, CustomListItem, GroupHeaderListItem, FormattedText, ToggleButton) {
+	Button, Bar, IllustratedMessage, people, PersonLink, Icon, Link, FlexBox, SuggestionItem, Search, Popover, CustomListItem, GroupHeaderListItem, FormattedText, ToggleButton, MenuButton, Menu, MenuItem) {
 	"use strict";
 
 	return Controller.extend("repoio.proto.controller.App", {
@@ -171,27 +174,61 @@ sap.ui.define([
 			if (d.person) { PersonLink.openFor(d.person, f); return; }
 			R.navTo(d.route, d.args || {});
 		},
+		/* Typed filters: type:table  domain:العملاء  owner:سارة  source:c4c (Arabic or English names) */
+		_shellParse: function (q) {
+			var out = { text: [], f: [] }, TYPE = { golden: "golden", record: "golden", records: "golden", "سجل": "golden", request: "request", "طلب": "request",
+				domain: "domain", "دومين": "domain", repo: "repository", repository: "repository", "مستودع": "repository", source: "source", "مصدر": "source",
+				table: "table", "جدول": "table", test: "test", "اختبار": "test", workflow: "workflow", "مسار": "workflow", report: "report", "تقرير": "report",
+				glossary: "concept", concept: "concept", "مسرد": "concept", person: "person", people: "person", "شخص": "person", page: "page", "صفحة": "page" },
+				KEYS = { type: "type", "نوع": "type", domain: "domain", "دومين": "domain", owner: "owner", "مالك": "owner", source: "source", "مصدر": "source" };
+			q.split(/\s+/).forEach(function (w) {
+				var m = /^([^:]+):(.+)$/.exec(w), k = m && KEYS[m[1].toLowerCase()];
+				if (!k) { if (w) { out.text.push(w); } return; }
+				var v = m[2];
+				if (k === "type") { var tv = TYPE[Search.norm(v)] || TYPE[v.toLowerCase()]; if (tv) { out.f.push({ k: "type", v: tv, raw: w }); return; } }
+				out.f.push({ k: k, v: v, raw: w });
+			});
+			out.text = out.text.join(" ");
+			return out;
+		},
+		_shellMatchFilter: function (d, f) {
+			var D = this.getOwnerComponent().getModel("data").getData(), nv = Search.norm(f.v);
+			if (f.k === "type") { return d.type === f.v; }
+			if (f.k === "owner") { return !!d.owner && (Search.norm(d.owner).indexOf(nv) === 0 || Search.norm(PersonLink.label(d.owner)).indexOf(nv) === 0); }
+			if (f.k === "domain") {
+				var dm = (D.domains || []).filter(function (x) { return x.id === d.domain; })[0];
+				return !!dm && [dm.id, dm.name, dm.nameEn].some(function (n) { return Search.norm(n).indexOf(nv) === 0; });
+			}
+			if (f.k === "source") {
+				return (d.sources || []).some(function (k) { var sx = (D.sources || {})[k]; return Search.norm(k).indexOf(nv) === 0 || (sx && Search.norm(sx.name).indexOf(nv) > -1); });
+			}
+			return true;
+		},
 		_shellShow: function (q) {
 			var that = this, f = this.byId("navSearch"), t = this._t.bind(this),
 				TYPES = ["golden", "request", "domain", "repository", "source", "table", "test", "workflow", "report", "concept", "person", "page"];
 			this._searchDocs().then(function (docs) {
 				var list = new List({ showSeparators: "None", mode: "None", noDataText: t("ex.none") }).addStyleClass("repoioSrList"),
-					chips = new FlexBox({ wrap: "Wrap", renderType: "Bare" }).addStyleClass("repoioSrChips"),
-					content = [], hits, counts = {}, type = that._sType || "";
-				var row = function (d) {
-					var meta = [d.nid ? d.id : "", d.sub].filter(Boolean).join(" · ");
-					return new CustomListItem({ type: "Active", press: function () { that._shellOpen(d, q); }, content: [
+					head = new VBox({ renderType: "Bare" }).addStyleClass("repoioSrHead"), counts = {}, type = that._sType || "",
+					P = that._shellParse(q), hl = P.text === "*" ? "" : P.text, first = null;
+				that._sPrev = new VBox({ renderType: "Bare" }).addStyleClass("repoioSrPrev");
+				that._sPrevFor = null;
+				var row = function (d, top) {
+					var meta = [d.nid ? d.id : "", d.sub].filter(Boolean).join(" · "), it = new CustomListItem({ type: "Active", press: function () { that._shellOpen(d, q); }, content: [
 						new HBox({ alignItems: "Center", renderType: "Bare", items: [
 							new Icon({ src: d.icon || "sap-icon://search", decorative: true }).addStyleClass("repoioSrIcon"),
 							new VBox({ renderType: "Bare", items: [
-								new FormattedText({ htmlText: Search.highlight(d.title, q === "*" ? "" : q) }).addStyleClass("repoioSrTitle"),
+								new FormattedText({ htmlText: Search.highlight(d.title, hl) }).addStyleClass("repoioSrTitle"),
 								new Text({ text: meta, maxLines: 1 }).addStyleClass("repoioSrSub")
-							] }).addStyleClass("repoioSrMain")
+							] }).addStyleClass("repoioSrMain"),
+							top ? new Text({ text: t("ex.t." + d.type) }).addStyleClass("repoioSrTopType") : new Text({ text: "" })
 						] }).addStyleClass("repoioSrRow")
-					] }).addStyleClass("repoioSrItem");
+					] }).addStyleClass(top ? "repoioSrItem repoioSrTop" : "repoioSrItem");
+					it.addEventDelegate({ onfocusin: function () { that._shellPreview(d, q); }, onmouseover: function () { that._shellPreview(d, q); } });
+					if (!first) { first = d; }
+					return it;
 				};
 				if (!q) {
-					// Empty: recent searches and browse by type
 					var recent = that._shellRecent();
 					if (recent.length) {
 						list.addItem(new GroupHeaderListItem({ title: t("ex.recent") }));
@@ -203,38 +240,64 @@ sap.ui.define([
 					}
 					docs.forEach(function (d) { counts[d.type] = (counts[d.type] || 0) + 1; });
 					list.addItem(new GroupHeaderListItem({ title: t("ex.browse") }));
-					var browse = new FlexBox({ wrap: "Wrap", renderType: "Bare", items: TYPES.filter(function (k) { return counts[k]; }).map(function (k) {
-						return new Button({ text: t("ex.t." + k + "N") + " (" + counts[k] + ")", type: "Transparent", press: function () { that._sType = k; f.setValue(""); that._shellShow("*"); } });
-					}) }).addStyleClass("repoioSrBrowse");
-					list.addItem(new CustomListItem({ content: [browse] }).addStyleClass("repoioSrStatic"));
-					content = [list, new Text({ text: t("sr.tips") }).addStyleClass("repoioSrHint")];
+					list.addItem(new CustomListItem({ content: [new FlexBox({ wrap: "Wrap", renderType: "Bare", items: TYPES.filter(function (k) { return counts[k]; }).map(function (k) {
+						return new Button({ text: t("ex.t." + k + "N") + " (" + counts[k] + ")", type: "Transparent", press: function () { f.setValue("type:" + k + " "); that._sType = ""; that._shellShow("type:" + k); } });
+					}) }).addStyleClass("repoioSrBrowse")] }).addStyleClass("repoioSrStatic"));
+					that._sPrev.addItem(new Text({ text: t("sr.tips") }).addStyleClass("repoioSrPrevEmpty"));
+					that._sPrev.addItem(new Text({ text: t("sr.filters") }).addStyleClass("repoioSrPrevEmpty"));
 				} else {
-					hits = Search.search(docs, q);
+					var hits = Search.search(docs, P.text || "*").filter(function (h) { return P.f.every(function (x) { return that._shellMatchFilter(h.d, x); }); });
 					hits.forEach(function (h) { counts[h.d.type] = (counts[h.d.type] || 0) + 1; });
 					if (type && !counts[type]) { type = that._sType = ""; }
-					var mk = function (key, text) {
+					// Header: count, typed filters (removable), type chips (top four, the rest under More)
+					head.addItem(new Text({ text: P.text && P.text !== "*" ? t(hits.length === 1 ? "ex.total1" : "ex.totalN", [hits.length, P.text]) : t("ex.totalAll", [hits.length]) }).addStyleClass("repoioSrTotal"));
+					if (P.f.length) {
+						head.addItem(new FlexBox({ wrap: "Wrap", renderType: "Bare", items: P.f.map(function (x) {
+							return new Button({ text: x.raw, icon: "sap-icon://decline", iconFirst: false, type: "Transparent", tooltip: t("sr.removeFilter"), press: function () {
+								var nq = q.split(/\s+/).filter(function (w) { return w !== x.raw; }).join(" ").trim(); f.setValue(nq ? nq + " " : ""); that._shellShow(nq);
+							} }).addStyleClass("repoioSrToken");
+						}) }).addStyleClass("repoioSrTokens"));
+					}
+					var order = TYPES.filter(function (k) { return counts[k]; }).sort(function (a2, b2) {
+						var ba = hits.filter(function (h) { return h.d.type === a2; })[0].s, bb = hits.filter(function (h) { return h.d.type === b2; })[0].s; return bb - ba;
+					});
+					var chipBtn = function (key, text) {
 						return new ToggleButton({ text: text, pressed: type === key, press: function () { that._sType = key; that._shellShow(q); } }).addStyleClass("repoioSrChip");
 					};
-					chips.addItem(mk("", t("ex.all") + " " + hits.length));
-					TYPES.filter(function (k) { return counts[k]; }).forEach(function (k) { chips.addItem(mk(k, t("ex.t." + k + "N") + " " + counts[k])); });
-					TYPES.filter(function (k) { return counts[k] && (!type || type === k); }).forEach(function (k) {
-						var g = hits.filter(function (h) { return h.d.type === k; }), lim = type ? 50 : 4;
-						list.addItem(new GroupHeaderListItem({ title: t("ex.t." + k + "N"), count: String(g.length) }));
+					var chips = new FlexBox({ wrap: "NoWrap", alignItems: "Center", renderType: "Bare", items: [chipBtn("", t("ex.all") + " " + hits.length)] }).addStyleClass("repoioSrChips"),
+						shown = order.slice(0, 4), rest = order.slice(4);
+					if (type && shown.indexOf(type) < 0) { shown = shown.slice(0, 3).concat([type]); rest = order.filter(function (k) { return shown.indexOf(k) < 0; }); }
+					shown.forEach(function (k) { chips.addItem(chipBtn(k, t("ex.t." + k + "N") + " " + counts[k])); });
+					if (rest.length) {
+						chips.addItem(new MenuButton({ text: t("sr.more", [rest.length]), type: "Transparent", menu: new Menu({ items: rest.map(function (k) {
+							return new MenuItem({ text: t("ex.t." + k + "N") + " (" + counts[k] + ")", press: function () { that._sType = k; that._shellShow(q); } });
+						}) }) }).addStyleClass("repoioSrChip"));
+					}
+					head.addItem(chips);
+					// Best match on top, then the groups ordered by their best result
+					var vis = hits.filter(function (h) { return !type || h.d.type === type; });
+					if (!type && vis.length > 1 && P.text && P.text !== "*") {
+						list.addItem(new GroupHeaderListItem({ title: t("sr.top") }));
+						list.addItem(row(vis[0].d, true));
+					}
+					order.filter(function (k) { return !type || type === k; }).forEach(function (k) {
+						var g = vis.filter(function (h) { return h.d.type === k && !(h === vis[0] && !type && vis.length > 1 && P.text && P.text !== "*"); }), lim = type ? 50 : 4;
+						if (!g.length) { return; }
+						list.addItem(new GroupHeaderListItem({ title: t("ex.t." + k + "N"), count: String(counts[k]) }));
 						g.slice(0, lim).forEach(function (h) { list.addItem(row(h.d)); });
 						if (g.length > lim) {
 							list.addItem(new CustomListItem({ type: "Active", press: function () { that._sType = k; that._shellShow(q); }, content: [
-								new Link({ text: t("sr.showAll", [g.length, t("ex.t." + k + "N")]), press: function () { that._sType = k; that._shellShow(q); } })
+								new Link({ text: t("sr.showAll", [counts[k], t("ex.t." + k + "N")]), press: function () { that._sType = k; that._shellShow(q); } })
 							] }).addStyleClass("repoioSrMore"));
 						}
 					});
-					content = [new Text({ text: q === "*" ? t("ex.totalAll", [hits.filter(function (h) { return !type || h.d.type === type; }).length]) : t(hits.length === 1 ? "ex.total1" : "ex.totalN", [hits.length, q]) }).addStyleClass("repoioSrTotal"),
-						chips, list, new Text({ text: t("sr.keys") }).addStyleClass("repoioSrHint")];
 				}
+				var body = new HBox({ renderType: "Bare", items: [list, that._sPrev] }).addStyleClass("repoioSrBody"),
+					content = [head, body, new Text({ text: t("sr.keys") }).addStyleClass("repoioSrHint")];
 				if (!that._sPop) {
-					that._sPop = new Popover({ showHeader: false, placement: "Bottom", showArrow: false, contentWidth: "36rem", horizontalScrolling: false,
+					that._sPop = new Popover({ showHeader: false, placement: "Bottom", showArrow: false, contentWidth: "60rem", horizontalScrolling: false, verticalScrolling: false,
 						initialFocus: f, modal: false, afterClose: function () { that._sOpen = false; } }).addStyleClass("repoioSrPop");
 					that.getView().addDependent(that._sPop);
-					// ↓ from the field moves into the results; Esc closes
 					f.addEventDelegate({ onkeydown: function (e) {
 						if (e.key === "ArrowDown" && that._sPop.isOpen()) { var it = that._sPop.$().find(".sapMLIBTypeActive").get(0); if (it) { e.preventDefault(); it.focus(); } }
 						if (e.key === "Escape") { that._shellClose(); }
@@ -242,8 +305,71 @@ sap.ui.define([
 				}
 				that._sPop.removeAllContent();
 				content.forEach(function (c) { that._sPop.addContent(c); });
+				if (first) { that._shellPreview(first, q); }
 				if (!that._sPop.isOpen()) { that._sPop.openBy(f); }
 			});
+		},
+		/* The preview of one result: enough to recognise it (and tell same-name records apart) without opening it */
+		_shellPreview: function (d, q) {
+			var that = this, t = this._t.bind(this), C = this.getOwnerComponent(), R = C.getRouter(), D = C.getModel("data").getData(), x = d.raw || {},
+				P = this._sPrev, fields = [], actions = [], srcName = function (k) { return ((D.sources || {})[k] || {}).name || k; };
+			if (!P || this._sPrevFor === d) { return; }
+			this._sPrevFor = d;
+			var fld = function (label, value, ltr) { if (value === undefined || value === null || value === "") { return; } fields.push([label, String(value), ltr]); },
+				act = function (text, icon, fn, emph) { actions.push(new Button({ text: text, icon: icon, type: emph ? "Emphasized" : "Default", press: fn })); },
+				open = function () { that._shellOpen(d, q); };
+			act(t("sr.open"), "sap-icon://action", open, true);
+			switch (d.type) {
+				case "golden":
+					fld(t("sr.f.id"), d.id, true);
+					fld(t("sr.f.phones"), (d.phones || []).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" · "), true);
+					fld(t("sr.f.place"), d.desc);
+					fld(t("sr.f.sources"), (x.rows || []).map(function (r) { return srcName(r.source) + " " + r.key; }).join(" · ") || (d.sources || []).map(srcName).join(" · "), true);
+					fld(t("sr.f.quality"), d.metric !== undefined ? d.metric + "%" : "");
+					fld(t("sr.f.lastChange"), [d.updated, d.owner ? PersonLink.label(d.owner) : ""].filter(Boolean).join(" · "));
+					act(t("sr.lineage"), "sap-icon://org-chart", function () { that._shellClose(); R.navTo("goldenLineage", d.args); });
+					break;
+				case "request":
+					fld(t("sr.f.id"), d.id, true); fld(t("sr.f.phones"), (d.phones || []).join(" · "), true);
+					fld(t("sr.f.requester"), d.owner ? PersonLink.label(d.owner) : ""); fld(t("sr.f.compared"), x.ref, true);
+					fld(t("sr.f.prob"), x.prob !== undefined ? (x.prob * 100).toFixed(1) + "%" : "");
+					break;
+				case "table":
+					fld(t("sr.f.rows"), (x.rows || 0).toLocaleString("en-US"), true); fld(t("sr.f.cols"), x.cols);
+					fld(t("sr.f.quality"), x.quality !== undefined ? x.quality + "%" : ""); fld(t("sr.f.profiled"), x.profiled, true);
+					fld(t("sr.f.usedIn"), (x.usedIn || []).map(function (u) { return u.name; }).join(" · "));
+					act(t("sr.tests"), "sap-icon://quality-issue", function () { that._shellClose(); R.navTo("dqTests", { "?query": { q: x.id } }); });
+					break;
+				case "test":
+					fld(t("sr.f.where"), d.sub); fld(t("sr.f.rule"), d.desc); fld(t("sr.f.severity"), x.severity); fld(t("sr.f.status"), x.status);
+					fld(t("sr.f.owner"), d.owner ? PersonLink.label(d.owner) : "");
+					break;
+				case "domain": case "repository": case "source":
+					fld(t("sr.f.desc"), d.desc); fld(t("sr.f.owner"), d.owner ? PersonLink.label(d.owner) : "");
+					fld(t("sr.f.golden"), d.stat ? Number(d.stat).toLocaleString("en-US") : "", true);
+					fld(t("sr.f.quality"), d.metric !== undefined ? d.metric + "%" : "");
+					break;
+				case "person":
+					fld(t("sr.f.role"), d.sub); fld(t("sr.f.team"), d.desc); fld(t("sr.f.email"), x.email, true); fld(t("sr.f.phone"), x.phone, true);
+					break;
+				default:
+					fld(t("sr.f.desc"), d.desc); fld(t("sr.f.owner"), d.owner ? PersonLink.label(d.owner) : ""); fld(t("sr.f.updated"), d.updated, true);
+			}
+			if (d.nid) {
+				act(t("sr.copy"), "sap-icon://copy", function () {
+					try { navigator.clipboard.writeText(d.id); MessageToast.show(t("sr.copied", [d.id])); } catch (e) { MessageToast.show(d.id); }
+				});
+			}
+			P.destroyItems();
+			P.addItem(new HBox({ alignItems: "Center", renderType: "Bare", items: [
+				new Icon({ src: d.icon || "sap-icon://search", decorative: true }).addStyleClass("repoioSrIcon"),
+				new VBox({ renderType: "Bare", items: [new Title({ text: d.title, level: "H3", wrapping: true }), new Text({ text: t("ex.t." + d.type) + (d.sub ? " · " + d.sub : "") }).addStyleClass("repoioSrSub")] }).addStyleClass("repoioSrMain")
+			] }).addStyleClass("repoioSrPrevHead"));
+			fields.forEach(function (fv) {
+				P.addItem(new VBox({ renderType: "Bare", items: [new Text({ text: fv[0] }).addStyleClass("repoioSrPrevLabel"),
+					new Text({ text: fv[2] ? "⁦" + fv[1] + "⁩" : fv[1], maxLines: 3 })] }).addStyleClass("repoioSrPrevField"));
+			});
+			P.addItem(new FlexBox({ wrap: "Wrap", renderType: "Bare", items: actions }).addStyleClass("repoioSrPrevActs"));
 		},
 		/* "/" focuses the global search from anywhere except a text field */
 		_searchShortcut: function () {

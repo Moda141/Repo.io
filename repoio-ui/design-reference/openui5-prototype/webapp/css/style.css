@@ -1882,3 +1882,22 @@ html[dir="rtl"] .repoioFdPost[data-new="yes"] { box-shadow: inset -3px 0 0 var(-
 .repoioSrStatic.sapMLIB { padding: 0.25rem 0.75rem 0.5rem; }
 .repoioSrBrowse { gap: 0.25rem; }
 .repoioSrHint.sapMText { display: block; padding: 0.5rem 1rem 0.75rem; font-size: 0.75rem; color: var(--sapContent_LabelColor, #556b82); border-top: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); }
+/* Results panel v2: header, list + preview */
+.repoioSrPop .sapMPopoverCont { max-height: none; }
+.repoioSrHead { border-bottom: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); padding-bottom: 0.375rem; }
+.repoioSrHead .repoioSrChips { border-bottom: none; padding-bottom: 0.25rem; overflow-x: auto; }
+.repoioSrTokens { gap: 0.25rem; padding: 0 1rem 0.25rem; }
+.repoioSrToken.sapMBtn .sapMBtnInner { background: #f1ecfb; border-color: #d9c8f5; color: #5b2bb5; border-radius: 1rem; height: 1.75rem; min-height: 1.75rem; font-size: 0.8125rem; }
+.repoioSrBody { display: flex; align-items: stretch; height: min(60vh, 32rem); }
+.repoioSrBody > .repoioSrList { flex: 1 1 55%; min-width: 0; overflow-y: auto; }
+.repoioSrPrev { flex: 0 0 40%; min-width: 0; overflow-y: auto; border-inline-start: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); background: var(--sapBackgroundColor, #f5f6f7); padding: 1rem; gap: 0.75rem; display: flex; flex-direction: column; box-sizing: border-box; }
+.repoioSrPrevHead { gap: 0.75rem; }
+.repoioSrPrevField { gap: 0.125rem; display: flex; flex-direction: column; }
+.repoioSrPrevLabel.sapMText { font-size: 0.75rem; color: var(--sapContent_LabelColor, #556b82); }
+.repoioSrPrevActs { gap: 0.5rem; margin-top: 0.25rem; }
+.repoioSrPrevEmpty.sapMText { color: var(--sapContent_LabelColor, #556b82); }
+.repoioSrTop.sapMLIB { background: #faf7ff; }
+.repoioSrTop .repoioSrTitle.sapMFT { font-size: 1.0625rem; }
+.repoioSrTopType.sapMText { font-size: 0.75rem; color: #5b2bb5; background: #f1ecfb; border-radius: 0.75rem; padding: 0.125rem 0.5rem; white-space: nowrap; }
+.repoioSrItem.sapMLIB:focus, .repoioSrItem.sapMLIB:hover { background: #f4f0fc; }
+@media (max-width: 1000px) { .repoioSrPrev { display: none; } }
