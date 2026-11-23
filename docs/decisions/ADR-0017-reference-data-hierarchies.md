@@ -43,7 +43,10 @@ A list has:
 ### 1a. Where values come from: the source system or an Excel upload
 
 Every list has exactly one **origin**, and values enter a list only through
-it. Nobody types a value into the console.
+it. Nobody types a value into the console. When a steward creates a list
+(code, names, domains, systems, hierarchy kind), the origin has **no
+default**: they choose source system (with the system and its
+`schema.table.column`; a column feeds at most one list) or Excel upload.
 
 1. **Source system.** The list follows a source column (and its text table
    where the system has one, for names). Each sync profiles the column and

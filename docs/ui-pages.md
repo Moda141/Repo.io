@@ -153,6 +153,8 @@
        of its own (leaves-only selection); the list page shows the values
        as a tree with codes per system, status (proposed / approved /
        retired), rows found in the source, and where the list is used.
+       *New list* asks where values come from with no default (source
+       system and column, or Excel upload) and the hierarchy kind.
        Values come only from the list's **origin** (ADR-0017 §1a): *Sync
        from source*, or *Download template* / *Upload Excel*; the
        hierarchy (parent code, level) and system codes are columns of
