@@ -299,7 +299,8 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   precomputed equality keys and measured against latency targets;
   ADR-0012: discussions in Feeds and the personal notification tray;
   ADR-0013: decision optimisation in matching with OR-Tools — suggestions
-  only).
+  only; ADR-0014 (proposed): global search in the top bar, back end to be
+  decided).
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
   config or commands.

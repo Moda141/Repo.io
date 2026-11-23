@@ -342,11 +342,16 @@
   grants); hiding an item client-side is presentation, never
   authorization (cross-cutting UX rule 1). The shell owns zero
   business logic.
-- **Global search (refines G5)** — the persistent search lives in the
-  SideNavigation per the chosen sample (instead of the top bar); when
-  the panel is collapsed, the ToolHeader keeps a search affordance
-  reachable. Scope unchanged: golden records, requests, templates and
-  ontology concepts. Explore remains the full discovery workspace.
+- **Global search (refines G5, ADR-0014)** — one search field in the
+  ToolHeader on every page (`/` to focus). Results open in a panel under
+  the field (no separate page): type chips with counts, the best four per
+  type with "Show all", highlighted matches, ID and path; recent searches
+  and browse-by-type when empty. Scope: golden records, requests,
+  domains, repositories, sources, tables, data quality tests, workflows,
+  reports, glossary concepts, people and console pages. Arabic-aware
+  matching, IDs and phone numbers in any format. `GET /search` is
+  permission-filtered server-side; a result opens the object's own page.
+  Explore remains the record-discovery workspace.
 
 ### Components
 
