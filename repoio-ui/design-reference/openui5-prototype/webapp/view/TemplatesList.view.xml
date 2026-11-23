@@ -1,26 +1,90 @@
 <mvc:View controllerName="repoio.proto.controller.TemplatesList"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.proto.control">
 	<!-- J6 / ADR-0015: the steward side of request templates. Every template belongs to one domain and starts from a request
 	     type; opening one goes to the template studio. The list is what the templates API returns for the steward's granted
 	     domains; author, approve and publish are separate RBAC actions. -->
-	<f:DynamicPage id="tlPage" headerExpanded="true" toggleHeaderOnTitleClick="false" class="repoioEdge repoioTl">
+	<f:DynamicPage id="tlPage" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioTl">
 		<f:title>
 			<f:DynamicPageTitle>
 				<f:heading><Title text="{i18n>nav.templateAuthoring}" level="H1"/></f:heading>
-				<f:expandedContent><Text text="{i18n>tl.subtitle}"/></f:expandedContent>
+				<f:expandedContent><Text text="{tl>/summary}"/></f:expandedContent>
+				<f:snappedContent><Text text="{tl>/summary}"/></f:snappedContent>
 				<f:actions>
+					<Button text="{tl>/clearText}" type="Transparent" visible="{= ${tl>/active} > 0 }" press=".onClear"/>
+					<SegmentedButton selectedKey="{tl>/filterMode}">
+						<items>
+							<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
+							<SegmentedButtonItem key="visual" icon="sap-icon://filter-analytics" tooltip="{i18n>rp.visual}"/>
+						</items>
+					</SegmentedButton>
 					<ObjectStatus text="{i18n>tl.roleTag}" icon="sap-icon://locked" state="Information" class="repoioApiAdminTag"/>
+					<Button id="tlNew" text="{i18n>tl.new}" icon="sap-icon://add" type="Emphasized" press=".onNew"/>
 				</f:actions>
 			</f:DynamicPageTitle>
 		</f:title>
 		<f:header>
-			<f:DynamicPageHeader pinnable="false">
-				<FlexBox wrap="Wrap" class="repoioTlKpis" renderType="Bare">
-					<VBox class="repoioTlKpi"><Label text="{i18n>tl.k.published}"/><ObjectNumber number="{tl>/k/published}" state="Success"/></VBox>
-					<VBox class="repoioTlKpi"><Label text="{i18n>tl.k.review}"/><ObjectNumber number="{tl>/k/review}" state="{= ${tl>/k/review} > 0 ? 'Warning' : 'None' }"/></VBox>
-					<VBox class="repoioTlKpi"><Label text="{i18n>tl.k.drafts}"/><ObjectNumber number="{tl>/k/drafts}"/></VBox>
-					<VBox class="repoioTlKpi"><Label text="{i18n>tl.k.requests}"/><ObjectNumber number="{tl>/k/requests}"/></VBox>
-				</FlexBox>
+			<f:DynamicPageHeader pinnable="true">
+				<VBox renderType="Bare">
+					<!-- Visual filters: each chart counts the templates the other filters leave; a click toggles a filter -->
+					<HBox class="repoioAlpVisual" visible="{= ${tl>/filterMode} === 'visual' }" renderType="Bare">
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>tl.vf.status}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfTlStatus" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="status"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>tl.vf.type}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfTlType" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="types"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>tl.vf.scope}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfTlScope" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="scopes"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>tl.vf.system}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfTlSystem" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="systems"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+					</HBox>
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= ${tl>/filterMode} === 'compact' }">
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>tl.c.domain}" labelFor="tlfDomain"/>
+							<MultiComboBox id="tlfDomain" selectedKeys="{tl>/f/domains}" items="{tl>/opts/domains}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{tl>key}" text="{tl>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>tl.vf.system}" labelFor="tlfSystem"/>
+							<MultiComboBox id="tlfSystem" selectedKeys="{tl>/f/systems}" items="{tl>/opts/systems}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{tl>key}" text="{tl>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>tl.vf.type}" labelFor="tlfType"/>
+							<MultiComboBox id="tlfType" selectedKeys="{tl>/f/types}" items="{tl>/opts/types}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{tl>key}" text="{tl>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>tl.vf.scope}" labelFor="tlfScope"/>
+							<MultiComboBox id="tlfScope" selectedKeys="{tl>/f/scopes}" items="{tl>/opts/scopes}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{tl>key}" text="{tl>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>tl.c.status}" labelFor="tlfStatus"/>
+							<MultiComboBox id="tlfStatus" selectedKeys="{tl>/f/status}" items="{tl>/opts/status}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{tl>key}" text="{tl>text}"/>
+							</MultiComboBox>
+						</VBox>
+					</FlexBox>
+				</VBox>
 			</f:DynamicPageHeader>
 		</f:header>
 		<f:content>
@@ -29,20 +93,7 @@
 					<OverflowToolbar>
 						<Title text="{tl>/title}" level="H2"/>
 						<ToolbarSpacer/>
-						<Button id="tlNew" text="{i18n>tl.new}" icon="sap-icon://add" type="Emphasized" press=".onNew"/>
-						<ToolbarSeparator/>
-						<SearchField width="14rem" value="{tl>/q}" liveChange=".onFilter" placeholder="{i18n>common.search}"/>
-						<Select selectedKey="{tl>/domain}" change=".onFilter" items="{tl>/domains}" width="11rem">
-							<core:Item key="{tl>key}" text="{tl>text}"/>
-						</Select>
-						<SegmentedButton selectedKey="{tl>/st}" selectionChange=".onFilter">
-							<items>
-								<SegmentedButtonItem key="all" text="{i18n>tl.st.all}"/>
-								<SegmentedButtonItem key="published" text="{i18n>ts.st.published}"/>
-								<SegmentedButtonItem key="work" text="{i18n>tl.st.work}"/>
-								<SegmentedButtonItem key="archived" text="{i18n>ts.st.archived}"/>
-							</items>
-						</SegmentedButton>
+						<SearchField width="16rem" value="{tl>/f/q}" liveChange=".onFilter" placeholder="{i18n>common.search}"/>
 					</OverflowToolbar>
 				</headerToolbar>
 				<columns>
