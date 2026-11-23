@@ -141,6 +141,10 @@ system's code. A value is offered only for the systems it is valid in.
   retired codes) never become choices. Their rows are reported for
   cleansing.
 - Each approval publishes a new list version, and every change is audited.
+- **Deleting a list** is allowed only when nothing depends on it: no
+  template field or custom field uses it and no child list sits under it.
+  A list in use is never deleted; its values are retired instead. The
+  deletion is confirmed and audited.
 
 ### 5. Storage and API
 
