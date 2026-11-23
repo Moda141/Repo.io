@@ -2499,6 +2499,99 @@
      "detail": ""
     }
    ]
+  },
+  {
+   "id": "ESTORE_API",
+   "name": "واجهة برمجة المتجر الإلكتروني",
+   "nameEn": "E-commerce store API",
+   "type": "rest",
+   "owner": "محمد",
+   "changed": "2026-11-23 15:20",
+   "state": "active",
+   "lastSync": "2026-11-23 02:00",
+   "syncState": "Success",
+   "props": {
+    "baseUrl": "https://api.estore.example/v2",
+    "openapi": "https://api.estore.example/v2/openapi.json",
+    "timeout": "30",
+    "rateLimit": "120",
+    "verify": true,
+    "mtls": false,
+    "auth": "oauthcc",
+    "tokenUrl": "https://auth.estore.example/oauth2/token",
+    "clientId": "repoio-mdm",
+    "clientSecret": "kv://repoio/connections/ESTORE_API/clientSecret",
+    "scope": "customers.read customers.write products.read",
+    "healthPath": "/health",
+    "healthStatus": "200",
+    "mode": "pull",
+    "schedule": "daily_0200",
+    "writeback": true,
+    "resources": [
+     {
+      "name": "customers",
+      "path": "/v2/customers",
+      "records": "$.data[*]",
+      "key": "id",
+      "entity": "customers",
+      "paging": "cursor",
+      "pageParam": "cursor",
+      "updated": "updated_since",
+      "wbMethod": "PATCH",
+      "wbPath": "/v2/customers/{sourceKey}",
+      "readFirst": true,
+      "columns": [
+       "id",
+       "first_name",
+       "last_name",
+       "phone",
+       "email",
+       "address.city",
+       "address.governorate",
+       "accepts_marketing",
+       "created_at",
+       "updated_at"
+      ]
+     },
+     {
+      "name": "products",
+      "path": "/v2/products",
+      "records": "$.items[*]",
+      "key": "sku",
+      "entity": "products",
+      "paging": "page",
+      "pageParam": "page",
+      "updated": "modified_after",
+      "wbMethod": "",
+      "wbPath": "",
+      "columns": [
+       "sku",
+       "title",
+       "isbn",
+       "price",
+       "currency",
+       "stock",
+       "status",
+       "updated_at"
+      ]
+     }
+    ]
+   },
+   "desc": "Online store customers and catalogue over its REST API (ADR-0016); customer contact changes are written back by workflow.",
+   "descAr": "عملاء المتجر الإلكتروني والكتالوج عبر واجهته البرمجية (ADR-0016)؛ وتُكتب تعديلات بيانات اتصال العملاء عكسياً عبر مسار العمل.",
+   "health": {
+    "checked": "2026-11-23 15:00",
+    "ok": true,
+    "ms": 210
+   },
+   "history": [
+    {
+     "at": "2026-11-23 15:20",
+     "who": "محمد",
+     "what": "created",
+     "detail": ""
+    }
+   ]
   }
  ],
  "ontology": {

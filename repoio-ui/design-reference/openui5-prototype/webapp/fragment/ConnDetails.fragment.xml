@@ -30,6 +30,14 @@
 						</HBox>
 						<Label text="{i18n>conn.features}"/>
 						<Text text="{view>/cd/featureText}"/>
+						<Label text="{i18n>cd.resources}" visible="{= ${view>/cd/resources}.length > 0 }"/>
+						<VBox items="{view>/cd/resources}" visible="{= ${view>/cd/resources}.length > 0 }" renderType="Bare" class="repoioRestDetail">
+							<VBox renderType="Bare" class="repoioRestDetailRow">
+								<Text text="{view>name} · {view>entity}"/>
+								<Text text="{view>path}" class="repoioMono repoioMuted" textDirection="LTR"/>
+								<Text text="{view>wb}" visible="{= !!${view>wb} }" class="repoioMono repoioMuted" textDirection="LTR"/>
+							</VBox>
+						</VBox>
 						<Label text="{i18n>cd.health}"/>
 						<ObjectStatus text="{view>/cd/healthText}" state="{view>/cd/healthState}" icon="{view>/cd/healthIcon}"/>
 						<Label text="{i18n>domain.owner}"/>

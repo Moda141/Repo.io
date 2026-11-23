@@ -12,8 +12,15 @@ sap.ui.define([
 	"sap/m/Switch",
 	"sap/m/Text",
 	"sap/m/VBox",
-	"sap/ui/core/Item"
-], function (BaseController, people, Fragment, MessageToast, MessageBox, SimpleForm, CoreTitle, Label, Input, Select, Switch, Text, VBox, Item) {
+	"sap/ui/core/Item",
+	"sap/m/Title",
+	"sap/m/Toolbar",
+	"sap/m/ToolbarSpacer",
+	"sap/m/Button",
+	"sap/ui/core/Icon",
+	"sap/ui/layout/Grid"
+], function (BaseController, people, Fragment, MessageToast, MessageBox, SimpleForm, CoreTitle, Label, Input, Select, Switch, Text, VBox, Item,
+	MTitle, Toolbar, ToolbarSpacer, Button, Icon, Grid) {
 	"use strict";
 
 	/* The four agreed source types. Features drive both the filter panel and the ingestion section. */
@@ -21,6 +28,7 @@ sap.ui.define([
 		{ key: "hana", name: "SAP HANA", icon: "sap-icon://it-host", logo: "img/logos/sap.png", logoH: "2.5rem", source: "sap", categories: ["onprem", "cloud"], features: ["pull", "writeback", "profiling"] },
 		{ key: "c4c", name: "SAP Cloud for Customer", icon: "sap-icon://cloud", logo: "img/logos/sap.png", logoH: "2.5rem", source: "sap", categories: ["cloud"], features: ["push", "pull", "writeback", "profiling"] },
 		{ key: "mssql", name: "Microsoft SQL Server", icon: "sap-icon://database", logo: "img/logos/sqlserver.png", logoH: "4rem", source: "nonsap", categories: ["onprem"], features: ["pull", "profiling"] },
+		{ key: "rest", name: "REST API (custom)", icon: "sap-icon://internet-browser", logo: "img/logos/rest-api.svg", logoH: "3.5rem", source: "nonsap", categories: ["cloud", "onprem"], features: ["pull", "writeback", "profiling"] },
 		{ key: "file", name: "CSV / Excel", icon: "sap-icon://excel-attachment", logo: "img/logos/csv-xls.png", logoH: "3.5rem", source: "nonsap", categories: ["file"], features: ["upload", "profiling"] }
 	];
 	var FACETS = {
@@ -87,6 +95,37 @@ sap.ui.define([
 				{ k: "cdc", kind: "select", o: opts("cp.cdc.", ["cdc", "timestamp", "full"]), d: "timestamp" },
 				{ k: "tsColumn", kind: "text", req: true, ph: "ModifiedAt", when: function (v) { return v.cdc === "timestamp"; } },
 				{ k: "schedule", kind: "select", o: opts("cp.schedule.", SCHEDULES), d: "daily_0200" } ] }
+		],
+		/* ADR-0016: any system with a REST API and no dedicated connector. Configuration only: no scripting. */
+		rest: [
+			{ t: "cp.sec.endpoint", f: [
+				{ k: "baseUrl", kind: "text", req: true, ph: "https://api.example.com/v2" },
+				{ k: "openapi", kind: "text", ph: "https://api.example.com/v2/openapi.json" },
+				{ k: "timeout", kind: "number", req: true, d: "30" },
+				{ k: "rateLimit", kind: "number", req: true, d: "120", hint: "cp.rateLimitHint" } ] },
+			{ t: "cp.sec.security", f: [
+				{ k: "verify", kind: "switch", d: true },
+				{ k: "mtls", kind: "switch", d: false },
+				{ k: "cert", kind: "text", req: true, ph: "kv://repoio/rest-client-cert", hint: CREDENTIAL_HINT, when: function (v) { return v.mtls; } } ] },
+			{ t: "cp.sec.credentials", f: [
+				{ k: "auth", kind: "select", o: opts("cp.auth.", ["oauthcc", "apikey", "bearer", "basic"]), d: "oauthcc" },
+				{ k: "tokenUrl", kind: "text", req: true, ph: "https://login.example.com/oauth2/token", when: function (v) { return v.auth === "oauthcc"; } },
+				{ k: "clientId", kind: "text", req: true, when: function (v) { return v.auth === "oauthcc"; } },
+				{ k: "clientSecret", kind: "password", req: true, hint: CREDENTIAL_HINT, when: function (v) { return v.auth === "oauthcc"; } },
+				{ k: "scope", kind: "text", ph: "customers.read customers.write", when: function (v) { return v.auth === "oauthcc"; } },
+				{ k: "apiKeyHeader", kind: "text", req: true, d: "X-API-Key", when: function (v) { return v.auth === "apikey"; } },
+				{ k: "apiKey", kind: "password", req: true, hint: CREDENTIAL_HINT, when: function (v) { return v.auth === "apikey"; } },
+				{ k: "token", kind: "password", req: true, hint: CREDENTIAL_HINT, when: function (v) { return v.auth === "bearer"; } },
+				{ k: "user", kind: "text", req: true, when: function (v) { return v.auth === "basic"; } },
+				{ k: "password", kind: "password", req: true, hint: CREDENTIAL_HINT, when: function (v) { return v.auth === "basic"; } } ] },
+			{ t: "cp.sec.health", f: [
+				{ k: "healthPath", kind: "text", req: true, d: "/health" },
+				{ k: "healthStatus", kind: "number", req: true, d: "200" } ] },
+			{ t: "cp.sec.resources", resources: true, f: [] },
+			{ t: "cp.sec.ingestion", f: [
+				{ k: "mode", kind: "select", o: opts("cp.mode.", ["pull"]), d: "pull" },
+				{ k: "schedule", kind: "select", o: opts("cp.schedule.", SCHEDULES), d: "daily_0200" },
+				{ k: "writeback", kind: "switch", d: false, hint: "cp.writebackHint" } ] }
 		],
 		file: [
 			{ t: "cp.sec.file", f: [
@@ -260,6 +299,18 @@ sap.ui.define([
 			var t = this._type(c.type), that = this;
 			if (c.type === "file") { MessageBox.information(this.text("conn.validateFile"), { title: c.title }); return; }
 			var lines = [this.text("conn.v.reach"), this.text("conn.v.auth")];
+			if (c.type === "rest") {
+				var p = c.props;
+				lines = [this.text("conn.v.reach"), this.text("conn.v.authScheme", [this.text("cp.auth." + p.auth)]), this.text("conn.v.tls"),
+					this.text("conn.v.health", [p.healthPath, p.healthStatus])];
+				(p.resources || []).forEach(function (r) {
+					var cols = r.columns || ["id", "name", "updated_at"];
+					lines.push(that.text("conn.v.resource", [r.name, r.path, cols.length, cols.slice(0, 5).join(", ") + (cols.length > 5 ? "…" : "")]));
+					if (p.writeback && r.wbMethod) { lines.push(that.text("conn.v.resourceWb", [r.name, r.wbMethod + " " + r.wbPath])); }
+				});
+				MessageBox.success(this.text("conn.valid", [c.title]), { title: this.text("dsp.validate"), details: lines.map(function (l) { return "• " + l; }).join("<br/>") });
+				return;
+			}
 			if (c.props.ssl || c.type === "c4c") { lines.push(this.text("conn.v.tls")); }
 			t.features.filter(function (f) { return f !== "profiling"; }).forEach(function (f) {
 				var on = f === "writeback" ? !!c.props.writeback : f === "push" ? c.props.mode === "push_pull" : true;
@@ -277,8 +328,8 @@ sap.ui.define([
 		_openDetail: function (sId) {
 			var that = this, row = this._rows.filter(function (r) { return r.id === sId; })[0], e = this._entry(sId), p = e.props || {}, h = e.health || {},
 				ar = this.lang() === "ar", used = this._usedBy(row), file = e.type === "file";
-			var endpoint = p.url || (p.host ? p.host + ":" + p.port : "") || (p.server ? p.server + ":" + p.port + " / " + p.database : "") || p.folder || this.text("cd.none");
-			var secretKey = { oauth: "clientSecret", basic: "password", x509: "cert", sql: "password", windows: "password" }[p.auth];
+			var endpoint = p.url || p.baseUrl || (p.host ? p.host + ":" + p.port : "") || (p.server ? p.server + ":" + p.port + " / " + p.database : "") || p.folder || this.text("cd.none");
+			var secretKey = { oauth: "clientSecret", oauthcc: "clientSecret", apikey: "apiKey", bearer: "token", basic: "password", x509: "cert", sql: "password", windows: "password" }[p.auth];
 			this.viewModel().setProperty("/cd", {
 				id: e.id, type: e.type, title: row.title, icon: row.icon, typeText: row.typeText, owner: e.owner, featureText: row.featureText,
 				stateText: row.stateText, stateState: row.stateState, stateIcon: row.stateIcon, tab: "overview", endpoint: endpoint,
@@ -287,6 +338,10 @@ sap.ui.define([
 				healthText: file ? this.text("cd.health.na") : h.ok ? this.text("cd.health.ok", [h.ms, h.checked]) : this.text("cd.health.fail", [h.error || "", h.checked]),
 				healthState: file ? "None" : h.ok ? "Success" : "Error", healthIcon: file ? "" : h.ok ? "sap-icon://sys-enter-2" : "sap-icon://error",
 				deprecatedText: e.state === "deprecated" ? this.text("cd.deprecatedNote") : "",
+				resources: (p.resources || []).map(function (r) {
+					return { name: r.name, path: "GET " + r.path + "  →  " + r.records, entity: that.domainName((that.data().getProperty("/domains") || []).filter(function (d) { return d.id === r.entity; })[0]),
+						wb: r.wbMethod ? r.wbMethod + " " + r.wbPath : "", cols: (r.columns || []).length };
+				}),
 				usedBy: used, usedCount: used.length,
 				history: (e.history || []).map(function (x) {
 					return { at: x.at, who: x.who, text: that.text("cd.h." + x.what, [x.detail]) };
@@ -398,6 +453,7 @@ sap.ui.define([
 			});
 			V.setProperty("/wiz/props", props);
 			PROPS[type].forEach(function (sec) {
+				if (sec.resources) { box.addItem(that._resourcesBlock()); return; }
 				var form = new SimpleForm({ editable: true, layout: "ColumnLayout", columnsM: 1, columnsL: 1, columnsXL: 1, labelSpanL: 4, labelSpanM: 4 });
 				form.addContent(new CoreTitle({ text: that.text(sec.t) }));
 				sec.f.forEach(function (f) {
@@ -411,7 +467,9 @@ sap.ui.define([
 						ctl = new Switch({ state: "{" + path + "}", type: "AcceptReject", change: that._onPropChange.bind(that) });
 					} else {
 						ctl = new Input({ value: "{" + path + "}", type: f.kind === "password" ? "Password" : f.kind === "number" ? "Number" : "Text",
-							placeholder: f.ph || "", liveChange: that._onPropChange.bind(that), valueLiveUpdate: true });
+							placeholder: f.ph || "", liveChange: that._onPropChange.bind(that), valueLiveUpdate: true,
+							// URLs, paths, IDs and headers read left to right in both languages
+							textDirection: f.ltr || /^(https?:|\/|kv:)/.test(f.ph || "") || ["baseUrl", "openapi", "tokenUrl", "healthPath", "clientId", "scope", "apiKeyHeader", "url", "host", "server", "servicePath", "folder"].indexOf(f.k) > -1 ? "LTR" : "Inherit" });
 					}
 					lbl.setLabelFor(ctl);
 					form.addContent(lbl);
@@ -424,11 +482,53 @@ sap.ui.define([
 			});
 			this._checkProps();
 		},
+		/* REST API resources (ADR-0016 §2): each is a GET path, a records path, a key, the entity it feeds, paging, an
+		   "updated since" parameter and, optionally, how a change is written back. */
+		_resourcesBlock: function () {
+			var that = this, V = this.viewModel(), props = V.getProperty("/wiz/props"), wrap = new VBox().addStyleClass("repoioRestRes"), doms = (this.data().getProperty("/domains") || []);
+			if (!props.resources) { props.resources = [{ name: "", path: "", records: "$.data[*]", key: "id", entity: "", paging: "cursor", pageParam: "cursor", updated: "updated_since", wbMethod: "", wbPath: "" }]; }
+			var rebuild = function () { var i = that.byId("propsBox").indexOfItem(wrap); that.byId("propsBox").removeItem(wrap); wrap.destroy(); that.byId("propsBox").insertItem(that._resourcesBlock(), i); that._checkProps(); };
+			var inp = function (r, k, ph, w) { return new Input({ value: r[k] || "", placeholder: ph || "", width: w || "100%", valueLiveUpdate: true, textDirection: "LTR", liveChange: function (e) { r[k] = e.getParameter("value"); that._checkProps(); } }); };
+			var sel = function (r, k, items, re) { var c = new Select({ selectedKey: r[k] || "", width: "100%", change: function (e) { r[k] = e.getSource().getSelectedKey(); if (re) { rebuild(); } else { that._checkProps(); } } }); items.forEach(function (o) { c.addItem(new Item({ key: o[0], text: o[1] })); }); return c; };
+			var cell = function (label, ctl, req) { return new VBox({ items: [new Label({ text: label, required: !!req, labelFor: ctl }), ctl] }).addStyleClass("repoioRestCell"); };
+			wrap.addItem(new MTitle({ text: this.text("cp.sec.resources"), level: "H4" }));
+			wrap.addItem(new Text({ text: this.text("cp.resourcesHint") }).addStyleClass("repoioFieldHint"));
+			props.resources.forEach(function (r, i) {
+				var g = new Grid({ defaultSpan: "XL4 L4 M6 S12", hSpacing: 1, vSpacing: 0.25 });
+				g.addContent(cell(that.text("cp.res.name"), inp(r, "name", "customers"), true));
+				g.addContent(cell(that.text("cp.res.path"), inp(r, "path", "/v2/customers"), true));
+				g.addContent(cell(that.text("cp.res.entity"), sel(r, "entity", [["", ""]].concat(doms.map(function (d) { return [d.id, that.domainName(d)]; }))), true));
+				g.addContent(cell(that.text("cp.res.records"), inp(r, "records", "$.data[*]"), true));
+				g.addContent(cell(that.text("cp.res.key"), inp(r, "key", "id"), true));
+				g.addContent(cell(that.text("cp.res.updated"), inp(r, "updated", "updated_since")));
+				g.addContent(cell(that.text("cp.res.paging"), sel(r, "paging", ["none", "page", "offset", "cursor", "link"].map(function (k) { return [k, that.text("cp.paging." + k)]; }), true)));
+				if (r.paging && r.paging !== "none" && r.paging !== "link") { g.addContent(cell(that.text("cp.res.pageParam"), inp(r, "pageParam", r.paging === "offset" ? "offset" : r.paging === "page" ? "page" : "cursor"))); }
+				if (props.writeback) {
+					g.addContent(cell(that.text("cp.res.wbMethod"), sel(r, "wbMethod", [["", that.text("cp.res.wbNone")], ["PATCH", "PATCH"], ["PUT", "PUT"], ["POST", "POST"]], true)));
+					if (r.wbMethod) {
+						g.addContent(cell(that.text("cp.res.wbPath"), inp(r, "wbPath", "/v2/customers/{sourceKey}"), true));
+						g.addContent(cell(that.text("cp.res.wbCheck"), new Switch({ state: r.readFirst !== false, type: "AcceptReject", change: function (e) { r.readFirst = e.getParameter("state"); } })));
+					}
+				}
+				var head = new Toolbar({ style: "Clear", content: [
+					new Icon({ src: "sap-icon://table-view" }), new Text({ text: r.name || that.text("cp.res.new", [i + 1]) }).addStyleClass("repoioRestResName"), new ToolbarSpacer(),
+					new Button({ icon: "sap-icon://delete", type: "Transparent", tooltip: that.text("cp.res.remove"), enabled: props.resources.length > 1,
+						press: function () { props.resources.splice(i, 1); rebuild(); } })
+				] });
+				wrap.addItem(new VBox({ items: [head, g] }).addStyleClass("repoioRestResCard"));
+			});
+			wrap.addItem(new Button({ text: this.text("cp.res.add"), icon: "sap-icon://add", type: "Transparent", press: function () {
+				props.resources.push({ name: "", path: "", records: "$.data[*]", key: "id", entity: "", paging: "cursor", pageParam: "cursor", updated: "updated_since", wbMethod: "", wbPath: "" });
+				rebuild();
+			} }));
+			return wrap;
+		},
 		_onPropChange: function (e) {
 			var V = this.viewModel(), src = e.getSource();
 			if (src.getMetadata().getName() === "sap.m.Select" && V.getProperty("/wiz/type") === "hana" && src.getSelectedKey && src.getBinding("selectedKey").getPath() === "/wiz/props/category") {
 				V.setProperty("/wiz/props/port", src.getSelectedKey() === "cloud" ? "443" : "30015");
 			}
+			if (V.getProperty("/wiz/type") === "rest" && src.getMetadata().getName() === "sap.m.Switch" && src.getBinding("state") && src.getBinding("state").getPath() === "/wiz/props/writeback") { this._buildProps(); return; }
 			this._checkProps();
 		},
 		_checkProps: function () {
@@ -438,14 +538,20 @@ sap.ui.define([
 				x.label.setVisible(vis); x.ctl.setVisible(vis); if (x.hint) { x.hint.setVisible(vis); x.hintLbl.setVisible(vis); }
 				if (vis && x.def.req) {
 					var val = String(v[x.def.k] === undefined ? "" : v[x.def.k]).trim();
-					var bad = !val || (x.def.k === "url" && !/^https:\/\/.+/.test(val)) || (x.def.kind === "number" && !/^\d{2,5}$/.test(val));
+					var isUrl = ["url", "baseUrl", "tokenUrl"].indexOf(x.def.k) > -1;
+					var bad = !val || (isUrl && !/^https:\/\/.+/.test(val)) || (x.def.kind === "number" && !/^\d{2,5}$/.test(val));
 					if (bad) { ok = false; }
 					if (x.ctl.setValueState) {
 						x.ctl.setValueState(bad && val ? "Error" : "None");
-						x.ctl.setValueStateText(x.def.k === "url" ? that.text("conn.err.url") : that.text("conn.err.invalid"));
+						x.ctl.setValueStateText(isUrl ? that.text("conn.err.url") : that.text("conn.err.invalid"));
 					}
 				}
 			});
+			// REST resources: name, a path starting with "/", a JSONPath, a key and an entity; a write-back path when a method is set
+			if (V.getProperty("/wiz/type") === "rest") {
+				var rs = v.resources || [];
+				if (!rs.length || rs.some(function (r) { return !r.name || !/^\//.test(r.path || "") || !/^\$/.test(r.records || "") || !r.key || !r.entity || (v.writeback && r.wbMethod && !/^\//.test(r.wbPath || "")); })) { ok = false; }
+			}
 			V.setProperty("/wiz/propsValid", ok);
 		},
 
@@ -492,10 +598,10 @@ sap.ui.define([
 		onFinish: function () {
 			var V = this.viewModel(), w = V.getProperty("/wiz"), ar = this.lang() === "ar", now = "2026-11-08 " + new Date().toTimeString().slice(0, 5);
 			var props = JSON.parse(JSON.stringify(w.props));
-			["password", "clientSecret"].forEach(function (k) { if (props[k]) { props[k] = "kv://repoio/connections/" + w.techName + "/" + k; } });
+			["password", "clientSecret", "apiKey", "token"].forEach(function (k) { if (props[k]) { props[k] = "kv://repoio/connections/" + w.techName + "/" + k; } });
 			if (w.edit) {
 				var e = this._entry(this._editId);
-				["password", "clientSecret"].forEach(function (k) { if (!props[k] && e.props[k]) { props[k] = e.props[k]; } });
+				["password", "clientSecret", "apiKey", "token"].forEach(function (k) { if (!props[k] && e.props[k]) { props[k] = e.props[k]; } });
 				e.props = props; e.owner = w.owner; e.changed = now;
 				if (ar) { e.name = w.bizName; e.descAr = w.desc; } else { e.nameEn = w.bizName; e.desc = w.desc; }
 				MessageToast.show(this.text("conn.saved", [w.bizName]));
