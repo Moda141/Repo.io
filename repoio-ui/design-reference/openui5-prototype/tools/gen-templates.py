@@ -146,7 +146,7 @@ GOVS = [("01", "Cairo", "القاهرة"), ("02", "Giza", "الجيزة"), ("03"
 REF = {
     "ACCOUNT_TYPE": {"en": "Account type", "ar": "نوع الحساب", "values": [
         v("01", "Retailer (bookshop)", "تاجر تجزئة (مكتبة)"), v("02", "School", "مدرسة"), v("03", "Distributor", "موزّع"),
-        v("04", "Consumer", "مستهلك", ("c4c",)), v("Z1", "One-time customer", "عميل لمرة واحدة", ("erp",))]},
+        v("04", "Consumer", "مستهلك", ("c4c",)), v("05", "Teacher", "معلّم"), v("Z1", "One-time customer", "عميل لمرة واحدة", ("erp",))]},
     "SEGMENT": {"en": "Segment", "ar": "الشريحة", "values": [
         v("RET", "Retail", "التجزئة"), v("EDU", "Education", "التعليم"), v("GOV", "Government", "الجهات الحكومية"),
         v("COR", "Corporate", "الشركات")]},
@@ -239,13 +239,15 @@ def sec(sid, en, ar, fields):
 
 def fl(path, **kw):
     o = {"path": path}
+    if "def_" in kw:
+        kw["def"] = kw.pop("def_")
     o.update(kw)
     return o
 
 
 STARTERS = {
     "customers": {
-        "create": [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("accountType"), fl("segment")]),
+        "create": [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("segment")]),
                    sec("s2", "Contact", "الاتصال", [fl("mobile"), fl("email")]),
                    sec("s3", "Address", "العنوان", [fl("state"), fl("territory", cascade=True), fl("city"), fl("street")]),
                    sec("s4", "Sales areas", "مناطق المبيعات", [fl("salesAreas", minRows=1, unique=["salesOrg", "distChannel", "division"])])],
@@ -258,7 +260,7 @@ STARTERS = {
         "link": [sec("s1", "Relationship", "العلاقة", [fl("relType", required=True), fl("relTarget", required=True), fl("relFrom")])],
     },
     "vendors": {
-        "create": [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("vendorGroup"), fl("taxNumber"), fl("commercialRegister")]),
+        "create": [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("taxNumber"), fl("commercialRegister")]),
                    sec("s2", "Contact and address", "الاتصال والعنوان", [fl("mobile"), fl("email"), fl("state"), fl("city")]),
                    sec("s3", "Payment", "الدفع", [fl("paymentTerms"), fl("bankAccounts", minRows=1, maxRows=3, unique=["iban"])])],
         "change": [sec("s1", "What changes", "ما الذي سيتغير", [fl("mobile", prefill=True), fl("email", prefill=True), fl("street", prefill=True)]),
@@ -277,7 +279,7 @@ WORKFLOWS = [
     {"id": "WF_CUSTOMER_CREATE_ERP", "domain": "customers", "en": "Customer creation with ERP write-back", "ar": "إنشاء عميل مع الكتابة العكسية إلى ERP", "secondApproval": False, "writeback": "erp"},
     {"id": "WF_CUSTOMER_ADDRESS", "domain": "customers", "en": "Customer address and contact change", "ar": "تعديل عنوان العميل وبيانات الاتصال", "secondApproval": False, "writeback": "c4c"},
     {"id": "WF_CUSTOMER_BLOCK", "domain": "customers", "en": "Customer block / unblock", "ar": "حظر العميل أو رفع الحظر", "secondApproval": True, "writeback": "erp"},
-    {"id": "WF_CUSTOMER_MERGE", "domain": "customers", "en": "Customer merge review", "ar": "مراجعة دمج العملاء", "secondApproval": True, "writeback": ""},
+    {"id": "WF_CUSTOMER_MERGE", "domain": "customers", "en": "Customer relationship review", "ar": "مراجعة علاقات العملاء", "secondApproval": True, "writeback": ""},
     {"id": "WF_VENDOR_CREATE", "domain": "vendors", "en": "Vendor creation", "ar": "إنشاء مورد", "secondApproval": False, "writeback": "erp"},
     {"id": "WF_VENDOR_BANK", "domain": "vendors", "en": "Vendor bank account change (two approvals)", "ar": "تعديل الحساب البنكي للمورد (موافقتان)", "secondApproval": True, "writeback": "erp"},
 ]
@@ -301,83 +303,109 @@ VISIBILITY = {
 }
 
 
-def tpl(tid, domain, typ, en, ar, status, version, owner, updated, sections, settings, usage=None, approver="", history=None, desc_en="", desc_ar=""):
-    return {"id": tid, "domain": domain, "type": typ, "en": en, "ar": ar, "descEn": desc_en, "descAr": desc_ar,
+def tpl(tid, domain, typ, target, scope, en, ar, status, version, owner, updated, sections, settings, usage=None, approver="", history=None, desc_en="", desc_ar=""):
+    """target: the system the author set (c4c | erp); scope: the account type (customers) or vendor group the template is
+    for, "" = all (not allowed for create)."""
+    return {"id": tid, "domain": domain, "type": typ, "target": target, "accountType": scope, "en": en, "ar": ar, "descEn": desc_en, "descAr": desc_ar,
             "status": status, "version": version, "owner": owner, "approver": approver, "updated": updated,
             "sections": sections, "settings": settings, "usage": usage or {"requests": 0, "rejected": 0, "corrected": []},
             "history": history or []}
 
 
-def st(match, mfields, attach, wfs, wb):
-    return {"matchCheck": match, "matchFields": mfields, "attachments": attach, "workflows": wfs, "writeback": wb}
+def st(match, mfields, attach, wfs):
+    return {"matchCheck": match, "matchFields": mfields, "attachments": attach, "workflows": wfs}
 
+
+SALES_COLS = [{"path": "salesOrg"}, {"path": "distChannel", "cascade": True}, {"path": "division", "cascade": True},
+              {"path": "customerGroup"}, {"path": "paymentTerms", "required": True}, {"path": "priceList"}]
 
 TEMPLATES = [
-    tpl("TPL_CUSTOMER_CREATE", "customers", "create", "Customer – create", "إنشاء عميل", "published", 3, "سارة عادل", "2026-11-08 10:12",
-        [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("accountType", widget="radio"), fl("segment"),
-                                           fl("nationalId", cond={"field": "accountType", "op": "eq", "value": "04", "effect": "show"}),
-                                           fl("taxNumber", cond={"field": "accountType", "op": "in", "value": ["03", "Z1"], "effect": "require"},
-                                              help={"en": "Required for distributors: it is printed on tax invoices.", "ar": "مطلوب للموزعين لأنه يُطبع على الفواتير الضريبية."})]),
+    tpl("TPL_CUSTOMER_CREATE", "customers", "create", "c4c", "01", "Customer – create bookshop", "إنشاء عميل: مكتبة", "published", 3, "سارة عادل", "2026-11-08 10:12",
+        [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("segment", def_="RET"), fl("commercialRegister", required=True),
+                                           fl("taxNumber", help={"en": "Printed on tax invoices.", "ar": "يُطبع على الفواتير الضريبية."})]),
          sec("s2", "Contact", "الاتصال", [fl("mobile"), fl("phone2"), fl("email")]),
          sec("s3", "Address", "العنوان", [fl("state", widget="combo"), fl("territory", widget="combo", cascade=True), fl("city"), fl("street", widget="textarea")]),
-         sec("s4", "Sales areas", "مناطق المبيعات", [fl("salesAreas", minRows=1, maxRows=6, unique=["salesOrg", "distChannel", "division"],
-                                                          columns=[{"path": "salesOrg"}, {"path": "distChannel", "cascade": True}, {"path": "division", "cascade": True},
-                                                                   {"path": "customerGroup"}, {"path": "paymentTerms", "required": True}, {"path": "priceList"}])]),
-         sec("s5", "Documents", "المستندات", [fl("attachments", cond={"field": "accountType", "op": "eq", "value": "02", "effect": "show"},
-                                                   help={"en": "Attach the school licence.", "ar": "أرفق ترخيص المدرسة."})])],
-        st(True, ["name", "mobile", "taxNumber"], ["school"], ["WF_CUSTOMER_CREATE", "WF_CUSTOMER_CREATE_ERP"], ["c4c", "erp"]),
+         sec("s4", "Sales areas", "مناطق المبيعات", [fl("salesAreas", minRows=1, maxRows=6, unique=["salesOrg", "distChannel", "division"], columns=SALES_COLS)])],
+        st(True, ["name", "mobile", "phone2", "taxNumber"], ["cr"], ["WF_CUSTOMER_CREATE"]),
         {"requests": 412, "rejected": 28, "corrected": [{"path": "territory", "n": 17}, {"path": "mobile", "n": 11}, {"path": "salesAreas", "n": 9}]},
         approver="محمد",
-        history=[{"v": 3, "date": "2026-11-08", "by": "سارة عادل", "en": "Sales areas as a table; tax number required for distributors", "ar": "مناطق المبيعات كجدول، ورقم التسجيل الضريبي مطلوب للموزعين"},
+        history=[{"v": 3, "date": "2026-11-08", "by": "سارة عادل", "en": "Sales areas as a table", "ar": "مناطق المبيعات كجدول"},
                  {"v": 2, "date": "2026-07-14", "by": "سارة عادل", "en": "Territory follows the governorate", "ar": "المنطقة البيعية تتبع المحافظة"},
                  {"v": 1, "date": "2026-03-02", "by": "محمد", "en": "First version", "ar": "الإصدار الأول"}],
-        desc_en="New bookshop, school, distributor or consumer account.", desc_ar="حساب جديد لمكتبة أو مدرسة أو موزّع أو مستهلك."),
-    tpl("TPL_CUSTOMER_CHANGE", "customers", "change", "Customer – change address and contact", "تعديل عنوان العميل وبيانات الاتصال", "published", 2, "محمد", "2026-09-21 13:40",
+        desc_en="A new bookshop, with its sales areas.", desc_ar="مكتبة جديدة مع مناطق المبيعات الخاصة بها."),
+    tpl("TPL_CUSTOMER_CREATE_SCHOOL", "customers", "create", "c4c", "02", "Customer – create school", "إنشاء عميل: مدرسة", "published", 2, "سارة عادل", "2026-10-19 12:30",
+        [sec("s1", "School", "المدرسة", [fl("name"), fl("nameEn"), fl("segment", def_="EDU", readonly=True)]),
+         sec("s2", "Contact", "الاتصال", [fl("mobile"), fl("email", required=True),
+                                           fl("contacts", minRows=1, maxRows=4, columns=[{"path": "contactName"}, {"path": "contactRole", "required": True}, {"path": "contactMobile"}])]),
+         sec("s3", "Address", "العنوان", [fl("state", widget="combo"), fl("territory", widget="combo", cascade=True), fl("street")]),
+         sec("s4", "Sales areas", "مناطق المبيعات", [fl("salesAreas", minRows=1, maxRows=2, unique=["salesOrg", "distChannel", "division"], columns=SALES_COLS)]),
+         sec("s5", "Documents", "المستندات", [fl("attachments", required=True)])],
+        st(True, ["name", "mobile"], ["school"], ["WF_CUSTOMER_CREATE"]),
+        {"requests": 188, "rejected": 11, "corrected": [{"path": "contacts", "n": 6}]}, approver="محمد",
+        desc_en="A new school account, with the principal and the school licence.", desc_ar="حساب مدرسة جديد، مع مدير المدرسة وترخيصها."),
+    tpl("TPL_CUSTOMER_CREATE_TEACHER", "customers", "create", "c4c", "05", "Customer – create teacher", "إنشاء عميل: معلّم", "published", 1, "محمد", "2026-11-12 15:20",
+        [sec("s1", "Teacher", "المعلّم", [fl("name"), fl("nationalId", required=True), fl("mobile"), fl("email"),
+                                           fl("parentAccount", help={"en": "The school the teacher works at, if it is a customer.", "ar": "المدرسة التي يعمل بها المعلّم إن كانت عميلاً."})]),
+         sec("s2", "Address", "العنوان", [fl("state", widget="combo"), fl("territory", widget="combo", cascade=True)]),
+         sec("s3", "Sales area", "منطقة المبيعات", [fl("salesAreas", minRows=1, maxRows=1, widget="cards",
+                                                         columns=[{"path": "salesOrg"}, {"path": "distChannel", "cascade": True}, {"path": "division", "cascade": True}])])],
+        st(True, ["name", "mobile", "nationalId"], [], ["WF_CUSTOMER_CREATE"]),
+        {"requests": 64, "rejected": 2, "corrected": []}, approver="سارة عادل",
+        desc_en="A teacher buying directly: no tax, commercial register or price list fields.", desc_ar="معلّم يشتري مباشرة: دون حقول الضريبة أو السجل التجاري أو قائمة الأسعار."),
+    tpl("TPL_CUSTOMER_CREATE_DIST", "customers", "create", "erp", "03", "Customer – create distributor", "إنشاء عميل: موزّع", "published", 2, "سارة عادل", "2026-09-30 10:05",
+        [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("taxNumber", required=True), fl("commercialRegister", required=True)]),
+         sec("s2", "Contact and address", "الاتصال والعنوان", [fl("mobile"), fl("email"), fl("state"), fl("city"), fl("street")]),
+         sec("s3", "Sales areas", "مناطق المبيعات", [fl("salesAreas", minRows=1, unique=["salesOrg", "distChannel", "division"], columns=SALES_COLS), fl("creditLimit", widget="step", required=True)]),
+         sec("s4", "Documents", "المستندات", [fl("attachments", required=True)])],
+        st(True, ["name", "mobile", "taxNumber"], ["cr", "tax"], ["WF_CUSTOMER_CREATE_ERP"]),
+        {"requests": 41, "rejected": 5, "corrected": [{"path": "creditLimit", "n": 4}]}, approver="محمد",
+        desc_en="A new distributor in ERP, with tax data and a credit limit.", desc_ar="موزّع جديد في ERP مع البيانات الضريبية وحد الائتمان."),
+    tpl("TPL_CUSTOMER_CHANGE", "customers", "change", "c4c", "", "Customer – change address and contact", "تعديل عنوان العميل وبيانات الاتصال", "published", 2, "محمد", "2026-09-21 13:40",
         [sec("s1", "Contact", "الاتصال", [fl("mobile", prefill=True), fl("phone2", prefill=True), fl("email", prefill=True)]),
          sec("s2", "Address", "العنوان", [fl("state", prefill=True, widget="combo"), fl("territory", prefill=True, cascade=True), fl("city", prefill=True), fl("street", prefill=True)]),
          sec("s3", "Why", "السبب", [fl("comment", required=True)])],
-        st(True, ["mobile"], [], ["WF_CUSTOMER_ADDRESS"], ["c4c"]),
+        st(True, ["mobile", "phone2"], [], ["WF_CUSTOMER_ADDRESS"]),
         {"requests": 268, "rejected": 9, "corrected": [{"path": "territory", "n": 6}]}, approver="سارة عادل",
         history=[{"v": 2, "date": "2026-09-21", "by": "محمد", "en": "Landline added", "ar": "إضافة الهاتف الأرضي"},
                  {"v": 1, "date": "2026-04-11", "by": "محمد", "en": "First version", "ar": "الإصدار الأول"}],
         desc_en="Change the phones, email or address of an existing customer.", desc_ar="تعديل الهواتف أو البريد أو العنوان لعميل قائم."),
-    tpl("TPL_CUSTOMER_SALESAREA", "customers", "change", "Customer – extend to sales areas", "توسيع العميل إلى مناطق مبيعات", "draft", 1, "محمد", "2026-11-22 16:05",
+    tpl("TPL_CUSTOMER_SALESAREA", "customers", "change", "erp", "01", "Customer – extend bookshop to sales areas", "توسيع مكتبة إلى مناطق مبيعات", "draft", 1, "محمد", "2026-11-22 16:05",
         [sec("s1", "Sales areas", "مناطق المبيعات", [fl("salesAreas", prefill=True, minRows=1, unique=["salesOrg", "distChannel", "division"],
                                                           columns=[{"path": "salesOrg"}, {"path": "distChannel", "cascade": True}, {"path": "division", "cascade": True},
                                                                    {"path": "customerGroup"}, {"path": "paymentTerms"}, {"path": "priceList"}])]),
          sec("s2", "Why", "السبب", [fl("comment")])],
-        st(False, [], [], [], ["erp"]),
-        desc_en="Add divisions or channels to an existing customer, one row per sales area.", desc_ar="إضافة أقسام أو قنوات لعميل قائم، صف لكل منطقة مبيعات."),
-    tpl("TPL_CUSTOMER_BLOCK", "customers", "status", "Customer – block or unblock", "حظر العميل أو رفع الحظر", "inReview", 1, "سارة عادل", "2026-11-20 09:30",
+        st(False, [], [], []),
+        desc_en="Add divisions or channels to an existing bookshop, one row per sales area.", desc_ar="إضافة أقسام أو قنوات لمكتبة قائمة، صف لكل منطقة مبيعات."),
+    tpl("TPL_CUSTOMER_BLOCK", "customers", "status", "erp", "", "Customer – block or unblock", "حظر العميل أو رفع الحظر", "inReview", 1, "سارة عادل", "2026-11-20 09:30",
         [sec("s1", "Status", "الحالة", [fl("blockStatus", required=True, prefill=True, widget="radio"), fl("blockReason", required=True),
                                          fl("effectiveDate", required=True),
                                          fl("comment", cond={"field": "blockReason", "op": "eq", "value": "OTH", "effect": "require"})])],
-        st(False, [], [], ["WF_CUSTOMER_BLOCK"], ["erp"]),
+        st(False, [], [], ["WF_CUSTOMER_BLOCK"]),
         desc_en="Block a customer for credit, legal or duplicate reasons, or lift the block.", desc_ar="حظر عميل لأسباب ائتمانية أو قانونية أو للتكرار، أو رفع الحظر."),
-    tpl("TPL_CUSTOMER_LINK", "customers", "link", "Customer – link to a distributor", "ربط العميل بموزّع", "published", 1, "محمد", "2026-10-02 11:15",
-        [sec("s1", "Relationship", "العلاقة", [fl("relType", required=True, widget="radio"), fl("relTarget", required=True), fl("relFrom")])],
-        st(False, [], [], ["WF_CUSTOMER_MERGE"], []),
+    tpl("TPL_CUSTOMER_LINK", "customers", "link", "c4c", "02", "School – link to a distributor", "ربط مدرسة بموزّع", "published", 1, "محمد", "2026-10-02 11:15",
+        [sec("s1", "Relationship", "العلاقة", [fl("relType", required=True, widget="radio", def_="served_by"), fl("relTarget", required=True), fl("relFrom")])],
+        st(False, [], [], ["WF_CUSTOMER_MERGE"]),
         {"requests": 57, "rejected": 4, "corrected": []}, approver="سارة عادل",
-        desc_en="Say which distributor serves a school or bookshop.", desc_ar="تحديد الموزّع الذي يخدم مدرسة أو مكتبة."),
-    tpl("TPL_VENDOR_CREATE", "vendors", "create", "Vendor – create", "إنشاء مورد", "published", 4, "هالة سمير", "2026-10-28 14:22",
-        [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("vendorGroup"), fl("taxNumber"), fl("commercialRegister")]),
+        desc_en="Say which distributor serves a school.", desc_ar="تحديد الموزّع الذي يخدم مدرسة."),
+    tpl("TPL_VENDOR_CREATE", "vendors", "create", "erp", "PRN", "Vendor – create printing house", "إنشاء مورد: مطبعة", "published", 4, "هالة سمير", "2026-10-28 14:22",
+        [sec("s1", "Identity", "الهوية", [fl("name"), fl("nameEn"), fl("taxNumber"), fl("commercialRegister", required=True)]),
          sec("s2", "Contact and address", "الاتصال والعنوان", [fl("mobile"), fl("email"), fl("state", widget="combo"), fl("city")]),
-         sec("s3", "Payment", "الدفع", [fl("paymentTerms"), fl("purchasingOrg"), fl("bankAccounts", minRows=1, maxRows=3, unique=["iban"])]),
+         sec("s3", "Payment", "الدفع", [fl("paymentTerms"), fl("purchasingOrg", def_="P200"), fl("bankAccounts", minRows=1, maxRows=3, unique=["iban"])]),
          sec("s4", "Documents", "المستندات", [fl("attachments", required=True)])],
-        st(True, ["name", "taxNumber"], ["cr", "tax"], ["WF_VENDOR_CREATE"], ["erp"]),
+        st(True, ["name", "taxNumber", "mobile"], ["cr", "tax"], ["WF_VENDOR_CREATE"]),
         {"requests": 96, "rejected": 7, "corrected": [{"path": "bankAccounts", "n": 5}]}, approver="محمد",
-        desc_en="New printing house, paper supplier or service vendor.", desc_ar="مطبعة أو مورد ورق أو مورد خدمات جديد."),
-    tpl("TPL_VENDOR_BANK", "vendors", "sensitive", "Vendor – change bank account", "تعديل الحساب البنكي للمورد", "published", 2, "هالة سمير", "2026-08-30 10:00",
+        desc_en="A new printing house.", desc_ar="مطبعة جديدة."),
+    tpl("TPL_VENDOR_BANK", "vendors", "sensitive", "erp", "", "Vendor – change bank account", "تعديل الحساب البنكي للمورد", "published", 2, "هالة سمير", "2026-08-30 10:00",
         [sec("s1", "Bank accounts", "الحسابات البنكية", [fl("bankAccounts", prefill=True, minRows=1, maxRows=3, unique=["iban"])]),
          sec("s2", "Evidence", "المستندات المؤيدة", [fl("attachments", required=True)])],
-        st(False, [], ["bank", "id"], ["WF_VENDOR_BANK"], ["erp"]),
+        st(False, [], ["bank", "id"], ["WF_VENDOR_BANK"]),
         {"requests": 38, "rejected": 5, "corrected": [{"path": "bankAccounts", "n": 4}]}, approver="محمد",
         desc_en="Replace or add a vendor bank account, with the bank's letter and two approvals.", desc_ar="استبدال حساب بنكي للمورد أو إضافة حساب، مع خطاب البنك وموافقتين."),
-    tpl("TPL_CUSTOMER_CREATE_V0", "customers", "create", "Customer – create (before sales areas)", "إنشاء عميل (قبل مناطق المبيعات)", "archived", 2, "محمد", "2026-06-01 08:00",
-        [sec("s1", "Identity", "الهوية", [fl("name"), fl("accountType"), fl("mobile"), fl("state")])],
-        st(True, ["name", "mobile"], [], ["WF_CUSTOMER_CREATE"], ["c4c"]),
+    tpl("TPL_CUSTOMER_CREATE_V0", "customers", "create", "c4c", "01", "Customer – create (one form for all types)", "إنشاء عميل (نموذج واحد لكل الأنواع)", "archived", 2, "محمد", "2026-06-01 08:00",
+        [sec("s1", "Identity", "الهوية", [fl("name"), fl("mobile"), fl("state")])],
+        st(True, ["name", "mobile"], [], ["WF_CUSTOMER_CREATE"]),
         {"requests": 1904, "rejected": 233, "corrected": [{"path": "state", "n": 140}]}, approver="سارة عادل",
-        desc_en="Replaced by Customer – create.", desc_ar="استُبدل بقالب إنشاء عميل."),
+        desc_en="Replaced by one create template per account type.", desc_ar="استُبدل بقالب إنشاء لكل نوع حساب."),
 ]
 
 # A sample of existing records the preview uses for the "record to change" picker, pre-fill and the duplicate check.
@@ -393,6 +421,11 @@ RECORDS = {
         {"id": "GR-C-000377", "name": "دار المعرفة للتوزيع", "nameEn": "Dar Al Maarefa Distribution", "accountType": "03", "segment": "RET", "mobile": "01223456789",
          "email": "sales@maarefa.example", "state": "03", "territory": "ALX-E", "city": "الإسكندرية", "street": "طريق الحرية", "blockStatus": "ACT", "taxNumber": "455-120-008",
          "salesAreas": [{"salesOrg": "1000", "distChannel": "20", "division": "01", "customerGroup": "A", "paymentTerms": "NT60", "priceList": "PL02"}]},
+        {"id": "GR-C-000518", "name": "أحمد محمود السيد", "nameEn": "Ahmed Mahmoud El Sayed", "accountType": "05", "segment": "EDU", "mobile": "01098765432",
+         "nationalId": "28503120101234", "state": "01", "territory": "CAI-E", "parentAccount": "GR-C-000231", "blockStatus": "ACT",
+         "salesAreas": [{"salesOrg": "2000", "distChannel": "10", "division": "04"}]},
+        {"id": "GR-C-000533", "name": "منى عبد الرحمن", "nameEn": "Mona Abdel Rahman", "accountType": "05", "segment": "EDU", "mobile": "01001234567",
+         "state": "01", "territory": "CAI-N", "blockStatus": "ACT", "salesAreas": [{"salesOrg": "2000", "distChannel": "10", "division": "04"}]},
         {"id": "GR-C-000412", "name": "مكتبة الأسرة", "nameEn": "Family Bookshop", "accountType": "01", "segment": "RET", "mobile": "01009876543",
          "state": "04", "territory": "DEL-1", "city": "المنصورة", "street": "شارع الجمهورية", "blockStatus": "BLK"},
     ],
@@ -411,6 +444,10 @@ RECORDS = {
 def main():
     out = {"_comment": " ".join(__doc__.strip().split("\n\n")[1].split()),
            "me": "محمد", "grants": ["customers", "vendors"],
+           # The field that says what kind of record it is, per domain: a template is made for one value of it (ADR-0015 §1a)
+           "scope": {"customers": "accountType", "vendors": "vendorGroup"},
+           # Identifiers compared across the whole domain by the duplicate check; names only within the account type
+           "identifiers": ["mobile", "phone2", "taxNumber", "nationalId"],
            "schema": SCHEMA, "refLists": REF, "widgets": WIDGETS, "types": TYPES, "starters": STARTERS,
            "workflows": WORKFLOWS, "attachKinds": ATTACH_KINDS, "visibility": VISIBILITY,
            "templates": TEMPLATES, "records": RECORDS}

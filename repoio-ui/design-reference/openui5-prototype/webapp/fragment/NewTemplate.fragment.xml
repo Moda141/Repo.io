@@ -4,7 +4,7 @@
 	<Dialog id="ntDialog" title="{i18n>nt.title}" contentWidth="40rem" class="sapUiContentPadding repoioNt" afterClose=".onNewClosed">
 		<VBox renderType="Bare">
 			<Label text="{i18n>nt.domain}" labelFor="ntDomain" required="true"/>
-			<SegmentedButton id="ntDomain" selectedKey="{nt>/domain}" items="{nt>/domains}" class="sapUiSmallMarginBottom">
+			<SegmentedButton id="ntDomain" selectedKey="{nt>/domain}" items="{nt>/domains}" selectionChange=".onNewScope" class="sapUiSmallMarginBottom">
 				<items><SegmentedButtonItem key="{nt>key}" text="{nt>text}"/></items>
 			</SegmentedButton>
 			<Label text="{i18n>nt.type}" required="true"/>
@@ -12,6 +12,18 @@
 				<StandardListItem title="{nt>text}" description="{nt>desc}" icon="{nt>icon}" selected="{nt>selected}" iconInset="false"/>
 			</List>
 			<l:Grid defaultSpan="L6 M6 S12" vSpacing="0" hSpacing="1">
+				<VBox>
+					<Label text="{i18n>ts.target}" labelFor="ntTarget" required="true"/>
+					<SegmentedButton id="ntTarget" selectedKey="{nt>/target}" selectionChange=".onNewScope">
+						<items><SegmentedButtonItem key="c4c" text="SAP C4C"/><SegmentedButtonItem key="erp" text="SAP ERP"/></items>
+					</SegmentedButton>
+				</VBox>
+				<VBox>
+					<Label text="{nt>/scopeLabel}" labelFor="ntScope" required="{= ${nt>/type} === 'create' }"/>
+					<Select id="ntScope" width="100%" selectedKey="{nt>/scope}" items="{nt>/scopes}" forceSelection="false">
+						<core:Item key="{nt>key}" text="{nt>text}"/>
+					</Select>
+				</VBox>
 				<VBox>
 					<Label text="{i18n>nt.nameAr}" labelFor="ntAr" required="true"/>
 					<Input id="ntAr" value="{nt>/ar}" textDirection="RTL" valueLiveUpdate="true"/>
@@ -21,10 +33,11 @@
 					<Input id="ntEn" value="{nt>/en}" textDirection="LTR" valueLiveUpdate="true"/>
 				</VBox>
 			</l:Grid>
+			<Text text="{i18n>nt.scopeHint}" class="repoioMuted sapUiTinyMarginTop"/>
 			<MessageStrip text="{nt>/hint}" type="Information" showIcon="true" class="sapUiSmallMarginTop"/>
 		</VBox>
 		<beginButton>
-			<Button id="ntCreate" text="{i18n>nt.create}" type="Emphasized" press=".onNewCreate" enabled="{= !!${nt>/type} &amp;&amp; !!${nt>/ar} &amp;&amp; !!${nt>/en} }"/>
+			<Button id="ntCreate" text="{i18n>nt.create}" type="Emphasized" press=".onNewCreate" enabled="{= !!${nt>/type} &amp;&amp; !!${nt>/ar} &amp;&amp; !!${nt>/en} &amp;&amp; (${nt>/type} !== 'create' || !!${nt>/scope}) }"/>
 		</beginButton>
 		<endButton><Button text="{i18n>common.cancel}" press=".onNewCancel"/></endButton>
 	</Dialog>

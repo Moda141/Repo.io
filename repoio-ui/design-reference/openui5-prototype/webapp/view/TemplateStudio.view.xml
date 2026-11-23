@@ -43,6 +43,18 @@
 							<Label text="{i18n>ts.type}"/>
 							<HBox alignItems="Center" renderType="Bare"><core:Icon src="{ts>/typeIcon}" class="repoioTlTypeIcon"/><Text text="{ts>/typeText}" class="repoioTsHeadVal"/></HBox>
 						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>ts.target}" labelFor="tsTarget" required="true"/>
+							<SegmentedButton id="tsTarget" selectedKey="{ts>/w/target}" selectionChange=".onScopeChange" enabled="{ts>/editable}">
+								<items><SegmentedButtonItem key="c4c" text="SAP C4C"/><SegmentedButtonItem key="erp" text="SAP ERP"/></items>
+							</SegmentedButton>
+						</VBox>
+						<VBox class="repoioGrFilter" visible="{= !!${ts>/scopeLabel} }">
+							<Label text="{ts>/scopeLabel}" labelFor="tsScope" required="{ts>/scopeRequired}"/>
+							<Select id="tsScope" selectedKey="{ts>/w/accountType}" items="{ts>/scopeItems}" change=".onScopeChange" enabled="{ts>/editable}" forceSelection="false" width="13rem">
+								<core:Item key="{ts>key}" text="{ts>text}"/>
+							</Select>
+						</VBox>
 						<VBox class="repoioGrFilter repoioTsName">
 							<Label text="{i18n>nt.nameAr}" labelFor="tsNameAr" required="true"/>
 							<Input id="tsNameAr" value="{ts>/w/ar}" textDirection="RTL" editable="{ts>/editable}" change=".onHeadChange"/>
@@ -74,10 +86,6 @@
 						<Label text="{i18n>ts.pLang}" visible="{= ${ts>/mode} === 'preview' }"/>
 						<SegmentedButton id="tsPLang" selectedKey="{ts>/pLang}" selectionChange=".onPreviewOpt" visible="{= ${ts>/mode} === 'preview' }">
 							<items><SegmentedButtonItem key="ar" text="العربية"/><SegmentedButtonItem key="en" text="English"/></items>
-						</SegmentedButton>
-						<Label text="{i18n>ts.pSys}" visible="{= ${ts>/mode} === 'preview' }"/>
-						<SegmentedButton id="tsPSys" selectedKey="{ts>/pSys}" selectionChange=".onPreviewOpt" visible="{= ${ts>/mode} === 'preview' }">
-							<items><SegmentedButtonItem key="c4c" text="SAP C4C"/><SegmentedButtonItem key="erp" text="SAP ERP"/></items>
 						</SegmentedButton>
 						<Button text="{i18n>ts.pReset}" icon="sap-icon://refresh" press=".onPreviewReset" visible="{= ${ts>/mode} === 'preview' }"/>
 						<Button id="tsTest" text="{i18n>ts.test}" icon="sap-icon://step" type="Emphasized" press=".onTestSubmit" visible="{= ${ts>/mode} === 'preview' }"/>

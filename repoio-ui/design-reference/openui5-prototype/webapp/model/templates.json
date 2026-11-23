@@ -5,6 +5,16 @@
   "customers",
   "vendors"
  ],
+ "scope": {
+  "customers": "accountType",
+  "vendors": "vendorGroup"
+ },
+ "identifiers": [
+  "mobile",
+  "phone2",
+  "taxNumber",
+  "nationalId"
+ ],
  "schema": {
   "customers": [
    {
@@ -604,6 +614,15 @@
      "ar": "مستهلك",
      "systems": [
       "c4c"
+     ]
+    },
+    {
+     "code": "05",
+     "en": "Teacher",
+     "ar": "معلّم",
+     "systems": [
+      "c4c",
+      "erp"
      ]
     },
     {
@@ -1704,9 +1723,6 @@
        "path": "nameEn"
       },
       {
-       "path": "accountType"
-      },
-      {
        "path": "segment"
       }
      ]
@@ -1876,9 +1892,6 @@
       },
       {
        "path": "nameEn"
-      },
-      {
-       "path": "vendorGroup"
       },
       {
        "path": "taxNumber"
@@ -2051,8 +2064,8 @@
   {
    "id": "WF_CUSTOMER_MERGE",
    "domain": "customers",
-   "en": "Customer merge review",
-   "ar": "مراجعة دمج العملاء",
+   "en": "Customer relationship review",
+   "ar": "مراجعة علاقات العملاء",
    "secondApproval": true,
    "writeback": ""
   },
@@ -2141,10 +2154,12 @@
    "id": "TPL_CUSTOMER_CREATE",
    "domain": "customers",
    "type": "create",
-   "en": "Customer – create",
-   "ar": "إنشاء عميل",
-   "descEn": "New bookshop, school, distributor or consumer account.",
-   "descAr": "حساب جديد لمكتبة أو مدرسة أو موزّع أو مستهلك.",
+   "target": "c4c",
+   "accountType": "01",
+   "en": "Customer – create bookshop",
+   "ar": "إنشاء عميل: مكتبة",
+   "descEn": "A new bookshop, with its sales areas.",
+   "descAr": "مكتبة جديدة مع مناطق المبيعات الخاصة بها.",
    "status": "published",
    "version": 3,
    "owner": "سارة عادل",
@@ -2163,35 +2178,18 @@
        "path": "nameEn"
       },
       {
-       "path": "accountType",
-       "widget": "radio"
+       "path": "segment",
+       "def": "RET"
       },
       {
-       "path": "segment"
-      },
-      {
-       "path": "nationalId",
-       "cond": {
-        "field": "accountType",
-        "op": "eq",
-        "value": "04",
-        "effect": "show"
-       }
+       "path": "commercialRegister",
+       "required": true
       },
       {
        "path": "taxNumber",
-       "cond": {
-        "field": "accountType",
-        "op": "in",
-        "value": [
-         "03",
-         "Z1"
-        ],
-        "effect": "require"
-       },
        "help": {
-        "en": "Required for distributors: it is printed on tax invoices.",
-        "ar": "مطلوب للموزعين لأنه يُطبع على الفواتير الضريبية."
+        "en": "Printed on tax invoices.",
+        "ar": "يُطبع على الفواتير الضريبية."
        }
       }
      ]
@@ -2274,26 +2272,6 @@
        ]
       }
      ]
-    },
-    {
-     "id": "s5",
-     "en": "Documents",
-     "ar": "المستندات",
-     "fields": [
-      {
-       "path": "attachments",
-       "cond": {
-        "field": "accountType",
-        "op": "eq",
-        "value": "02",
-        "effect": "show"
-       },
-       "help": {
-        "en": "Attach the school licence.",
-        "ar": "أرفق ترخيص المدرسة."
-       }
-      }
-     ]
     }
    ],
    "settings": {
@@ -2301,18 +2279,14 @@
     "matchFields": [
      "name",
      "mobile",
+     "phone2",
      "taxNumber"
     ],
     "attachments": [
-     "school"
+     "cr"
     ],
     "workflows": [
-     "WF_CUSTOMER_CREATE",
-     "WF_CUSTOMER_CREATE_ERP"
-    ],
-    "writeback": [
-     "c4c",
-     "erp"
+     "WF_CUSTOMER_CREATE"
     ]
    },
    "usage": {
@@ -2338,8 +2312,8 @@
      "v": 3,
      "date": "2026-11-08",
      "by": "سارة عادل",
-     "en": "Sales areas as a table; tax number required for distributors",
-     "ar": "مناطق المبيعات كجدول، ورقم التسجيل الضريبي مطلوب للموزعين"
+     "en": "Sales areas as a table",
+     "ar": "مناطق المبيعات كجدول"
     },
     {
      "v": 2,
@@ -2358,9 +2332,419 @@
    ]
   },
   {
+   "id": "TPL_CUSTOMER_CREATE_SCHOOL",
+   "domain": "customers",
+   "type": "create",
+   "target": "c4c",
+   "accountType": "02",
+   "en": "Customer – create school",
+   "ar": "إنشاء عميل: مدرسة",
+   "descEn": "A new school account, with the principal and the school licence.",
+   "descAr": "حساب مدرسة جديد، مع مدير المدرسة وترخيصها.",
+   "status": "published",
+   "version": 2,
+   "owner": "سارة عادل",
+   "approver": "محمد",
+   "updated": "2026-10-19 12:30",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "School",
+     "ar": "المدرسة",
+     "fields": [
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "segment",
+       "readonly": true,
+       "def": "EDU"
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Contact",
+     "ar": "الاتصال",
+     "fields": [
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "email",
+       "required": true
+      },
+      {
+       "path": "contacts",
+       "minRows": 1,
+       "maxRows": 4,
+       "columns": [
+        {
+         "path": "contactName"
+        },
+        {
+         "path": "contactRole",
+         "required": true
+        },
+        {
+         "path": "contactMobile"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "en": "Address",
+     "ar": "العنوان",
+     "fields": [
+      {
+       "path": "state",
+       "widget": "combo"
+      },
+      {
+       "path": "territory",
+       "widget": "combo",
+       "cascade": true
+      },
+      {
+       "path": "street"
+      }
+     ]
+    },
+    {
+     "id": "s4",
+     "en": "Sales areas",
+     "ar": "مناطق المبيعات",
+     "fields": [
+      {
+       "path": "salesAreas",
+       "minRows": 1,
+       "maxRows": 2,
+       "unique": [
+        "salesOrg",
+        "distChannel",
+        "division"
+       ],
+       "columns": [
+        {
+         "path": "salesOrg"
+        },
+        {
+         "path": "distChannel",
+         "cascade": true
+        },
+        {
+         "path": "division",
+         "cascade": true
+        },
+        {
+         "path": "customerGroup"
+        },
+        {
+         "path": "paymentTerms",
+         "required": true
+        },
+        {
+         "path": "priceList"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s5",
+     "en": "Documents",
+     "ar": "المستندات",
+     "fields": [
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": true,
+    "matchFields": [
+     "name",
+     "mobile"
+    ],
+    "attachments": [
+     "school"
+    ],
+    "workflows": [
+     "WF_CUSTOMER_CREATE"
+    ]
+   },
+   "usage": {
+    "requests": 188,
+    "rejected": 11,
+    "corrected": [
+     {
+      "path": "contacts",
+      "n": 6
+     }
+    ]
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_CUSTOMER_CREATE_TEACHER",
+   "domain": "customers",
+   "type": "create",
+   "target": "c4c",
+   "accountType": "05",
+   "en": "Customer – create teacher",
+   "ar": "إنشاء عميل: معلّم",
+   "descEn": "A teacher buying directly: no tax, commercial register or price list fields.",
+   "descAr": "معلّم يشتري مباشرة: دون حقول الضريبة أو السجل التجاري أو قائمة الأسعار.",
+   "status": "published",
+   "version": 1,
+   "owner": "محمد",
+   "approver": "سارة عادل",
+   "updated": "2026-11-12 15:20",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Teacher",
+     "ar": "المعلّم",
+     "fields": [
+      {
+       "path": "name"
+      },
+      {
+       "path": "nationalId",
+       "required": true
+      },
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "email"
+      },
+      {
+       "path": "parentAccount",
+       "help": {
+        "en": "The school the teacher works at, if it is a customer.",
+        "ar": "المدرسة التي يعمل بها المعلّم إن كانت عميلاً."
+       }
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Address",
+     "ar": "العنوان",
+     "fields": [
+      {
+       "path": "state",
+       "widget": "combo"
+      },
+      {
+       "path": "territory",
+       "widget": "combo",
+       "cascade": true
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "en": "Sales area",
+     "ar": "منطقة المبيعات",
+     "fields": [
+      {
+       "path": "salesAreas",
+       "minRows": 1,
+       "maxRows": 1,
+       "widget": "cards",
+       "columns": [
+        {
+         "path": "salesOrg"
+        },
+        {
+         "path": "distChannel",
+         "cascade": true
+        },
+        {
+         "path": "division",
+         "cascade": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": true,
+    "matchFields": [
+     "name",
+     "mobile",
+     "nationalId"
+    ],
+    "attachments": [],
+    "workflows": [
+     "WF_CUSTOMER_CREATE"
+    ]
+   },
+   "usage": {
+    "requests": 64,
+    "rejected": 2,
+    "corrected": []
+   },
+   "history": []
+  },
+  {
+   "id": "TPL_CUSTOMER_CREATE_DIST",
+   "domain": "customers",
+   "type": "create",
+   "target": "erp",
+   "accountType": "03",
+   "en": "Customer – create distributor",
+   "ar": "إنشاء عميل: موزّع",
+   "descEn": "A new distributor in ERP, with tax data and a credit limit.",
+   "descAr": "موزّع جديد في ERP مع البيانات الضريبية وحد الائتمان.",
+   "status": "published",
+   "version": 2,
+   "owner": "سارة عادل",
+   "approver": "محمد",
+   "updated": "2026-09-30 10:05",
+   "sections": [
+    {
+     "id": "s1",
+     "en": "Identity",
+     "ar": "الهوية",
+     "fields": [
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "taxNumber",
+       "required": true
+      },
+      {
+       "path": "commercialRegister",
+       "required": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Contact and address",
+     "ar": "الاتصال والعنوان",
+     "fields": [
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "email"
+      },
+      {
+       "path": "state"
+      },
+      {
+       "path": "city"
+      },
+      {
+       "path": "street"
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "en": "Sales areas",
+     "ar": "مناطق المبيعات",
+     "fields": [
+      {
+       "path": "salesAreas",
+       "minRows": 1,
+       "unique": [
+        "salesOrg",
+        "distChannel",
+        "division"
+       ],
+       "columns": [
+        {
+         "path": "salesOrg"
+        },
+        {
+         "path": "distChannel",
+         "cascade": true
+        },
+        {
+         "path": "division",
+         "cascade": true
+        },
+        {
+         "path": "customerGroup"
+        },
+        {
+         "path": "paymentTerms",
+         "required": true
+        },
+        {
+         "path": "priceList"
+        }
+       ]
+      },
+      {
+       "path": "creditLimit",
+       "widget": "step",
+       "required": true
+      }
+     ]
+    },
+    {
+     "id": "s4",
+     "en": "Documents",
+     "ar": "المستندات",
+     "fields": [
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "settings": {
+    "matchCheck": true,
+    "matchFields": [
+     "name",
+     "mobile",
+     "taxNumber"
+    ],
+    "attachments": [
+     "cr",
+     "tax"
+    ],
+    "workflows": [
+     "WF_CUSTOMER_CREATE_ERP"
+    ]
+   },
+   "usage": {
+    "requests": 41,
+    "rejected": 5,
+    "corrected": [
+     {
+      "path": "creditLimit",
+      "n": 4
+     }
+    ]
+   },
+   "history": []
+  },
+  {
    "id": "TPL_CUSTOMER_CHANGE",
    "domain": "customers",
    "type": "change",
+   "target": "c4c",
+   "accountType": "",
    "en": "Customer – change address and contact",
    "ar": "تعديل عنوان العميل وبيانات الاتصال",
    "descEn": "Change the phones, email or address of an existing customer.",
@@ -2430,14 +2814,12 @@
    "settings": {
     "matchCheck": true,
     "matchFields": [
-     "mobile"
+     "mobile",
+     "phone2"
     ],
     "attachments": [],
     "workflows": [
      "WF_CUSTOMER_ADDRESS"
-    ],
-    "writeback": [
-     "c4c"
     ]
    },
    "usage": {
@@ -2471,10 +2853,12 @@
    "id": "TPL_CUSTOMER_SALESAREA",
    "domain": "customers",
    "type": "change",
-   "en": "Customer – extend to sales areas",
-   "ar": "توسيع العميل إلى مناطق مبيعات",
-   "descEn": "Add divisions or channels to an existing customer, one row per sales area.",
-   "descAr": "إضافة أقسام أو قنوات لعميل قائم، صف لكل منطقة مبيعات.",
+   "target": "erp",
+   "accountType": "01",
+   "en": "Customer – extend bookshop to sales areas",
+   "ar": "توسيع مكتبة إلى مناطق مبيعات",
+   "descEn": "Add divisions or channels to an existing bookshop, one row per sales area.",
+   "descAr": "إضافة أقسام أو قنوات لمكتبة قائمة، صف لكل منطقة مبيعات.",
    "status": "draft",
    "version": 1,
    "owner": "محمد",
@@ -2535,10 +2919,7 @@
     "matchCheck": false,
     "matchFields": [],
     "attachments": [],
-    "workflows": [],
-    "writeback": [
-     "erp"
-    ]
+    "workflows": []
    },
    "usage": {
     "requests": 0,
@@ -2551,6 +2932,8 @@
    "id": "TPL_CUSTOMER_BLOCK",
    "domain": "customers",
    "type": "status",
+   "target": "erp",
+   "accountType": "",
    "en": "Customer – block or unblock",
    "ar": "حظر العميل أو رفع الحظر",
    "descEn": "Block a customer for credit, legal or duplicate reasons, or lift the block.",
@@ -2598,9 +2981,6 @@
     "attachments": [],
     "workflows": [
      "WF_CUSTOMER_BLOCK"
-    ],
-    "writeback": [
-     "erp"
     ]
    },
    "usage": {
@@ -2614,10 +2994,12 @@
    "id": "TPL_CUSTOMER_LINK",
    "domain": "customers",
    "type": "link",
-   "en": "Customer – link to a distributor",
-   "ar": "ربط العميل بموزّع",
-   "descEn": "Say which distributor serves a school or bookshop.",
-   "descAr": "تحديد الموزّع الذي يخدم مدرسة أو مكتبة.",
+   "target": "c4c",
+   "accountType": "02",
+   "en": "School – link to a distributor",
+   "ar": "ربط مدرسة بموزّع",
+   "descEn": "Say which distributor serves a school.",
+   "descAr": "تحديد الموزّع الذي يخدم مدرسة.",
    "status": "published",
    "version": 1,
    "owner": "محمد",
@@ -2632,7 +3014,8 @@
       {
        "path": "relType",
        "required": true,
-       "widget": "radio"
+       "widget": "radio",
+       "def": "served_by"
       },
       {
        "path": "relTarget",
@@ -2650,8 +3033,7 @@
     "attachments": [],
     "workflows": [
      "WF_CUSTOMER_MERGE"
-    ],
-    "writeback": []
+    ]
    },
    "usage": {
     "requests": 57,
@@ -2664,10 +3046,12 @@
    "id": "TPL_VENDOR_CREATE",
    "domain": "vendors",
    "type": "create",
-   "en": "Vendor – create",
-   "ar": "إنشاء مورد",
-   "descEn": "New printing house, paper supplier or service vendor.",
-   "descAr": "مطبعة أو مورد ورق أو مورد خدمات جديد.",
+   "target": "erp",
+   "accountType": "PRN",
+   "en": "Vendor – create printing house",
+   "ar": "إنشاء مورد: مطبعة",
+   "descEn": "A new printing house.",
+   "descAr": "مطبعة جديدة.",
    "status": "published",
    "version": 4,
    "owner": "هالة سمير",
@@ -2686,13 +3070,11 @@
        "path": "nameEn"
       },
       {
-       "path": "vendorGroup"
-      },
-      {
        "path": "taxNumber"
       },
       {
-       "path": "commercialRegister"
+       "path": "commercialRegister",
+       "required": true
       }
      ]
     },
@@ -2725,7 +3107,8 @@
        "path": "paymentTerms"
       },
       {
-       "path": "purchasingOrg"
+       "path": "purchasingOrg",
+       "def": "P200"
       },
       {
        "path": "bankAccounts",
@@ -2753,7 +3136,8 @@
     "matchCheck": true,
     "matchFields": [
      "name",
-     "taxNumber"
+     "taxNumber",
+     "mobile"
     ],
     "attachments": [
      "cr",
@@ -2761,9 +3145,6 @@
     ],
     "workflows": [
      "WF_VENDOR_CREATE"
-    ],
-    "writeback": [
-     "erp"
     ]
    },
    "usage": {
@@ -2782,6 +3163,8 @@
    "id": "TPL_VENDOR_BANK",
    "domain": "vendors",
    "type": "sensitive",
+   "target": "erp",
+   "accountType": "",
    "en": "Vendor – change bank account",
    "ar": "تعديل الحساب البنكي للمورد",
    "descEn": "Replace or add a vendor bank account, with the bank's letter and two approvals.",
@@ -2829,9 +3212,6 @@
     ],
     "workflows": [
      "WF_VENDOR_BANK"
-    ],
-    "writeback": [
-     "erp"
     ]
    },
    "usage": {
@@ -2850,10 +3230,12 @@
    "id": "TPL_CUSTOMER_CREATE_V0",
    "domain": "customers",
    "type": "create",
-   "en": "Customer – create (before sales areas)",
-   "ar": "إنشاء عميل (قبل مناطق المبيعات)",
-   "descEn": "Replaced by Customer – create.",
-   "descAr": "استُبدل بقالب إنشاء عميل.",
+   "target": "c4c",
+   "accountType": "01",
+   "en": "Customer – create (one form for all types)",
+   "ar": "إنشاء عميل (نموذج واحد لكل الأنواع)",
+   "descEn": "Replaced by one create template per account type.",
+   "descAr": "استُبدل بقالب إنشاء لكل نوع حساب.",
    "status": "archived",
    "version": 2,
    "owner": "محمد",
@@ -2867,9 +3249,6 @@
      "fields": [
       {
        "path": "name"
-      },
-      {
-       "path": "accountType"
       },
       {
        "path": "mobile"
@@ -2889,9 +3268,6 @@
     "attachments": [],
     "workflows": [
      "WF_CUSTOMER_CREATE"
-    ],
-    "writeback": [
-     "c4c"
     ]
    },
    "usage": {
@@ -2989,6 +3365,44 @@
       "customerGroup": "A",
       "paymentTerms": "NT60",
       "priceList": "PL02"
+     }
+    ]
+   },
+   {
+    "id": "GR-C-000518",
+    "name": "أحمد محمود السيد",
+    "nameEn": "Ahmed Mahmoud El Sayed",
+    "accountType": "05",
+    "segment": "EDU",
+    "mobile": "01098765432",
+    "nationalId": "28503120101234",
+    "state": "01",
+    "territory": "CAI-E",
+    "parentAccount": "GR-C-000231",
+    "blockStatus": "ACT",
+    "salesAreas": [
+     {
+      "salesOrg": "2000",
+      "distChannel": "10",
+      "division": "04"
+     }
+    ]
+   },
+   {
+    "id": "GR-C-000533",
+    "name": "منى عبد الرحمن",
+    "nameEn": "Mona Abdel Rahman",
+    "accountType": "05",
+    "segment": "EDU",
+    "mobile": "01001234567",
+    "state": "01",
+    "territory": "CAI-N",
+    "blockStatus": "ACT",
+    "salesAreas": [
+     {
+      "salesOrg": "2000",
+      "distChannel": "10",
+      "division": "04"
      }
     ]
    },

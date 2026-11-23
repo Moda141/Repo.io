@@ -65,10 +65,13 @@
 								<Text text="{tl>id}" class="repoioMono repoioMuted"/>
 							</VBox>
 							<Text text="{tl>domainText}"/>
-							<HBox alignItems="Center" renderType="Bare">
-								<core:Icon src="{tl>typeIcon}" class="repoioTlTypeIcon"/>
-								<Text text="{tl>typeText}"/>
-							</HBox>
+							<VBox renderType="Bare">
+								<HBox alignItems="Center" renderType="Bare">
+									<core:Icon src="{tl>typeIcon}" class="repoioTlTypeIcon"/>
+									<Text text="{tl>typeText}"/>
+								</HBox>
+								<Text text="{tl>scopeText}" class="repoioMuted"/>
+							</VBox>
 							<Text text="{tl>versionText}"/>
 							<VBox renderType="Bare">
 								<ObjectStatus text="{tl>statusText}" state="{tl>statusState}" icon="{tl>statusIcon}"/>

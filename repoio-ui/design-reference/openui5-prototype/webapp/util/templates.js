@@ -41,6 +41,7 @@ sap.ui.define([], function () {
 				(f.columns || []).forEach(function (c) { this._defs[f.path + "/" + c.path] = Object.assign({ group: g.key, array: f.path }, c); }, this);
 			}, this);
 		}, this);
+		this.scope = (T.scope || {})[domain];
 		this.type = (T.types || []).filter(function (t) { return t.key; }).reduce(function (m, t) { m[t.key] = t; return m; }, {});
 	};
 
@@ -95,10 +96,19 @@ sap.ui.define([], function () {
 				add = function (level, key, args, x) { out.push({ level: level, key: key, args: args || [], si: x ? x.si : -1, fi: x ? x.fi : -1 }); };
 			if (!tpl.en || !tpl.ar) { add("error", "ts.chk.name"); }
 			if (!(tpl.settings.workflows || []).length) { add("error", "ts.chk.noWorkflow"); }
+			// The author fixes the target system and the account type (ADR-0015 §1a)
+			if (type.key === "create" && this.scope && !tpl.accountType) { add("error", "ts.chk.noAccountType", [this.scope]); }
+			if (tpl.accountType && onForm[this.scope]) { add("error", "ts.chk.scopeOnForm", [this.scope], onForm[this.scope]); }
+			(tpl.settings.workflows || []).forEach(function (id) {
+				var wf = self.T.workflows.filter(function (w) { return w.id === id; })[0];
+				if (wf && wf.writeback && wf.writeback !== tpl.target) { add("error", "ts.chk.wfTarget", [id, wf.writeback, tpl.target]); }
+			});
 			// Create: everything the schema requires is on the form
 			if (type.allRequired) {
 				(this.T.schema[this.domain] || []).forEach(function (g) {
-					g.fields.forEach(function (f) { if (f.required && !onForm[f.path]) { add("error", "ts.chk.missingRequired", [f.path]); } });
+					g.fields.forEach(function (f) {
+						if (f.required && !onForm[f.path] && !(f.path === self.scope && tpl.accountType)) { add("error", "ts.chk.missingRequired", [f.path]); }
+					});
 				});
 			}
 			(type.needs || []).forEach(function (p) { if (!onForm[p]) { add("error", "ts.chk.typeNeeds", [p]); } });
@@ -119,8 +129,12 @@ sap.ui.define([], function () {
 					else if (c.cond.op !== "filled" && (c.cond.value === undefined || c.cond.value === "" || (Array.isArray(c.cond.value) && !c.cond.value.length))) { add("error", "ts.chk.condValue", [c.path], x); }
 					if (c.cond.effect === "show" && (d.required || c.required)) { add("error", "ts.chk.hiddenRequired", [c.path], x); }
 				}
+				// Defaults and condition values must exist in the template's target system
+				var bad = function (dd, v) { return dd && dd.list && v !== undefined && v !== "" && [].concat(v).some(function (x) { return !self.values(dd.list, tpl.target).some(function (o) { return o.code === String(x); }); }); };
+				if (bad(d, c.def)) { add("error", "ts.chk.valueTarget", [c.path, tpl.target], x); }
+				if (c.cond && c.cond.op !== "filled" && bad(self.def(c.cond.field), c.cond.value)) { add("error", "ts.chk.valueTarget", [c.cond.field, tpl.target], x); }
 				if (c.cascade && d.parent && !onForm[d.parent]) { add("error", "ts.chk.cascadeParent", [c.path, d.parent], x); }
-				if (w === "radio" && d.list && self.maxValues(d.list) > 5) { add("error", "ts.chk.radioMany", [c.path], x); }
+				if (w === "radio" && d.list && self.values(d.list, tpl.target).length > 5) { add("error", "ts.chk.radioMany", [c.path], x); }
 				if (c.readonly && (d.required || c.required) && !c.prefill && c.def === undefined) { add("error", "ts.chk.readonlyEmpty", [c.path], x); }
 				if (c.prefill && !type.target) { add("warning", "ts.chk.prefillCreate", [c.path], x); }
 				if (c.help && (!!c.help.en) !== (!!c.help.ar)) { add("warning", "ts.chk.helpLang", [c.path], x); }
@@ -148,7 +162,9 @@ sap.ui.define([], function () {
 
 		/* Test submit: the request validation and the duplicate check, without creating a request.
 		   values: { path: value }, arrays as [{ col: value, _existing, _block }]. Returns { errors: [{ key, args }], matches }. */
-		testSubmit: function (tpl, values, system, record) {
+		testSubmit: function (tpl, values, record) {
+			values = Object.assign({}, values);
+			if (this.scope && tpl.accountType) { values[this.scope] = tpl.accountType; }
 			var self = this, errors = [], onForm = this.onForm(tpl), type = this.type[tpl.type] || {},
 				err = function (key, args) { errors.push({ key: key, args: args || [] }); },
 				empty = function (v) { return v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length); };
@@ -159,7 +175,7 @@ sap.ui.define([], function () {
 				if (d.type === "array") {
 					var rows = (v || []).filter(function (r) { return !r._block; }), cols = self.columns(c);
 					if (self.isRequired(c, values) && !rows.length) { err("ts.v.required", [c.path]); }
-					if (c.minRows && rows.length < c.minRows) { err("ts.v.minRows", [c.path, c.minRows]); }
+					else if (c.minRows && rows.length < c.minRows) { err("ts.v.minRows", [c.path, c.minRows]); }
 					if (c.maxRows && rows.length > c.maxRows) { err("ts.v.maxRows", [c.path, c.maxRows]); }
 					var seen = {};
 					rows.forEach(function (r, i) {
@@ -184,17 +200,24 @@ sap.ui.define([], function () {
 				var got = (values.attachments || []).map(function (a) { return a.kind; });
 				tpl.settings.attachments.forEach(function (k) { if (got.indexOf(k) < 0) { err("ts.v.attach", [k]); } });
 			}
-			// The duplicate check: the same normalised name, the same phone or the same tax number as an existing record
+			// The duplicate check (ADR-0015 §1a): a similar name only within the template's account type; the same phone,
+			// tax number or national ID anywhere in the domain, whatever the account type.
 			var matches = [];
 			if (tpl.settings.matchCheck) {
-				var mf = tpl.settings.matchFields || [];
+				var mf = tpl.settings.matchFields || [], ids = this.T.identifiers || [], scope = this.scope, kind = values[scope],
+					val = function (k, v) { return /phone|mobile/i.test(k) ? normPhone(v) : digits(v); },
+					mine = ids.filter(function (k) { return mf.indexOf(k) >= 0 && values[k]; }).map(function (k) { return { k: k, v: val(k, values[k]) }; });
 				(this.T.records[this.domain] || []).forEach(function (r) {
 					if (record && r.id === record.id) { return; }
 					var why = [];
-					if (mf.indexOf("name") >= 0 && values.name && normText(values.name) && normText(r.name) === normText(values.name)) { why.push("name"); }
-					if (mf.indexOf("mobile") >= 0 && values.mobile && normPhone(values.mobile) === normPhone(r.mobile)) { why.push("mobile"); }
-					if (mf.indexOf("taxNumber") >= 0 && values.taxNumber && r.taxNumber && digits(values.taxNumber) === digits(r.taxNumber)) { why.push("taxNumber"); }
-					if (why.length) { matches.push({ id: r.id, name: r.name, why: why }); }
+					if (mf.indexOf("name") >= 0 && values.name && (!kind || r[scope] === kind) && normText(r.name) === normText(values.name)) { why.push("name"); }
+					mine.forEach(function (m) {
+						ids.forEach(function (k) {
+							// A phone matches the other record's mobile or landline
+							if (r[k] && (k === m.k || (/phone|mobile/i.test(k) && /phone|mobile/i.test(m.k))) && val(k, r[k]) === m.v && why.indexOf(m.k) < 0) { why.push(m.k); }
+						});
+					});
+					if (why.length) { matches.push({ id: r.id, name: r.name, why: why, kind: r[scope], other: !!(kind && r[scope] !== kind) }); }
 				});
 			}
 			return { errors: errors, matches: matches };
