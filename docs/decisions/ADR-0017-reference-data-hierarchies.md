@@ -2,7 +2,7 @@
 
 - Status: **accepted** (2026-11-23, Mohamed); §1a added 2026-11-23
 - Amends:
-  - README §2.6 (Reference data);
+  - ARCHITECTURE.md §2.6 (Reference data);
   - journey J6 step 7;
   - `docs/ui-pages.md` (Reference data management);
   - `docs/milestone-plan.md` M1 and M4;

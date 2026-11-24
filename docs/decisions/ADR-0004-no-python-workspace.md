@@ -27,7 +27,7 @@ what the workspace is for. Every use case found already has a home:
 | Custom logic in a governed process | The **Script** step of the flow designer (ADR-0002). Code is written in the step, versioned with the workflow, with a test run, and runs in isolated workers |
 | Tuning matching and DQ rules | Data quality and match configuration screens (Splink, Great Expectations): settings and precision / recall results, no free code |
 | One-off fixes and bulk corrections | Bulk upload as change requests (CSV / XLSX, per-row validation) |
-| Exploration and analysis | Databricks, reading golden records through the Iceberg REST catalog federation (README §2.5) |
+| Exploration and analysis | Databricks, reading golden records through the Iceberg REST catalog federation (ARCHITECTURE.md §2.5) |
 | Scheduled jobs | Airflow (`repoio-airflow-apis`) |
 | AI agents | MCP server (`repoio-mcp`) |
 

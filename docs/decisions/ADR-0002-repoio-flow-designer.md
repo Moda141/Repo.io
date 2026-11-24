@@ -1,7 +1,7 @@
 # ADR-0002 — Repo.io flow designer replaces bpmn-js; Flowable stays the engine
 
 - Status: **accepted** (2026-11-09, Mohamed)
-- Amends: README §7.2 (library table), §7.3, §7.6 install list and
+- Amends: ARCHITECTURE.md §7.2 (library table), §7.3, §7.6 install list and
   "Confirmed architecture decisions"; CLAUDE.md §4 traps;
   `docs/milestone-plan.md` §M7; `docs/user-journey.md` J7;
   `docs/ui-pages.md` (New workflows); skills `repoio-workflow-python`
@@ -61,7 +61,7 @@ Notification → End, with Condition branches.
      target system's write-back allowlist, edited in the **Mapping**
      section of the step's side panel (Datasphere-style mapper).
      Code-list fields are translated with the target system's reference
-     data. Conflict → review, retries. Execution unchanged (README §2.4,
+     data. Conflict → review, retries. Execution unchanged (ARCHITECTURE.md §2.4,
      CLAUDE.md rule 13).
    - **Condition** — branch on a template field (yes / no).
    - **End** — completed / rejected / cancelled.
@@ -74,7 +74,7 @@ Notification → End, with Condition branches.
    travel as `repoio:*` attributes. "Export BPMN" shows that output.
 4. **Code editing uses CodeMirror 6** (MIT), pinned and bundled from
    `repoio-ui/design-reference/openui5-prototype/tools/codemirror`, wrapped
-   in `control/CodeEditor.js`. The README's Monaco choice for the Python
+   in `control/CodeEditor.js`. ARCHITECTURE.md Monaco choice for the Python
    Workspace (M8) is unchanged; CodeMirror 6 is the listed lightweight
    editor and fits a side panel.
 5. `bpmn-js` is removed from the console. Anyone who needs to inspect the

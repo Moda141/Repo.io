@@ -23,7 +23,7 @@ Airflow schedules every batch job in Repo.io:
 - scheduled data quality runs;
 - housekeeping (Iceberg snapshot expiry, compaction, retention);
 - connection health checks;
-- broadcast dispatch (README §2.8).
+- broadcast dispatch (ARCHITECTURE.md §2.8).
 
 The number of DAGs grows with every domain, repository and flow. In a
 flat DAG list, operators cannot see which jobs belong to which
@@ -61,7 +61,7 @@ filters the DAG list.
        health/connection_health.py
    ```
 
-   - Domain folders use the closed domain enum (README §3), in lowercase.
+   - Domain folders use the closed domain enum (ARCHITECTURE.md §3), in lowercase.
    - Repository and flow folders use **technical names**, which are fixed
      after the first save. Renaming a business name never moves a file.
    - A job that belongs to one repository always lives under that

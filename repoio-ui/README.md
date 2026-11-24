@@ -1,3 +1,3 @@
 # repoio-ui
 
-See the [root README](../README.md) and [ARCHITECTURE.md](../ARCHITECTURE.md).
+See the [ARCHITECTURE.md](../ARCHITECTURE.md) and [ARCHITECTURE.md](../ARCHITECTURE.md).

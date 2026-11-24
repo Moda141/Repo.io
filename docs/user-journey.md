@@ -1,9 +1,9 @@
 # Repo.io — User Journeys (platform-wide)
 
-> Companion to the root README (the architecture source of truth).
-> This file adds what the README deliberately does not hold: the
+> Companion to ARCHITECTURE.md (the architecture source of truth).
+> This file adds what ARCHITECTURE.md deliberately does not hold: the
 > persona-level, step-by-step experience of using the Repo.io console.
-> On any conflict, the README wins — report the conflict, then fix this
+> On any conflict, ARCHITECTURE.md wins — report the conflict, then fix this
 > file.
 
 **Scope:** human users of the OpenUI5 console (Discover · Workbench ·
@@ -326,7 +326,7 @@ not delegate.
 1. The Data Steward (holding the template-authoring role the Admin
    granted) opens template authoring in the Workbench.
 2. Draft in the **template studio** (ADR-0015): choose the domain (the
-   closed enum from README §3, the entity type, from the steward's
+   closed enum from ARCHITECTURE.md §3, the entity type, from the steward's
    granted domains only) and the **request type** (create · change
    selected fields · change status · change sensitive data · link
    records), which gives a starter layout; then the **source system**
@@ -693,7 +693,7 @@ your domains"), not a blank page.
 
 ## J14 — Analyse & broadcast reports
 
-*Architecture: root README §2.8 (proposed) and ADR-0003 (export rendering, attachment size).*
+*Architecture: root ARCHITECTURE.md §2.8 (proposed) and ADR-0003 (export rendering, attachment size).*
 
 1. A user opens **Analytics → Reports**: the same explorer layout as
    the workflows list (collections, facets for type / domain / status
@@ -902,7 +902,7 @@ reach Repo.io.*
 ## Maintenance
 
 When a screen's journey changes, update this file in the same change;
-when an architecture decision conflicts with a journey, the README wins
+when an architecture decision conflicts with a journey, ARCHITECTURE.md wins
 and the journey is rewritten. Add journeys for new console areas rather
 than stretching an existing one past its milestone.
 

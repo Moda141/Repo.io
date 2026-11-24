@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate model/feeds.json — the Feeds page sample (README §2.7, J13).
+"""Generate model/feeds.json — the Feeds page sample (ARCHITECTURE.md §2.7, J13).
 
 Sample values only. In the product: the `activity` table is a control-plane read-model
 fanned out from events the platform already emits (ChangeRequest transitions,

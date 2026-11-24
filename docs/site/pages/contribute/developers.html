@@ -1,9 +1,9 @@
 <!-- title: Developer guide | description: How the repository is organised and how work moves from a spec to a verified change. -->
 <h2>How work is done</h2>
 <ol class="steps">
-<li><b>Find the milestone</b><p>The milestone table in the root README and <a href="{{REPO}}/blob/{{BRANCH}}/docs/milestone-plan.md">docs/milestone-plan.md</a> say what is next and how it is accepted.</p></li>
+<li><b>Find the milestone</b><p>The milestone table in ARCHITECTURE.md and <a href="{{REPO}}/blob/{{BRANCH}}/docs/milestone-plan.md">docs/milestone-plan.md</a> say what is next and how it is accepted.</p></li>
 <li><b>Write the spec first</b><p>Every milestone gets a reviewed spec under <code>openspec/changes/</code> before code. API contracts live in <code>repoio-spec</code> and change in the same commit as the code.</p></li>
-<li><b>Record decisions</b><p>A deviation from the README is an ADR in <code>docs/decisions/</code>, and the README is updated with it.</p></li>
+<li><b>Record decisions</b><p>A deviation from ARCHITECTURE.md is an ADR in <code>docs/decisions/</code>, and ARCHITECTURE.md is updated with it.</p></li>
 <li><b>Verify</b><p>Nothing is done until the real build and tests have run. Report what was verified, with the commands, and what was not.</p></li>
 </ol>
 

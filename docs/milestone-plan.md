@@ -6,7 +6,7 @@ Verify with real commands and real output — see the verification protocol
 in `CLAUDE.md` §7.
 
 Status legend: `[ ]` pending · `[x]` done. Update this file and the root
-README milestone table together, in the same change.
+ARCHITECTURE.md milestone table together, in the same change.
 
 Prerequisite for every milestone: an approved spec under
 `openspec/changes/<milestone-id>/` **before** implementation begins.
@@ -39,7 +39,7 @@ request templates + reference data registry.
 - [ ] ChangeRequest API supports its full state flow (draft → review →
       approved/rejected), with transitions audited.
 - [ ] Request-template schema and registry: domain-scoped (one template
-      per domain, closed domain enum = Entity list in README §3 — the
+      per domain, closed domain enum = Entity list in ARCHITECTURE.md §3 — the
       entity types; a domain holds one or more repositories —
       ADR-0001), versioned,
       author/approve/publish as separate RBAC actions; pre-fill fields
@@ -80,7 +80,7 @@ request templates + reference data registry.
       parents and retiring values with active children.
 - [ ] Relationship type catalog schema + registry API: types defined
       per (from_domain → to_domain) pair with inverse, cardinality and
-      attribute definitions — seeded from the README §2.3 catalog;
+      attribute definitions — seeded from ARCHITECTURE.md §2.3 catalog;
       relationship instances follow the governed ChangeRequest path
       (instance data arrives with M3 golden records — until then the
       API is contract-complete, never fake data).
@@ -102,7 +102,7 @@ request templates + reference data registry.
 - [ ] Spec under `openspec/changes/` reviewed and approved.
 - [ ] Module READMEs updated (see `docs/module-readme-template.md`).
 
-**Exit gate:** the M1 deliverable from the root README — "Dropwizard app
+**Exit gate:** the M1 deliverable from ARCHITECTURE.md — "Dropwizard app
 runs locally against Postgres, OpenAPI generated" — demonstrated end to
 end, plus the checklist above.
 
@@ -573,7 +573,7 @@ happy path, the no-node negative path, and the conflict path.
 **Skills:** `repoio-ontology`
 
 - [ ] Namespace strategy, ontology ownership and version approval
-      process documented (the "remaining details" from the README).
+      process documented (the "remaining details" from ARCHITECTURE.md).
 - [ ] Jena + Fuseki + TDB2 deployed via compose; secured SPARQL
       endpoint behind Repo.io authn/authz.
 - [ ] Bounded RDFS/OWL profile documented; reasoner behind an adapter.

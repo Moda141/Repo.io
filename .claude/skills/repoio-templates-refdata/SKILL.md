@@ -18,7 +18,7 @@ description: Use when working on Repo.io request templates or reference data —
 ## What this domain owns
 
 - **Template registry** (control plane, `repoio-service`): domain (the
-  entity type — README §3), pre-fill fields, version, status. No
+  entity type — ARCHITECTURE.md §3), pre-fill fields, version, status. No
   workflows: a workflow names its template (ADR-0015 §1e).
 - **Role→domain mapping** (configuration table): which roles see which
   domains — drives server-side template visibility.
@@ -42,7 +42,7 @@ description: Use when working on Repo.io request templates or reference data —
 ## Non-negotiables
 
 1. **The domain enum is closed:** customer, vendor, product, author,
-   employee, store — exactly the Entity list in README §3. A domain is
+   employee, store — exactly the Entity list in ARCHITECTURE.md §3. A domain is
    the master-data entity type. A domain holds one or more repositories
    of golden records (ADR-0001), fed by every business line's sources (SAP C4C, Pharma ERP,
    Retail POS, …). Never invent a second domain list anywhere (UI
@@ -115,7 +115,7 @@ description: Use when working on Repo.io request templates or reference data —
 request_template {
   id, name, description
   domain            → customer | vendor | product | author | employee | store
-                      // domain IS the entity type (README §3); one or more repos per domain (ADR-0001)
+                      // domain IS the entity type (ARCHITECTURE.md §3); one or more repos per domain (ADR-0001)
   request_type      → create | change | status | sensitive | link   (ADR-0015)
   target_system     → sap_c4c | sap_erp        // set by the author, not the requester
   account_type      → C4C only: code from the domain's account-type list, or
@@ -159,7 +159,7 @@ README). User journey:
    workflow id+version recorded in the audit trail.
 5. Approvers act from their Inbox (approve / reject with comment).
 6. Only a workflow containing a Write-back Task writes back to C4C/ERP
-   (§2.4 of the root README).
+   (§2.4 of ARCHITECTURE.md).
 
 The template itself never executes anything.
 

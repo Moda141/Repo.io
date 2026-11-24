@@ -2,7 +2,7 @@
 
 This kit contains everything an AI agent (Claude Code) needs to implement
 Repo.io, the lakehouse-native MDM platform for Nahdet Misr Publishing Group,
-following the architecture in the root README (`README_repoio_openui5.md`).
+following the architecture in ARCHITECTURE.md (`README_repoio_openui5.md`).
 
 ## What's inside
 
@@ -32,7 +32,7 @@ mkdir -p /path/to/repoio/docs
 cp docs/milestone-plan.md docs/user-journey.md docs/ui-pages.md docs/module-readme-template.md /path/to/repoio/docs/
 
 # 4. The architecture README — CLAUDE.md references it as the source of
-#    truth. Install it as the repo root README (adjust if the repo already
+#    truth. Install it as the repo ARCHITECTURE.md (adjust if the repo already
 #    has one — keep the content, merge headings if needed):
 cp README_repoio_openui5.md /path/to/repoio/README.md
 ```
@@ -51,18 +51,18 @@ After copying, open Claude Code in the repository root and start with:
    deterministic instead of hopeful.
 3. **`docs/milestone-plan.md` is the definition of done.** No milestone is
    complete until its acceptance checklist passes.
-4. **`docs/user-journey.md` is the UX contract.** The root README keeps
+4. **`docs/user-journey.md` is the UX contract.** ARCHITECTURE.md keeps
    architecture decisions; the journey file carries persona-level
    sequencing; `docs/ui-pages.md` fixes the page map they land on.
    Console screens are built and tested against all three.
-5. **The root README stays the source of truth** for architecture. These
+5. **ARCHITECTURE.md stays the source of truth** for architecture. These
    files encode how to *execute* it, not a replacement for it.
 
 ## Maintenance rules
 
-- When the root README architecture changes, update CLAUDE.md §4
+- When ARCHITECTURE.md architecture changes, update CLAUDE.md §4
   (technology choices) and the affected skill in the same commit.
-- When a milestone completes, update the milestone table in the root README
+- When a milestone completes, update the milestone table in ARCHITECTURE.md
   and check off the acceptance list in `docs/milestone-plan.md`.
 - Keep skills under 500 lines. Move deep detail into `references/` files
   inside the skill folder when they grow.

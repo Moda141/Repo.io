@@ -6,7 +6,7 @@
   - CLAUDE.md §8 decisions list;
   - skill `repoio-ingestion`.
 - Does not change:
-  - SAP ERP stays a **pull** source through Airflow (README §1);
+  - SAP ERP stays a **pull** source through Airflow (ARCHITECTURE.md §1);
   - push and pull converge on the same `raw.<entity>` topic;
   - raw first, thin ingest, idempotent re-delivery;
   - write-back to ERP only through workflows (OData/RFC adapters).

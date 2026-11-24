@@ -2,7 +2,7 @@
 
 - Status: **accepted** (2026-11-14, Mohamed)
 - Amends:
-  - README §2.5 (connections hub: data-platform connections);
+  - ARCHITECTURE.md §2.5 (connections hub: data-platform connections);
   - CLAUDE.md §8 decisions list;
   - `docs/ui-pages.md` (Connections, Domain management);
   - `docs/user-journey.md` J9 step 6 and J16 step 7;
@@ -20,7 +20,7 @@
 
 ## Context
 
-README §2.5 described Databricks, Snowflake and Data Fabric as entries in
+ARCHITECTURE.md §2.5 described Databricks, Snowflake and Data Fabric as entries in
 the connections registry, with a "federation" mode whose connection
 record documents the reader identity and catalog endpoint.
 
@@ -47,7 +47,7 @@ the same thing a BI tool or a notebook needs.
 ## Open point
 
 Using a data platform as a **source** (pulling master data from platform
-tables, README §2.5 "ingest" mode) is not covered by this decision. When
+tables, ARCHITECTURE.md §2.5 "ingest" mode) is not covered by this decision. When
 it is needed, it is added as a connection type through its own decision.
 
 ## Consequences

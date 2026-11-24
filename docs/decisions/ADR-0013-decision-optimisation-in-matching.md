@@ -4,7 +4,7 @@
   and limits under "Open questions" are still to be set by the business
   owner.
 - Amends:
-  - README §1 (reference stack);
+  - ARCHITECTURE.md §1 (reference stack);
   - CLAUDE.md §4 (technology table);
   - `docs/milestone-plan.md` M3 and M4;
   - `.claude/skills/repoio-streaming-mdm/SKILL.md`;

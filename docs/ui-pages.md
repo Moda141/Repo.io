@@ -437,7 +437,7 @@ reference-data maintenance is folded into J6; relationships got J12.
 
 | # | Item | Resolution |
 |---|------|------------|
-| R1 | README domain model conflict (blocker) | README §2.6/§3 + CLAUDE.md + milestone-plan + user-journey + templates-refdata skill all updated to entity-type domains, fed by every business line's sources. Amended by ADR-0001: a domain holds one or more repositories |
+| R1 | README domain model conflict (blocker) | ARCHITECTURE.md §2.6/§3 + CLAUDE.md + milestone-plan + user-journey + templates-refdata skill all updated to entity-type domains, fed by every business line's sources. Amended by ADR-0001: a domain holds one or more repositories |
 | R2 | "Awaiting my approval" buried in Favorites | Also surfaced on Home and the top-bar inbox badge |
 | R3 | Business operation depth (13 pages) | Collapsible sidebar, group-level collapse, RTL-first layout note added |
 | G1 | Write-back conflict reviews had no home | Surface inside Open change requests detail, system named |
@@ -448,9 +448,9 @@ reference-data maintenance is folded into J6; relationships got J12.
 
 ### External — resolved in v0.4
 
-- ~~The root README defined domains as **organizational lines** (sales,
+- ~~ARCHITECTURE.md defined domains as **organizational lines** (sales,
   procurement, publishing, hr, retail).~~ **Fixed in this version:** the
-  root README (§2.6, §3) now defines a domain as a **master-data entity
+  ARCHITECTURE.md (§2.6, §3) now defines a domain as a **master-data entity
   type** (Customer, Vendor, Product, Author, Employee, Store — the
   Entity list in §3) holding one or more repositories (ADR-0001), fed by every business
   line's sources (SAP C4C, Pharma ERP, Retail POS). The same fix landed

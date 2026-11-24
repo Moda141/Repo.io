@@ -5,10 +5,13 @@ Master Data Management platform for Nahdet Misr Publishing Group. This file
 is your operating manual. Read it fully at the start of every session — it
 is short on purpose so that you can.
 
-The architecture source of truth is the root README (`README.md` — the
-Repo.io architecture document, installed from this kit's
-`README_repoio_openui5.md`).
-If anything in this file conflicts with the README, the README wins — and you
+The architecture source of truth is `ARCHITECTURE.md` (the Repo.io
+architecture document, originally installed from this kit's
+`README_repoio_openui5.md`). The root `README.md` is the project's front
+page on GitHub (overview, quick start, links to the docs site at
+`docs/site/`); keep its status summary in step with the milestone table in
+`ARCHITECTURE.md` §4.
+If anything in this file conflicts with ARCHITECTURE.md, ARCHITECTURE.md wins — and you
 must report the conflict so this file can be corrected.
 
 ---
@@ -133,14 +136,14 @@ Explicit traps to avoid:
   catalog versions support v3 before writing DDL.
 - **Kafka topic naming is fixed:** `raw.<entity>`, `staged.<entity>`,
   `matched.<entity>`, `golden.<entity>`, `changes.<entity>` — one subject
-  per entity, produced/consumed exactly as the README maps them.
+  per entity, produced/consumed exactly as ARCHITECTURE.md maps them.
 
 ## 5. Milestone → skills routing
 
 **Before writing code for any task, read the skill file whose domain
 matches.** This table is the routing — it tells you which skills to load at
 each milestone. If a task spans domains, load every relevant skill. If no
-skill matches, work from the root README and say so in your report.
+skill matches, work from ARCHITECTURE.md and say so in your report.
 
 | Milestone | Work | Skills to load (`.claude/skills/…`) | Acceptance criteria |
 |-----------|------|--------------------------------------|---------------------|
@@ -178,7 +181,7 @@ rule has a reason — understand it, then follow it.
    pass are worse than failing tests.
 3. **Be honest about status.** A planned feature stays "planned". Never
    mark, imply, or report a milestone or module as implemented when it is
-   not. Keep the root README milestone table accurate after every change.
+   not. Keep ARCHITECTURE.md milestone table accurate after every change.
 4. **Spec before code.** Every milestone gets a reviewed spec under
    `openspec/changes/` before implementation starts.
 5. **Contracts are spec-first.** `repoio-spec` JSON Schemas and OpenAPI are
@@ -226,7 +229,7 @@ rule has a reason — understand it, then follow it.
     `changes.<entity>`.
 14. **Templates and reference data are domain-scoped.** One template
     belongs to exactly one domain; the closed domain enum is the Entity
-    list in README §3 (Customer, Vendor, Product, Author, Employee,
+    list in ARCHITECTURE.md §3 (Customer, Vendor, Product, Author, Employee,
     Store). A domain holds one or more repositories (ADR-0001), each
     with one assigned model version, fed by every business line's
     sources; a source may feed several repositories. The Templates catalog is filtered **server-side** by the
@@ -236,7 +239,7 @@ rule has a reason — understand it, then follow it.
     (set by the author, never by the requester — ADR-0015) at the API
     level: C4C values must never reach an ERP-targeted request.
 15. **Relationships are governed first-class data, steward-edited.**
-    The relationship type catalog (README §2.3 seed catalog) is the
+    The relationship type catalog (ARCHITECTURE.md §2.3 seed catalog) is the
     only source of relationship types — never invent a type per
     screen. Creating and editing links is a steward RBAC action in
     exactly two modes: per record through the Relationship builder,
@@ -251,7 +254,7 @@ rule has a reason — understand it, then follow it.
     already exist (CR transitions, `changes.<entity>`, match
     confirmations) — never build a new event pipeline for it. The
     `announcements` table lives in the control plane with
-    draft → audience → publish window → retire (README §2.7). Feed
+    draft → audience → publish window → retire (ARCHITECTURE.md §2.7). Feed
     and announcement APIs are permission-filtered server-side; nothing
     in Feeds or on the Home strip writes master data, requests or
     workflows, and the audit trail — not the feed — stays the forensic
@@ -334,7 +337,7 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   The product UI must support Arabic RTL and English LTR as first-class
   directions.
 - **README alignment:** when a milestone's status changes, update the root
-  README milestone table in the same change.
+  ARCHITECTURE.md milestone table in the same change.
 
 ## 9. Known risks that should shape decisions
 

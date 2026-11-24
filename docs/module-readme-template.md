@@ -14,7 +14,7 @@ apply, but say why in one line rather than leaving it empty.
 > Owner domain: <e.g. entity-model / ingestion / iceberg / streaming /
 > ui5 / mcp / platform-ops / workflow-python / ontology>
 
-Be honest about status — this line is what the root README's milestone
+Be honest about status — this line is what ARCHITECTURE.md milestone
 table and the agent's reports are checked against.
 
 ## Purpose

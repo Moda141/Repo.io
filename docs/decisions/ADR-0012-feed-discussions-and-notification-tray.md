@@ -1,7 +1,7 @@
 # ADR-0012 — Discussions in Feeds, and the notification tray
 
 - Status: **accepted** (2026-11-22, Mohamed)
-- Amends: README §2.7 (Activity feeds & announcements), journey J13,
+- Amends: ARCHITECTURE.md §2.7 (Activity feeds & announcements), journey J13,
   `docs/ui-pages.md` (Feeds page, Notification tray component),
   CLAUDE.md rule 16.
 - Does not change: Feeds never writes master data, change requests,
@@ -11,7 +11,7 @@
 
 ## Context
 
-Feeds (README §2.7) was specified as a read-only stream: an `activity`
+Feeds (ARCHITECTURE.md §2.7) was specified as a read-only stream: an `activity`
 read-model over existing platform events, plus announcements. The owner
 wants it to work like a team community page: stewards and data owners
 should be able to post an update to a domain, comment on an event ("why
@@ -68,7 +68,7 @@ specified but not designed.
 
 ## Consequences
 
-- README §2.7 and J13 describe posts, comments, reactions, mentions and
+- ARCHITECTURE.md §2.7 and J13 describe posts, comments, reactions, mentions and
   the tray; CLAUDE.md rule 16 allows discussions while keeping
   "awareness, never authority".
 - New API in `repoio-spec`: `/feeds/posts`, `/feeds/{target}/comments`,

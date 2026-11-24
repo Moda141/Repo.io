@@ -2,7 +2,7 @@
 
 - Status: **accepted** (2026-11-23, Mohamed)
 - Amends:
-  - README §2.6 (Request templates);
+  - ARCHITECTURE.md §2.6 (Request templates);
   - journey J6;
   - `docs/ui-pages.md` (Template authoring);
   - `docs/milestone-plan.md` M1 (template schema, the Customer

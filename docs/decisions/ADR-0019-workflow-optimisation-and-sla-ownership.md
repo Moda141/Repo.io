@@ -5,7 +5,7 @@
   - ADR-0002 (approval step: team routing, SLA owner);
   - ADR-0013 (the same solver now also serves approval queues; reassign
     keeps the SLA owner);
-  - README §1 and §7.3;
+  - ARCHITECTURE.md §1 and §7.3;
   - `docs/user-journey.md` J4, J5 and J7;
   - `docs/milestone-plan.md` M5 and M7.
 - Does not change:

@@ -2,7 +2,7 @@
 
 - Status: **accepted** (2026-11-23, Mohamed)
 - Amends:
-  - README §2.5 (Connections hub);
+  - ARCHITECTURE.md §2.5 (Connections hub);
   - journey J9;
   - `docs/ui-pages.md` (Connections);
   - `docs/milestone-plan.md` M9;

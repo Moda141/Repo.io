@@ -102,8 +102,8 @@ Rules: management by exception (a normal record stays neutral); categories with 
 | `webapp/index.html` | Local bootstrap (`ui5 serve`) |
 | `webapp/manifest.json` | Routes, models, i18n (`supportedLocales`: en, ar) |
 | `webapp/controller/App.controller.js` | Shell: navigation tree from `model/navigation.json`, header search filter, language switch |
-| `webapp/control/EChart.js` | Apache ECharts wrapper control (README §7.2) |
-| `webapp/control/OntologyGraph.js` | Cytoscape.js wrapper control for the ontology graph (README §2.3, §7.2) |
+| `webapp/control/EChart.js` | Apache ECharts wrapper control (ARCHITECTURE.md §7.2) |
+| `webapp/control/OntologyGraph.js` | Cytoscape.js wrapper control for the ontology graph (ARCHITECTURE.md §2.3, §7.2) |
 | `webapp/control/FlowCanvas.js` | Flow designer canvas: step cards, connectors, "+" insert, pan and zoom (ADR-0002) |
 | `webapp/control/FieldMapper.js` | Datasphere-style field mapping (two columns, lines, filters, drag or click) |
 | `webapp/control/Pager.js` | Previous / Next paging under long tables (job runs, run messages, Connections) with rows per page; hidden when everything fits on one page |

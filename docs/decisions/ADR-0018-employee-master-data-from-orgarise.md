@@ -3,7 +3,7 @@
 - Status: **accepted** (2026-11-24, Mohamed); the integration details are
   **open** until Orgarise's API or export is confirmed
 - Amends:
-  - README §3 (Employee row);
+  - ARCHITECTURE.md §3 (Employee row);
   - `docs/architecture/README.md` (entity table);
   - ADR-0017 §1a (example of a list held by several systems).
 - Does not change:

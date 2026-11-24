@@ -4,10 +4,10 @@
   - Part A (render runtime): **accepted** (2026-11-10, Mohamed).
   - Part B (attachment size policy): **accepted** (2026-11-10, Mohamed),
     with a 10 MB relay limit.
-- Amends: README §2.8 (open decisions), §6 module layout; CLAUDE.md §3
+- Amends: ARCHITECTURE.md §2.8 (open decisions), §6 module layout; CLAUDE.md §3
   module map, §4 technology table, §8 decisions list;
   `docs/user-journey.md` J14.
-- Related decisions in README §2.8, confirmed 2026-11-10:
+- Related decisions in ARCHITECTURE.md §2.8, confirmed 2026-11-10:
   - Mail goes through the corporate SMTP relay.
   - Exports are generated per run and never stored.
   - Recipients are Entra ID users only.
@@ -17,7 +17,7 @@
 
 ## Context
 
-Broadcasts (README §2.8, journey J14) send a report or a story by email
+Broadcasts (ARCHITECTURE.md §2.8, journey J14) send a report or a story by email
 on a schedule:
 
 - Reports go as XLSX, CSV or PDF.
@@ -85,7 +85,7 @@ Two runtimes were considered for rendering charts and documents.
    step 5.
 3. **Row cap per broadcast:** `BROADCAST_MAX_ROWS`, proposed at 100,000
    rows. A broadcast is a digest, not an extract. Bigger extracts belong
-   in the console export or a data-platform share (README §2.5).
+   in the console export or a data-platform share (ARCHITECTURE.md §2.5).
 4. **ZIP.** If the rendered file is over the cap and the format is CSV,
    compress it as ZIP even if ZIP was not chosen. XLSX, PPTX and PDF are
    already compressed, so ZIP is not attempted for them.

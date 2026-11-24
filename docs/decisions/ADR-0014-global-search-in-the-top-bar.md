@@ -73,7 +73,7 @@ Option A (chosen): **OpenSearch** (already in `repoio-shaded-deps`).
 - **Limits of the projection:**
   - it is used only to find a master ID, never to serve a record;
   - the record page always reads from the repository;
-  - it is not the point-lookup path that the Iceberg Index is for (README §5).
+  - it is not the point-lookup path that the Iceberg Index is for (ARCHITECTURE.md §5).
 - **Cost:**
   - one more index to operate;
   - seconds of lag after a merge, shown as "may take a few seconds to appear".
@@ -132,4 +132,4 @@ fallback if OpenSearch cannot be operated.
   `GET /search`.
 - **Amends:**
   - CLAUDE.md rule 12 and the technology table;
-  - README §5 (the projection is not the read path).
+  - ARCHITECTURE.md §5 (the projection is not the read path).
