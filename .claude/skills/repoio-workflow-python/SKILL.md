@@ -1,16 +1,18 @@
 ---
 name: repoio-workflow-python
-description: Use when working on Repo.io workflow and governed Python execution — the BPMN Workflow Designer (M7), Flowable engine integration, workflow definitions/versioning/approvals, the Python Workspace with Monaco editor (M8), or the isolated Python worker runtime. Trigger on tasks touching repoio-ui workflow screens, bpmn-js, Flowable, repoio-python-runtime, script permissions/allowlists, or any "let users run Python scripts" request.
+description: Use when working on Repo.io workflow and governed Python execution — the BPMN Workflow Designer (M7), Flowable engine integration, workflow definitions/versioning/approvals, the isolated Python worker runtime that executes workflow Script steps (M8; no Python Workspace screen, ADR-0004). Trigger on tasks touching repoio-ui workflow screens, bpmn-js, Flowable, repoio-python-runtime, script permissions/allowlists, or any "let users run Python scripts" request.
 ---
 
-# Repo.io Workflow & Python Workspace (M7 + M8)
+# Repo.io Workflow & Python runtime (M7 + M8)
 
 ## Part 1 — Workflow capability (M7)
 
 ### What it owns
 
-- **Designer:** bpmn-js inside an OpenUI5 page — BPMN 2.0 canvas,
-  import/export, diagram editing.
+- **Designer:** the Repo.io flow designer (ADR-0002) — an OpenUI5
+  step-card canvas (Begin, Template, Validation, Approval, Script,
+  Write-back, Notification, Condition, End) that saves a JSON flow model,
+  compiled to BPMN 2.0 on publish.
 - **Configuration:** OpenUI5 forms/panels for Repo.io-specific task
   properties, approvers, conditions, ownership, validation.
 - **Persistence:** workflow definitions, versions and metadata through
@@ -22,8 +24,9 @@ description: Use when working on Repo.io workflow and governed Python execution 
 
 ### Non-negotiables (M7)
 
-1. **bpmn-js is the designer, never the engine.** Nothing "executes" in
-   the browser. Execution belongs to Flowable.
+1. **The flow designer is the designer, never the engine** (ADR-0002).
+   Nothing "executes" in the browser. Execution belongs to Flowable;
+   Script steps compile to service tasks calling the isolated workers.
 2. **Flowable sits behind an adapter.** `repoio-service` stays the
    integration/governance layer (auth, business context, API façade,
    audit); the engine is swappable through the adapter boundary. Confirm
@@ -32,24 +35,30 @@ description: Use when working on Repo.io workflow and governed Python execution 
 3. **Definitions are versioned and reviewed.** Publish flow: author →
    validate → approve → publish. A published version is immutable;
    changes create a new version.
+4. **SLA belongs to the task owner (ADR-0019).** Delegation, assignment
+   to someone else and reassign change only who handles a task; the SLA
+   keeps counting against the owner, the clock never restarts, and
+   escalation goes to the owner. A delegate or new handler passes the
+   same grant and segregation-of-duties checks as the owner.
+5. **Optimisation suggests, people decide (ADR-0013, ADR-0019).** Team
+   routing and delegate suggestions come from the CP-SAT assignment
+   service in `repoio-service`; a lead applies them. The SLA suggestion
+   in Runs is a quantile on engine history and changes the draft only.
 
-## Part 2 — Python Workspace (M8)
+## Part 2 — Python runtime for Script steps (M8)
 
 ### What it owns
 
-- **Frontend:** Monaco editor embedded in OpenUI5, script explorer,
-  tabs, run controls, output/logs/errors panel, DataFrame/record
-  preview. Script-based execution in V1; notebooks are optional future
-  scope.
-- **Backend:** script metadata, permissions, run requests and status via
-  `repoio-service` or a dedicated API; large outputs in approved object
-  storage; versions, dependency manifests, run metadata and audit in the
-  control plane.
+There is **no Python Workspace screen** (ADR-0004): no workspace editor,
+no notebooks, no `%pip`. Python is written in the flow designer's Script
+step (ADR-0002) and executed here.
+
+- **Backend:** script versions (with the workflow version), run requests,
+  status, logs and audit in the control plane via `repoio-service`.
 - **Runtime:** `repoio-python-runtime/` — disposable, isolated worker
-  containers. Jupyter kernels/notebooks only if interactive cell-based
-  execution becomes a confirmed requirement. Pyodide may be evaluated for
-  browser-side examples — it is never the trusted backend execution
-  environment.
+  containers invoked by Flowable through the secured worker integration,
+  and by the Script step's test run. Packages come from the approved
+  pinned image.
 
 ### Non-negotiables (M8) — security invariants
 
@@ -76,7 +85,6 @@ description: Use when working on Repo.io workflow and governed Python execution 
 
 ### Implementation notes
 
-- Reuse the Monaco integration for SQL and JSON editing where practical.
 - The worker API returns execution status and output references (not
   inline blobs) through REST or a controlled event channel.
 - Package requests follow the manifest → approval → build → scan flow;
@@ -88,7 +96,7 @@ description: Use when working on Repo.io workflow and governed Python execution 
 executes end-to-end via the engine (approvals, retries, audit history
 present); workflow events land on Kafka where async is configured.
 
-**M8:** a script authored in the workspace runs in an isolated worker
+**M8:** a Script step of a published workflow runs in an isolated worker
 with visible resource limits; a second run by a user without the execute
 permission is denied at the API *and* at the worker; dependency requests
 outside the allowlist are rejected; the audit trail records initiating

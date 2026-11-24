@@ -1,0 +1,326 @@
+<mvc:View controllerName="repoio.proto.controller.Ontology"
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:rc="repoio.proto.control"
+	xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
+	<!-- Ontology Explorer (J11, J12): SAP Datasphere "Graph Builder" layout —
+	     concept tree | graph canvas | details panel. Sample data only. -->
+	<Page id="page" showHeader="false" enableScrolling="false" class="repoioOntoPage">
+		<VBox class="repoioOnto" renderType="Bare" height="100%">
+			<!-- SAP Datasphere editor toolbar: labelled groups (File, View, Tools), the ontology and its version, Details -->
+			<HBox id="ontoTb" class="repoioDsTb repoioOntoTb" alignItems="Start" renderType="Bare">
+				<VBox class="repoioDsTbGrp" renderType="Bare">
+					<Text text="{i18n>onto.tb.file}" class="repoioDsTbLbl"/>
+					<HBox>
+						<Button icon="sap-icon://save" type="Transparent" tooltip="{= ${view>/onto/changes} > 0 ? ${i18n>onto.submitTip} : ${i18n>onto.noChanges} }"
+							enabled="{view>/onto/editable}" press=".onSubmit"/>
+						<Button icon="sap-icon://download" type="Transparent" tooltip="{i18n>onto.export}" press=".onExport"/>
+					</HBox>
+				</VBox>
+				<VBox class="repoioDsTbGrp" renderType="Bare">
+					<Text text="{i18n>tb.tb.view}" class="repoioDsTbLbl"/>
+					<HBox>
+						<ToggleButton icon="sap-icon://screen-split-one" type="Transparent" tooltip="{i18n>onto.tb.side}" pressed="{view>/onto/side}"/>
+						<ToggleButton icon="{= ${view>/onto/full} ? 'sap-icon://exit-full-screen' : 'sap-icon://full-screen' }" type="Transparent" pressed="{view>/onto/full}"
+							tooltip="{i18n>onto.focus}"/>
+					</HBox>
+				</VBox>
+				<VBox class="repoioDsTbGrp" renderType="Bare">
+					<Text text="{i18n>ds.tb.tools}" class="repoioDsTbLbl"/>
+					<HBox>
+						<Button icon="sap-icon://validate" type="Transparent" tooltip="{i18n>onto.validate}" press=".onValidate"/>
+						<Button icon="sap-icon://search" type="Transparent" tooltip="{i18n>onto.sparql}" press=".onSparql"/>
+					</HBox>
+				</VBox>
+				<HBox class="repoioDsTbRight" alignItems="Center" renderType="Bare">
+					<Title text="{view>/onto/name}" level="H1" titleStyle="H5" wrapping="false"/>
+					<Select id="versionSelect" selectedKey="{view>/onto/version}" change=".onVersion" width="11rem"
+						items="{view>/onto/versions}" ariaLabelledBy="versionLabel">
+						<core:Item key="{view>key}" text="v{view>key} &#183; {path: 'view>state', formatter: '.versionStateText'}"/>
+					</Select>
+					<ObjectStatus visible="{= ${view>/onto/changes} > 0 }" text="{i18n>onto.changes} {view>/onto/changes}" icon="sap-icon://edit" state="Warning"/>
+					<core:InvisibleText id="versionLabel" text="{i18n>onto.version}"/>
+					<Button id="ontoSubmit" text="{i18n>onto.submit}" type="Ghost" enabled="{view>/onto/editable}" press=".onSubmit"/>
+					<ToggleButton id="ontoDetails" text="{i18n>ds.details}" pressed="{view>/onto/details}" type="Emphasized"/>
+				</HBox>
+			</HBox>
+			<MessageStrip visible="{= !${view>/onto/editable} }" type="Information" showIcon="true" class="repoioOntoStrip"
+				text="{= ${view>/onto/state} === 'review' ? ${i18n>onto.inReviewNote} : ${i18n>onto.readOnlyNote} }"/>
+
+			<HBox class="repoioOntoBody" renderType="Bare">
+				<!-- Left: concepts tree and the relationship type catalog -->
+				<VBox class="repoioOntoSide" renderType="Bare" visible="{= !${view>/onto/full} &amp;&amp; ${view>/onto/side} &amp;&amp; ${view>/onto/mode} === 'schema' }">
+					<IconTabHeader id="sideTabs" selectedKey="{view>/onto/tab}" mode="Inline" backgroundDesign="Transparent" select=".onSideTab">
+						<items>
+							<IconTabFilter key="concepts" text="{i18n>onto.tab.ontology}"/>
+							<IconTabFilter key="types" text="{i18n>onto.tab.types}"/>
+						</items>
+					</IconTabHeader>
+					<SearchField value="{view>/onto/query}" liveChange=".onSearch" placeholder="{i18n>common.search}" class="repoioOntoSearch"/>
+					<ScrollContainer vertical="true" horizontal="false" class="repoioOntoSideScroll" visible="{= ${view>/onto/tab} === 'concepts' }">
+						<Tree id="conceptTree" items="{path: 'view>/onto/tree', parameters: {arrayNames: ['nodes']}}" mode="SingleSelectMaster"
+							selectionChange=".onTreeSelect" noDataText="{i18n>onto.noMatch}" class="repoioOntoTree">
+							<StandardTreeItem title="{view>title}" icon="{view>icon}" tooltip="{view>tip}" app:kind="{view>kind}" app:ref="{view>ref}" counter="{view>count}"
+								highlight="{= ${view>draft} ? 'Warning' : 'None' }"/>
+						</Tree>
+					</ScrollContainer>
+					<ScrollContainer vertical="true" horizontal="false" class="repoioOntoSideScroll" visible="{= ${view>/onto/tab} === 'types' }">
+						<List id="typeList" items="{path: 'view>/onto/types', sorter: {path: 'pair', group: true}}" mode="SingleSelectMaster"
+							selectionChange=".onTypeSelect" noDataText="{i18n>onto.noMatch}" class="repoioOntoTypes">
+							<StandardListItem title="{view>label}" description="{view>tech} · {view>card}" icon="sap-icon://chain-link"
+								info="{= ${view>kind} === 'system' ? ${i18n>onto.kind.system} : '' }" infoState="Information"
+								highlight="{= ${view>draft} ? 'Warning' : 'None' }" app:ref="{view>id}"/>
+						</List>
+					</ScrollContainer>
+				</VBox>
+
+				<!-- Centre: the graph -->
+				<VBox class="repoioOntoCanvas" renderType="Bare">
+					<OverflowToolbar class="repoioOntoGraphBar" design="Transparent">
+						<SegmentedButton selectedKey="{path: 'view>/onto/mode', mode: 'OneWay'}" selectionChange=".onMode">
+							<items>
+								<SegmentedButtonItem key="schema" text="{i18n>onto.mode.schema}" icon="sap-icon://tree"/>
+								<SegmentedButtonItem key="records" text="{i18n>onto.mode.records}" icon="sap-icon://customer-and-contacts"/>
+							</items>
+							<layoutData><OverflowToolbarLayoutData priority="NeverOverflow"/></layoutData>
+						</SegmentedButton>
+						<ToolbarSeparator/>
+						<Button text="{i18n>onto.newConcept}" icon="sap-icon://add" type="Transparent" enabled="{view>/onto/editable}" press=".onNewConcept"
+							visible="{= ${view>/onto/mode} === 'schema' }"/>
+						<Button text="{i18n>onto.newType}" icon="sap-icon://chain-link" type="Transparent" enabled="{view>/onto/editable}" press=".onNewType"
+							visible="{= ${view>/onto/mode} === 'schema' }"/>
+						<Select selectedKey="{view>/onto/rec/domain}" items="{view>/onto/rec/domains}" change=".onRecFilter" width="9rem"
+							visible="{= ${view>/onto/mode} === 'records' }" tooltip="{i18n>onto.rec.domain}">
+							<core:Item key="{view>key}" text="{view>text}"/>
+						</Select>
+						<Select selectedKey="{view>/onto/rec/type}" items="{view>/onto/rec/types}" change=".onRecFilter" width="13rem"
+							visible="{= ${view>/onto/mode} === 'records' }" tooltip="{i18n>onto.rec.type}">
+							<core:Item key="{view>key}" text="{view>text}"/>
+						</Select>
+						<SearchField value="{view>/onto/rec/query}" search=".onRecFilter" width="11rem" placeholder="{i18n>onto.rec.searchPh}"
+							visible="{= ${view>/onto/mode} === 'records' }">
+							<layoutData><OverflowToolbarLayoutData priority="High"/></layoutData>
+						</SearchField>
+						<ToolbarSpacer/>
+						<ToggleButton icon="sap-icon://chain-link" text="{i18n>onto.show.type}" pressed="{view>/onto/show/type}" press=".onShow" type="Transparent"
+							visible="{= ${view>/onto/mode} === 'schema' }"/>
+						<ToggleButton icon="sap-icon://org-chart" text="{i18n>onto.show.subclass}" pressed="{view>/onto/show/subclass}" press=".onShow" type="Transparent"
+							visible="{= ${view>/onto/mode} === 'schema' }"/>
+						<ToggleButton icon="sap-icon://combine" text="{i18n>onto.group}" tooltip="{i18n>onto.groupTip}" pressed="{view>/onto/group}" press=".onGroup"
+							type="Transparent" visible="{= ${view>/onto/mode} === 'schema' }"/>
+						<ToggleButton icon="sap-icon://hide" text="{i18n>onto.isolated} ({view>/onto/isolatedCount})" tooltip="{i18n>onto.isolatedTip}"
+							pressed="{view>/onto/showIsolated}" press=".onIsolated" type="Transparent"
+							visible="{= ${view>/onto/mode} === 'schema' &amp;&amp; (${view>/onto/isolatedCount} > 0 || ${view>/onto/showIsolated}) }"/>
+						<ToggleButton icon="sap-icon://table-view" text="{i18n>onto.rec.preview}" pressed="{view>/onto/rec/preview}" press=".onTogglePreview" type="Transparent"
+							visible="{= ${view>/onto/mode} === 'records' }">
+							<layoutData><OverflowToolbarLayoutData priority="NeverOverflow"/></layoutData>
+						</ToggleButton>
+					</OverflowToolbar>
+					<HBox class="repoioOntoCrumbBar" renderType="Bare" alignItems="Center" visible="{= ${view>/onto/mode} === 'records' }">
+						<core:Icon src="sap-icon://customer-and-contacts" decorative="true" class="repoioOntoLinkIcon"/>
+						<Text text="{view>/onto/rec/crumb}" class="repoioOntoCrumbText"/>
+						<ObjectNumber number="{view>/onto/rec/count}" unit="{i18n>onto.rec.links}" class="repoioOntoCrumbCount"/>
+					</HBox>
+					<!-- Canvas with floating controls (Ontology Studio style): fit, layout, labels and zoom in one pill at the bottom. -->
+					<VBox class="repoioOntoStage" renderType="Bare">
+						<rc:OntologyGraph id="graph" elements="{view>/onto/graph}" layout="{view>/onto/layout}" edgeLabels="{view>/onto/edgeLabels}"
+							select=".onGraphSelect" viewport=".onViewport" ariaLabel="{i18n>onto.graphAria}" class="repoioOntoGraph"/>
+						<HBox class="repoioOntoDock" renderType="Bare" alignItems="Center">
+							<Button icon="sap-icon://popup-window" type="Transparent" tooltip="{i18n>onto.fit}" press=".onFit"/>
+							<HBox renderType="Bare" class="repoioOntoDockSep"/>
+							<SegmentedButton selectedKey="{path: 'view>/onto/layout', mode: 'OneWay'}" selectionChange=".onLayoutKey" class="repoioOntoDockSeg">
+								<items>
+									<SegmentedButtonItem key="hierarchy" icon="sap-icon://org-chart" tooltip="{i18n>onto.layout.hierarchy}"/>
+									<SegmentedButtonItem key="force" icon="sap-icon://overview-chart" tooltip="{i18n>onto.layout.force}"/>
+									<SegmentedButtonItem key="circle" icon="sap-icon://circle-task-2" tooltip="{i18n>onto.layout.circle}"/>
+								</items>
+							</SegmentedButton>
+							<ToggleButton icon="sap-icon://text" pressed="{view>/onto/edgeLabels}" tooltip="{i18n>onto.edgeLabels}" type="Transparent"/>
+							<HBox renderType="Bare" class="repoioOntoDockSep"/>
+							<Button icon="sap-icon://less" type="Transparent" tooltip="{i18n>onto.zoomOut}" press=".onZoomOut"/>
+							<Slider value="{path: 'view>/onto/zoom', mode: 'OneWay'}" min="25" max="300" step="5" width="7rem" liveChange=".onZoomSlider"
+								class="repoioOntoZoom" ariaLabelledBy="zoomLabel"/>
+							<Button icon="sap-icon://add" type="Transparent" tooltip="{i18n>onto.zoomIn}" press=".onZoomIn"/>
+							<Text text="{view>/onto/zoom}%" class="repoioOntoZoomPct"/>
+							<core:InvisibleText id="zoomLabel" text="{i18n>onto.zoom}"/>
+						</HBox>
+					</VBox>
+					<HBox class="repoioOntoLegend" renderType="Bare" wrap="Wrap" visible="{= ${view>/onto/mode} === 'records' }">
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioSq repoioSqCus"/><Text text="{i18n>onto.rec.legCustomer}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioSq repoioSqVen"/><Text text="{i18n>onto.rec.legVendor}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioSq repoioSqPro"/><Text text="{i18n>onto.rec.legProduct}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioLine repoioLineType"/><Text text="{i18n>onto.kind.type}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioLine repoioLineSys"/><Text text="{i18n>onto.rec.legMatch}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioLine repoioLinePending"/><Text text="{i18n>onto.rec.status.pending}"/></HBox>
+					</HBox>
+					<HBox class="repoioOntoLegend" renderType="Bare" wrap="Wrap" visible="{= ${view>/onto/mode} === 'schema' }">
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioDot repoioDotMaster"/><Text text="{i18n>onto.cat.master}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioDot repoioDotAbstract"/><Text text="{i18n>onto.cat.abstract}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioDot repoioDotGov"/><Text text="{i18n>onto.cat.governance}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioDot repoioDotAsset"/><Text text="{i18n>onto.cat.asset}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioDot repoioDotBiz"/><Text text="{i18n>onto.cat.business}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioLine repoioLineType"/><Text text="{i18n>onto.kind.type}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioLine repoioLineSys"/><Text text="{i18n>onto.kind.system}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioLine repoioLineSub"/><Text text="{i18n>onto.kind.subclass}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioLine repoioLineBundle"/><Text text="{i18n>onto.legBundle}"/></HBox>
+						<HBox renderType="Bare" class="repoioLegItem"><HBox renderType="Bare" class="repoioDot repoioDotDraft"/><Text text="{i18n>onto.draftItem}"/></HBox>
+					</HBox>
+					<!-- Data preview under the graph (Datasphere style): the graph stays visible above it. -->
+					<VBox class="repoioOntoPreview" renderType="Bare" visible="{= ${view>/onto/mode} === 'records' &amp;&amp; !!${view>/onto/rec/preview} }">
+						<HBox class="repoioOntoPreviewHead" renderType="Bare" alignItems="Center">
+							<Text text="{i18n>onto.rec.preview}: {view>/onto/rec/crumb} ({view>/onto/rec/count})" class="repoioOntoPreviewTitle"/>
+							<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>common.close}" press=".onClosePreview"/>
+						</HBox>
+						<VBox id="recGridBox" renderType="Bare" class="repoioOntoTableScroll repoioTbGridBox"/>
+					</VBox>
+				</VBox>
+
+				<!-- Right: details of the selected concept or relationship -->
+				<VBox class="repoioOntoDetail" renderType="Bare" visible="{= !!${view>/onto/sel/kind} &amp;&amp; ${view>/onto/details} }">
+					<HBox class="repoioOntoDetailHead" renderType="Bare" alignItems="Center">
+						<core:Icon src="{= ${view>/onto/sel/kind} === 'node' ? 'sap-icon://dimension' : ${view>/onto/sel/kind} === 'record' ? 'sap-icon://customer' : 'sap-icon://chain-link' }" decorative="true"/>
+						<Text text="{= ${view>/onto/sel/kind} === 'node' ? ${i18n>onto.concept} : ${view>/onto/sel/kind} === 'record' ? ${i18n>onto.rec.golden} : ${view>/onto/sel/kind} === 'link' ? ${i18n>onto.rec.link} : ${i18n>onto.relationship} }" class="repoioOntoDetailKind"/>
+						<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>common.close}" press=".onCloseDetail" class="repoioOntoDetailClose"/>
+					</HBox>
+					<ScrollContainer vertical="true" horizontal="false" class="repoioOntoDetailScroll">
+						<VBox class="sapUiSmallMargin" renderType="Bare">
+							<Link text="{view>/onto/name} /" press=".onFit" class="repoioOntoCrumb"/>
+							<Title text="{view>/onto/sel/title}" level="H2" titleStyle="H3" wrapping="true" class="sapUiTinyMarginBottom"/>
+							<ObjectStatus text="{view>/onto/sel/kindText}" state="{view>/onto/sel/kindState}" class="sapUiSmallMarginBottom"/>
+							<Button text="{i18n>onto.rec.view} ({view>/onto/sel/linkCount})" icon="sap-icon://customer-and-contacts" class="sapUiSmallMarginBottom"
+								visible="{= (${view>/onto/sel/kind} === 'node' &amp;&amp; !!${view>/onto/sel/domain}) || (${view>/onto/sel/kind} === 'edge' &amp;&amp; ${view>/onto/sel/rkind} !== 'subclass') }"
+								enabled="{= ${view>/onto/sel/linkCount} > 0 }" press=".onViewLinks" width="100%"/>
+
+							<!-- Concept -->
+							<VBox visible="{= ${view>/onto/sel/kind} === 'node' }" renderType="Bare">
+								<Label text="{i18n>dsp.businessName}" required="true" labelFor="selName"/>
+								<Input id="selName" value="{view>/onto/sel/name}" editable="{view>/onto/editable}" valueLiveUpdate="true" change=".onEditConcept"/>
+								<Label text="{i18n>onto.uri}" class="sapUiSmallMarginTop"/>
+								<HBox alignItems="Center" renderType="Bare" class="repoioOntoUri">
+									<Text text="{view>/onto/prefix}:{view>/onto/sel/id}" class="repoioMono"/>
+									<Button icon="sap-icon://copy" type="Transparent" tooltip="{i18n>onto.copyUri}" press=".onCopyUri"/>
+								</HBox>
+								<Label text="{i18n>onto.description}" labelFor="selDesc" class="sapUiSmallMarginTop"/>
+								<TextArea id="selDesc" value="{view>/onto/sel/desc}" rows="3" width="100%" growing="true" editable="{view>/onto/editable}" change=".onEditConcept"/>
+								<Label text="{i18n>onto.parents}" labelFor="selParents" class="sapUiSmallMarginTop"/>
+								<MultiComboBox id="selParents" selectedKeys="{view>/onto/sel/parents}" items="{view>/onto/conceptOptions}" width="100%"
+									editable="{view>/onto/editable}" selectionFinish=".onEditParents" placeholder="{i18n>onto.parentsPh}">
+									<core:Item key="{view>id}" text="{view>name}"/>
+								</MultiComboBox>
+								<Label text="{i18n>domain.owner}" class="sapUiSmallMarginTop"/>
+								<rc:PersonLink name="{view>/onto/sel/owner}"/>
+								<Label text="{i18n>onto.imported}" class="sapUiSmallMarginTop"/>
+								<Text text="{i18n>onto.importedNone}"/>
+								<Label text="{i18n>onto.createdOn}" class="sapUiSmallMarginTop"/>
+								<Text text="{view>/onto/sel/created}" textDirection="LTR"/>
+								<Label text="{i18n>onto.modifiedOn}" class="sapUiSmallMarginTop"/>
+								<Text text="{view>/onto/sel/modified}" textDirection="LTR"/>
+
+								<Title text="{i18n>onto.links}" level="H3" titleStyle="H6" class="sapUiMediumMarginTop sapUiTinyMarginBottom"/>
+								<Text text="{i18n>onto.linksHint}" class="repoioHint sapUiTinyMarginBottom"/>
+								<List items="{view>/onto/sel/links}" showSeparators="Inner" noDataText="{i18n>onto.noLinks}" class="repoioOntoLinks">
+									<CustomListItem>
+										<HBox alignItems="Center" renderType="Bare" class="repoioOntoLinkRow">
+											<core:Icon src="{view>icon}" class="repoioOntoLinkIcon" tooltip="{view>typeText}"/>
+											<VBox renderType="Bare">
+												<Link text="{view>text}" press=".onLink" app:type="{view>type}" app:ref="{view>ref}"/>
+												<Text text="{view>typeText}" class="repoioHint"/>
+											</VBox>
+										</HBox>
+									</CustomListItem>
+								</List>
+
+								<Title text="{i18n>onto.props} ({view>/onto/sel/propsCount})" level="H3" titleStyle="H6" class="sapUiMediumMarginTop sapUiTinyMarginBottom"/>
+								<List items="{view>/onto/sel/props}" showSeparators="Inner" noDataText="{i18n>onto.noProps}">
+									<StandardListItem title="{view>name}" description="{view>type}" icon="sap-icon://text"
+										info="{= ${view>req} ? ${i18n>onto.required} : '' }" infoState="Information"/>
+								</List>
+
+								<Title text="{i18n>onto.relations} ({view>/onto/sel/relsCount})" level="H3" titleStyle="H6" class="sapUiMediumMarginTop sapUiTinyMarginBottom"/>
+								<List items="{view>/onto/sel/rels}" showSeparators="Inner" noDataText="{i18n>onto.noRels}" itemPress=".onRelPress">
+									<StandardListItem type="Active" title="{view>label}" description="{view>other}" icon="{view>icon}" app:ref="{view>id}"
+										info="{view>kindText}" highlight="{= ${view>draft} ? 'Warning' : 'None' }"/>
+								</List>
+							</VBox>
+
+							<!-- Relationship -->
+							<VBox visible="{= ${view>/onto/sel/kind} === 'edge' }" renderType="Bare">
+								<Label text="{i18n>dsp.businessName}"/>
+								<Text text="{view>/onto/sel/name}"/>
+								<Label text="{i18n>onto.uri}" class="sapUiSmallMarginTop"/>
+								<HBox alignItems="Center" renderType="Bare" class="repoioOntoUri">
+									<Text text="{view>/onto/prefix}:{view>/onto/sel/tech}" class="repoioMono"/>
+									<Button icon="sap-icon://copy" type="Transparent" tooltip="{i18n>onto.copyUri}" press=".onCopyUri"/>
+								</HBox>
+								<Label text="{i18n>onto.fromTo}" class="sapUiSmallMarginTop"/>
+								<HBox alignItems="Center" renderType="Bare" wrap="Wrap" class="repoioOntoPair">
+									<Link text="{view>/onto/sel/fromName}" press=".onSelectConcept" app:ref="{view>/onto/sel/from}"/>
+									<core:Icon src="sap-icon://arrow-right" class="sapUiTinyMarginBeginEnd" decorative="true"/>
+									<Link text="{view>/onto/sel/toName}" press=".onSelectConcept" app:ref="{view>/onto/sel/to}"/>
+								</HBox>
+								<VBox visible="{= ${view>/onto/sel/rkind} !== 'subclass' }" renderType="Bare">
+									<Label text="{i18n>onto.inverse}" class="sapUiSmallMarginTop"/>
+									<Text text="{view>/onto/sel/inverseText}" class="repoioMono"/>
+									<Label text="{i18n>onto.card}" class="sapUiSmallMarginTop"/>
+									<Text text="{view>/onto/sel/card}"/>
+									<Label text="{i18n>onto.attrs}" class="sapUiSmallMarginTop"/>
+									<Text text="{view>/onto/sel/attrsText}" class="repoioMono"/>
+								</VBox>
+								<MessageStrip text="{view>/onto/sel/note}" visible="{= !!${view>/onto/sel/note} }" showIcon="true" type="Information" class="sapUiSmallMarginTop"/>
+							</VBox>
+
+							<!-- Golden record (instance) -->
+							<VBox visible="{= ${view>/onto/sel/kind} === 'record' }" renderType="Bare">
+								<Label text="{i18n>onto.rec.code}"/>
+								<Text text="{view>/onto/sel/code}" class="repoioMono"/>
+								<Label text="{i18n>onto.concept}" class="sapUiSmallMarginTop"/>
+								<Link text="{view>/onto/sel/conceptName}" press=".onSelectConcept" app:ref="{view>/onto/sel/concept}"/>
+								<Label text="{i18n>onto.rec.sources}" class="sapUiSmallMarginTop"/>
+								<Text text="{view>/onto/sel/sources}"/>
+								<Title text="{i18n>onto.relations} ({view>/onto/sel/relsCount})" level="H3" titleStyle="H6" class="sapUiMediumMarginTop sapUiTinyMarginBottom"/>
+								<List items="{view>/onto/sel/rels}" showSeparators="Inner" noDataText="{i18n>onto.noRels}" itemPress=".onRecRelPress">
+									<StandardListItem type="Active" title="{view>label}" description="{view>other}" icon="{view>icon}" app:ref="{view>id}"
+										info="{view>kindText}" infoState="{= ${view>draft} ? 'Warning' : 'Success' }" highlight="{= ${view>draft} ? 'Warning' : 'None' }"/>
+								</List>
+							</VBox>
+
+							<!-- Link between two golden records -->
+							<VBox visible="{= ${view>/onto/sel/kind} === 'link' }" renderType="Bare">
+								<Label text="{i18n>onto.from}"/>
+								<Link text="{view>/onto/sel/fromName}" press=".onSelectRecord" app:ref="{view>/onto/sel/from}" wrapping="true"/>
+								<Label text="{i18n>onto.to}" class="sapUiSmallMarginTop"/>
+								<Link text="{view>/onto/sel/toName}" press=".onSelectRecord" app:ref="{view>/onto/sel/to}" wrapping="true"/>
+								<Label text="{i18n>onto.rec.type}" class="sapUiSmallMarginTop"/>
+								<Link text="{view>/onto/sel/typeText}" press=".onGoType" class="repoioMono"/>
+								<Label text="{i18n>domains.col.status}" class="sapUiSmallMarginTop"/>
+								<ObjectStatus text="{view>/onto/sel/statusText}" state="{view>/onto/sel/statusState}" inverted="true"/>
+								<Label text="{i18n>onto.attrs}" class="sapUiSmallMarginTop"/>
+								<List items="{view>/onto/sel/attrs}" showSeparators="None" noDataText="—" class="repoioOntoAttrList">
+									<DisplayListItem label="{view>k}" value="{view>v}"/>
+								</List>
+								<Title text="{i18n>onto.rec.provenance}" level="H3" titleStyle="H6" class="sapUiMediumMarginTop sapUiTinyMarginBottom"/>
+								<Label text="{= ${view>/onto/sel/isMatch} ? ${i18n>onto.rec.match} : ${i18n>onto.rec.cr} }"/>
+								<Link text="{view>/onto/sel/cr}" press=".onOpenRequest" class="repoioMono"/>
+								<Label text="{= ${view>/onto/sel/status} === 'pending' ? ${i18n>onto.rec.requestedBy} : ${i18n>onto.rec.approvedBy} }" class="sapUiSmallMarginTop"/>
+								<HBox alignItems="Center" renderType="Bare" class="repoioOntoUri">
+									<rc:PersonLink name="{view>/onto/sel/by}"/>
+									<Text text="{view>/onto/sel/on}"/>
+								</HBox>
+								<MessageStrip text="{view>/onto/sel/note}" showIcon="true" type="Information" class="sapUiSmallMarginTop"/>
+								<Button text="{i18n>onto.rec.builder}" icon="sap-icon://edit" class="sapUiSmallMarginTop" width="100%"
+									visible="{= !${view>/onto/sel/isMatch} }" press=".onOpenBuilder"/>
+							</VBox>
+						</VBox>
+					</ScrollContainer>
+				</VBox>
+			</HBox>
+			<!-- Status bar (Ontology Studio style): model size, Turtle triples, and the checks result. -->
+			<HBox class="repoioOntoStatus" renderType="Bare" alignItems="Center">
+				<Text text="{view>/onto/stats/text}" class="repoioOntoStatusText"/>
+				<HBox renderType="Bare" class="repoioOntoStatusEnd" alignItems="Center">
+					<Link text="{= ${view>/onto/stats/issues} ? '⚠ ' + ${view>/onto/stats/check} : '● ' + ${view>/onto/stats/check} }" press=".onValidate"
+						class="repoioOntoStatusCheck"/>
+					<Text text="{view>/onto/stats/triplesText}" class="repoioOntoStatusText"/>
+				</HBox>
+			</HBox>
+		</VBox>
+	</Page>
+</mvc:View>

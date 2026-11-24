@@ -99,7 +99,7 @@
     "catalog",
     "digital"
    ],
-   "nameEn": "Product (Book)",
+   "nameEn": "Product",
    "team": "Publishing",
    "teamAr": "النشر",
    "repoCount": 2,
@@ -328,7 +328,35 @@
      "qualityState": "Success",
      "lastMerge": "2026-11-04 02:06",
      "state": "Success",
-     "stateKey": "pos"
+     "stateKey": "pos",
+     "rating": {
+      "stars": 5.0,
+      "score": 100,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": true
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": true
+       }
+      ]
+     }
     },
     {
      "id": "GR-C-000921",
@@ -351,7 +379,35 @@
      "qualityState": "Success",
      "lastMerge": "2026-11-04 02:06",
      "state": "Success",
-     "stateKey": "pos"
+     "stateKey": "pos",
+     "rating": {
+      "stars": 5.0,
+      "score": 100,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": true
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": true
+       }
+      ]
+     }
     },
     {
      "id": "GR-C-001377",
@@ -374,7 +430,35 @@
      "qualityState": "Warning",
      "lastMerge": "2026-11-03 02:05",
      "state": "Success",
-     "stateKey": "pos"
+     "stateKey": "pos",
+     "rating": {
+      "stars": 5.0,
+      "score": 100,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": true
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": true
+       }
+      ]
+     }
     },
     {
      "id": "GR-C-002045",
@@ -397,7 +481,35 @@
      "qualityState": "Warning",
      "lastMerge": "2026-11-04 02:06",
      "state": "Warning",
-     "stateKey": "crit"
+     "stateKey": "crit",
+     "rating": {
+      "stars": 1.5,
+      "score": 30,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": false
+       },
+       {
+        "key": "agreement",
+        "met": false
+       },
+       {
+        "key": "sources",
+        "met": true
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": false
+       }
+      ]
+     }
     },
     {
      "id": "GR-C-003310",
@@ -424,7 +536,35 @@
      "qualityState": "Warning",
      "lastMerge": "2026-11-02 02:07",
      "state": "Warning",
-     "stateKey": "crit"
+     "stateKey": "crit",
+     "rating": {
+      "stars": 1.5,
+      "score": 30,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": false
+       },
+       {
+        "key": "agreement",
+        "met": false
+       },
+       {
+        "key": "sources",
+        "met": true
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": false
+       }
+      ]
+     }
     },
     {
      "id": "GR-C-004182",
@@ -443,7 +583,35 @@
      "qualityState": "Success",
      "lastMerge": "2026-11-01 01:31",
      "state": "Success",
-     "stateKey": "pos"
+     "stateKey": "pos",
+     "rating": {
+      "stars": 4.0,
+      "score": 85,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": false
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": true
+       }
+      ]
+     }
     },
     {
      "id": "GR-C-005507",
@@ -466,7 +634,35 @@
      "qualityState": "Error",
      "lastMerge": "2026-11-04 02:06",
      "state": "Error",
-     "stateKey": "neg"
+     "stateKey": "neg",
+     "rating": {
+      "stars": 1.5,
+      "score": 30,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": false
+       },
+       {
+        "key": "agreement",
+        "met": false
+       },
+       {
+        "key": "sources",
+        "met": true
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": false
+       }
+      ]
+     }
     },
     {
      "id": "GR-C-006090",
@@ -485,7 +681,35 @@
      "qualityState": "Success",
      "lastMerge": "2026-11-04 02:06",
      "state": "Success",
-     "stateKey": "pos"
+     "stateKey": "pos",
+     "rating": {
+      "stars": 4.0,
+      "score": 85,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": false
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": true
+       }
+      ]
+     }
     }
    ],
    "sourceRows": [
@@ -593,7 +817,35 @@
      "qualityState": "Success",
      "lastMerge": "2026-11-04 01:31",
      "state": "Success",
-     "stateKey": "pos"
+     "stateKey": "pos",
+     "rating": {
+      "stars": 4.0,
+      "score": 85,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": false
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": true
+       }
+      ]
+     }
     },
     {
      "id": "GR-P-00047",
@@ -612,7 +864,35 @@
      "qualityState": "Success",
      "lastMerge": "2026-11-04 01:31",
      "state": "Success",
-     "stateKey": "pos"
+     "stateKey": "pos",
+     "rating": {
+      "stars": 4.0,
+      "score": 85,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": false
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": true
+       }
+      ]
+     }
     },
     {
      "id": "GR-P-00103",
@@ -631,7 +911,35 @@
      "qualityState": "Warning",
      "lastMerge": "2026-11-03 01:30",
      "state": "Warning",
-     "stateKey": "crit"
+     "stateKey": "crit",
+     "rating": {
+      "stars": 3.5,
+      "score": 70,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": false
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": false
+       }
+      ]
+     }
     }
    ],
    "sourceRows": [
@@ -793,7 +1101,35 @@
      "qualityState": "Success",
      "lastMerge": "2026-11-04 01:31",
      "state": "Success",
-     "stateKey": "pos"
+     "stateKey": "pos",
+     "rating": {
+      "stars": 5.0,
+      "score": 100,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": true
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": true
+       }
+      ]
+     }
     },
     {
      "id": "GR-B-01121",
@@ -816,7 +1152,35 @@
      "qualityState": "Success",
      "lastMerge": "2026-11-04 01:31",
      "state": "Success",
-     "stateKey": "pos"
+     "stateKey": "pos",
+     "rating": {
+      "stars": 5.0,
+      "score": 100,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": true
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": true
+       }
+      ]
+     }
     },
     {
      "id": "GR-B-02210",
@@ -835,7 +1199,35 @@
      "qualityState": "Success",
      "lastMerge": "2026-11-03 01:30",
      "state": "Success",
-     "stateKey": "pos"
+     "stateKey": "pos",
+     "rating": {
+      "stars": 4.0,
+      "score": 85,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": false
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": true
+       }
+      ]
+     }
     },
     {
      "id": "GR-B-03305",
@@ -854,7 +1246,35 @@
      "qualityState": "Warning",
      "lastMerge": "2026-11-02 14:15",
      "state": "Warning",
-     "stateKey": "crit"
+     "stateKey": "crit",
+     "rating": {
+      "stars": 1.0,
+      "score": 15,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": false
+       },
+       {
+        "key": "agreement",
+        "met": false
+       },
+       {
+        "key": "sources",
+        "met": false
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": false
+       }
+      ]
+     }
     }
    ],
    "sourceRows": [
@@ -1005,7 +1425,35 @@
      "qualityState": "Success",
      "lastMerge": "2026-11-04 01:31",
      "state": "Success",
-     "stateKey": "pos"
+     "stateKey": "pos",
+     "rating": {
+      "stars": 4.0,
+      "score": 85,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": false
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": true
+       }
+      ]
+     }
     },
     {
      "id": "GR-V-0088",
@@ -1024,7 +1472,35 @@
      "qualityState": "Warning",
      "lastMerge": "2026-11-04 01:31",
      "state": "Warning",
-     "stateKey": "crit"
+     "stateKey": "crit",
+     "rating": {
+      "stars": 3.5,
+      "score": 70,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": false
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": false
+       }
+      ]
+     }
     },
     {
      "id": "GR-V-0120",
@@ -1043,7 +1519,35 @@
      "qualityState": "Success",
      "lastMerge": "2026-11-03 01:30",
      "state": "Success",
-     "stateKey": "pos"
+     "stateKey": "pos",
+     "rating": {
+      "stars": 4.0,
+      "score": 85,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": true
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": false
+       },
+       {
+        "key": "fresh",
+        "met": true
+       },
+       {
+        "key": "clear",
+        "met": true
+       }
+      ]
+     }
     }
    ],
    "sourceRows": [
@@ -1119,7 +1623,35 @@
      "qualityState": "Warning",
      "lastMerge": "2025-12-01 10:21",
      "state": "None",
-     "stateKey": "neutral"
+     "stateKey": "neutral",
+     "rating": {
+      "stars": 1.0,
+      "score": 25,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": false
+       },
+       {
+        "key": "agreement",
+        "met": true
+       },
+       {
+        "key": "sources",
+        "met": false
+       },
+       {
+        "key": "fresh",
+        "met": false
+       },
+       {
+        "key": "clear",
+        "met": false
+       }
+      ]
+     }
     },
     {
      "id": "GR-A-0577",
@@ -1138,7 +1670,35 @@
      "qualityState": "Warning",
      "lastMerge": "2025-12-01 10:21",
      "state": "None",
-     "stateKey": "neutral"
+     "stateKey": "neutral",
+     "rating": {
+      "stars": 0.0,
+      "score": 0,
+      "ruleVersion": "1",
+      "computed": "2026-11-16 02:10",
+      "factors": [
+       {
+        "key": "quality",
+        "met": false
+       },
+       {
+        "key": "agreement",
+        "met": false
+       },
+       {
+        "key": "sources",
+        "met": false
+       },
+       {
+        "key": "fresh",
+        "met": false
+       },
+       {
+        "key": "clear",
+        "met": false
+       }
+      ]
+     }
     }
    ],
    "sourceRows": [
@@ -1180,7 +1740,7 @@
      "id": "customer",
      "name": "Customer",
      "rows": 951247,
-     "cols": 42,
+     "cols": 9,
      "quality": 87.3,
      "qualityState": "Warning",
      "profiled": "2026-11-04 06:00",
@@ -1200,7 +1760,7 @@
      "id": "customer_address",
      "name": "CustomerAddress",
      "rows": 1204511,
-     "cols": 18,
+     "cols": 7,
      "quality": 79.6,
      "qualityState": "Warning",
      "profiled": "2026-11-04 06:00",
@@ -1220,7 +1780,7 @@
      "id": "contact_person",
      "name": "ContactPerson",
      "rows": 310882,
-     "cols": 24,
+     "cols": 7,
      "quality": 71.4,
      "qualityState": "Error",
      "profiled": "2026-11-03 06:00",
@@ -1236,7 +1796,7 @@
      "id": "sales_area",
      "name": "SalesArea",
      "rows": 54,
-     "cols": 9,
+     "cols": 4,
      "quality": 98.1,
      "qualityState": "Success",
      "profiled": "2026-11-04 06:00",
@@ -1252,7 +1812,7 @@
      "id": "territory",
      "name": "Territory",
      "rows": 212,
-     "cols": 11,
+     "cols": 5,
      "quality": 94.8,
      "qualityState": "Success",
      "profiled": "2026-11-04 06:00",
@@ -1355,7 +1915,7 @@
      "id": "kna1",
      "name": "KNA1 — Customer General",
      "rows": 948120,
-     "cols": 86,
+     "cols": 8,
      "quality": 83.9,
      "qualityState": "Warning",
      "profiled": "2026-11-04 05:00",
@@ -1375,7 +1935,7 @@
      "id": "knvv",
      "name": "KNVV — Sales Data",
      "rows": 1102340,
-     "cols": 64,
+     "cols": 7,
      "quality": 88.2,
      "qualityState": "Warning",
      "profiled": "2026-11-04 05:00",
@@ -1395,7 +1955,7 @@
      "id": "mara",
      "name": "MARA — Material",
      "rows": 41230,
-     "cols": 120,
+     "cols": 7,
      "quality": 92.7,
      "qualityState": "Success",
      "profiled": "2026-11-04 05:00",
@@ -1411,7 +1971,7 @@
      "id": "lfa1",
      "name": "LFA1 — Vendor Master",
      "rows": 2140,
-     "cols": 72,
+     "cols": 7,
      "quality": 89.1,
      "qualityState": "Warning",
      "profiled": "2026-11-04 05:00",
@@ -1549,7 +2109,7 @@
      "id": "school_list",
      "name": "school_list_2026.csv",
      "rows": 3820,
-     "cols": 14,
+     "cols": 6,
      "quality": 72.5,
      "qualityState": "Error",
      "profiled": "2026-11-02 14:15",
@@ -1565,7 +2125,7 @@
      "id": "new_customers",
      "name": "new_customers_q3.csv",
      "rows": 1260,
-     "cols": 12,
+     "cols": 6,
      "quality": 76.8,
      "qualityState": "Warning",
      "profiled": "2026-10-15 11:02",
@@ -1581,7 +2141,7 @@
      "id": "book_list",
      "name": "book_list_2026.csv",
      "rows": 6420,
-     "cols": 18,
+     "cols": 6,
      "quality": 90.3,
      "qualityState": "Success",
      "profiled": "2026-10-30 09:40",
@@ -1597,7 +2157,7 @@
      "id": "digital_skus",
      "name": "digital_skus.csv",
      "rows": 410,
-     "cols": 9,
+     "cols": 5,
      "quality": 68,
      "qualityState": "Error",
      "profiled": "2026-10-12 16:20",
@@ -1613,7 +2173,7 @@
      "id": "authors_csv",
      "name": "authors_archive.csv",
      "rows": 4210,
-     "cols": 11,
+     "cols": 5,
      "quality": 81,
      "qualityState": "Warning",
      "profiled": "2025-12-01 10:21",
@@ -1747,6 +2307,2507 @@
      "stateKey": "neg"
     }
    ]
+  }
+ },
+ "connections": [
+  {
+   "id": "C4C_PROD",
+   "name": "SAP C4C — الإنتاج",
+   "nameEn": "SAP C4C — Production",
+   "type": "c4c",
+   "owner": "محمد",
+   "changed": "2026-10-28 11:20",
+   "state": "active",
+   "lastSync": "2026-11-04 02:00",
+   "syncState": "Success",
+   "props": {
+    "url": "${C4C_TENANT_URL}",
+    "service": "c4codataapi",
+    "auth": "oauth",
+    "user": "MDM_COMM_USER",
+    "mode": "push_pull",
+    "schedule": "daily_0200",
+    "writeback": true
+   },
+   "desc": "Customers and contacts from the production C4C tenant.",
+   "descAr": "العملاء وجهات الاتصال من بيئة C4C الإنتاجية.",
+   "health": {
+    "checked": "2026-11-14 17:00",
+    "ok": true,
+    "ms": 212
+   },
+   "history": [
+    {
+     "at": "2026-10-28 11:20",
+     "who": "محمد",
+     "what": "schedule",
+     "detail": "daily_0130 → daily_0200"
+    },
+    {
+     "at": "2026-09-30 09:05",
+     "who": "محمد",
+     "what": "rotated",
+     "detail": "clientSecret"
+    },
+    {
+     "at": "2026-07-02 14:40",
+     "who": "محمد",
+     "what": "writeback",
+     "detail": "off → on"
+    },
+    {
+     "at": "2026-06-15 10:12",
+     "who": "محمد",
+     "what": "created",
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "id": "S4_HANA",
+   "name": "SAP S/4HANA (HANA)",
+   "nameEn": "SAP S/4HANA (HANA)",
+   "type": "hana",
+   "owner": "كريم فوزي",
+   "changed": "2026-10-21 09:05",
+   "state": "active",
+   "lastSync": "2026-11-04 01:30",
+   "syncState": "Warning",
+   "props": {
+    "category": "onprem",
+    "host": "s4prd.nahdetmisr.local",
+    "port": "30015",
+    "tenant": "S4P",
+    "ssl": true,
+    "verify": true,
+    "auth": "basic",
+    "user": "MDM_READER",
+    "mode": "pull",
+    "schedule": "daily_0130",
+    "writeback": true
+   },
+   "desc": "Business partners, materials and vendors from S/4HANA CDS views.",
+   "descAr": "شركاء الأعمال والمواد والموردون من CDS views في S/4HANA.",
+   "health": {
+    "checked": "2026-11-14 17:00",
+    "ok": true,
+    "ms": 95
+   },
+   "history": [
+    {
+     "at": "2026-10-12 08:30",
+     "who": "أحمد ناصر",
+     "what": "resumed",
+     "detail": ""
+    },
+    {
+     "at": "2026-10-11 22:10",
+     "who": "أحمد ناصر",
+     "what": "paused",
+     "detail": ""
+    },
+    {
+     "at": "2026-08-20 13:00",
+     "who": "محمد",
+     "what": "rotated",
+     "detail": "password"
+    },
+    {
+     "at": "2026-06-16 11:00",
+     "who": "محمد",
+     "what": "created",
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "id": "SQL_LEGACY_SALES",
+   "name": "قاعدة المبيعات القديمة",
+   "nameEn": "Legacy sales database",
+   "type": "mssql",
+   "owner": "عمر طارق",
+   "changed": "2026-11-02 16:40",
+   "state": "paused",
+   "lastSync": "2026-10-30 03:00",
+   "syncState": "None",
+   "props": {
+    "server": "sql-sales01.nahdetmisr.local",
+    "port": "1433",
+    "database": "SalesLegacy",
+    "version": "2016",
+    "ssl": true,
+    "verify": false,
+    "auth": "sql",
+    "user": "mdm_read",
+    "mode": "pull",
+    "cdc": "timestamp",
+    "schedule": "weekly"
+   },
+   "desc": "Historic customer orders before the C4C go-live.",
+   "descAr": "طلبات العملاء التاريخية قبل تشغيل C4C.",
+   "health": {
+    "checked": "2026-11-14 17:00",
+    "ok": false,
+    "ms": 0,
+    "error": "AUTH_TOKEN_EXPIRED"
+   },
+   "history": [
+    {
+     "at": "2026-11-01 09:00",
+     "who": "أحمد ناصر",
+     "what": "edited",
+     "detail": "database"
+    },
+    {
+     "at": "2026-07-05 12:00",
+     "who": "أحمد ناصر",
+     "what": "created",
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "id": "FILE_UPLOADS",
+   "name": "رفع ملفات CSV / Excel",
+   "nameEn": "CSV / Excel uploads",
+   "type": "file",
+   "owner": "سارة عادل",
+   "changed": "2026-11-02 14:12",
+   "state": "active",
+   "lastSync": "2026-11-02 14:12",
+   "syncState": "Success",
+   "props": {
+    "format": "csv",
+    "delimiter": "comma",
+    "encoding": "utf8",
+    "header": true,
+    "method": "console",
+    "maxSize": "50"
+   },
+   "desc": "Steward uploads: school lists, new customers, book lists.",
+   "descAr": "ملفات أمناء البيانات: قوائم المدارس والعملاء الجدد والكتب.",
+   "health": {
+    "checked": "",
+    "ok": true,
+    "ms": 0
+   },
+   "history": [
+    {
+     "at": "2026-06-20 10:00",
+     "who": "محمد",
+     "what": "created",
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "id": "ESTORE_API",
+   "name": "واجهة برمجة المتجر الإلكتروني",
+   "nameEn": "E-commerce store API",
+   "type": "rest",
+   "owner": "محمد",
+   "changed": "2026-11-23 15:20",
+   "state": "active",
+   "lastSync": "2026-11-23 02:00",
+   "syncState": "Success",
+   "props": {
+    "baseUrl": "https://api.estore.example/v2",
+    "openapi": "https://api.estore.example/v2/openapi.json",
+    "timeout": "30",
+    "rateLimit": "120",
+    "verify": true,
+    "mtls": false,
+    "auth": "oauthcc",
+    "tokenUrl": "https://auth.estore.example/oauth2/token",
+    "clientId": "repoio-mdm",
+    "clientSecret": "kv://repoio/connections/ESTORE_API/clientSecret",
+    "scope": "customers.read customers.write products.read",
+    "healthPath": "/health",
+    "healthStatus": "200",
+    "mode": "pull",
+    "schedule": "daily_0200",
+    "writeback": true,
+    "resources": [
+     {
+      "name": "customers",
+      "path": "/v2/customers",
+      "records": "$.data[*]",
+      "key": "id",
+      "entity": "customers",
+      "paging": "cursor",
+      "pageParam": "cursor",
+      "updated": "updated_since",
+      "wbMethod": "PATCH",
+      "wbPath": "/v2/customers/{sourceKey}",
+      "readFirst": true,
+      "columns": [
+       "id",
+       "first_name",
+       "last_name",
+       "phone",
+       "email",
+       "address.city",
+       "address.governorate",
+       "accepts_marketing",
+       "created_at",
+       "updated_at"
+      ]
+     },
+     {
+      "name": "products",
+      "path": "/v2/products",
+      "records": "$.items[*]",
+      "key": "sku",
+      "entity": "products",
+      "paging": "page",
+      "pageParam": "page",
+      "updated": "modified_after",
+      "wbMethod": "",
+      "wbPath": "",
+      "columns": [
+       "sku",
+       "title",
+       "isbn",
+       "price",
+       "currency",
+       "stock",
+       "status",
+       "updated_at"
+      ]
+     }
+    ]
+   },
+   "desc": "Online store customers and catalogue over its REST API (ADR-0016); customer contact changes are written back by workflow.",
+   "descAr": "عملاء المتجر الإلكتروني والكتالوج عبر واجهته البرمجية (ADR-0016)؛ وتُكتب تعديلات بيانات اتصال العملاء عكسياً عبر مسار العمل.",
+   "health": {
+    "checked": "2026-11-23 15:00",
+    "ok": true,
+    "ms": 210
+   },
+   "history": [
+    {
+     "at": "2026-11-23 15:20",
+     "who": "محمد",
+     "what": "created",
+     "detail": ""
+    }
+   ]
+  },
+  {
+   "id": "ORGARISE_HR",
+   "name": "أورجارايز — الموارد البشرية",
+   "nameEn": "Orgarise HR",
+   "type": "rest",
+   "owner": "هالة سمير",
+   "changed": "2026-11-24 10:10",
+   "state": "paused",
+   "lastSync": "",
+   "syncState": "None",
+   "props": {
+    "baseUrl": "${ORGARISE_BASE_URL}",
+    "openapi": "",
+    "timeout": "30",
+    "rateLimit": "120",
+    "verify": true,
+    "mtls": false,
+    "auth": "apikey",
+    "tokenUrl": "",
+    "clientId": "",
+    "clientSecret": "kv://repoio/connections/ORGARISE_HR/apiKey",
+    "scope": "",
+    "healthPath": "/health",
+    "healthStatus": "200",
+    "mode": "pull",
+    "schedule": "daily_0200",
+    "writeback": true,
+    "resources": [
+     {
+      "name": "employee",
+      "path": "/employees",
+      "records": "$.data[*]",
+      "key": "employee_id",
+      "entity": "employees",
+      "paging": "page",
+      "pageParam": "page",
+      "updated": "updated_since",
+      "wbMethod": "PATCH",
+      "wbPath": "/employees/{sourceKey}",
+      "readFirst": true,
+      "columns": [
+       "employee_id",
+       "name_ar",
+       "name_en",
+       "national_id",
+       "birth_date",
+       "mobile",
+       "email",
+       "governorate",
+       "hire_date",
+       "status",
+       "status_reason",
+       "end_date"
+      ]
+     },
+     {
+      "name": "employee_job",
+      "path": "/employees/{id}/job",
+      "records": "$.data[*]",
+      "key": "employee_id",
+      "entity": "employees",
+      "paging": "none",
+      "pageParam": "",
+      "updated": "",
+      "wbMethod": "",
+      "wbPath": "",
+      "columns": [
+       "employee_id",
+       "contract_type",
+       "department",
+       "job_title",
+       "location",
+       "manager_id"
+      ]
+     },
+     {
+      "name": "employee_bank",
+      "path": "/employees/{id}/bank-accounts",
+      "records": "$.data[*]",
+      "key": "employee_id",
+      "entity": "employees",
+      "paging": "none",
+      "pageParam": "",
+      "updated": "",
+      "wbMethod": "",
+      "wbPath": "",
+      "columns": [
+       "employee_id",
+       "bank",
+       "iban",
+       "account_holder"
+      ]
+     }
+    ]
+   },
+   "desc": "Employee master data from Orgarise (HR and payroll). Its API is not confirmed yet: base URL, auth and the resources below are placeholders; the connection stays paused until they are known.",
+   "descAr": "بيانات الموظفين الرئيسية من أورجارايز (الموارد البشرية والرواتب). واجهته البرمجية غير مؤكدة بعد: العنوان والمصادقة والموارد أدناه مؤقتة، ويبقى الاتصال متوقفاً حتى تُعرف.",
+   "health": {
+    "checked": "",
+    "ok": false,
+    "ms": 0
+   },
+   "history": [
+    {
+     "at": "2026-11-24 10:10",
+     "who": "هالة سمير",
+     "what": "created",
+     "detail": ""
+    }
+   ],
+   "system": "org"
+  }
+ ],
+ "ontology": {
+  "nameEn": "Repo.io business ontology",
+  "nameAr": "أنطولوجيا أعمال Repo.io",
+  "prefix": "rio",
+  "ns": "urn:repoio:ontology:mdm#",
+  "versions": [
+   {
+    "key": "1.5",
+    "state": "draft",
+    "date": "2026-11-08",
+    "by": "محمد"
+   },
+   {
+    "key": "1.4",
+    "state": "published",
+    "date": "2026-10-21",
+    "by": "سارة عادل"
+   },
+   {
+    "key": "1.3",
+    "state": "retired",
+    "date": "2026-09-02",
+    "by": "سارة عادل"
+   }
+  ],
+  "concepts": [
+   {
+    "id": "MasterEntity",
+    "nameEn": "Master entity",
+    "nameAr": "كيان رئيسي",
+    "cat": "abstract",
+    "parent": [],
+    "descEn": "Abstract root of every mastered business entity; each master entity has one golden record per real-world thing.",
+    "descAr": "الأصل المجرد لكل كيان أعمال تتم إدارته؛ لكل شيء حقيقي سجل ذهبي واحد.",
+    "props": [
+     {
+      "name": "master_id",
+      "type": "xsd:string",
+      "req": true
+     },
+     {
+      "name": "business_name",
+      "type": "xsd:string",
+      "req": true
+     }
+    ],
+    "links": {
+     "glossary": [
+      "Master data"
+     ]
+    },
+    "owner": "محمد"
+   },
+   {
+    "id": "Customer",
+    "nameEn": "Customer",
+    "nameAr": "عميل",
+    "cat": "master",
+    "parent": [
+     "MasterEntity"
+    ],
+    "descEn": "A party that buys from Nahdet Misr: schools, bookstores and distributors.",
+    "descAr": "جهة تشتري من نهضة مصر: مدارس ومكتبات وموزعون.",
+    "props": [
+     {
+      "name": "customer_id",
+      "type": "xsd:string",
+      "req": true
+     },
+     {
+      "name": "tax_number",
+      "type": "xsd:string",
+      "req": false
+     },
+     {
+      "name": "customer_group",
+      "type": "rio:CodeList",
+      "req": false
+     },
+     {
+      "name": "country",
+      "type": "xsd:string",
+      "req": true
+     }
+    ],
+    "links": {
+     "entity": "customer",
+     "glossary": [
+      "Customer",
+      "Bill-to party"
+     ],
+     "kpi": [
+      "Active customers",
+      "Duplicate rate"
+     ],
+     "assets": [
+      "golden.customer"
+     ]
+    },
+    "owner": "سارة عادل"
+   },
+   {
+    "id": "School",
+    "nameEn": "School",
+    "nameAr": "مدرسة",
+    "cat": "master",
+    "parent": [
+     "Customer"
+    ],
+    "descEn": "A school or school group buying curricula and supplementary books.",
+    "descAr": "مدرسة أو مجموعة مدارس تشتري المناهج والكتب الخارجية.",
+    "props": [
+     {
+      "name": "education_stage",
+      "type": "rio:CodeList",
+      "req": false
+     },
+     {
+      "name": "student_count",
+      "type": "xsd:integer",
+      "req": false
+     }
+    ],
+    "links": {
+     "entity": "customer",
+     "glossary": [
+      "School account"
+     ]
+    },
+    "owner": "سارة عادل"
+   },
+   {
+    "id": "Bookstore",
+    "nameEn": "Bookstore",
+    "nameAr": "مكتبة",
+    "cat": "master",
+    "parent": [
+     "Customer"
+    ],
+    "descEn": "A retail bookstore or bookstore chain.",
+    "descAr": "مكتبة بيع بالتجزئة أو سلسلة مكتبات.",
+    "props": [
+     {
+      "name": "branch_count",
+      "type": "xsd:integer",
+      "req": false
+     }
+    ],
+    "links": {
+     "entity": "customer"
+    },
+    "owner": "سارة عادل"
+   },
+   {
+    "id": "Distributor",
+    "nameEn": "Distributor",
+    "nameAr": "موزع",
+    "cat": "master",
+    "parent": [
+     "Customer"
+    ],
+    "descEn": "A wholesale distributor reselling to bookstores.",
+    "descAr": "موزع جملة يعيد البيع للمكتبات.",
+    "props": [
+     {
+      "name": "territory",
+      "type": "rio:CodeList",
+      "req": false
+     }
+    ],
+    "links": {
+     "entity": "customer"
+    },
+    "owner": "سارة عادل"
+   },
+   {
+    "id": "Vendor",
+    "nameEn": "Vendor",
+    "nameAr": "مورد",
+    "cat": "master",
+    "parent": [
+     "MasterEntity"
+    ],
+    "descEn": "A supplier of goods or services: printers, paper and logistics.",
+    "descAr": "مورد سلع أو خدمات: مطابع وورق ونقل.",
+    "props": [
+     {
+      "name": "vendor_id",
+      "type": "xsd:string",
+      "req": true
+     },
+     {
+      "name": "tax_number",
+      "type": "xsd:string",
+      "req": false
+     },
+     {
+      "name": "payment_terms",
+      "type": "rio:CodeList",
+      "req": false
+     }
+    ],
+    "links": {
+     "entity": "vendor",
+     "glossary": [
+      "Vendor"
+     ],
+     "assets": [
+      "golden.vendor"
+     ]
+    },
+    "owner": "هالة سمير"
+   },
+   {
+    "id": "Product",
+    "nameEn": "Product",
+    "nameAr": "منتج",
+    "cat": "master",
+    "parent": [
+     "MasterEntity"
+    ],
+    "descEn": "A sellable item; in Phase 1 mostly books.",
+    "descAr": "صنف قابل للبيع؛ في المرحلة الأولى غالبًا كتب.",
+    "props": [
+     {
+      "name": "product_id",
+      "type": "xsd:string",
+      "req": true
+     },
+     {
+      "name": "isbn",
+      "type": "xsd:string",
+      "req": false
+     },
+     {
+      "name": "price",
+      "type": "xsd:decimal",
+      "req": false
+     },
+     {
+      "name": "language",
+      "type": "rio:CodeList",
+      "req": false
+     }
+    ],
+    "links": {
+     "entity": "product",
+     "glossary": [
+      "Product",
+      "ISBN"
+     ],
+     "kpi": [
+      "Catalog completeness"
+     ],
+     "assets": [
+      "golden.product"
+     ]
+    },
+    "owner": "كريم فوزي"
+   },
+   {
+    "id": "Book",
+    "nameEn": "Book",
+    "nameAr": "كتاب",
+    "cat": "master",
+    "parent": [
+     "Product"
+    ],
+    "descEn": "A published title in a specific edition and format.",
+    "descAr": "عنوان منشور بطبعة وشكل محددين.",
+    "props": [
+     {
+      "name": "isbn",
+      "type": "xsd:string",
+      "req": true
+     },
+     {
+      "name": "page_count",
+      "type": "xsd:integer",
+      "req": false
+     },
+     {
+      "name": "grade",
+      "type": "rio:CodeList",
+      "req": false
+     }
+    ],
+    "links": {
+     "entity": "product"
+    },
+    "owner": "كريم فوزي"
+   },
+   {
+    "id": "Series",
+    "nameEn": "Series",
+    "nameAr": "سلسلة",
+    "cat": "master",
+    "parent": [
+     "Product"
+    ],
+    "descEn": "An ordered set of books sold as a series.",
+    "descAr": "مجموعة كتب مرتبة تباع كسلسلة.",
+    "props": [
+     {
+      "name": "series_code",
+      "type": "xsd:string",
+      "req": true
+     }
+    ],
+    "links": {
+     "entity": "product"
+    },
+    "owner": "كريم فوزي"
+   },
+   {
+    "id": "Author",
+    "nameEn": "Author",
+    "nameAr": "مؤلف",
+    "cat": "master",
+    "parent": [
+     "MasterEntity"
+    ],
+    "descEn": "A person credited as author, editor or illustrator.",
+    "descAr": "شخص منسوب إليه التأليف أو التحرير أو الرسم.",
+    "props": [
+     {
+      "name": "author_id",
+      "type": "xsd:string",
+      "req": true
+     },
+     {
+      "name": "pen_name",
+      "type": "xsd:string",
+      "req": false
+     }
+    ],
+    "links": {
+     "entity": "author",
+     "assets": [
+      "golden.author"
+     ]
+    },
+    "owner": "كريم فوزي"
+   },
+   {
+    "id": "Employee",
+    "nameEn": "Employee",
+    "nameAr": "موظف",
+    "cat": "master",
+    "parent": [
+     "MasterEntity"
+    ],
+    "descEn": "A person employed by the group.",
+    "descAr": "شخص يعمل لدى المجموعة.",
+    "props": [
+     {
+      "name": "employee_id",
+      "type": "xsd:string",
+      "req": true
+     },
+     {
+      "name": "department",
+      "type": "rio:CodeList",
+      "req": false
+     }
+    ],
+    "links": {
+     "entity": "employee",
+     "assets": [
+      "golden.employee"
+     ]
+    },
+    "owner": "منى حسن"
+   },
+   {
+    "id": "Store",
+    "nameEn": "Store / outlet",
+    "nameAr": "متجر / منفذ",
+    "cat": "master",
+    "parent": [
+     "MasterEntity"
+    ],
+    "descEn": "A physical or online point of sale run by the group.",
+    "descAr": "نقطة بيع فعلية أو إلكترونية تديرها المجموعة.",
+    "props": [
+     {
+      "name": "store_code",
+      "type": "xsd:string",
+      "req": true
+     },
+     {
+      "name": "city",
+      "type": "xsd:string",
+      "req": false
+     }
+    ],
+    "links": {
+     "entity": "store",
+     "assets": [
+      "golden.store"
+     ]
+    },
+    "owner": "ياسر جمال"
+   },
+   {
+    "id": "BusinessUnit",
+    "nameEn": "Business unit",
+    "nameAr": "وحدة أعمال",
+    "cat": "business",
+    "parent": [],
+    "descEn": "An organisational unit that owns customers, stores and staff.",
+    "descAr": "وحدة تنظيمية تملك العملاء والمتاجر والموظفين.",
+    "props": [
+     {
+      "name": "unit_code",
+      "type": "xsd:string",
+      "req": true
+     }
+    ],
+    "links": {
+     "glossary": [
+      "Business unit"
+     ]
+    },
+    "owner": "محمد"
+   },
+   {
+    "id": "GoldenRecord",
+    "nameEn": "Golden record",
+    "nameAr": "سجل ذهبي",
+    "cat": "governance",
+    "parent": [],
+    "descEn": "The single trusted version of a master entity, built by matching and survivorship.",
+    "descAr": "النسخة الموثوقة الوحيدة من الكيان الرئيسي، تُبنى بالمطابقة وقواعد البقاء.",
+    "props": [
+     {
+      "name": "master_id",
+      "type": "xsd:string",
+      "req": true
+     },
+     {
+      "name": "version",
+      "type": "xsd:integer",
+      "req": true
+     },
+     {
+      "name": "valid_from",
+      "type": "xsd:dateTime",
+      "req": true
+     }
+    ],
+    "links": {
+     "glossary": [
+      "Golden record"
+     ],
+     "kpi": [
+      "Duplicate rate"
+     ],
+     "assets": [
+      "golden.*"
+     ]
+    },
+    "owner": "محمد"
+   },
+   {
+    "id": "DataAsset",
+    "nameEn": "Data asset",
+    "nameAr": "أصل بيانات",
+    "cat": "asset",
+    "parent": [],
+    "descEn": "A catalogued table or view; the catalog says where it lives.",
+    "descAr": "جدول أو عرض مسجل في الكتالوج؛ الكتالوج يحدد مكانه.",
+    "props": [
+     {
+      "name": "asset_fqn",
+      "type": "xsd:string",
+      "req": true
+     }
+    ],
+    "links": {
+     "assets": [
+      "repoio-catalog"
+     ]
+    },
+    "owner": "أحمد ناصر"
+   },
+   {
+    "id": "DataProduct",
+    "nameEn": "Data product",
+    "nameAr": "منتج بيانات",
+    "cat": "asset",
+    "parent": [],
+    "descEn": "A published, owned set of golden data served to BI and agents.",
+    "descAr": "مجموعة بيانات ذهبية منشورة ولها مالك تخدم التقارير والوكلاء.",
+    "props": [
+     {
+      "name": "sla",
+      "type": "xsd:string",
+      "req": false
+     }
+    ],
+    "links": {},
+    "owner": "محمد"
+   },
+   {
+    "id": "KPI",
+    "nameEn": "KPI",
+    "nameAr": "مؤشر أداء",
+    "cat": "business",
+    "parent": [],
+    "descEn": "A governed metric with an approved formula.",
+    "descAr": "مقياس محكوم بمعادلة معتمدة.",
+    "props": [
+     {
+      "name": "formula",
+      "type": "xsd:string",
+      "req": true
+     },
+     {
+      "name": "unit",
+      "type": "xsd:string",
+      "req": false
+     }
+    ],
+    "links": {
+     "kpi": [
+      "Active customers",
+      "Duplicate rate",
+      "Catalog completeness"
+     ]
+    },
+    "owner": "نور الدين"
+   },
+   {
+    "id": "GlossaryTerm",
+    "nameEn": "Glossary term",
+    "nameAr": "مصطلح أعمال",
+    "cat": "business",
+    "parent": [],
+    "descEn": "An approved business definition; linked to the catalog glossary, never copied.",
+    "descAr": "تعريف أعمال معتمد؛ يرتبط بقاموس الكتالوج ولا يُنسخ.",
+    "props": [
+     {
+      "name": "term",
+      "type": "xsd:string",
+      "req": true
+     },
+     {
+      "name": "status",
+      "type": "rio:CodeList",
+      "req": false
+     }
+    ],
+    "links": {
+     "glossary": [
+      "Business glossary"
+     ]
+    },
+    "owner": "محمد"
+   }
+  ],
+  "relations": [
+   {
+    "id": "parent_of",
+    "to": "Customer",
+    "labelEn": "parent of",
+    "labelAr": "أصل لـ",
+    "kind": "type",
+    "inverse": "subsidiary_of",
+    "card": "1:N",
+    "attrs": [
+     "effective_from",
+     "effective_to"
+    ],
+    "status": "active",
+    "from": "Customer"
+   },
+   {
+    "id": "member_of",
+    "to": "Customer",
+    "labelEn": "member of",
+    "labelAr": "عضو في",
+    "kind": "type",
+    "inverse": "has_member",
+    "card": "N:M",
+    "attrs": [
+     "role",
+     "effective_from"
+    ],
+    "status": "active",
+    "from": "Customer"
+   },
+   {
+    "id": "customer_same_as",
+    "to": "Customer",
+    "labelEn": "same as",
+    "labelAr": "هو نفسه",
+    "kind": "system",
+    "inverse": "same_as",
+    "card": "N:M",
+    "attrs": [
+     "match_score",
+     "confirmed_by"
+    ],
+    "status": "active",
+    "from": "Customer"
+   },
+   {
+    "id": "part_of_series",
+    "to": "Product",
+    "labelEn": "part of series",
+    "labelAr": "جزء من سلسلة",
+    "kind": "type",
+    "inverse": "has_part",
+    "card": "N:1",
+    "attrs": [
+     "sequence_no"
+    ],
+    "status": "active",
+    "from": "Product"
+   },
+   {
+    "id": "edition_of",
+    "to": "Product",
+    "labelEn": "edition of",
+    "labelAr": "طبعة من",
+    "kind": "type",
+    "inverse": "has_edition",
+    "card": "N:1",
+    "attrs": [
+     "edition_no",
+     "language"
+    ],
+    "status": "active",
+    "from": "Product"
+   },
+   {
+    "id": "bundle_component",
+    "to": "Product",
+    "labelEn": "bundle component",
+    "labelAr": "مكوّن في حزمة",
+    "kind": "type",
+    "inverse": "bundle_of",
+    "card": "N:M",
+    "attrs": [
+     "quantity"
+    ],
+    "status": "active",
+    "from": "Product"
+   },
+   {
+    "id": "alternative_to",
+    "to": "Product",
+    "labelEn": "alternative to",
+    "labelAr": "بديل لـ",
+    "kind": "type",
+    "inverse": "alternative_to",
+    "card": "N:M",
+    "attrs": [],
+    "status": "active",
+    "from": "Product"
+   },
+   {
+    "id": "product_same_as",
+    "to": "Product",
+    "labelEn": "same as",
+    "labelAr": "هو نفسه",
+    "kind": "system",
+    "inverse": "same_as",
+    "card": "N:M",
+    "attrs": [
+     "match_score",
+     "confirmed_by"
+    ],
+    "status": "active",
+    "from": "Product"
+   },
+   {
+    "id": "same_party",
+    "to": "Vendor",
+    "labelEn": "same party",
+    "labelAr": "نفس الجهة",
+    "kind": "type",
+    "inverse": "same_party",
+    "card": "1:1",
+    "attrs": [],
+    "status": "active",
+    "from": "Customer"
+   },
+   {
+    "id": "supplies",
+    "to": "Product",
+    "labelEn": "supplies",
+    "labelAr": "يورّد",
+    "kind": "type",
+    "inverse": "supplied_by",
+    "card": "N:M",
+    "attrs": [
+     "effective_from",
+     "is_primary"
+    ],
+    "status": "active",
+    "from": "Vendor"
+   }
+  ],
+  "records": [
+   {
+    "code": "C-10001",
+    "nameAr": "مجموعة مدارس الأمل",
+    "nameEn": "Al Amal Schools Group",
+    "concept": "School",
+    "sources": [
+     "SAP C4C"
+    ]
+   },
+   {
+    "code": "C-10002",
+    "nameAr": "مدرسة الأمل - المعادي",
+    "nameEn": "Al Amal School – Maadi",
+    "concept": "School",
+    "sources": [
+     "SAP C4C",
+     "SQL Server"
+    ]
+   },
+   {
+    "code": "C-10003",
+    "nameAr": "مدرسة الأمل - التجمع",
+    "nameEn": "Al Amal School – New Cairo",
+    "concept": "School",
+    "sources": [
+     "SAP C4C"
+    ]
+   },
+   {
+    "code": "C-10004",
+    "nameAr": "مدرسة الأمل - الشيخ زايد",
+    "nameEn": "Al Amal School – Sheikh Zayed",
+    "concept": "School",
+    "sources": [
+     "SAP C4C"
+    ]
+   },
+   {
+    "code": "C-10005",
+    "nameAr": "مدرسة الأمل المعادي",
+    "nameEn": "Al Amal Maadi School",
+    "concept": "School",
+    "sources": [
+     "SQL Server"
+    ]
+   },
+   {
+    "code": "C-10010",
+    "nameAr": "مكتبات النور",
+    "nameEn": "Al Nour Bookstores",
+    "concept": "Bookstore",
+    "sources": [
+     "SAP C4C"
+    ]
+   },
+   {
+    "code": "C-10011",
+    "nameAr": "مكتبة النور - الزمالك",
+    "nameEn": "Al Nour – Zamalek",
+    "concept": "Bookstore",
+    "sources": [
+     "SAP C4C"
+    ]
+   },
+   {
+    "code": "C-10012",
+    "nameAr": "مكتبة النور - مصر الجديدة",
+    "nameEn": "Al Nour – Heliopolis",
+    "concept": "Bookstore",
+    "sources": [
+     "SAP C4C"
+    ]
+   },
+   {
+    "code": "C-10020",
+    "nameAr": "اتحاد مكتبات الدلتا",
+    "nameEn": "Delta Booksellers Union",
+    "concept": "Customer",
+    "sources": [
+     "SAP C4C"
+    ]
+   },
+   {
+    "code": "C-10021",
+    "nameAr": "مكتبة المنصورة الحديثة",
+    "nameEn": "Modern Mansoura Bookstore",
+    "concept": "Bookstore",
+    "sources": [
+     "SAP C4C"
+    ]
+   },
+   {
+    "code": "C-10022",
+    "nameAr": "مكتبة طنطا الكبرى",
+    "nameEn": "Grand Tanta Bookstore",
+    "concept": "Bookstore",
+    "sources": [
+     "CSV / Excel"
+    ]
+   },
+   {
+    "code": "C-10030",
+    "nameAr": "الرواد للتوزيع",
+    "nameEn": "Al Rowad Distribution",
+    "concept": "Distributor",
+    "sources": [
+     "SAP C4C"
+    ]
+   },
+   {
+    "code": "C-10031",
+    "nameAr": "شركة الرواد للتوزيع",
+    "nameEn": "Al Rowad Distribution Co.",
+    "concept": "Distributor",
+    "sources": [
+     "SAP HANA"
+    ]
+   },
+   {
+    "code": "V-20001",
+    "nameAr": "الرواد للتوزيع والنقل",
+    "nameEn": "Al Rowad Distribution & Logistics",
+    "concept": "Vendor",
+    "sources": [
+     "SAP HANA"
+    ]
+   },
+   {
+    "code": "V-20002",
+    "nameAr": "مطابع الوادي",
+    "nameEn": "Al Wadi Printing",
+    "concept": "Vendor",
+    "sources": [
+     "SAP HANA"
+    ]
+   },
+   {
+    "code": "P-30001",
+    "nameAr": "سلسلة رحلة الرياضيات",
+    "nameEn": "Math Journey series",
+    "concept": "Series",
+    "sources": [
+     "SAP HANA"
+    ]
+   },
+   {
+    "code": "P-30002",
+    "nameAr": "رحلة الرياضيات - الصف الأول",
+    "nameEn": "Math Journey – Grade 1",
+    "concept": "Book",
+    "sources": [
+     "SAP HANA"
+    ]
+   },
+   {
+    "code": "P-30003",
+    "nameAr": "رحلة الرياضيات - الصف الثاني",
+    "nameEn": "Math Journey – Grade 2",
+    "concept": "Book",
+    "sources": [
+     "SAP HANA"
+    ]
+   },
+   {
+    "code": "P-30004",
+    "nameAr": "رحلة الرياضيات - الصف الأول (طبعة 2026)",
+    "nameEn": "Math Journey – Grade 1 (2026 ed.)",
+    "concept": "Book",
+    "sources": [
+     "SAP HANA"
+    ]
+   },
+   {
+    "code": "P-30005",
+    "nameAr": "حقيبة الصف الأول",
+    "nameEn": "Grade 1 bundle",
+    "concept": "Product",
+    "sources": [
+     "SAP HANA"
+    ]
+   },
+   {
+    "code": "P-30006",
+    "nameAr": "Math Journey – Grade 1 (English)",
+    "nameEn": "Math Journey – Grade 1 (English)",
+    "concept": "Book",
+    "sources": [
+     "SAP HANA"
+    ]
+   },
+   {
+    "code": "P-30007",
+    "nameAr": "رحلة الرياضيات ص1",
+    "nameEn": "Math Journey G1",
+    "concept": "Book",
+    "sources": [
+     "CSV / Excel"
+    ]
+   }
+  ],
+  "links": [
+   {
+    "id": "L-0001",
+    "type": "parent_of",
+    "to": "C-10002",
+    "attrs": {
+     "effective_from": "2023-09-01"
+    },
+    "status": "active",
+    "cr": "CR-2026-0112",
+    "by": "سارة عادل",
+    "on": "2026-02-03",
+    "from": "C-10001"
+   },
+   {
+    "id": "L-0002",
+    "type": "parent_of",
+    "to": "C-10003",
+    "attrs": {
+     "effective_from": "2023-09-01"
+    },
+    "status": "active",
+    "cr": "CR-2026-0112",
+    "by": "سارة عادل",
+    "on": "2026-02-03",
+    "from": "C-10001"
+   },
+   {
+    "id": "L-0003",
+    "type": "parent_of",
+    "to": "C-10004",
+    "attrs": {
+     "effective_from": "2025-09-01"
+    },
+    "status": "pending",
+    "cr": "CR-2026-0418",
+    "by": "سارة عادل",
+    "on": "2026-11-06",
+    "from": "C-10001"
+   },
+   {
+    "id": "L-0004",
+    "type": "parent_of",
+    "to": "C-10011",
+    "attrs": {
+     "effective_from": "2022-01-01"
+    },
+    "status": "active",
+    "cr": "CR-2026-0087",
+    "by": "سارة عادل",
+    "on": "2026-01-20",
+    "from": "C-10010"
+   },
+   {
+    "id": "L-0005",
+    "type": "parent_of",
+    "to": "C-10012",
+    "attrs": {
+     "effective_from": "2024-05-15"
+    },
+    "status": "active",
+    "cr": "CR-2026-0087",
+    "by": "سارة عادل",
+    "on": "2026-01-20",
+    "from": "C-10010"
+   },
+   {
+    "id": "L-0006",
+    "type": "member_of",
+    "to": "C-10020",
+    "attrs": {
+     "role": "member",
+     "effective_from": "2024-01-01"
+    },
+    "status": "active",
+    "cr": "CR-2026-0203",
+    "by": "سارة عادل",
+    "on": "2026-04-11",
+    "from": "C-10021"
+   },
+   {
+    "id": "L-0007",
+    "type": "member_of",
+    "to": "C-10020",
+    "attrs": {
+     "role": "member",
+     "effective_from": "2024-01-01"
+    },
+    "status": "active",
+    "cr": "CR-2026-0203",
+    "by": "سارة عادل",
+    "on": "2026-04-11",
+    "from": "C-10022"
+   },
+   {
+    "id": "L-0008",
+    "type": "member_of",
+    "to": "C-10020",
+    "attrs": {
+     "role": "associate",
+     "effective_from": "2026-07-01"
+    },
+    "status": "pending",
+    "cr": "CR-2026-0421",
+    "by": "سارة عادل",
+    "on": "2026-11-07",
+    "from": "C-10012"
+   },
+   {
+    "id": "L-0009",
+    "type": "customer_same_as",
+    "to": "C-10002",
+    "attrs": {
+     "match_score": "0.97",
+     "confirmed_by": "Sara Adel"
+    },
+    "status": "active",
+    "cr": "MATCH-88213",
+    "by": "سارة عادل",
+    "on": "2026-05-02",
+    "from": "C-10005"
+   },
+   {
+    "id": "L-0010",
+    "type": "customer_same_as",
+    "to": "C-10030",
+    "attrs": {
+     "match_score": "0.93",
+     "confirmed_by": "Sara Adel"
+    },
+    "status": "active",
+    "cr": "MATCH-90127",
+    "by": "سارة عادل",
+    "on": "2026-06-18",
+    "from": "C-10031"
+   },
+   {
+    "id": "L-0011",
+    "type": "same_party",
+    "to": "V-20001",
+    "attrs": {},
+    "status": "active",
+    "cr": "CR-2026-0301",
+    "by": "هالة سمير",
+    "on": "2026-06-25",
+    "from": "C-10030"
+   },
+   {
+    "id": "L-0012",
+    "type": "supplies",
+    "to": "P-30002",
+    "attrs": {
+     "effective_from": "2025-06-01",
+     "is_primary": "true"
+    },
+    "status": "active",
+    "cr": "CR-2026-0155",
+    "by": "هالة سمير",
+    "on": "2026-03-01",
+    "from": "V-20002"
+   },
+   {
+    "id": "L-0013",
+    "type": "supplies",
+    "to": "P-30003",
+    "attrs": {
+     "effective_from": "2025-06-01",
+     "is_primary": "true"
+    },
+    "status": "active",
+    "cr": "CR-2026-0155",
+    "by": "هالة سمير",
+    "on": "2026-03-01",
+    "from": "V-20002"
+   },
+   {
+    "id": "L-0014",
+    "type": "part_of_series",
+    "to": "P-30001",
+    "attrs": {
+     "sequence_no": "1"
+    },
+    "status": "active",
+    "cr": "CR-2026-0098",
+    "by": "كريم فوزي",
+    "on": "2026-01-28",
+    "from": "P-30002"
+   },
+   {
+    "id": "L-0015",
+    "type": "part_of_series",
+    "to": "P-30001",
+    "attrs": {
+     "sequence_no": "2"
+    },
+    "status": "active",
+    "cr": "CR-2026-0098",
+    "by": "كريم فوزي",
+    "on": "2026-01-28",
+    "from": "P-30003"
+   },
+   {
+    "id": "L-0016",
+    "type": "edition_of",
+    "to": "P-30002",
+    "attrs": {
+     "edition_no": "2026",
+     "language": "ar"
+    },
+    "status": "active",
+    "cr": "CR-2026-0377",
+    "by": "كريم فوزي",
+    "on": "2026-09-14",
+    "from": "P-30004"
+   },
+   {
+    "id": "L-0017",
+    "type": "bundle_component",
+    "to": "P-30005",
+    "attrs": {
+     "quantity": "1"
+    },
+    "status": "active",
+    "cr": "CR-2026-0390",
+    "by": "كريم فوزي",
+    "on": "2026-09-30",
+    "from": "P-30002"
+   },
+   {
+    "id": "L-0018",
+    "type": "alternative_to",
+    "to": "P-30002",
+    "attrs": {},
+    "status": "pending",
+    "cr": "CR-2026-0420",
+    "by": "كريم فوزي",
+    "on": "2026-11-07",
+    "from": "P-30006"
+   },
+   {
+    "id": "L-0019",
+    "type": "product_same_as",
+    "to": "P-30002",
+    "attrs": {
+     "match_score": "0.95",
+     "confirmed_by": "Karim Fawzy"
+    },
+    "status": "active",
+    "cr": "MATCH-91540",
+    "by": "كريم فوزي",
+    "on": "2026-08-09",
+    "from": "P-30007"
+   }
+  ]
+ },
+ "workflow": {
+  "templates": [
+   {
+    "key": "TPL_CUSTOMER_CREATE",
+    "domain": "Customer",
+    "version": "4",
+    "en": "Customer – create",
+    "ar": "إنشاء عميل",
+    "versions": [
+     {
+      "v": "3",
+      "date": "2026-08-02",
+      "fields": [
+       {
+        "name": "customer_id",
+        "type": "string",
+        "en": "Customer ID",
+        "ar": "كود العميل",
+        "req": true,
+        "key": true,
+        "codeList": false
+       },
+       {
+        "name": "business_name",
+        "type": "string",
+        "en": "Business name",
+        "ar": "اسم العميل",
+        "req": true,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "business_name_ar",
+        "type": "string",
+        "en": "Business name (Arabic)",
+        "ar": "الاسم بالعربي",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "tax_number",
+        "type": "string",
+        "en": "Tax number",
+        "ar": "الرقم الضريبي",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "customer_group",
+        "type": "code",
+        "en": "Customer group",
+        "ar": "مجموعة العميل",
+        "req": true,
+        "key": false,
+        "codeList": true
+       },
+       {
+        "name": "street",
+        "type": "string",
+        "en": "Street",
+        "ar": "الشارع",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "city",
+        "type": "string",
+        "en": "City",
+        "ar": "المدينة",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "postal_code",
+        "type": "string",
+        "en": "Postal code",
+        "ar": "الرمز البريدي",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "country",
+        "type": "code",
+        "en": "Country",
+        "ar": "الدولة",
+        "req": true,
+        "key": false,
+        "codeList": true
+       },
+       {
+        "name": "phone",
+        "type": "string",
+        "en": "Phone",
+        "ar": "التليفون",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "email",
+        "type": "string",
+        "en": "Email",
+        "ar": "البريد الإلكتروني",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "credit_limit",
+        "type": "decimal",
+        "en": "Credit limit",
+        "ar": "حد الائتمان",
+        "req": false,
+        "key": false,
+        "codeList": false
+       }
+      ]
+     },
+     {
+      "v": "4",
+      "date": "2026-11-05",
+      "fields": [
+       {
+        "name": "customer_id",
+        "type": "string",
+        "en": "Customer ID",
+        "ar": "كود العميل",
+        "req": true,
+        "key": true,
+        "codeList": false
+       },
+       {
+        "name": "business_name",
+        "type": "string",
+        "en": "Business name",
+        "ar": "اسم العميل",
+        "req": true,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "business_name_ar",
+        "type": "string",
+        "en": "Business name (Arabic)",
+        "ar": "الاسم بالعربي",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "tax_number",
+        "type": "string",
+        "en": "Tax number",
+        "ar": "الرقم الضريبي",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "commercial_register",
+        "type": "string",
+        "en": "Commercial register no.",
+        "ar": "رقم السجل التجاري",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "customer_group",
+        "type": "code",
+        "en": "Customer group",
+        "ar": "مجموعة العميل",
+        "req": true,
+        "key": false,
+        "codeList": true
+       },
+       {
+        "name": "street",
+        "type": "string",
+        "en": "Street",
+        "ar": "الشارع",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "city",
+        "type": "string",
+        "en": "City",
+        "ar": "المدينة",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "postal_code",
+        "type": "string",
+        "en": "Postal code",
+        "ar": "الرمز البريدي",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "country",
+        "type": "code",
+        "en": "Country",
+        "ar": "الدولة",
+        "req": true,
+        "key": false,
+        "codeList": true
+       },
+       {
+        "name": "mobile",
+        "type": "string",
+        "en": "Mobile",
+        "ar": "الموبايل",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "email",
+        "type": "string",
+        "en": "Email",
+        "ar": "البريد الإلكتروني",
+        "req": false,
+        "key": false,
+        "codeList": false
+       }
+      ],
+      "changes": [
+       {
+        "type": "renamed",
+        "from": "phone",
+        "to": "mobile"
+       },
+       {
+        "type": "removed",
+        "name": "credit_limit"
+       },
+       {
+        "type": "added",
+        "name": "commercial_register"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "TPL_CUSTOMER_CHANGE",
+    "domain": "Customer",
+    "version": "2",
+    "en": "Customer – change address or tax data",
+    "ar": "تعديل عنوان أو بيانات ضريبية لعميل",
+    "versions": [
+     {
+      "v": "2",
+      "date": "2026-09-14",
+      "fields": [
+       {
+        "name": "customer_id",
+        "type": "string",
+        "en": "Customer ID",
+        "ar": "كود العميل",
+        "req": true,
+        "key": true,
+        "codeList": false
+       },
+       {
+        "name": "tax_number",
+        "type": "string",
+        "en": "Tax number",
+        "ar": "الرقم الضريبي",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "street",
+        "type": "string",
+        "en": "Street",
+        "ar": "الشارع",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "city",
+        "type": "string",
+        "en": "City",
+        "ar": "المدينة",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "postal_code",
+        "type": "string",
+        "en": "Postal code",
+        "ar": "الرمز البريدي",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "country",
+        "type": "code",
+        "en": "Country",
+        "ar": "الدولة",
+        "req": true,
+        "key": false,
+        "codeList": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "TPL_VENDOR_CREATE",
+    "domain": "Vendor",
+    "version": "1",
+    "en": "Vendor – create",
+    "ar": "إنشاء مورد",
+    "versions": [
+     {
+      "v": "1",
+      "date": "2026-09-14",
+      "fields": [
+       {
+        "name": "vendor_id",
+        "type": "string",
+        "en": "Vendor ID",
+        "ar": "كود المورد",
+        "req": true,
+        "key": true,
+        "codeList": false
+       },
+       {
+        "name": "business_name",
+        "type": "string",
+        "en": "Business name",
+        "ar": "اسم المورد",
+        "req": true,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "tax_number",
+        "type": "string",
+        "en": "Tax number",
+        "ar": "الرقم الضريبي",
+        "req": true,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "payment_terms",
+        "type": "code",
+        "en": "Payment terms",
+        "ar": "شروط الدفع",
+        "req": false,
+        "key": false,
+        "codeList": true
+       },
+       {
+        "name": "city",
+        "type": "string",
+        "en": "City",
+        "ar": "المدينة",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "country",
+        "type": "code",
+        "en": "Country",
+        "ar": "الدولة",
+        "req": true,
+        "key": false,
+        "codeList": true
+       },
+       {
+        "name": "email",
+        "type": "string",
+        "en": "Email",
+        "ar": "البريد الإلكتروني",
+        "req": false,
+        "key": false,
+        "codeList": false
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "key": "TPL_PRODUCT_CREATE",
+    "domain": "Product",
+    "version": "4",
+    "en": "Book – create",
+    "ar": "إنشاء كتاب",
+    "versions": [
+     {
+      "v": "4",
+      "date": "2026-09-14",
+      "fields": [
+       {
+        "name": "product_id",
+        "type": "string",
+        "en": "Product ID",
+        "ar": "كود المنتج",
+        "req": true,
+        "key": true,
+        "codeList": false
+       },
+       {
+        "name": "title",
+        "type": "string",
+        "en": "Title",
+        "ar": "العنوان",
+        "req": true,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "isbn",
+        "type": "string",
+        "en": "ISBN",
+        "ar": "ISBN",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "language",
+        "type": "code",
+        "en": "Language",
+        "ar": "اللغة",
+        "req": true,
+        "key": false,
+        "codeList": true
+       },
+       {
+        "name": "grade",
+        "type": "code",
+        "en": "Grade",
+        "ar": "الصف الدراسي",
+        "req": false,
+        "key": false,
+        "codeList": true
+       },
+       {
+        "name": "price",
+        "type": "decimal",
+        "en": "Price",
+        "ar": "السعر",
+        "req": false,
+        "key": false,
+        "codeList": false
+       },
+       {
+        "name": "series_code",
+        "type": "string",
+        "en": "Series code",
+        "ar": "كود السلسلة",
+        "req": false,
+        "key": false,
+        "codeList": false
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "targets": {
+   "c4c": {
+    "Customer": [
+     {
+      "name": "AccountID",
+      "type": "string",
+      "src": "customer_id",
+      "key": true,
+      "codeList": false
+     },
+     {
+      "name": "Name",
+      "type": "string",
+      "src": "business_name",
+      "key": false,
+      "codeList": false,
+      "maxLen": 40
+     },
+     {
+      "name": "AdditionalName",
+      "type": "string",
+      "src": "business_name_ar",
+      "key": false,
+      "codeList": false,
+      "maxLen": 40
+     },
+     {
+      "name": "TaxNumber",
+      "type": "string",
+      "src": "tax_number",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "CustomerGroupCode",
+      "type": "code",
+      "src": "customer_group",
+      "key": false,
+      "codeList": true
+     },
+     {
+      "name": "StreetName",
+      "type": "string",
+      "src": "street",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "CityName",
+      "type": "string",
+      "src": "city",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "StreetPostalCode",
+      "type": "string",
+      "src": "postal_code",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "CountryCode",
+      "type": "code",
+      "src": "country",
+      "key": false,
+      "codeList": true
+     },
+     {
+      "name": "Phone",
+      "type": "string",
+      "src": "phone",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "Email",
+      "type": "string",
+      "src": "email",
+      "key": false,
+      "codeList": false
+     }
+    ]
+   },
+   "erp": {
+    "Customer": [
+     {
+      "name": "KUNNR",
+      "type": "string",
+      "src": "customer_id",
+      "key": true,
+      "codeList": false
+     },
+     {
+      "name": "NAME1",
+      "type": "string",
+      "src": "business_name",
+      "key": false,
+      "codeList": false,
+      "maxLen": 35
+     },
+     {
+      "name": "NAME2",
+      "type": "string",
+      "src": "business_name_ar",
+      "key": false,
+      "codeList": false,
+      "maxLen": 35
+     },
+     {
+      "name": "STCD1",
+      "type": "string",
+      "src": "tax_number",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "KDGRP",
+      "type": "code",
+      "src": "customer_group",
+      "key": false,
+      "codeList": true
+     },
+     {
+      "name": "STRAS",
+      "type": "string",
+      "src": "street",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "ORT01",
+      "type": "string",
+      "src": "city",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "PSTLZ",
+      "type": "string",
+      "src": "postal_code",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "LAND1",
+      "type": "code",
+      "src": "country",
+      "key": false,
+      "codeList": true
+     },
+     {
+      "name": "TELF1",
+      "type": "string",
+      "src": "phone",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "SMTP_ADDR",
+      "type": "string",
+      "src": "email",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "KLIMK",
+      "type": "decimal",
+      "src": "credit_limit",
+      "key": false,
+      "codeList": false
+     }
+    ],
+    "Vendor": [
+     {
+      "name": "LIFNR",
+      "type": "string",
+      "src": "vendor_id",
+      "key": true,
+      "codeList": false
+     },
+     {
+      "name": "NAME1",
+      "type": "string",
+      "src": "business_name",
+      "key": false,
+      "codeList": false,
+      "maxLen": 35
+     },
+     {
+      "name": "STCD1",
+      "type": "string",
+      "src": "tax_number",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "ZTERM",
+      "type": "code",
+      "src": "payment_terms",
+      "key": false,
+      "codeList": true
+     },
+     {
+      "name": "ORT01",
+      "type": "string",
+      "src": "city",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "LAND1",
+      "type": "code",
+      "src": "country",
+      "key": false,
+      "codeList": true
+     },
+     {
+      "name": "SMTP_ADDR",
+      "type": "string",
+      "src": "email",
+      "key": false,
+      "codeList": false
+     }
+    ],
+    "Product": [
+     {
+      "name": "MATNR",
+      "type": "string",
+      "src": "product_id",
+      "key": true,
+      "codeList": false
+     },
+     {
+      "name": "MAKTX",
+      "type": "string",
+      "src": "title",
+      "key": false,
+      "codeList": false,
+      "maxLen": 35
+     },
+     {
+      "name": "EAN11",
+      "type": "string",
+      "src": "isbn",
+      "key": false,
+      "codeList": false
+     },
+     {
+      "name": "SPRAS",
+      "type": "code",
+      "src": "language",
+      "key": false,
+      "codeList": true
+     }
+    ]
+   }
+  },
+  "rules": [
+   {
+    "key": "dq_required",
+    "kind": "dq",
+    "en": "Required fields are complete",
+    "ar": "الحقول الإلزامية مكتملة",
+    "engine": "Great Expectations",
+    "fields": [],
+    "descEn": "expect_column_values_to_not_be_null on every required template field",
+    "descAr": "كل حقل إلزامي في القالب له قيمة"
+   },
+   {
+    "key": "dq_tax_eg",
+    "kind": "dq",
+    "en": "Egyptian tax number format",
+    "ar": "صيغة الرقم الضريبي المصري",
+    "engine": "Great Expectations",
+    "fields": [
+     "tax_number"
+    ],
+    "descEn": "9 digits, no separators",
+    "descAr": "9 أرقام بدون فواصل"
+   },
+   {
+    "key": "dq_email",
+    "kind": "dq",
+    "en": "Email format",
+    "ar": "صيغة البريد الإلكتروني",
+    "engine": "Great Expectations",
+    "fields": [
+     "email"
+    ],
+    "descEn": "Valid address syntax",
+    "descAr": "عنوان بريد صحيح الصيغة"
+   },
+   {
+    "key": "dq_codes_ref",
+    "kind": "dq",
+    "en": "Codes exist in the target system's reference list",
+    "ar": "الأكواد موجودة في القائمة المرجعية للنظام الهدف",
+    "engine": "Great Expectations",
+    "fields": [],
+    "descEn": "Code-list fields checked against reference data for the (domain, system) pair",
+    "descAr": "حقول الأكواد تُفحص مقابل البيانات المرجعية للمجال والنظام"
+   },
+   {
+    "key": "match_duplicate",
+    "kind": "match",
+    "en": "Duplicate check (match)",
+    "ar": "فحص التكرار (مطابقة)",
+    "engine": "Splink",
+    "fields": [],
+    "descEn": "Runs a match model from Models & rules: Splink match rules and the duplicate checks (phone numbers on golden records or in open change requests). A match stops the request.",
+    "descAr": "بيشغّل موديل مطابقة من النماذج والقواعد: قواعد مطابقة Splink وفحوصات التكرار (الأرقام على السجلات الذهبية أو في طلبات التغيير المفتوحة). أي تطابق بيوقف الطلب."
+   }
+  ],
+  "codes": {
+   "customer_group": {
+    "label_en": "Customer group",
+    "label_ar": "مجموعة العميل",
+    "values": {
+     "SCH": {
+      "en": "School",
+      "ar": "مدرسة",
+      "c4c": "Z01",
+      "erp": "01"
+     },
+     "BKS": {
+      "en": "Bookstore",
+      "ar": "مكتبة",
+      "c4c": "Z02",
+      "erp": "02"
+     },
+     "DST": {
+      "en": "Distributor",
+      "ar": "موزع",
+      "c4c": "Z03",
+      "erp": "03"
+     }
+    }
+   },
+   "country": {
+    "values": {
+     "EG": {
+      "en": "Egypt",
+      "ar": "مصر",
+      "c4c": "EG",
+      "erp": "EG"
+     },
+     "SA": {
+      "en": "Saudi Arabia",
+      "ar": "السعودية",
+      "c4c": "SA",
+      "erp": "SA"
+     },
+     "AE": {
+      "en": "United Arab Emirates",
+      "ar": "الإمارات",
+      "c4c": "AE",
+      "erp": "AE"
+     }
+    }
+   },
+   "payment_terms": {
+    "values": {
+     "N30": {
+      "en": "Net 30",
+      "ar": "30 يوم",
+      "c4c": "0003",
+      "erp": "ZN30"
+     },
+     "N60": {
+      "en": "Net 60",
+      "ar": "60 يوم",
+      "c4c": "0006",
+      "erp": "ZN60"
+     }
+    }
+   }
+  },
+  "samples": [
+   {
+    "key": "S1",
+    "template": "TPL_CUSTOMER_CREATE",
+    "id": "CR-2026-0512",
+    "en": "New school – Al Nour International",
+    "ar": "مدرسة جديدة – النور الدولية",
+    "requester": "أحمد ناصر",
+    "matchScore": 0.42,
+    "values": {
+     "customer_id": "C-10088",
+     "business_name": "  Al Nour   International School ",
+     "business_name_ar": "مدرسة النور الدولية",
+     "tax_number": "312456789",
+     "customer_group": "SCH",
+     "street": "12 El Nasr Rd",
+     "city": "Cairo",
+     "postal_code": "11765",
+     "country": "EG",
+     "phone": "+20 2 0000 1111",
+     "mobile": "+20 2 0000 1111",
+     "email": "info@example.org",
+     "credit_limit": "50000",
+     "commercial_register": "CR-55821"
+    }
+   },
+   {
+    "key": "S2",
+    "template": "TPL_CUSTOMER_CREATE",
+    "id": "CR-2026-0513",
+    "en": "Possible duplicate – Al Amal Maadi",
+    "ar": "تكرار محتمل – الأمل المعادي",
+    "requester": "أحمد ناصر",
+    "matchScore": 0.97,
+    "matchWith": "C-10002",
+    "values": {
+     "customer_id": "C-10089",
+     "business_name": "Al Amal Maadi School",
+     "business_name_ar": "مدرسة الأمل المعادي",
+     "tax_number": "287001234",
+     "customer_group": "SCH",
+     "street": "9 Road 233",
+     "city": "Cairo",
+     "postal_code": "11728",
+     "country": "EG",
+     "phone": "+20 2 0000 2222",
+     "mobile": "+20 2 0000 2222",
+     "email": "office@example.org",
+     "credit_limit": "20000",
+     "commercial_register": "CR-41210"
+    }
+   },
+   {
+    "key": "S3",
+    "template": "TPL_CUSTOMER_CREATE",
+    "id": "CR-2026-0514",
+    "en": "Missing tax number (requested by a steward)",
+    "ar": "بدون رقم ضريبي (طلب من أمينة بيانات)",
+    "requester": "سارة عادل",
+    "matchScore": 0.31,
+    "values": {
+     "customer_id": "C-10090",
+     "business_name": "Delta Books",
+     "business_name_ar": "مكتبة الدلتا",
+     "tax_number": "",
+     "customer_group": "BKS",
+     "street": "3 El Geish St",
+     "city": "Tanta",
+     "postal_code": "31511",
+     "country": "EG",
+     "phone": "",
+     "mobile": "",
+     "email": "delta@example.org",
+     "credit_limit": "",
+     "commercial_register": ""
+    }
+   }
+  ],
+  "outOfOffice": {
+   "سارة عادل": {
+    "until": "2026-11-14",
+    "delegate": "منى فاروق"
+   }
   }
  }
 }

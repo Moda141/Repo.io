@@ -1,0 +1,34 @@
+<!-- title: Status and roadmap | description: What is designed, what is built and what comes next. This page follows the milestone table in ARCHITECTURE.md. -->
+<h2>Where things stand</h2>
+<div class="cards">
+  <div class="card"><b>Designed <span class="pill done">done</span></b><span>Reference architecture, 19 decision records, persona journeys and a clickable console prototype covering every screen, in Arabic and English.</span></div>
+  <div class="card"><b>Scaffold <span class="pill done">M0 done</span></b><span>Module tree, Maven parent, Makefile and CI outline.</span></div>
+  <div class="card"><b>Entity model and APIs <span class="pill next">M1 next</span></b><span>Customer, Vendor, Product, GoldenRecord and ChangeRequest schemas, Dropwizard REST service on Postgres, templates and reference data registry.</span></div>
+</div>
+
+<h2>Milestones</h2>
+<table class="tbl">
+<thead><tr><th>M</th><th>Scope</th><th>Deliverable</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>M0</td><td>Scaffold: modules, folder tree, pom.xml, Makefile, CI</td><td>Repository structure</td><td><span class="pill done">done</span></td></tr>
+<tr><td>M1</td><td>Entity model and REST; domain-scoped request templates and reference data</td><td>Dropwizard service on Postgres, OpenAPI generated</td><td><span class="pill next">next</span></td></tr>
+<tr><td>M2</td><td>Iceberg catalog with raw and staged tables, Kafka, FastAPI push ingest for SAP C4C</td><td>C4C events land in raw tables</td><td><span class="pill">planned</span></td></tr>
+<tr><td>M3</td><td>Spark Structured Streaming: standardise, Great Expectations, Splink matching, survivorship, decision optimisation</td><td>Golden customer records in Iceberg, change log populated</td><td><span class="pill">planned</span></td></tr>
+<tr><td>M4</td><td>OpenUI5 console, built from the approved prototype</td><td>Console at <code>/</code> with existing API contracts kept</td><td><span class="pill">planned</span></td></tr>
+<tr><td>M5</td><td>MCP server, Entra ID sign-in, role-based access</td><td>AI agents read and write golden records with per-user scopes</td><td><span class="pill">planned</span></td></tr>
+<tr><td>M6</td><td>Production hardening: Kubernetes operator, OpenTelemetry, backup, disaster recovery</td><td>Helm chart deployed to staging on AKS</td><td><span class="pill">planned</span></td></tr>
+<tr><td>M7</td><td>Workflow designer with Flowable execution</td><td>Governed workflows designed, published and run</td><td><span class="pill">planned</span></td></tr>
+<tr><td>M8</td><td>Python runtime for workflow Script steps</td><td>Scripts run in isolated workers as the requesting user</td><td><span class="pill">planned</span></td></tr>
+<tr><td>M9</td><td>Connections hub and workflow-driven write-back to C4C and S/4HANA</td><td>Tokens in the secret store; write-back only through workflows</td><td><span class="pill">planned</span></td></tr>
+</tbody></table>
+<p>The acceptance criteria of each milestone are in <a href="{{REPO}}/blob/{{BRANCH}}/docs/milestone-plan.md">docs/milestone-plan.md</a>. Every milestone starts with a reviewed spec under <code>openspec/changes/</code>.</p>
+
+<h2>How these docs grow</h2>
+<p>These pages describe the design and the prototype now. When a milestone is delivered, its pages gain the parts that run: install and configuration steps, API reference and operations. Until then, a page marks anything not built as <b>planned</b>.</p>
+
+<h2>Known risks</h2>
+<ul>
+  <li><b>Iceberg point lookups.</b> Sub-100 ms golden record reads depend on the Iceberg index, which is not part of spec v3. M2 measures it and proposes a serving layer if the target is missed.</li>
+  <li><b>Match quality is a product metric.</b> M3 delivers precision and recall on labelled pairs, not only a running pipeline.</li>
+  <li><b>Operational weight.</b> Kafka, Spark, Iceberg, Trino, Airflow, Jena and Flowable are real load; deployment follows standard, boring patterns.</li>
+</ul>

@@ -1,0 +1,160 @@
+<mvc:View controllerName="repoio.proto.controller.RefData"
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.proto.control" height="100%">
+	<!-- J6 step 7 / ADR-0017: Reference data management, in the analytical list layout of Test cases. Every list a template,
+	     condition, cascade or test reads comes from here; lists form hierarchies (parent lists, levels inside a list). -->
+	<f:DynamicPage id="rdPage" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioRd">
+		<f:title>
+			<f:DynamicPageTitle>
+				<f:heading><Title text="{i18n>nav.referenceData}" level="H1"/></f:heading>
+				<f:expandedContent><Text text="{rd>/summary}"/></f:expandedContent>
+				<f:snappedContent><Text text="{rd>/summary}"/></f:snappedContent>
+				<f:actions>
+					<Button text="{rd>/clearText}" type="Transparent" visible="{= ${rd>/active} > 0 }" press=".onClear"/>
+					<SegmentedButton selectedKey="{rd>/filterMode}">
+						<items>
+							<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
+							<SegmentedButtonItem key="visual" icon="sap-icon://filter-analytics" tooltip="{i18n>rp.visual}"/>
+						</items>
+					</SegmentedButton>
+					<Button text="{i18n>nav.templateAuthoring}" icon="sap-icon://form" type="Transparent" press=".onTemplates"/>
+					<Button text="{i18n>rd.nl.new}" icon="sap-icon://add" type="Emphasized" press=".onNewList"/>
+				</f:actions>
+			</f:DynamicPageTitle>
+		</f:title>
+		<f:header>
+			<f:DynamicPageHeader pinnable="true">
+				<VBox renderType="Bare">
+					<HBox class="repoioAlpVisual" visible="{= ${rd>/filterMode} === 'visual' }" renderType="Bare">
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>rd.vf.kind}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfRdKind" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="kinds"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>tl.vf.domain}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfRdDomain" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="domains"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>rd.vf.waiting}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfRdWait" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="codes"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>tl.vf.system}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfRdSystem" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="systems"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+					</HBox>
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= ${rd>/filterMode} === 'compact' }">
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>tl.vf.domain}" labelFor="rdfDomain"/>
+							<MultiComboBox id="rdfDomain" selectedKeys="{rd>/f/domains}" items="{rd>/opts/domains}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{rd>key}" text="{rd>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>tl.vf.system}" labelFor="rdfSystem"/>
+							<MultiComboBox id="rdfSystem" selectedKeys="{rd>/f/systems}" items="{rd>/opts/systems}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{rd>key}" text="{rd>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>rd.vf.kind}" labelFor="rdfKind"/>
+							<MultiComboBox id="rdfKind" selectedKeys="{rd>/f/kinds}" items="{rd>/opts/kinds}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{rd>key}" text="{rd>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>rd.c.origin}" labelFor="rdfOrigin"/>
+							<MultiComboBox id="rdfOrigin" selectedKeys="{rd>/f/origins}" items="{rd>/opts/origins}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{rd>key}" text="{rd>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>tl.c.owner}" labelFor="rdfOwner"/>
+							<MultiComboBox id="rdfOwner" selectedKeys="{rd>/f/owners}" items="{rd>/opts/owners}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{rd>key}" text="{rd>text}"/>
+							</MultiComboBox>
+						</VBox>
+					</FlexBox>
+				</VBox>
+			</f:DynamicPageHeader>
+		</f:header>
+		<f:content>
+			<VBox renderType="Bare">
+				<IconTabHeader id="rdTabs" selectedKey="{rd>/tab}" select=".onTab" mode="Inline" class="repoioDqTabs">
+					<items>
+						<IconTabFilter key="all" text="{rd>/tabs/all}"/>
+						<IconTabFilter key="hier" text="{rd>/tabs/hier}"/>
+						<IconTabFilter key="waiting" text="{rd>/tabs/waiting}"/>
+						<IconTabFilter key="unused" text="{rd>/tabs/unused}"/>
+					</items>
+				</IconTabHeader>
+				<Text text="{rd>/tabHint}" class="repoioUmMuted repoioDqTabHint"/>
+				<Table id="rdTable" items="{rd>/rows}" mode="MultiSelect" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall" class="repoioDenseTable" noDataText="{i18n>rd.none}"
+					sticky="ColumnHeaders,HeaderToolbar">
+					<headerToolbar>
+						<OverflowToolbar style="Clear">
+							<Title text="{rd>/title}" level="H2"/>
+							<ToolbarSpacer/>
+							<SearchField value="{rd>/f/q}" liveChange=".onFilter" placeholder="{i18n>rd.search}" width="18rem">
+								<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
+							</SearchField>
+							<ToolbarSeparator/>
+							<Button text="{i18n>rd.sync}" icon="sap-icon://synchronize" type="Transparent" enabled="{rd>/can/sync}" press=".onSyncSel"/>
+							<Button text="{i18n>rd.x.download}" icon="sap-icon://download" type="Transparent" enabled="{rd>/can/one}" press=".onDownloadSel"/>
+							<Button text="{i18n>rd.upload}" icon="sap-icon://excel-attachment" type="Transparent" enabled="{rd>/can/one}" press=".onUploadSel"/>
+							<Button text="{i18n>rd.del}" icon="sap-icon://delete" type="Transparent" enabled="{rd>/can/del}" press=".onDelete"/>
+						</OverflowToolbar>
+					</headerToolbar>
+					<columns>
+						<Column><Text text="{i18n>rd.c.list}"/></Column>
+						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>rd.c.hier}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.vf.domain}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.vf.system}"/></Column>
+						<Column hAlign="End"><Text text="{i18n>rd.c.values}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>rd.c.origin}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>rd.c.used}"/></Column>
+						<Column minScreenWidth="1600px" demandPopin="true"><Text text="{i18n>tl.c.owner}"/></Column>
+					</columns>
+					<items>
+						<ColumnListItem type="Navigation" press=".onOpen" highlight="{= ${rd>waiting} > 0 ? 'Warning' : 'None' }">
+							<VBox renderType="Bare">
+								<Link text="{rd>name}" press=".onOpen" class="repoioDqName"/>
+								<FlexBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioDqIdLine">
+									<Text text="{rd>code}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
+									<ObjectStatus text="v{rd>version}" state="Information" class="repoioDqPyTag"/>
+								</FlexBox>
+							</VBox>
+							<HBox alignItems="Center" renderType="Bare">
+								<core:Icon src="{rd>hierIcon}" class="repoioExRowIcon" decorative="true" visible="{= !!${rd>hierText} }"/>
+								<Text text="{= ${rd>hierText} || '–' }"/>
+							</HBox>
+							<Text text="{rd>domainText}"/>
+							<Text text="{rd>systemText}"/>
+							<VBox renderType="Bare" alignItems="End">
+								<Text text="{rd>approved}"/>
+								<ObjectStatus text="{rd>waitingText}" state="Warning" icon="sap-icon://pending" visible="{= ${rd>waiting} > 0 }"/>
+							</VBox>
+							<VBox renderType="Bare">
+								<HBox alignItems="Center" renderType="Bare">
+									<core:Icon src="{= ${rd>origin} === 'source' ? 'sap-icon://connected' : 'sap-icon://excel-attachment' }" class="repoioExRowIcon" decorative="true"/>
+									<Text text="{rd>originText}" wrapping="false"/>
+								</HBox>
+								<Text text="{= ${rd>seedText} || '–' }" class="repoioMono" textDirection="LTR" wrapping="false"/>
+								<Text text="{rd>seedSub}" class="repoioUmMuted repoioDqTh" visible="{= !!${rd>seedSub} }"/>
+							</VBox>
+							<Text text="{rd>usedText}"/>
+							<rc:PersonLink name="{rd>ownerKey}" showName="true"/>
+						</ColumnListItem>
+					</items>
+				</Table>
+			</VBox>
+		</f:content>
+	</f:DynamicPage>
+</mvc:View>

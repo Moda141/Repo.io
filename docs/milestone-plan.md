@@ -6,7 +6,7 @@ Verify with real commands and real output — see the verification protocol
 in `CLAUDE.md` §7.
 
 Status legend: `[ ]` pending · `[x]` done. Update this file and the root
-README milestone table together, in the same change.
+ARCHITECTURE.md milestone table together, in the same change.
 
 Prerequisite for every milestone: an approved spec under
 `openspec/changes/<milestone-id>/` **before** implementation begins.
@@ -39,17 +39,48 @@ request templates + reference data registry.
 - [ ] ChangeRequest API supports its full state flow (draft → review →
       approved/rejected), with transitions audited.
 - [ ] Request-template schema and registry: domain-scoped (one template
-      per domain, closed domain enum = Entity list in README §3 — the
+      per domain, closed domain enum = Entity list in ARCHITECTURE.md §3 — the
       entity types; a domain holds one or more repositories —
       ADR-0001), versioned,
       author/approve/publish as separate RBAC actions; pre-fill fields
       validated against `repoio-spec` entity schemas.
+- [ ] Template layout schema in `repoio-spec` (ADR-0015): request type,
+      target system and, for C4C, account type (fixed by the author;
+      required for C4C create templates; ERP keeps it as a form field), sections, fields, widget per schema type,
+      tighten-only options
+      (required, read-only, pre-fill, default, min/max rows, unique
+      rows), simple conditions, table columns; the registry rejects a
+      layout that loosens the entity schema, references a field outside
+      it, or hides a required field; a test-submit endpoint runs
+      request validation and the duplicate check without creating a
+      request.
+- [ ] Customer schema models **`salesAreas` as an array** (sales org,
+      distribution channel, division + per-area customer group, payment
+      terms, price list; the combination unique per customer), mapped
+      to C4C account sales data and ERP KNVV — not a single division
+      field.
+- [ ] Template custom fields (ADR-0015 §1c): stored on the template version,
+      list fields bound to existing reference lists, values kept on the
+      request and its audit (never written back); duplicate check required
+      on create and custom templates, comparing author-chosen fields incl.
+      custom ones against earlier requests' captured values.
+- [ ] Template studio fields API (ADR-0015 §1b): for a (domain, source
+      system), the source tables and columns mapped to model attributes,
+      plus request-only fields; reference lists seeded from a column's
+      distinct values, with unapproved values kept out of the list.
 - [ ] Reference-data schema and registry: entries assigned to (domain,
       source/target system); the lists API filters by domain + system —
       full lists are never sent to the client.
+- [ ] Reference-data hierarchies (ADR-0017): parent lists with
+      multi-parent values, in-list levels (≤ 5, leaves-only option),
+      codes per system, proposed → approved (second steward) → retired,
+      values only from the list's origin — source sync or Excel upload
+      with the hierarchy in the same template, validated per row
+      (ADR-0017 §1a); validation rejects cycles, missing or unapproved
+      parents and retiring values with active children.
 - [ ] Relationship type catalog schema + registry API: types defined
       per (from_domain → to_domain) pair with inverse, cardinality and
-      attribute definitions — seeded from the README §2.3 catalog;
+      attribute definitions — seeded from ARCHITECTURE.md §2.3 catalog;
       relationship instances follow the governed ChangeRequest path
       (instance data arrives with M3 golden records — until then the
       API is contract-complete, never fake data).
@@ -71,7 +102,7 @@ request templates + reference data registry.
 - [ ] Spec under `openspec/changes/` reviewed and approved.
 - [ ] Module READMEs updated (see `docs/module-readme-template.md`).
 
-**Exit gate:** the M1 deliverable from the root README — "Dropwizard app
+**Exit gate:** the M1 deliverable from ARCHITECTURE.md — "Dropwizard app
 runs locally against Postgres, OpenAPI generated" — demonstrated end to
 end, plus the checklist above.
 
@@ -98,6 +129,24 @@ ingest for SAP C4C.
 - [ ] Outbox consumer pattern implemented for SAP C4C callbacks.
 - [ ] Airflow DAG scaffolding for pull sources (ERP, SQL Server) —
       config-driven from `ingestion/pipelines/` YAML.
+- [ ] **Change capture per pull source** (ADR-0007 for ERP):
+      - SAP S/4HANA: delta-enabled CDS views through **ODP over OData**,
+        Business Partner based, one delta token per view; Basis
+        prerequisites (view list, ODP/OData enabled, read-only
+        communication user) confirmed before the ERP DAG is built.
+      - SQL Server: **Change Tracking** (ADR-0008), one stored version
+        per table, deletes emitted, out-of-retention version stops the run
+        for a governed re-initialisation; DBA prerequisites (Change
+        Tracking enabled, retention, read-only login) confirmed before the
+        SQL Server DAG is built. `rowversion` fallback only for listed
+        tables. Debezium only through its own ADR.
+- [ ] Airflow 3.4 patch pinned with its constraints file; providers and
+      Python 3.11 verified against it (ADR-0005).
+- [ ] DAG folder layout `dags/<domain>/<repository>/{sync,dq}/`,
+      `analytics/`, `platform/` in place; DAG IDs and tags follow
+      ADR-0005; the Airflow Folders panel shows the domain tree.
+- [ ] DAG bundle mechanism for Deploy-generated flow DAGs decided and
+      recorded (Git bundle or shared volume).
 - [ ] **Benchmark harness exists for Iceberg Index point lookups** by
       `master_id` at realistic row counts, with measured latency recorded
       in the milestone report. If the sub-100 ms target is missed, a
@@ -108,6 +157,11 @@ ingest for SAP C4C.
       `raw_customer` table.
 - [ ] Replay of the same event creates no duplicate logical record.
 - [ ] No connector credentials committed; secrets via environment.
+- [ ] **Search (ADR-0014):** OpenSearch pinned and in compose; metadata
+      (domains, repositories, sources, tables, columns, tests, workflows,
+      reports, glossary, people) indexed from the control plane; the
+      Arabic analyser (hamza, taa marbuta, alef maqsura, diacritics,
+      tatweel, Arabic-Indic digits, edge n-grams) versioned as config.
 
 **Exit gate:** "docker-compose up brings up Kafka+Iceberg; C4C events land
 raw" — demonstrated, plus the benchmark harness output.
@@ -137,6 +191,31 @@ Expectations), Splink match, survivorship.
       measured and recorded** — with the pair set and thresholds
       documented. Acceptance thresholds agreed with the business owner,
       not invented.
+- [ ] **Matching performance (ADR-0011):** scoring is incremental
+      (`foreachBatch`, new records against existing ones, never
+      all-against-all); training runs offline as a batch job.
+- [ ] Blocking rules are equality joins on keys computed by standardise;
+      comparison counts measured on real volume and within the per-batch
+      budget; a skewed key (e.g. a very common first name, empty phone)
+      tested and handled (salting / no block on empty keys).
+- [ ] Benchmark recorded against the ADR-0011 targets (pair visible
+      ≤ 2 min, micro-batch ≤ 30 s p95, form duplicate check ≤ 1 s p95,
+      full re-match of 1 M ≤ 1 h) — targets confirmed with the business
+      owner; a missed target comes with a measured cause and a fix plan.
+- [ ] **Decision optimisation (ADR-0013):** model scores calibrated on the
+      labelled pairs; cost-based threshold suggestion per segment (costs
+      and capacity from the business owner); blocking rule set chosen by
+      budgeted coverage in the training job; cluster resolution per
+      touched component (correlation clustering, must/cannot-links from
+      steward decisions) — a shared-phone chain A≈B, B≈C, A≠C is split
+      and flagged as a conflict, never auto-merged. Solver inputs, result
+      and objective are audited.
+- [ ] **Golden-record search projection (ADR-0014):** a consumer of
+      `changes.<entity>` writes display fields only (name tokens, master
+      ID and source keys, normalised phones, city, segment, domain; no
+      clear national ID, address or email); a rebuild job from Iceberg
+      reconciles by count and checksum; change-to-searchable lag measured
+      against 10 s; role→domain grants applied inside the query.
 - [ ] Known-duplicate test pair merges; known-distinct pair does not.
 - [ ] Job restart from checkpoint produces no duplicate golden rows.
 - [ ] End-to-end dev run: event → raw → staged → matched → golden with
@@ -161,7 +240,7 @@ pages, Golden Record, Change Requests, Pipeline runs, Templates catalog.
 - [ ] Console shell = Tool Page Layout: `sap.tnt.ToolPage` +
       `sap.tnt.ToolHeader` + `sap.tnt.SideNavigation` with its search
       field (per `docs/ui-pages.md` §Shell & theme), theme
-      `sap_fiori_3` (Quartz Light) applied at bootstrap; the
+      `sap_horizon` (Morning Horizon, ADR-0010) applied at bootstrap; the
       navigation tree is served by the same role-filtered APIs as
       page content; expanded and collapsed-rail modes both verified in
       RTL and LTR.
@@ -178,12 +257,26 @@ pages, Golden Record, Change Requests, Pipeline runs, Templates catalog.
       Inbox): renders exactly what the server-filtered API returns — a
       user with one domain grant sees only that domain's templates,
       grouped by domain (verified via the API, not just the UI).
+- [ ] Reference data management screen (ADR-0017): lists with filters,
+      each list as a tree (parent-list or levels), codes per system,
+      origin with sync / template download / Excel upload and the per-row
+      result, proposals and approvals, where used — in RTL and LTR both.
+- [ ] Template studio (ADR-0015, J6): fields from the schema, sections
+      canvas, Design and Preview (AR/EN, the template's target system),
+      target system (and for C4C the account type) in the header, widget per schema type
+      including tables for arrays and reference lists from the server,
+      tighten-only properties, simple conditions, live checks, test
+      submit, draft → approve → publish — in RTL and LTR both.
 - [ ] Request form: user selects from the applicable published workflows
-      (the template does not hard-bind one); reference lists re-filter
-      when the selected target system changes — in RTL and LTR both.
+      (the template does not hard-bind one); reference lists are those
+      of the template's target system, set by the author — the requester
+      never chooses the target system, nor the account type on a C4C
+      template (ADR-0015) — in
+      RTL and LTR both.
 - [ ] Duplicate check in the request form: when the template enables
       `match_check`, potential matches against existing golden records
-      are surfaced; the user confirms "not a duplicate" or links the
+      are surfaced — names within the template's account type, phone /
+      tax number / national ID across the whole domain; the user confirms "not a duplicate" or links the
       request to the existing record — verified at the API level.
 - [ ] Relationships screens (Relationships list + Relationship builder
       per `docs/ui-pages.md`): type dropdown filtered by the from→to
@@ -207,6 +300,24 @@ pages, Golden Record, Change Requests, Pipeline runs, Templates catalog.
 - [ ] Editing an existing relationship (attributes, endpoints) or
       retiring it submits a change request — no direct write path and
       no delete button, verified by attempting both at the API.
+- [ ] Models & rules: Suggest thresholds (costs, calibration, cost curve,
+      expected wrong merges / missed duplicates / reviews per day) and
+      Suggest blocking (recall ceiling vs comparison budget) change only
+      the draft model version. Match detection: Auto-assign proposal
+      (grants, segregation of duties, capacity, SLA as constraints)
+      applied by a steward lead; Clusters tab lists conflicts with the
+      suggested split, accepted through normal match decisions
+      (ADR-0013).
+- [ ] Workflow Runs (ADR-0019): waiting tasks show Owner and Handled
+      by; Auto-assign proposes team members and delegates under grants,
+      segregation of duties (requester and earlier approvers), out of
+      office and capacity; Suggest SLA applies to the draft only. A
+      reassign in Match detection keeps the SLA owner.
+- [ ] Global search in the shell (ADR-0014): results panel under the
+      top-bar field (type chips, best four per type, Show all, recent
+      searches, browse by type, `/` and keyboard), on `GET /search`;
+      opening a result reads the object from its own API, never from
+      the index.
 - [ ] Existing API contracts preserved — no endpoint changes required by
       the UI migration (any needed change goes through `repoio-spec`).
 - [ ] No business rules or entity definitions introduced in the UI.
@@ -243,6 +354,55 @@ and API contracts preserved — demonstrated via the parity checklist.
       API — verified with a direct call, and the template-authoring role
       (granted by Admin, typically to master data stewards) rejects
       non-holders on author/publish.
+
+- [ ] API management (J16): only an Admin can generate tokens (a
+      non-Admin call to the token API is rejected); each token has a
+      named owner and acts with that owner's grants; tokens are shown once,
+      stored only in the secret store, scoped, expiring and revocable
+      (revocation verified with a direct call); a token never exceeds
+      its owner's grants.
+- [ ] App registrations are Entra ID service principals approved by an
+      Admin, with role and domain grants; no anonymous or shared key.
+- [ ] Webhooks on `golden.<entity>` / `changes.<entity>` are signed,
+      retried, logged, and filtered by the owner's grants; they have no
+      write path to source systems.
+- [ ] Rate limits per client are enforced and visible on the Usage tab.
+- [ ] User directory (J17, ADR-0009): employees and the org hierarchy
+      sync from the configured source (Entra ID or SuccessFactors) with a
+      field mapping; manual create / CSV import labelled *Manual* and
+      flagged by the next sync; source credentials in the secret store.
+- [ ] Business users link to Entra ID by email / UPN; Repo.io creates no
+      identities or passwords; link state and validity are enforced.
+- [ ] Roles assigned on Department, Team or User only; effective roles =
+      direct ∪ team ∪ department, verified with a direct API call after a
+      team move; sensitive roles (Admin, API access administration,
+      template authoring) rejected on org units by the API.
+- [ ] Custom roles (Admin only): permissions only from the server's
+      catalog; sensitivity derived from permissions; a change that makes
+      a role sensitive is rejected while it sits on an org unit; delivered
+      roles read-only; delete only when unheld — each verified by a
+      direct API call.
+- [ ] No change (role removal, lock, validity, leaver, permission edit)
+      can leave zero active administrators — verified by direct API calls.
+- [ ] Sign-in status enforced at token issue: left, locked, expired, not
+      yet valid, disabled or missing in Entra ID → no access.
+- [ ] Directory sync previewed and applied on confirmation; leavers
+      blocked at once with direct roles removed; Entra ID group → team
+      mapping supported; manual duplicates resolved onto the directory
+      record.
+- [ ] Time-bound direct roles expire server-side; bulk and CSV role
+      assignment validate every row; users-and-roles export matches the
+      effective access API.
+- [ ] Access reviews: manager decisions applied and audited; one open
+      review at a time.
+- [ ] Separation-of-duties rules are configuration; warnings returned by
+      the API, not computed only in the UI.
+- [ ] Every user, org-unit and role assignment change is audited.
+- [ ] System configuration (J18): settings API, Admin-only; secrets only
+      as secret-store references; each saved section audited with
+      before / after; custom properties limited to catalog objects.
+- [ ] Audit log API (J18): append-only, filterable, exportable, filtered
+      by the viewer's grants; retention enforced from configuration.
 
 **Exit gate:** "AI agents can read/write golden records with per-user
 scopes" — demonstrated with both the happy path and the denials.
@@ -281,8 +441,10 @@ drill's evidence attached.
 service integration; execution delegated to the runtime.
 **Skills:** `repoio-workflow-python` (Part 1)
 
-- [ ] bpmn-js designer embedded in OpenUI5 behind a wrapper control
-      (clean destroy, no DOM leaks).
+- [ ] Repo.io flow designer (ADR-0002) as an OpenUI5 control: step
+      cards, "+" insert, automatic layout, RTL; clean destroy.
+- [ ] Flow model → BPMN 2.0 compiler in `repoio-service`, with tests
+      (every node type, every branch ends, no `scriptTask`).
 - [ ] Repo.io-specific property panels (approvers, conditions,
       ownership, validation) in OpenUI5 forms.
 - [ ] Definitions persist through Repo.io APIs to the control plane with
@@ -310,39 +472,34 @@ delegated to a workflow runtime" — demonstrated end to end.
 
 ---
 
-## M8 — Python Workspace
+## M8 — Python runtime for workflow Script steps
 
-**Scope:** code editor, scripts/notebooks, isolated execution, logs and
-data preview.
+**Scope:** isolated execution of the Script steps of published workflows.
+There is no Python Workspace screen (ADR-0004); scripts are authored and
+test-run in the flow designer's Script step (ADR-0002).
 **Skills:** `repoio-workflow-python` (Part 2)
 
-- [ ] Monaco editor embedded in OpenUI5: script explorer, tabs, run
-      controls, output/logs/errors panel, DataFrame/sample preview.
-- [ ] Script metadata, versions, dependency manifests, run metadata and
-      audit stored in the control plane; large outputs in approved object
-      storage.
 - [ ] `repoio-python-runtime/` workers: disposable containers with CPU/
       memory/disk/time limits; no Docker socket or host mounts; default
       no outbound network (allowlist config).
+- [ ] Script steps invoked from published workflows via the secured
+      worker integration (never executed inside Flowable), as the
+      requesting user.
+- [ ] Script versions (with the workflow version), run metadata, logs and
+      audit stored in the control plane.
 - [ ] Dependency flow: pinned manifest → approval → build from approved
-      registry → scan → immutable image. No production runtime
-      `pip install`.
+      registry → scan → immutable image. No run-time `pip install`.
 - [ ] RBAC actions separated (author, approve, execute, publish,
-      administer), mapped to deployment-configured roles, enforced at API
-      **and** worker boundaries — including workflow-triggered runs.
-- [ ] Python Script Task invocable from a published workflow via the
-      secured worker integration (never executed inside Flowable).
+      administer), enforced at API **and** worker boundaries.
+- [ ] Test run from the Script step panel uses the same workers and
+      limits.
 - [ ] Negative tests: unpermitted execution denied; out-of-allowlist
       package rejected; worker kill mid-run leaves no orphaned state.
 - [ ] Audit records initiating identity + script version for every run.
-- [ ] Journey J8 (develop & run a governed Python task) in
-      `docs/user-journey.md` passes end to end, including the manifest →
-      approval → image dependency flow.
 
-**Exit gate:** "Data engineers can develop and run approved Python data
-tasks without executing code in API processes" — demonstrated, including
-the denials.
-
+**Exit gate:** "Script steps of published workflows run in isolated
+workers as the requesting user, never in API processes" — demonstrated,
+including the negative tests.
 ---
 
 ## M9 — Connections hub & workflow-driven write-back
@@ -354,8 +511,16 @@ federation (Databricks, Snowflake, Data Fabric).
 exist first, since write-back is workflow-driven)
 
 - [ ] `connections` registry in the Postgres control plane: name, type
-      (`sap_c4c`, `sap_erp`, `sqlserver`, `databricks`, `snowflake`,
-      `data_fabric`, …), endpoint URL, auth method, status, health.
+      (`sap_c4c`, `sap_erp`, `sqlserver`, `rest_api`, file upload),
+      endpoint URL, auth method, status, health. (Data platforms reading
+      golden records are not connections — ADR-0006.)
+- [ ] **REST API (custom)** connection type (ADR-0016): form with base URL,
+      auth (OAuth 2.0 client credentials, API key, bearer, basic — secrets
+      in the secret store), health path, resources (path, records
+      JSONPath, key, entity, paging, *updated since*); Test connection
+      checks auth + health + one sample page per resource and infers the
+      columns; generic REST write-back adapter (allowlist, idempotency
+      header, read before write); egress allowlist; no scripting.
 - [ ] **Token storage verified by direct table inspection: no token
       material in Postgres anywhere** — secrets in Vault / Azure Key
       Vault; registry holds references (+ masked display hint only).
@@ -408,7 +573,7 @@ happy path, the no-node negative path, and the conflict path.
 **Skills:** `repoio-ontology`
 
 - [ ] Namespace strategy, ontology ownership and version approval
-      process documented (the "remaining details" from the README).
+      process documented (the "remaining details" from ARCHITECTURE.md).
 - [ ] Jena + Fuseki + TDB2 deployed via compose; secured SPARQL
       endpoint behind Repo.io authn/authz.
 - [ ] Bounded RDFS/OWL profile documented; reasoner behind an adapter.

@@ -43,7 +43,10 @@ description: Use when working on the Repo.io lakehouse data plane — the Iceber
    secondary index on Postgres or Elasticsearch for golden records — the
    Iceberg Index exists precisely to remove the double-storage and
    consistency-lag problem. If you believe you need one, raise it as a
-   decision, don't build it.
+   decision, don't build it. The only approved exception is the ADR-0014
+   **search projection** in OpenSearch: display fields only, fed from
+   `changes.<entity>`, rebuildable from the golden table, used to *find* a
+   master ID — never to serve or decide on a record's values.
 2. **Iceberg Index is the point-lookup path.** A Golden Record lookup by
    `master_id` must walk index leaf files, not scan Parquet. The target is
    sub-100 ms reads for the UI and SAP C4C consumers.

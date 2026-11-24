@@ -1,0 +1,27 @@
+<!-- title: Operations research | description: Google OR-Tools turns decisions set by feel into explainable suggestions: thresholds, blocking rules, clusters, review assignment and approval routing. People decide. -->
+<div class="callout"><b>Principle</b><p>Optimisation <b>suggests</b>, people decide. No solver merges a record, publishes a model, approves a request or overrides a steward. Access grants and segregation of duties are hard constraints. Every run has a time limit and writes its inputs, result and objective to the audit trail. Solvers run on the server, never in the browser.</p></div>
+
+<h2>Decisions it helps with</h2>
+<table class="tbl">
+<thead><tr><th>Decision</th><th>Model</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Match thresholds per segment</td><td>Minimise expected cost per day (wrong merge, missed duplicate, review) within review capacity and a wrong-merge ceiling, on calibrated scores</td><td>Models and rules</td></tr>
+<tr><td>Blocking rules</td><td>CP-SAT budgeted maximum coverage: find the most labelled duplicates within a comparison budget</td><td>Models and rules</td></tr>
+<tr><td>Clusters</td><td>CP-SAT correlation clustering per component, with steward decisions as must-links and cannot-links</td><td>Match stage; Match detection → Clusters</td></tr>
+<tr><td>Who reviews which pair</td><td>CP-SAT assignment: SLA first, then load, then continuity</td><td>Match detection → Auto-assign</td></tr>
+<tr><td>Who approves which team task</td><td>Same assignment service; also suggests delegates for owners who are away</td><td>Workflow → Runs → Auto-assign</td></tr>
+<tr><td>SLA of an approval step</td><td>Not a solver: the share of past tasks on time for each option, against a target</td><td>Workflow → Runs → Suggest SLA</td></tr>
+</tbody></table>
+
+<h2>Thresholds from business costs</h2>
+<p>A wrong merge corrupts two customers, so it usually costs far more than a missed duplicate. The business owner sets the cost of each and of a review, the daily review capacity and a ceiling on the wrong-merge rate. The suggestion shows expected wrong merges, missed duplicates, reviews per day and cost next to the current thresholds. Applying it changes the draft model only; the precision and recall gate still applies.</p>
+<figure><img src="img/or-thresholds.webp" alt="Suggest thresholds dialog with costs, expected results, the cost curve and calibration" loading="lazy"><figcaption>Suggest thresholds. The cost values in the prototype are sample values.</figcaption></figure>
+
+<h2>Breaking bad chains</h2>
+<p>Joining every pair above a threshold chains records together: if A≈B and B≈C, A and C merge even when they are different people, such as two teachers sharing a school phone. Correlation clustering finds the grouping with the most evidence. When it differs from simple joining, the component is marked a <b>conflict</b> and never merges automatically; a steward accepts the suggested split or decides pair by pair.</p>
+<figure><img src="img/or-cluster.webp" alt="A cluster where a shared phone chains records, with the suggested split" loading="lazy"><figcaption>A conflict: the shared phone links B and C, and the suggestion keeps them as two golden records.</figcaption></figure>
+
+<h2>Routing work</h2>
+<p>The same assignment service serves the steward review queue and the approval tasks of team workflow steps. Hard constraints: a grant on the domain, never the requester, never an earlier approver of the same request, nobody out of office, daily capacity, and work already held stays where it is. A lead applies the proposal.</p>
+<figure><img src="img/wf-assign.webp" alt="Auto-assign proposal for the tasks of a team approval step" loading="lazy"><figcaption>Auto-assign for a team approval step, including one delegation: the owner keeps the SLA.</figcaption></figure>
+<p>Decision records: <a href="{{REPO}}/blob/{{BRANCH}}/docs/decisions/ADR-0013-decision-optimisation-in-matching.md">ADR-0013</a>, <a href="{{REPO}}/blob/{{BRANCH}}/docs/decisions/ADR-0019-workflow-optimisation-and-sla-ownership.md">ADR-0019</a>.</p>

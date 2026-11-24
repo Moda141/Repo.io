@@ -5,10 +5,13 @@ Master Data Management platform for Nahdet Misr Publishing Group. This file
 is your operating manual. Read it fully at the start of every session — it
 is short on purpose so that you can.
 
-The architecture source of truth is the root README (`README.md` — the
-Repo.io architecture document, installed from this kit's
-`README_repoio_openui5.md`).
-If anything in this file conflicts with the README, the README wins — and you
+The architecture source of truth is `ARCHITECTURE.md` (the Repo.io
+architecture document, originally installed from this kit's
+`README_repoio_openui5.md`). The root `README.md` is the project's front
+page on GitHub (overview, quick start, links to the docs site at
+`docs/site/`); keep its status summary in step with the milestone table in
+`ARCHITECTURE.md` §4.
+If anything in this file conflicts with ARCHITECTURE.md, ARCHITECTURE.md wins — and you
 must report the conflict so this file can be corrected.
 
 ---
@@ -37,7 +40,8 @@ Spark Structured Streaming, FastAPI and a Jena ontology service.
 
 - **Repo state:** M0 (scaffold, 12 modules, pom, Makefile, CI) is complete.
   M1–M9 are pending. Work milestone by milestone, in order.
-- **Phase 1 entities:** Customer, Vendor, Product (Book), Author, Employee,
+- **Phase 1 entities:** Customer, Vendor, Product (all sold items: books,
+  e-books, educational kits, stationery…), Author, Employee,
   Store/Outlet. `repoio-spec` owns their JSON Schemas.
 - **Two planes, cleanly split:** Postgres 15 is the *control plane*
   (metadata, workflow state, scripts, audit). Apache Iceberg is the *data
@@ -58,6 +62,7 @@ Spark Structured Streaming, FastAPI and a Jena ontology service.
 | `repoio-ui5-components/` | *(planned)* Reusable OpenUI5 controls (Table, Form, Diff, Lineage) |
 | `repoio-ui-core-components/` | React component library — migration baseline only, no new work |
 | `repoio-python-runtime/` | *(planned)* Isolated Python execution workers / kernels |
+| `repoio-export-worker/` | *(planned)* Node render worker for broadcast exports — ECharts SSR, headless Chromium PDF, PPTX, XLSX (ADR-0003) |
 | `repoio-stream/` | Spark Structured Streaming jobs (standardise → DQ → match → survivorship) |
 | `repoio-catalog/` | Iceberg REST catalog, table DDL, index config |
 | `repoio-ontology/` | *(planned)* Jena RDF/OWL ontology, SPARQL, SHACL, reasoning |
@@ -88,13 +93,17 @@ introduce a parallel technology without an approved ADR.
 | Query engines | Trino, Spark SQL |
 | Entity schemas | JSON Schema (OpenAPI 3.1) |
 | Frontend | **OpenUI5** (Apache 2.0 edition) |
-| Console shell | **sap.tnt.ToolPage + sap.tnt.ToolHeader + sap.tnt.SideNavigation (with search)** — theme **sap_fiori_3** (Quartz Light) |
+| Console shell | **sap.tnt.ToolPage + sap.tnt.ToolHeader + sap.tnt.SideNavigation (with search)** — theme **sap_horizon** (Morning Horizon, light; ADR-0010) |
 | Entity matching | **Splink** |
 | Data quality | **Great Expectations** |
+| Decision optimisation | **Google OR-Tools** (CP-SAT) — cost-based thresholds, steward assignment, blocking selection, cluster resolution (ADR-0013); approval routing and delegate suggestions (ADR-0019) |
 | Workflow engine | **Flowable** (behind an adapter) |
 | Ontology | **Apache Jena** (Fuseki, TDB2, SHACL, bounded reasoning) |
+| Broadcast export rendering | **Node** worker: ECharts server-side rendering, headless Chromium (PDF), `pptxgenjs`, `exceljs` (ADR-0003); mail via corporate SMTP relay |
 | AI agent interface | **MCP** server (JDK) |
+| Scheduler | **Apache Airflow 3.4** (patch pinned at M2); DAGs in `dags/<domain>/<repository>/<kind>/` folders (ADR-0005) |
 | Metadata store | Postgres 15 (control plane) + Iceberg (data plane) |
+| Search | **OpenSearch** (pinned, `repoio-shaded-deps`) — metadata + discovery-only golden-record search projection, Arabic analyser (ADR-0014) |
 
 Explicit traps to avoid:
 
@@ -105,12 +114,19 @@ Explicit traps to avoid:
   designing a screen around a control, verify it ships in the OpenUI5
   distribution; if not, document the exception. The console shell is
   `sap.tnt` (ToolPage / ToolHeader / SideNavigation with search) on the
-  `sap_fiori_3` theme — verified to ship in OpenUI5; do not replace it
+  `sap_horizon` theme (ADR-0010) — verified to ship in OpenUI5; do not replace it
   with a hand-built shell or a different theme.
-- **bpmn-js is the designer only; Flowable is the engine.** Never execute
-  workflow logic in the browser or in `repoio-service`.
+- **The Repo.io flow designer is the designer only; Flowable is the
+  engine** (ADR-0002 replaced bpmn-js). Never execute workflow logic in
+  the browser or in `repoio-service`; scripts compile to service tasks
+  that call the isolated workers, never to BPMN `scriptTask`.
 - **Splink owns matching, Great Expectations owns DQ.** Do not hand-roll
   either, and do not embed matching logic into ingestion.
+- **Optimisation suggests, people decide** (ADR-0013). OR-Tools proposes
+  thresholds, blocking sets, assignments and cluster splits; it never
+  publishes a model, merges records or overrides a steward. Grants and
+  segregation of duties are hard constraints. Solvers run server-side,
+  never in the browser.
 - **Jena reasoning is deliberately bounded.** Never promise or attempt full
   OWL 2 DL reasoning; keep the reasoner behind an adapter.
 - **Iceberg is pinned to spec v3.** The v3 features used: deletion vectors
@@ -120,14 +136,14 @@ Explicit traps to avoid:
   catalog versions support v3 before writing DDL.
 - **Kafka topic naming is fixed:** `raw.<entity>`, `staged.<entity>`,
   `matched.<entity>`, `golden.<entity>`, `changes.<entity>` — one subject
-  per entity, produced/consumed exactly as the README maps them.
+  per entity, produced/consumed exactly as ARCHITECTURE.md maps them.
 
 ## 5. Milestone → skills routing
 
 **Before writing code for any task, read the skill file whose domain
 matches.** This table is the routing — it tells you which skills to load at
 each milestone. If a task spans domains, load every relevant skill. If no
-skill matches, work from the root README and say so in your report.
+skill matches, work from ARCHITECTURE.md and say so in your report.
 
 | Milestone | Work | Skills to load (`.claude/skills/…`) | Acceptance criteria |
 |-----------|------|--------------------------------------|---------------------|
@@ -138,7 +154,7 @@ skill matches, work from the root README and say so in your report.
 | **M5** | MCP server + Entra ID auth + role-based access | `repoio-mcp-identity` | §M5 |
 | **M6** | Production hardening: k8s operator, OTel, backup, DR, Helm on AKS | `repoio-platform-ops` | §M6 |
 | **M7** | Workflow Designer: BPMN authoring + Flowable execution | `repoio-workflow-python` (§ M7 part) | §M7 |
-| **M8** | Python Workspace: editor, scripts, isolated execution | `repoio-workflow-python` (§ M8 part) | §M8 |
+| **M8** | Python runtime for workflow Script steps (no workspace screen, ADR-0004) | `repoio-workflow-python` (§ M8 part) | §M8 |
 | **M9** | Connections hub (admin-managed integrations, tokens) + workflow-driven write-back to C4C/ERP + data-platform federation | `repoio-integrations` | §M9 |
 | any | Request templates / reference data / domain scoping / role→domain visibility | `repoio-templates-refdata` | §M1/M4/M5 items |
 | any | Console screens / UX flows / persona journeys (any area) | read `docs/user-journey.md`, then the matching domain skill | journey file |
@@ -165,7 +181,7 @@ rule has a reason — understand it, then follow it.
    pass are worse than failing tests.
 3. **Be honest about status.** A planned feature stays "planned". Never
    mark, imply, or report a milestone or module as implemented when it is
-   not. Keep the root README milestone table accurate after every change.
+   not. Keep ARCHITECTURE.md milestone table accurate after every change.
 4. **Spec before code.** Every milestone gets a reviewed spec under
    `openspec/changes/` before implementation starts.
 5. **Contracts are spec-first.** `repoio-spec` JSON Schemas and OpenAPI are
@@ -200,6 +216,10 @@ rule has a reason — understand it, then follow it.
     plane (see §2). Adding a "quick" secondary index on Postgres or
     Elasticsearch for golden records re-creates the exact problem the
     Iceberg Index is meant to remove — raise it instead of doing it.
+    The one approved exception is the **search projection** (ADR-0014):
+    OpenSearch holds display fields only, to *find* a master ID; it is fed
+    from `changes.<entity>`, rebuildable from Iceberg, permission-filtered
+    in the query, and nothing ever serves or decides on a value from it.
 13. **Connection tokens are secret-store material, never database
     columns.** The `connections` registry holds references; Vault / Azure
     Key Vault holds the tokens (see the `repoio-integrations` skill). A
@@ -209,16 +229,17 @@ rule has a reason — understand it, then follow it.
     `changes.<entity>`.
 14. **Templates and reference data are domain-scoped.** One template
     belongs to exactly one domain; the closed domain enum is the Entity
-    list in README §3 (Customer, Vendor, Product, Author, Employee,
+    list in ARCHITECTURE.md §3 (Customer, Vendor, Product, Author, Employee,
     Store). A domain holds one or more repositories (ADR-0001), each
     with one assigned model version, fed by every business line's
     sources; a source may feed several repositories. The Templates catalog is filtered **server-side** by the
     user's role→domain grants — hiding rows in the UI is presentation,
     not authorization.
-    Reference-data lists are filtered by the selected target system at
-    the API level: C4C values must never reach an ERP-targeted request.
+    Reference-data lists are filtered by the template's target system
+    (set by the author, never by the requester — ADR-0015) at the API
+    level: C4C values must never reach an ERP-targeted request.
 15. **Relationships are governed first-class data, steward-edited.**
-    The relationship type catalog (README §2.3 seed catalog) is the
+    The relationship type catalog (ARCHITECTURE.md §2.3 seed catalog) is the
     only source of relationship types — never invent a type per
     screen. Creating and editing links is a steward RBAC action in
     exactly two modes: per record through the Relationship builder,
@@ -233,11 +254,13 @@ rule has a reason — understand it, then follow it.
     already exist (CR transitions, `changes.<entity>`, match
     confirmations) — never build a new event pipeline for it. The
     `announcements` table lives in the control plane with
-    draft → audience → publish window → retire (README §2.7). Feed
+    draft → audience → publish window → retire (ARCHITECTURE.md §2.7). Feed
     and announcement APIs are permission-filtered server-side; nothing
     in Feeds or on the Home strip writes master data, requests or
     workflows, and the audit trail — not the feed — stays the forensic
-    record.
+    record. Posts, comments, likes and mentions (ADR-0012) are
+    conversation only, domain-scoped server-side, and the personal
+    notification tray is fed by the same projection.
 
 ## 7. Verification protocol
 
@@ -270,7 +293,35 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   One module boundary per change; cross-module work is split into
   reviewable commits.
 - **Decisions:** accepted deviations from the kit live in
-  `docs/decisions/` (ADR-0001: a domain holds one or more repositories).
+  `docs/decisions/` (ADR-0001: a domain holds one or more repositories;
+  ADR-0002: the Repo.io flow designer replaces bpmn-js, Flowable stays;
+  ADR-0003: broadcast exports render in a Node worker; attachments up
+  to 10 MB, otherwise a link-only email; ADR-0004: no Python Workspace
+  screen, the Python runtime serves workflow Script steps only;
+  ADR-0005: Airflow 3.4, DAGs organised in domain → repository folders;
+  ADR-0006: data platforms read golden records through repository
+  connection details, not connection records; ADR-0007: S/4HANA change
+  capture through ODP / CDS delta over OData; ADR-0008: SQL Server
+  change capture through Change Tracking; ADR-0009: user directory synced
+  from Entra ID or SuccessFactors, roles on Department, Team or User;
+  ADR-0010: console theme Morning Horizon, `sap_horizon`;
+  ADR-0011 (proposed): Splink matching is incremental, blocked on
+  precomputed equality keys and measured against latency targets;
+  ADR-0012: discussions in Feeds and the personal notification tray;
+  ADR-0013: decision optimisation in matching with OR-Tools — suggestions
+  only; ADR-0014: global search in the top bar on OpenSearch, with a
+  discovery-only golden-record search projection; ADR-0015: template
+  authoring studio — widgets by schema type, tables for arrays,
+  tighten-only rules, simple conditions; the author fixes the target
+  system, and for C4C templates the account type; ADR-0016: custom REST
+  API connections — configuration only, resources as source tables;
+  ADR-0017: reference data hierarchies — parent lists and in-list
+  levels, codes per system, approval by the list's owner;
+  ADR-0018: employee master data from Orgarise over a REST API
+  connection, SAP SuccessFactors kept as a second option;
+  ADR-0019: operations research in workflows — team routing, delegate
+  and SLA suggestions; the SLA stays with the task owner on delegation,
+  assignment and reassign).
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
   config or commands.
@@ -278,11 +329,15 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   the visual contract for each page (see its README); the persona
   journeys in `docs/user-journey.md` are the UX contract for console screens — build and test screens against them,
   and update the file in the same change when a journey changes.
+- **Brand:** `docs/brand/` is the brand reference (logo files, colours,
+  typography) for presentations, documentation, exports and the console logo
+  and favicon. Use its logo files, never a retyped wordmark; the console theme
+  stays `sap_horizon` (ADR-0010).
 - **Language:** code, comments, commit messages, specs and docs in English.
   The product UI must support Arabic RTL and English LTR as first-class
   directions.
 - **README alignment:** when a milestone's status changes, update the root
-  README milestone table in the same change.
+  ARCHITECTURE.md milestone table in the same change.
 
 ## 9. Known risks that should shape decisions
 

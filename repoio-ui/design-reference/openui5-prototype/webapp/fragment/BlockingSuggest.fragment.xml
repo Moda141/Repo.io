@@ -1,0 +1,62 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+	<!-- ADR-0013 §3: the blocking rule set that captures the most labelled true pairs within the comparison budget of a
+	     micro-batch (budgeted maximum coverage, from the training job). Rules can be toggled to compare; "Apply to draft"
+	     replaces the draft model version's rules and ADR-0011's publish check still runs. -->
+	<Dialog id="bsDlg" title="{view>/mr/bs/title}" contentWidth="56rem" resizable="true" draggable="true" class="repoioOptDlg">
+		<content>
+			<VBox renderType="Bare" class="repoioOptBody">
+				<MessageStrip text="{view>/mr/bs/intro}" type="Information" showIcon="true"/>
+				<FlexBox wrap="Wrap" renderType="Bare" class="repoioOptKpis">
+					<VBox renderType="Bare" class="repoioOptKpi">
+						<Text text="{i18n>opt.bs.recall}" class="repoioUmMuted"/>
+						<ObjectNumber number="{= ${view>/mr/bs/recall} + '%' }" state="{view>/mr/bs/recallState}" textDirection="LTR" class="repoioOptBig"/>
+						<Text text="{view>/mr/bs/recallText}" class="repoioUmMuted"/>
+					</VBox>
+					<VBox renderType="Bare" class="repoioOptKpi repoioOptKpiWide">
+						<Text text="{i18n>opt.bs.comparisons}" class="repoioUmMuted"/>
+						<Text text="{view>/mr/bs/compText}" textDirection="LTR" class="repoioOptBigText"/>
+						<ProgressIndicator percentValue="{view>/mr/bs/compPct}" state="{= ${view>/mr/bs/compState} === 'Error' ? 'Error' : 'None' }" showValue="false" displayOnly="true" height="0.5rem" class="repoioOptBar"
+							ariaLabelledBy="bsBudgetText"/>
+						<Text id="bsBudgetText" text="{view>/mr/bs/budgetText}" class="repoioUmMuted"/>
+					</VBox>
+					<VBox renderType="Bare" class="repoioOptKpi">
+						<Text text="{i18n>opt.bs.currentSet}" class="repoioUmMuted"/>
+						<ObjectNumber number="{= ${view>/mr/bs/curRecall} + '%' }" textDirection="LTR" class="repoioOptBig"/>
+						<Text text="{view>/mr/bs/curText}" class="repoioUmMuted"/>
+					</VBox>
+				</FlexBox>
+				<Table items="{path: 'view>/mr/bs/rows', templateShareable: false}" class="repoioDenseTable" fixedLayout="false" popinLayout="GridSmall">
+					<columns>
+						<Column width="3rem" hAlign="Center"><Text text="{i18n>opt.bs.use}"/></Column>
+						<Column><Text text="{i18n>mr.blk.rule}"/></Column>
+						<Column hAlign="End" width="10rem"><Text text="{i18n>opt.bs.colComp}" tooltip="{i18n>opt.bs.colCompTip}"/></Column>
+						<Column hAlign="End" width="9rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>opt.bs.colCap}"/></Column>
+						<Column width="11rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>opt.bs.status}"/></Column>
+					</columns>
+					<items>
+						<ColumnListItem>
+							<CheckBox selected="{view>on}" select=".onBsToggle"/>
+							<VBox renderType="Bare">
+								<Text text="{view>text}"/>
+								<Text text="{view>fieldsText}" class="repoioJrTech" textDirection="LTR"/>
+							</VBox>
+							<ObjectNumber number="{view>compText}" state="{view>compState}" textDirection="LTR"/>
+							<Text text="{view>capText}" textDirection="LTR"/>
+							<HBox wrap="Wrap" renderType="Bare" class="repoioPersonLine">
+								<ObjectStatus text="{i18n>opt.bs.suggested}" state="Success" icon="sap-icon://accept" visible="{view>suggested}"/>
+								<ObjectStatus text="{i18n>opt.bs.inModel}" state="Information" visible="{view>current}"/>
+								<ObjectStatus text="{i18n>opt.bs.overAlone}" state="Error" visible="{view>over}"/>
+							</HBox>
+						</ColumnListItem>
+					</items>
+				</Table>
+				<Text text="{view>/mr/bs/unreach}" class="repoioUmMuted"/>
+			</VBox>
+		</content>
+		<buttons>
+			<Button text="{i18n>opt.bs.useSuggestion}" press=".onBsReset" type="Transparent"/>
+			<Button text="{i18n>opt.applyDraft}" type="Emphasized" enabled="{view>/mr/bs/canApply}" press=".onBsApply"/>
+			<Button text="{i18n>common.close}" press=".onOptClose"/>
+		</buttons>
+	</Dialog>
+</core:FragmentDefinition>

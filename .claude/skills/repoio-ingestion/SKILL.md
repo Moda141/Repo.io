@@ -23,6 +23,15 @@ SAP ERP (pull)  → Airflow ├─→ Kafka raw.<entity> → Spark (M3)
 SQL Server (pull)→ Airflow┘
 ```
 
+SAP ERP is **S/4HANA**: the pull DAG reads delta-enabled CDS views
+through **ODP over OData** (ADR-0007) — Business Partner based for
+customers and vendors, one delta token per view. Never the ODP RFC API,
+never ERP database tables or logs, never a full extract-and-compare.
+SQL Server pulls through **Change Tracking** (ADR-0008): one stored
+version per table, deletes emitted as delete events, a version out of
+retention stops the run for a governed re-initialisation; `rowversion`
+plus key reconciliation only for listed fallback tables.
+
 Push and pull converge on the **same** `raw.<entity>` topic. One subject
 per entity. Downstream stages subscribe; they never call connectors.
 
@@ -59,6 +68,11 @@ per entity. Downstream stages subscribe; they never call connectors.
 - Airflow DAGs: one DAG per source-entity pair, config-driven from
   `ingestion/pipelines/` YAML — no per-source hardcoded schedules buried
   in Python.
+- Airflow 3.4 line (patch pinned). Every DAG file lives in
+  `dags/<domain>/<repository>/<sync|dq>/`, or in `analytics/` /
+  `platform/` for cross-cutting jobs. DAG ID = path joined with `__`;
+  tags `domain:`, `repo:`, `kind:`. Deploy-generated flow DAGs hold only
+  the flow ID (ADR-0005).
 - Dev runs Redpanda; anything environment-specific stays in
   `docker/kafka/` compose files.
 
@@ -78,3 +92,13 @@ per entity. Downstream stages subscribe; they never call connectors.
 - Mocking the Kafka producer in tests so failures can never be caught.
 - Hardcoding SAP endpoint URLs or credentials in DAG code.
 - Inventing new topic names instead of `raw.<entity>`.
+
+## Generic REST connector (ADR-0016)
+
+A `rest_api` connection's resources are read by one generic connector in
+`ingestion/src/metadata` through an Airflow pull DAG: GET path, records
+JSONPath, key field, paging (page / offset / cursor / next link) and an
+*updated since* high-water mark per resource. Records land in
+`raw.<entity>` with the source key; nested objects flatten to dotted
+columns, arrays to child resources. No business logic or matching in the
+connector, and no scripting in its configuration.

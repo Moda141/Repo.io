@@ -4,9 +4,11 @@
 - [connectors/](connectors) — SAP C4C, SAP ERP, SQL Server, Excel/CSV
 - [deployment/](deployment) — Docker Compose, Kubernetes
 - [ui/](ui) — design system, screen catalog
+- [brand/](brand) — brand identity: logo files, colours, typography; the reference for presentations and documentation
 
 Agent kit and plan (source of truth together with the root `README.md` and `CLAUDE.md`):
 
+- [site/](site/) — the documentation site (static HTML, published to GitHub Pages)
 - [milestone-plan.md](milestone-plan.md) — acceptance criteria for M1–M9
 - [user-journey.md](user-journey.md) — personas and journeys J1–J13 (UX contract)
 - [ui-pages.md](ui-pages.md) — console navigation map, page by page

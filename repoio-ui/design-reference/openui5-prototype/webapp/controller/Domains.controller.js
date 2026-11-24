@@ -8,8 +8,11 @@ sap.ui.define([
 	"sap/m/ObjectStatus",
 	"sap/m/Label",
 	"sap/m/HBox",
-	"repoio/proto/control/PersonLink"
-], function (BaseController, MessageToast, ResponsivePopover, VBox, Text, ObjectAttribute, ObjectStatus, Label, HBox, PersonLink) {
+	"repoio/proto/control/PersonGroup",
+	"sap/m/Button",
+	"repoio/proto/util/repoConnect",
+	"repoio/proto/util/createFlows"
+], function (BaseController, MessageToast, ResponsivePopover, VBox, Text, ObjectAttribute, ObjectStatus, Label, HBox, PersonGroup, Button, RepoConnect, Flows) {
 	"use strict";
 
 	var FAV_KEY = "repoio-proto-catalog-favs",
@@ -17,7 +20,9 @@ sap.ui.define([
 		HEALTH = { Success: "healthy", Warning: "attention", Error: "attention", Information: "draft", None: "draft" };
 
 	/* SAP Datasphere "Catalog" layout for master-data domains and their assets. */
-	return BaseController.extend("repoio.proto.controller.Domains", {
+	var STATUS_ICON = { healthy: "sap-icon://sys-enter-2", attention: "sap-icon://alert", draft: "sap-icon://edit", archived: "sap-icon://locked", empty: "sap-icon://less" };
+
+	return BaseController.extend("repoio.proto.controller.Domains", Object.assign({}, RepoConnect, {
 		onInit: function () {
 			this.viewModel().setProperty("/lang", this.lang());
 			this.viewModel().setProperty("/cat", { tab: "all", q: "", mode: "cards", showFilters: false, items: [], facets: [], counts: {}, active: 0 });
@@ -40,9 +45,10 @@ sap.ui.define([
 				domains = D.getProperty("/domains"), favs = this.store(FAV_KEY) || {}, ar = this.lang() === "ar", n = this.fmt.num, all = [];
 			var domName = function (id) { return that.domainName(domains.filter(function (d) { return d.id === id; })[0]); };
 			var item = function (o) {
-				o.people = o.people || []; o.owner = o.people[0] || ""; o.moreOwners = o.people.length > 1 ? "+" + (o.people.length - 1) : "";
+				o.people = o.people || []; o.owner = o.people[0] || "";
 				o.fav = !!favs[o.id]; o.typeText = that.text("cat.type." + o.type);
 				o.statusText = that.text(o.statusKey === "empty" ? "domains.noRepo" : "health." + o.statusKey);
+				o.statusIcon = STATUS_ICON[o.statusKey] || "";
 				o.search = [o.id, o.title, o.context, o.desc].concat(o.people).join(" ").toLowerCase();
 				all.push(o);
 			};
@@ -101,7 +107,7 @@ sap.ui.define([
 			var facet = function (key, values) {
 				return { key: key, title: that.text(key === "domain" ? "home.filter.domain" : "domains.col.status"),
 					values: values.map(function (v) {
-						return { key: v.key, text: v.text, selected: !!sel[key][v.key],
+						return { key: v.key, text: v.text, icon: v.icon, selected: !!sel[key][v.key],
 							count: (that._all.filter(function (o) { return inTab(o) && match(o, key) && (key === "domain" ? o.domains.indexOf(v.key) > -1 : o.statusKey === v.key); }).length) };
 					}) };
 			};
@@ -110,9 +116,10 @@ sap.ui.define([
 			V.setProperty("/cat/active", Object.keys(sel.domain).length + Object.keys(sel.status).length);
 			V.setProperty("/cat/resultText", this.text("cat.results", [items.length]));
 			V.setProperty("/cat/facets", [
-				facet("domain", this._domains.map(function (d) { return { key: d.id, text: that.domainName(d) }; })),
+				facet("domain", this._domains.map(function (d) { return { key: d.id, text: that.domainName(d), icon: d.icon }; })),
 				facet("status", ["healthy", "attention", "draft", "archived", "empty"].map(function (k) {
-					return { key: k, text: that.text(k === "empty" ? "domains.noRepo" : "health." + k) }; }))
+					return { key: k, text: that.text(k === "empty" ? "domains.noRepo" : "health." + k),
+						icon: { healthy: "sap-icon://sys-enter-2", attention: "sap-icon://alert", draft: "sap-icon://edit", archived: "sap-icon://locked", empty: "sap-icon://less" }[k] }; }))
 			]);
 		},
 
@@ -148,20 +155,36 @@ sap.ui.define([
 			try { navigator.clipboard.writeText(url).then(done, done); } catch (err) { done(); }
 		},
 
-		/* Quick view of an asset (no detail pages in this prototype scope). */
+		onCreateDomain: function () {
+			var that = this, V = this.viewModel();
+			Flows.createDomain(this, function (req) {
+				var p = (V.getProperty("/cat/pending") || []).concat([req]);
+				V.setProperty("/cat/pending", p);
+				V.setProperty("/cat/pendingText", that.text("cdom.pending", [p.length, p.map(function (x) { return x.name + " (" + x.id + ")"; }).join("، ")]));
+			});
+		},
+
+		/* Repositories and tables open their own pages; domains and sources show a quick view. */
 		onOpen: function (e) {
-			var o = this._ctx(e), that = this, oBox = new VBox().addStyleClass("sapUiSmallMargin");
+			var o = this._ctx(e), that = this, oBox = new VBox().addStyleClass("sapUiSmallMargin"), k = o.id.split(":")[1];
+			if (o.type === "domain") { this.router().navTo("domain", { domain: k }); return; }
+			if (o.type === "repository") { this.router().navTo("repository", { repo: k }); return; }
+			if (o.type === "table") { var t = k.split("."); this.router().navTo("table", { source: t[0], schema: t[1], table: t[2] }); return; }
 			oBox.addItem(new ObjectStatus({ text: o.typeText + " · " + o.statusText, state: o.state }).addStyleClass("sapUiTinyMarginBottom"));
 			oBox.addItem(new Text({ text: o.desc }).addStyleClass("sapUiSmallMarginBottom"));
 			o.facts.forEach(function (f) { oBox.addItem(new ObjectAttribute({ title: that.text(f[0]), text: String(f[1]) })); });
 			if (o.people.length) {
 				oBox.addItem(new Label({ text: that.text(o.people.length > 1 ? "repo.owners" : "domain.owner") }).addStyleClass("sapUiSmallMarginTop sapUiTinyMarginBottom"));
-				oBox.addItem(new HBox({ items: o.people.map(function (n) { return new PersonLink({ name: n }).addStyleClass("sapUiTinyMarginEnd"); }) }));
+				oBox.addItem(new PersonGroup({ names: o.people, title: that.text("repo.owners") }));
+			}
+			if (o.type === "repository") {
+				oBox.addItem(new Button({ text: that.text("rc.open"), icon: "sap-icon://connected", type: "Emphasized",
+					press: function () { oPop.close(); that._openRepoConnect(o.id.split(":")[1]); } }).addStyleClass("sapUiSmallMarginTop"));
 			}
 			var oPop = new ResponsivePopover({ title: o.title, contentWidth: "22rem", placement: "Auto", content: [oBox],
 				afterClose: function () { oPop.destroy(); } });
 			this.getView().addDependent(oPop);
 			oPop.openBy(e.getSource());
 		}
-	});
+	}));
 });

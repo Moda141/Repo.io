@@ -1,0 +1,47 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:l="sap.ui.layout">
+	<!-- ADR-0015 §1: a new template starts from the domain (granted domains only) and the nature of the request, which gives
+	     a starter layout. -->
+	<Dialog id="ntDialog" title="{i18n>nt.title}" contentWidth="40rem" class="sapUiContentPadding repoioNt" afterClose=".onNewClosed">
+		<VBox renderType="Bare">
+			<Label text="{i18n>nt.domain}" labelFor="ntDomain" required="true"/>
+			<SegmentedButton id="ntDomain" selectedKey="{nt>/domain}" items="{nt>/domains}" selectionChange=".onNewScope" class="sapUiSmallMarginBottom">
+				<items><SegmentedButtonItem key="{nt>key}" text="{nt>text}"/></items>
+			</SegmentedButton>
+			<Label text="{i18n>nt.origin}" labelFor="ntOrigin" required="true"/>
+			<SegmentedButton id="ntOrigin" selectedKey="{nt>/origin}" class="sapUiTinyMarginBottom">
+				<items>
+					<SegmentedButtonItem key="source" text="{i18n>nt.origin.source}" icon="sap-icon://table-view"/>
+					<SegmentedButtonItem key="custom" text="{i18n>nt.origin.custom}" icon="sap-icon://add-product"/>
+				</items>
+			</SegmentedButton>
+			<Text text="{= ${nt>/origin} === 'custom' ? ${i18n>nt.origin.customHint} : ${i18n>nt.origin.sourceHint} }" class="repoioMuted sapUiSmallMarginBottom"/>
+			<Label text="{i18n>nt.type}" required="true"/>
+			<List id="ntTypes" items="{nt>/types}" mode="SingleSelectMaster" selectionChange=".onNewType" class="repoioNtTypes sapUiSmallMarginBottom">
+				<StandardListItem title="{nt>text}" description="{nt>desc}" icon="{nt>icon}" selected="{nt>selected}" iconInset="false"/>
+			</List>
+			<l:Grid defaultSpan="L6 M6 S12" vSpacing="0" hSpacing="1">
+				<VBox>
+					<Label text="{i18n>ts.source}" labelFor="ntTarget" required="true"/>
+					<SegmentedButton id="ntTarget" selectedKey="{nt>/target}" items="{nt>/systems}" selectionChange=".onNewScope">
+						<items><SegmentedButtonItem key="{nt>key}" text="{nt>text}"/></items>
+					</SegmentedButton>
+				</VBox>
+				<VBox/>
+				<VBox>
+					<Label text="{i18n>nt.nameAr}" labelFor="ntAr" required="true"/>
+					<Input id="ntAr" value="{nt>/ar}" textDirection="RTL" valueLiveUpdate="true"/>
+				</VBox>
+				<VBox>
+					<Label text="{i18n>nt.nameEn}" labelFor="ntEn" required="true"/>
+					<Input id="ntEn" value="{nt>/en}" textDirection="LTR" valueLiveUpdate="true"/>
+				</VBox>
+			</l:Grid>
+			<Text text="{nt>/scopeNote}" class="repoioMuted sapUiTinyMarginTop"/>
+			<MessageStrip text="{nt>/hint}" type="Information" showIcon="true" class="sapUiSmallMarginTop"/>
+		</VBox>
+		<beginButton>
+			<Button id="ntCreate" text="{i18n>nt.create}" type="Emphasized" press=".onNewCreate" enabled="{= !!${nt>/type} &amp;&amp; !!${nt>/ar} &amp;&amp; !!${nt>/en} }"/>
+		</beginButton>
+		<endButton><Button text="{i18n>common.cancel}" press=".onNewCancel"/></endButton>
+	</Dialog>
+</core:FragmentDefinition>

@@ -3,7 +3,7 @@
 AI coding agents: **[CLAUDE.md](CLAUDE.md) is the operating manual** —
 milestone routing, guardrails and the verification protocol. Domain skills
 live in `.claude/skills/`. The architecture source of truth is the root
-[README.md](README.md); accepted deviations are recorded in
+[ARCHITECTURE.md](ARCHITECTURE.md); accepted deviations are recorded in
 [docs/decisions/](docs/decisions/).
 
 For any console screen, read the page's approved prototype in

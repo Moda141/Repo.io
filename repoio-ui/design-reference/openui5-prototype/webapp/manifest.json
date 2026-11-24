@@ -71,6 +71,78 @@
 			"home": {
 				"type": "sap.ui.model.json.JSONModel",
 				"uri": "model/home.json"
+			},
+			"workflows": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/workflows.json"
+			},
+			"runs": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/runs.json"
+			},
+			"analytics": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/analytics.json"
+			},
+			"sync": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/sync.json"
+			},
+			"admin": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/admin.json"
+			},
+			"users": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/users.json"
+			},
+			"api": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/api.json"
+			},
+			"rules": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/rules.json"
+			},
+			"apidocs": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/apidocs.json"
+			},
+			"golden": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/golden.json"
+			},
+			"stewardship": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/stewardship.json"
+			},
+			"guides": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/guides.json"
+			},
+			"optimise": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/optimise.json"
+			},
+			"tables": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/tables.json"
+			},
+			"dq": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/dq.json"
+			},
+			"feeds": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/feeds.json"
+			},
+			"templates": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/templates.json"
+			},
+			"refdata": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/refdata.json"
 			}
 		},
 		"resources": {
@@ -100,9 +172,199 @@
 					"target": "home"
 				},
 				{
+					"name": "domain",
+					"pattern": "domains/domain/{domain}",
+					"target": "domain"
+				},
+				{
+					"name": "repository",
+					"pattern": "domains/repository/{repo}",
+					"target": "repository"
+				},
+				{
+					"name": "table",
+					"pattern": "domains/table/{source}/{schema}/{table}",
+					"target": "table"
+				},
+				{
 					"name": "domains",
 					"pattern": "domains/:item:",
 					"target": "domains"
+				},
+				{
+					"name": "connections",
+					"pattern": "connections/:conn:",
+					"target": "connections"
+				},
+				{
+					"name": "ontology",
+					"pattern": "ontology",
+					"target": "ontology"
+				},
+				{
+					"name": "workflows",
+					"pattern": "workflows",
+					"target": "workflows"
+				},
+				{
+					"name": "workflow",
+					"pattern": "workflows/new",
+					"target": "workflow"
+				},
+				{
+					"name": "jobs",
+					"pattern": "jobs/runs",
+					"target": "jobs"
+				},
+				{
+					"name": "streams",
+					"pattern": "jobs/streams",
+					"target": "streams"
+				},
+				{
+					"name": "jobRun",
+					"pattern": "jobs/runs/{runId}",
+					"target": "jobRun"
+				},
+				{
+					"name": "reports",
+					"pattern": "analytics/reports",
+					"target": "reports"
+				},
+				{
+					"name": "report",
+					"pattern": "analytics/reports/{id}",
+					"target": "report"
+				},
+				{
+					"name": "studio",
+					"pattern": "analytics/studio/{id}/:mode:",
+					"target": "studio"
+				},
+				{
+					"name": "broadcasts",
+					"pattern": "analytics/broadcasts:?query:",
+					"target": "broadcasts"
+				},
+				{
+					"name": "dataSync",
+					"pattern": "integration/sync",
+					"target": "dataSync"
+				},
+				{
+					"name": "dataSyncFlow",
+					"pattern": "integration/sync/{id}",
+					"target": "dataSyncFlow"
+				},
+				{
+					"name": "apiReference",
+					"pattern": "integration/api/reference/:api:",
+					"target": "apiReference"
+				},
+				{
+					"name": "apiManagement",
+					"pattern": "integration/api",
+					"target": "apiManagement"
+				},
+				{
+					"name": "users",
+					"pattern": "admin/users/:user:",
+					"target": "users"
+				},
+				{
+					"name": "roles",
+					"pattern": "admin/roles/:role:",
+					"target": "roles"
+				},
+				{
+					"name": "system",
+					"pattern": "admin/system/:section:",
+					"target": "system"
+				},
+				{
+					"name": "announcements",
+					"pattern": "admin/announcements/:id:",
+					"target": "announcements"
+				},
+				{
+					"name": "audit",
+					"pattern": "admin/audit:?query:",
+					"target": "audit"
+				},
+				{
+					"name": "models",
+					"pattern": "stewardship/models/:model:",
+					"target": "models"
+				},
+				{
+					"name": "goldenLineage",
+					"pattern": "golden-records/{repo}/{id}/lineage:?query:",
+					"target": "goldenLineage"
+				},
+				{
+					"name": "goldenRecord",
+					"pattern": "golden-records/{repo}/{id}",
+					"target": "goldenRecord"
+				},
+				{
+					"name": "goldenRecords",
+					"pattern": "golden-records/:repo:",
+					"target": "goldenRecords"
+				},
+				{
+					"name": "matches",
+					"pattern": "stewardship/matches/:id::?query:",
+					"target": "matches"
+				},
+				{
+					"name": "quarantine",
+					"pattern": "stewardship/quarantine/:id:",
+					"target": "quarantine"
+				},
+				{
+					"name": "dqTests",
+					"pattern": "data-quality/tests:?query:",
+					"target": "dqTests"
+				},
+				{
+					"name": "dqEdit",
+					"pattern": "data-quality/tests/{id}/edit:?query:",
+					"target": "dqEdit"
+				},
+				{
+					"name": "dqTest",
+					"pattern": "data-quality/tests/{id}",
+					"target": "dqTest"
+				},
+				{
+					"name": "dqAlerts",
+					"pattern": "data-quality/alerts/:tab:",
+					"target": "dqAlerts"
+				},
+				{
+					"name": "feeds",
+					"pattern": "feeds/:view:",
+					"target": "feeds"
+				},
+				{
+					"name": "templates",
+					"pattern": "requests/templates",
+					"target": "templates"
+				},
+				{
+					"name": "template",
+					"pattern": "requests/templates/{id}:?query:",
+					"target": "template"
+				},
+				{
+					"name": "refdata",
+					"pattern": "requests/reference-data",
+					"target": "refdata"
+				},
+				{
+					"name": "refList",
+					"pattern": "requests/reference-data/{id}",
+					"target": "refList"
 				},
 				{
 					"name": "page",
@@ -121,10 +383,200 @@
 					"name": "Domains",
 					"level": 2
 				},
+				"models": {
+					"id": "models",
+					"name": "ModelsRules",
+					"level": 2
+				},
 				"placeholder": {
 					"id": "placeholder",
 					"name": "Placeholder",
 					"level": 2
+				},
+				"workflow": {
+					"id": "workflow",
+					"name": "WorkflowDesigner",
+					"level": 2
+				},
+				"ontology": {
+					"id": "ontology",
+					"name": "Ontology",
+					"level": 2
+				},
+				"connections": {
+					"id": "connections",
+					"name": "Connections",
+					"level": 1
+				},
+				"workflows": {
+					"id": "workflows",
+					"name": "WorkflowsList",
+					"level": 2
+				},
+				"jobs": {
+					"id": "jobs",
+					"name": "JobRuns",
+					"level": 2
+				},
+				"streams": {
+					"id": "streams",
+					"name": "Streams",
+					"level": 2
+				},
+				"jobRun": {
+					"id": "jobRun",
+					"name": "JobRun",
+					"level": 3
+				},
+				"reports": {
+					"id": "reports",
+					"name": "ReportsList",
+					"level": 2
+				},
+				"report": {
+					"id": "report",
+					"name": "Report",
+					"level": 3
+				},
+				"studio": {
+					"id": "studio",
+					"name": "Studio",
+					"level": 3
+				},
+				"broadcasts": {
+					"id": "broadcasts",
+					"name": "Broadcasts",
+					"level": 2
+				},
+				"dataSync": {
+					"id": "dataSync",
+					"name": "DataSyncList",
+					"level": 2
+				},
+				"dataSyncFlow": {
+					"id": "dataSyncFlow",
+					"name": "DataSync",
+					"level": 3
+				},
+				"system": {
+					"id": "system",
+					"name": "SystemConfig",
+					"level": 2
+				},
+				"announcements": {
+					"id": "announcements",
+					"name": "Announcements",
+					"level": 2
+				},
+				"audit": {
+					"id": "audit",
+					"name": "AuditLog",
+					"level": 2
+				},
+				"users": {
+					"id": "users",
+					"name": "UserManagement",
+					"level": 2
+				},
+				"roles": {
+					"id": "roles",
+					"name": "RolesAccess",
+					"level": 2
+				},
+				"apiManagement": {
+					"id": "apiManagement",
+					"name": "ApiManagement",
+					"level": 2
+				},
+				"apiReference": {
+					"id": "apiReference",
+					"name": "ApiReference",
+					"level": 3
+				},
+				"goldenRecords": {
+					"id": "goldenRecords",
+					"name": "GoldenRecords",
+					"level": 2
+				},
+				"goldenRecord": {
+					"id": "goldenRecord",
+					"name": "GoldenRecord",
+					"level": 3
+				},
+				"goldenLineage": {
+					"id": "goldenLineage",
+					"name": "GoldenLineage",
+					"level": 4
+				},
+				"matches": {
+					"id": "matches",
+					"name": "MatchDetection",
+					"level": 2
+				},
+				"quarantine": {
+					"id": "quarantine",
+					"name": "Quarantine",
+					"level": 2
+				},
+				"dqTests": {
+					"id": "dqTests",
+					"name": "DqTests",
+					"level": 2
+				},
+				"dqTest": {
+					"id": "dqTest",
+					"name": "DqTest",
+					"level": 3
+				},
+				"dqEdit": {
+					"id": "dqEdit",
+					"name": "DqEditor",
+					"level": 4
+				},
+				"feeds": {
+					"id": "feeds",
+					"name": "Feeds",
+					"level": 1
+				},
+				"dqAlerts": {
+					"id": "dqAlerts",
+					"name": "DqAlerts",
+					"level": 2
+				},
+				"domain": {
+					"id": "domain",
+					"name": "DomainOverview",
+					"level": 2
+				},
+				"repository": {
+					"id": "repository",
+					"name": "Repository",
+					"level": 2
+				},
+				"table": {
+					"id": "table",
+					"name": "Table",
+					"level": 3
+				},
+				"templates": {
+					"id": "templates",
+					"name": "TemplatesList",
+					"level": 2
+				},
+				"template": {
+					"id": "template",
+					"name": "TemplateStudio",
+					"level": 3
+				},
+				"refdata": {
+					"id": "refdata",
+					"name": "RefData",
+					"level": 2
+				},
+				"refList": {
+					"id": "refList",
+					"name": "RefList",
+					"level": 3
 				}
 			}
 		}

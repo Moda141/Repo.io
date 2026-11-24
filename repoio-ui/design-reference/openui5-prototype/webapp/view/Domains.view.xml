@@ -1,7 +1,7 @@
 <mvc:View controllerName="repoio.proto.controller.Domains"
 	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.proto.control">
 	<!-- SAP Datasphere "Catalog" layout: dark search header, type tabs, result cards (or list) -->
-	<f:DynamicPage id="page" headerExpanded="true" stickySubheaderProvider="tabs" class="repoioCatalog">
+	<f:DynamicPage id="page" headerExpanded="true" stickySubheaderProvider="tabs" class="repoioCatalog repoioEdge">
 		<f:header>
 			<f:DynamicPageHeader pinnable="false">
 				<VBox alignItems="Center" class="repoioCatHero">
@@ -37,11 +37,13 @@
 						<IconTabFilter key="recent" text="{i18n>cat.tab.recent}"/>
 					</items>
 				</IconTabBar>
+				<MessageStrip text="{view>/cat/pendingText}" type="Information" showIcon="true" visible="{= !!${view>/cat/pendingText} }" class="repoioCatPending"/>
 				<OverflowToolbar style="Clear" class="repoioCatBar">
 					<ToggleButton icon="sap-icon://filter" type="Transparent" pressed="{view>/cat/showFilters}" tooltip="{i18n>cat.filters}"/>
 					<Title text="{view>/cat/resultText}" level="H2" titleStyle="H6"/>
 					<Link text="{i18n>cat.clearAll}" visible="{= ${view>/cat/active} > 0 }" press=".onClearFacets"/>
 					<ToolbarSpacer/>
+					<Button text="{i18n>cdom.button}" icon="sap-icon://add" type="Transparent" press=".onCreateDomain"/>
 					<Button icon="sap-icon://refresh" type="Transparent" tooltip="{i18n>cat.refresh}" press=".onRefresh"/>
 					<SegmentedButton selectedKey="{view>/cat/mode}">
 						<items>
@@ -51,26 +53,27 @@
 					</SegmentedButton>
 				</OverflowToolbar>
 
-				<FlexBox alignItems="Start" class="repoioCatBody">
-					<!-- Filter panel (Datasphere: the filter icon opens facets beside the results) -->
-					<VBox visible="{view>/cat/showFilters}" width="15rem" class="repoioCatFacets">
-						<VBox class="repoioCatFacet">
-							<Title text="{view>/cat/facets/0/title}" level="H3" titleStyle="H6" class="sapUiTinyMarginBottom"/>
-							<List items="{view>/cat/facets/0/values}" mode="MultiSelect" includeItemNavigation="false" selectionChange=".onFacetChange"
-								showSeparators="None" backgroundDesign="Transparent" app:facet="domain" xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
-								<StandardListItem title="{view>text}" counter="{view>count}" selected="{view>selected}"/>
-							</List>
-						</VBox>
-						<VBox class="repoioCatFacet">
-							<Title text="{view>/cat/facets/1/title}" level="H3" titleStyle="H6" class="sapUiTinyMarginBottom"/>
-							<List items="{view>/cat/facets/1/values}" mode="MultiSelect" includeItemNavigation="false" selectionChange=".onFacetChange"
-								showSeparators="None" backgroundDesign="Transparent" app:facet="status" xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
-								<StandardListItem title="{view>text}" counter="{view>count}" selected="{view>selected}"/>
-							</List>
-						</VBox>
+				<FlexBox alignItems="Stretch" class="repoioCatBody">
+					<customData><core:CustomData key="mode" value="{view>/cat/mode}" writeToDom="true"/></customData>
+					<!-- Filter panel (Datasphere Repository Explorer: "Filter by" with facet groups and counts) -->
+					<VBox visible="{view>/cat/showFilters}" width="15rem" class="repoioFacetPanel" renderType="Bare">
+						<HBox alignItems="Center" justifyContent="SpaceBetween" class="repoioFacetHead">
+							<Title text="{i18n>wl.filterBy}" level="H3" titleStyle="H5"/>
+							<Button icon="sap-icon://clear-filter" type="Transparent" tooltip="{i18n>cat.clearAll}" enabled="{= ${view>/cat/active} > 0 }" press=".onClearFacets"/>
+						</HBox>
+						<Title text="{view>/cat/facets/0/title}" level="H4" class="repoioFacetGroup"/>
+						<List items="{view>/cat/facets/0/values}" mode="MultiSelect" includeItemNavigation="false" selectionChange=".onFacetChange"
+							showSeparators="None" class="repoioFacetList" app:facet="domain" xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
+							<StandardListItem title="{view>text}" icon="{view>icon}" counter="{view>count}" selected="{view>selected}"/>
+						</List>
+						<Title text="{view>/cat/facets/1/title}" level="H4" class="repoioFacetGroup"/>
+						<List items="{view>/cat/facets/1/values}" mode="MultiSelect" includeItemNavigation="false" selectionChange=".onFacetChange"
+							showSeparators="None" class="repoioFacetList" app:facet="status" xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
+							<StandardListItem title="{view>text}" icon="{view>icon}" counter="{view>count}" selected="{view>selected}"/>
+						</List>
 					</VBox>
 
-					<VBox width="100%">
+					<VBox width="100%" class="repoioCatResults">
 						<layoutData><FlexItemData growFactor="1" shrinkFactor="1" minWidth="0"/></layoutData>
 						<IllustratedMessage visible="{= ${view>/cat/items}.length === 0 }" illustrationType="sapIllus-NoSearchResults" illustrationSize="Dialog"
 							title="{i18n>cat.noResults}" description="{i18n>cat.noResultsHint}"/>
@@ -82,26 +85,25 @@
 								<f:Card class="repoioCatCard">
 									<f:layoutData><f:GridContainerItemLayoutData columns="4" rows="1"/></f:layoutData>
 									<f:content>
-										<VBox width="100%" class="repoioCatCardBody">
-											<HBox justifyContent="End" class="repoioCatCardTop">
-												<Button icon="sap-icon://chain-link" type="Transparent" tooltip="{i18n>cat.copyLink}" press=".onCopyLink"/>
-											</HBox>
-											<HBox alignItems="Start" class="repoioCatCardMain">
+										<VBox width="100%" class="repoioCatCardBody" renderType="Bare">
+											<HBox alignItems="Start" class="repoioCatCardMain" renderType="Bare">
 												<core:Icon src="{view>icon}" size="1.25rem" color="Default" class="repoioCatIcon"/>
-												<VBox>
-													<Link text="{view>title}" press=".onOpen" wrapping="true"/>
-													<Label text="{view>typeText} | {view>context}" wrapping="true"/>
+												<VBox class="repoioCatHead" renderType="Bare">
+													<Link text="{view>title}" press=".onOpen" wrapping="false" tooltip="{view>title}"/>
+													<Label text="{view>typeText} · {view>context}" wrapping="false" tooltip="{view>typeText} · {view>context}"/>
 												</VBox>
 											</HBox>
 											<Text text="{view>desc}" maxLines="2" class="repoioCatDesc"/>
-											<HBox visible="{= !!${view>owner} }" alignItems="Center" class="repoioCatOwner">
-												<rc:PersonLink name="{view>owner}"/>
-												<Label text="{view>moreOwners}" visible="{= !!${view>moreOwners} }" class="sapUiTinyMarginBegin"/>
+											<HBox visible="{= !!${view>owner} }" alignItems="Center" class="repoioCatOwner" renderType="Bare">
+												<rc:PersonGroup names="{view>people}" title="{i18n>repo.owners}"/>
 											</HBox>
-											<HBox justifyContent="SpaceBetween" alignItems="Center" class="repoioCatCardFoot">
-												<ObjectStatus text="{view>statusText}" state="{view>state}"/>
-												<Button icon="{= ${view>fav} ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }" type="Transparent"
-													tooltip="{= ${view>fav} ? ${i18n>cat.unfav} : ${i18n>cat.fav} }" press=".onFav" class="repoioCatStar"/>
+											<HBox justifyContent="SpaceBetween" alignItems="Center" class="repoioCatCardFoot" renderType="Bare">
+												<GenericTag text="{view>statusText}" status="{view>state}" design="Full" class="repoioSitTag"/>
+												<HBox alignItems="Center" renderType="Bare">
+													<Button icon="sap-icon://chain-link" type="Transparent" tooltip="{i18n>cat.copyLink}" press=".onCopyLink"/>
+													<Button icon="{= ${view>fav} ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }" type="Transparent"
+														tooltip="{= ${view>fav} ? ${i18n>cat.unfav} : ${i18n>cat.fav} }" press=".onFav" class="repoioCatStar"/>
+												</HBox>
 											</HBox>
 										</VBox>
 									</f:content>
@@ -110,7 +112,7 @@
 						</f:GridContainer>
 
 						<Table items="{view>/cat/items}" visible="{= ${view>/cat/mode} === 'list' &amp;&amp; ${view>/cat/items}.length > 0 }" popinLayout="GridSmall"
-							sticky="ColumnHeaders">
+							sticky="ColumnHeaders" class="repoioDenseTable">
 							<columns>
 								<Column width="30%"><Text text="{i18n>dsp.businessName}"/></Column>
 								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>repo.type}"/></Column>
@@ -128,9 +130,9 @@
 									</HBox>
 									<Text text="{view>typeText}"/>
 									<Text text="{view>context}"/>
-									<rc:PersonLink name="{view>owner}"/>
-									<ObjectStatus text="{view>statusText}" state="{view>state}"/>
-									<Text text="{view>updated}"/>
+									<rc:PersonGroup names="{view>people}" title="{i18n>repo.owners}"/>
+									<GenericTag text="{view>statusText}" status="{view>state}" design="Full" class="repoioSitTag"/>
+									<Text text="{view>updated}" wrapping="false"/>
 									<HBox justifyContent="End">
 										<Button icon="sap-icon://chain-link" type="Transparent" tooltip="{i18n>cat.copyLink}" press=".onCopyLink"/>
 										<Button icon="{= ${view>fav} ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }" type="Transparent"

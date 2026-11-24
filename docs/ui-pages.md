@@ -2,7 +2,8 @@
 
 > v0.7 — added Feeds (Activity + Announcements) and Announcements
 > authoring in Administration; v0.6 — shell locked: Tool Page Layout +
-> sap.tnt.SideNavigation (with search) on the Quartz Light theme;
+> sap.tnt.SideNavigation (with search) on the Quartz Light theme (now
+> Morning Horizon, ADR-0010);
 > v0.5 — added the Relationships group (Relationships list +
 > Relationship builder): steward-owned governed instance links,
 > edited per record or by bulk upload — always as change requests;
@@ -25,6 +26,10 @@
    lineage, relationship links, field-level change history; explicit
    "Request a change" and "Add relationship" entries.
    Golden records are never edited inline. [J2]
+   Prototype: **Golden records management** — a List Report (variant,
+   filter bar, Adapt Filters, Go), the record as an Object Page (anchor
+   bar with sub-sections, provenance on every value) and a column-level
+   lineage page for one customer.
 
 3. **Feeds** — the awareness surface; one page, two tabs:
    **Activity** — an event-driven stream for the domains the user can
@@ -38,7 +43,9 @@
    remains the forensic source. Backed by a control-plane activity
    table fed from existing platform events (CR transitions,
    `changes.<entity>` topics, match confirmations) — no new event
-   pipeline. [J13]
+   pipeline. Discussions (ADR-0012): a composer to post an update to a
+   domain channel, likes and comment threads on posts and activity
+   events, @mentions; conversation only, never a data action. [J13]
 
 4. **Business operation**
    - **Favorites** — *personal shortcuts: filtered views over the same
@@ -56,8 +63,34 @@
      more — ADR-0001): per repository its assigned model, golden records
      it holds, contributing data sources, ID prefix, owner team, status;
      per data source the repositories it feeds; per field the
-     repositories and model attributes it maps to. Prototype:
-     `repoio-ui/design-reference/prototypes/02-domains.html`.
+     repositories and model attributes it maps to. Each repository card
+     opens **Connection details**: JDBC, ODBC, Python, Databricks and
+     Snowflake values and snippets to read its golden tables (ADR-0006,
+     J16 step 7). A domain opens its **overview** (SAP Fiori Overview
+     Page: variant, repository and source-system filters, KPI cards for
+     golden records, data quality against the target, the match review
+     queue and quarantine — each with a "By …" switch and a chart — a
+     repositories card whose names open the repository page, a link card
+     to the domain's work pages and a donut of source records by system).
+     *Create domain* is a request, not a create: domains are a closed
+     list in the contract (repoio-spec), so the request goes to platform
+     administrators and the domain appears after approval with its entity
+     schema in a new contract version. The domain overview has *Create
+     repository* (a draft; next come data sources, the match model, then
+     publishing), and the repository page has *Add data source* (a
+     connection from the Connections hub plus the objects to read; it
+     becomes a draft replication flow in Data sync).
+     A repository opens its own page (S/4HANA object
+     page with tabs: general information, attributes with matching role
+     and survivorship rule, golden records with their rating, data
+     sources, tables); a source table opens a page in the
+     SAP Datasphere Data Builder pattern (General, Columns, Associations,
+     Business purpose, Data quality review, Dependent objects, docked
+     data preview as grid tables with Data and Errors). Both read only.
+     Data previews (table, ontology record links) use one grid table
+     look: title with count, bordered columns, multi-value columns as
+     tokens. [J2]
+     Prototype: `repoio-ui/design-reference/prototypes/02-domains.html`.
    - **Golden Records management** — steward working area over the records
      themselves: browse per domain, inspect, review states, history.
      Shares the record-detail component with Explore. [J2, J5]
@@ -97,18 +130,49 @@
        - **(→) Templates catalog** — what requesters pick from:
          role-filtered, grouped by domain; opens the request form with
          reference lists and duplicate check. [J3]
-       - **(+) Template authoring** — steward side: draft → approve →
-         publish, versioning, archive, visibility preview. [J6]
+       - **(+) Template authoring** — steward side: a list of templates
+         (domain, request type, status, version, usage) and the
+         **template studio** (ADR-0015): fields from the schema ·
+         source system set by the author (fields listed by its tables and
+         columns; coded columns become reference lists) · sections
+         canvas (Design / Preview in AR·EN) ·
+         properties (widget by schema type — text, formatted input,
+         dropdown / radio / value help from reference data, table for
+         arrays such as sales areas, record picker, upload; tighten-only
+         rules; simple conditions) · template settings (duplicate check,
+         attachments, workflows) · live checks and test
+         submit; draft → approve → publish, versioning, archive,
+         visibility preview. [J6]
      - **(+) Reference data management** — governed code lists per
        (domain, source/target system pair): values, versions, activation;
        served to request forms as dropdowns — governed values are never
-       free-typed, switching the target system re-filters the lists live.
-       Steward-maintained. [supports J3]
+       free-typed; the lists follow the template's source system (set by its
+       author); a list can be seeded from a source column's distinct values,
+       which a steward approves. **Hierarchies** (ADR-0017): a list may
+       have a parent list (cascades come only from these links) or levels
+       of its own (leaves-only selection); the list page shows the values
+       as a tree with codes per system, status (proposed / approved /
+       retired), rows found in the source, and where the list is used.
+       *New list* starts with where values come from, no default:
+       any connected source system (Connections hub) → table → column,
+       or Excel upload; then names,
+       domain and the hierarchy kind. The list code is generated.
+       Values come only from the list's **origin** (ADR-0017 §1a): *Sync
+       from source*, or *Download template* / *Upload Excel*; the
+       hierarchy (parent code, level) and system codes are columns of
+       the same Excel template, validated row by row before a batch is
+       proposed. No value is typed in the console. Steward-maintained. [supports J3]
    - **Data Quality management**
-     - **Test cases** — Great Expectations suites: definitions, entity /
-         model bindings, per-run results. [J10]
+     - **Test cases** — Great Expectations tests: repository gate tests
+         (stream, every batch; hold in quarantine or flag for a steward)
+         and source-table tests (nightly profile; warn only), with
+         per-run results, failing records and history. Made in a visual
+         builder (checks dragged onto columns) or in Python (isolated
+         workers, second-person review before it runs). [J10]
      - **Alerts** — operational alert rules (quality, ingestion,
-         approvals) and their routing. [J10]
+         streaming, approvals, Python worker errors, stale sources), their
+         routing to teams and roles over in-app, email and Teams, and the
+         fired alerts (acknowledge, resolve with a note). [J10]
    - **Stewardship management**
      - **Match detection** — scored-pairs review queue: side-by-side
        compare, score breakdown, confirm / reject with note. [J5]
@@ -118,10 +182,17 @@
        modules per domain: entity schema authoring (against
        `repoio-spec`), model versions, match rules, survivorship rules.
        Domain management links a model to its domain; this page owns the
-       model itself. [J5]
-   - **(+) Python Workspace** — governed Python: editor, pinned dependency
-     manifests, isolated runs with limits, logs and data previews,
-     promotion to workflow Script Tasks. [J8]
+       model itself. One match model per repository (its rules use
+       that repository's columns), used for consolidation into golden
+       records, the change request check and survivorship. Tabs: Match
+       (shared Splink comparisons, blocking, training and the
+       precision/recall gate), Segments (customer types on
+       `account_type` with their own thresholds), Consolidation
+       (auto-merge / steward review / distinct), Request check (stop or
+       flag the approver; number checks), Survivorship (source
+       priority, rule per column, field groups, DQ gate, steward locks,
+       preview) and Impact test (draft against the active version). A
+       workflow's duplicate check step picks the model. [J5]
 
 5. **Ontology Explorer** — business-concept graph: classes, properties,
    the relationship **type catalog** (including same-entity types:
@@ -137,42 +208,141 @@
 6. **Workflows**
    - **Workflows list** — published and draft workflows, versions, running
      instances. [J7]
-   - **New workflows** — the BPMN designer: approval steps with named
-     roles, conditions, parallel branches, timers; Write-back Task and
-     Python Script Task properties; validate, version, publish. [J7]
+   - **New workflows** — the Repo.io flow designer (ADR-0002): step cards
+     Begin → Template (one) → Validation / Approval / Script / Write-back /
+     Notification / Condition → End, "+" to add a step, properties panel,
+     Datasphere-style field mapper for write-back, code editor for
+     Script; validate, version, publish, export the compiled BPMN. [J7]
 
 7. **System & Administration**
    - **Analytics**
      - **(→) Reports** *(was "Reports lists")* — report definitions over
        golden data and platform metrics.
      - **Broadcasts** — scheduled distribution of reports to stakeholders
-       (delivery, not operational alerts).
+       (delivery, not operational alerts). A strip shows the sender and
+       export retention from System configuration and warns when the
+       last test email failed.
    - **Administration**
-     - **User management** — users, teams, invites.
+     - **User management** — the SAP IBP flow (ADR-0009): an org tree
+       (Org › Business unit › Department › Team) beside two tabs.
+       **Employees**: synced from Entra ID or SuccessFactors (sync
+       status, *Sync now*, sync settings); *Create* and *Import* (CSV,
+       *Download template*) as a manual fallback, labelled *Manual*;
+       *Maintain business user* turns an employee into a user.
+       **Users**: Entra ID link state, team, roles (direct + inherited),
+       validity, last sign-in; a user opens on General, **Assigned
+       roles** (source of each role: direct, team or department) and
+       History. Selecting a department or team shows its **default
+       roles**, inherited by everyone below. Also: sync preview, Entra
+       ID group → team mapping, duplicate resolution, editing manual
+       records, sign-in status (left, locked, expired …), lock with a
+       reason, time-bound and bulk role assignment, CSV upload of
+       assignments, CSV export, an **Effective access** tab with
+       separation-of-duties warnings, an **Access reviews** tab, and a
+       guard against removing the last administrator. [J17, M5]
      - **(+) Roles & access** — roles, domain grants, delegation; the
-       server-side source of every page's visibility. [M5]
-     - **System configuration** — platform-wide settings: auth / SSO,
-       preferences, custom properties.
+       server-side source of every page's visibility. Like SAP IBP's
+       Maintain Business Roles: *Create role* (blank or a copy: name,
+       technical ID, domains, permissions from the server's catalog); a
+       role opens on General, **Permissions**, Domain grants, **Assigned
+       users** (*Add*) and **Assigned org units** (departments and teams;
+       sensitive roles are user-only). Delivered roles are read-only;
+       custom roles are edited or deleted (when nobody holds them). A
+       role also has a **History** tab (with *Open in audit log*) and
+       **Preview access**: the console pages its permissions open, from
+       the server's page → permission map (display only). [J17, M5]
+     - **System configuration** — Admin-only (`system configuration`):
+       sections on the left, one working copy, *Save* / *Discard* in the
+       footer, each saved section audited with before / after. Identity,
+       hosts and secrets are deployment values (environment variables in
+       `repoio-service` config, Helm values on AKS, Key Vault references)
+       shown read-only with the variable that sets them; behaviour
+       settings are edited here.
+       **Authentication** (Entra ID tenant, client ID and redirect URI as
+       deployment placeholders, secret-store reference, MFA by Conditional
+       Access, session lifetime, idle sign-out, allowed email domains);
+       **Email** (corporate SMTP relay, sender, reply-to, 10 MB attachment
+       rule from ADR-0003, *Send test email*); **Regional defaults**
+       (language, time zone, date / number formats, week start, reporting
+       currency); **Custom properties** on catalog objects — domains,
+       repositories, sources, tables — never golden-record attributes;
+       a *Person* property references the users list (all active users
+       or holders of chosen roles, one or several people), never free
+       text;
+       **Data retention** (audit log, feed, job runs, broadcast exports).
+       [J18, M5]
      - **(+) Announcements** — authoring side of the read views on
        Feeds and Home: draft → audience (all users, a role, a
        domain) → publish window (from / until) → publish; pinned
        flag, retire, history. Publishing is an RBAC action (admin or
-       a granted steward), audited like every governed artifact. [J13]
+       a granted steward), audited like every governed artifact. The
+       list shows live / scheduled / draft / ended with audience, window
+       and author; the editor has type (information, maintenance, new
+       feature), titles and messages in both languages, audience (all
+       users, a role, a domain) with its reach, window, pin, preview,
+       *Publish* / *Update* / *Save draft* / *Retire* / *Duplicate*, and a
+       History tab. The Home strip shows the live pinned one. [J13]
      - **Audit log** — platform-wide audit trail: who, what, when, which
-       version. [cross-cutting UX rule 4]
+       version. Read-only and append-only: time, actor (person, Repo.io
+       or the directory sync), area, action, what happened, object,
+       version; filters by text, period, area and actor; an entry opens
+       with its before / after; CSV export; retention from System
+       configuration. An entry opens the object it is about (user, role,
+       announcement, setting, broadcast, story). Pages of this section
+       append their actions (including broadcasts and story saves).
+       [J18, cross-cutting UX rule 4]
    - **Integration Hub**
      - **(→) Connections** *(was "Data source")* — one registry entry per
-       external system (SAP C4C, SAP ERP, SQL Server, Databricks,
-       Snowflake, Data Fabric…): endpoint, auth method, token stored once
-       in the secret store, health checks; feeds ingestion, write-back
-       and federation from the same record. [J9]
-     - **API management** — API keys, webhooks, MCP server exposure for
-       consumers and agents. [M5]
+       external system Repo.io calls (SAP C4C, SAP ERP / HANA, SQL
+       Server, CSV / Excel, and REST API (custom) for any system with only a
+       REST API — resources, paging, write-back per resource; ADR-0016):
+       endpoint, auth method, token stored once in
+       the secret store, health checks, used by, history; feeds
+       ingestion and write-back from the same record. Data platforms
+       that read golden records are not registered here (ADR-0006). [J9]
+     - **API management** — Admin-only page (`administer API
+       access`); the inbound side of the hub: how apps, BI,
+       data platforms and AI agents reach Repo.io (Connections is the
+       outbound side). Five tabs [J16, M5]:
+       1. **API catalog** — published interfaces (REST and GraphQL for
+          golden records, the SQL endpoint through Trino, MCP) by
+          domain and version, with status (active / deprecated). The
+          spec is rendered from `repoio-spec`; "Try it" runs as the
+          caller; OpenAPI download. Read-only — the page displays the
+          contract, it never owns it.
+       2. **Access tokens** — **only an Admin generates tokens.** Each
+          token is issued to a named owner — a user or an app
+          registration (Entra ID service principal, granted roles and
+          domains like any user) — never to nobody. Scopes, expiry,
+          last used, revoke; the value is shown once to the Admin;
+          stored in the secret store. Users cannot generate tokens. No
+          shared or anonymous key, no shared agent identity.
+       3. **Webhooks** — subscriptions to `golden.<entity>` /
+          `changes.<entity>` events: destination
+          (`${WEBHOOK_URL}`-style, admin-configured), events, domain
+          filter, signing secret in the secret store, delivery log,
+          retries, test delivery. Payloads are filtered by the
+          subscription owner's grants. Notification only — never a
+          write-back path.
+       4. **MCP exposure** — tools enabled per role (the versioned
+          role→tool grant matrix), agent policies, active agent
+          sessions with their initiating user. Agents act with that
+          user's scopes; every call is audited.
+       5. **Usage & limits** — calls, errors and latency per client;
+          rate limits and quota warnings; call log popup.
+       - **API reference** (sub-page) — every API family rendered from
+         the OpenAPI 3.1 contract in `repoio-spec` with Swagger UI inside
+         an OpenUI5 control; each operation shows the milestone it lands
+         with and its required grant; OpenAPI download. "Try it out"
+         runs as the signed-in user through the gateway.
      - **Data sync** — what syncs and when: sync configurations,
        schedules and field mappings per connection (configuration, not
        runs).
      - **Data jobs** — execution observability: ingestion batches,
-       streaming checkpoints, consumer lag, governed replay. [J10]
+       streaming checkpoints, consumer lag, governed replay. Two views
+       behind one switch: **Runs** (batch and DQ runs, run monitor) and
+       **Streams** (one streaming job per entity: stages, consumer
+       lag, last checkpoint, throughput, dead-letter growth alert). [J10]
 
 ## Layout notes — cross-cutting components (not pages)
 
@@ -187,28 +357,37 @@
   Ontology Explorer · Workflows · System & Administration) and carries the
   built-in search field that filters navigation items live. It is
   collapsible to an icon rail; in RTL the panel flips to the right
-  automatically. `sap.tnt` and `themelib_sap_fiori_3` both ship in
+  automatically. `sap.tnt` and `themelib_sap_horizon` both ship in
   the OpenUI5 distribution (verified in the SAP/openui5 repo) — no
   SAPUI5-only exception needed.
-- **Theme** — **Quartz Light** = `sap_fiori_3`, applied at bootstrap
-  for the whole console; dark mode (Quartz Dark, `sap_fiori_3_dark`)
-  is not scoped in v1.
+- **Theme** — **Morning Horizon** = `sap_horizon` (ADR-0010; was Quartz
+  Light, `sap_fiori_3`), applied at bootstrap for the whole console,
+  shell included; dark mode (Evening Horizon, `sap_horizon_dark`) is not
+  scoped in v1.
 - **Navigation items come from APIs** — the tree renders from the
   same server-filtered APIs that drive page visibility (role→domain
   grants); hiding an item client-side is presentation, never
   authorization (cross-cutting UX rule 1). The shell owns zero
   business logic.
-- **Global search (refines G5)** — the persistent search lives in the
-  SideNavigation per the chosen sample (instead of the top bar); when
-  the panel is collapsed, the ToolHeader keeps a search affordance
-  reachable. Scope unchanged: golden records, requests, templates and
-  ontology concepts. Explore remains the full discovery workspace.
+- **Global search (refines G5, ADR-0014)** — one search field in the
+  ToolHeader on every page (`/` to focus). Results open in a panel under
+  the field (no separate page): type chips with counts, the best four per
+  type with "Show all", highlighted matches, ID and path; recent searches
+  and browse-by-type when empty. Scope: golden records, requests,
+  domains, repositories, sources, tables, data quality tests, workflows,
+  reports, glossary concepts, people and console pages. Arabic-aware
+  matching, IDs and phone numbers in any format. `GET /search` is
+  permission-filtered server-side; a result opens the object's own page.
+  Explore remains the record-discovery workspace.
 
 ### Components
 
-- **Notification tray** — a top-bar tray for personal events (request
-  approved / rejected, assigned to me, write-back conflict raised);
-  operational alert *rules* stay in Data Quality → Alerts.
+- **Notification tray** — a top-bar tray for personal events, two groups
+  (ADR-0012): *Needs you* (approval waiting, pair assigned, write-back
+  conflict on my request) and *Conversations* (replies and comments on
+  my posts, mentions, grouped likes); unread count on the bell; each
+  item opens its target; "Open Feeds". Operational alert *rules* stay in
+  Data Quality → Alerts.
 - **Collapsible sidebar, RTL-first** — Business operation holds 17 pages
   under 8 groups; the SideNavigation must collapse to group level and
   both Arabic RTL and English LTR must pass on every screen.
@@ -246,7 +425,7 @@ J1 Home · J2 Explore + Golden Records management ·
 J3 Templates catalog (served by Reference data management) ·
 J4 Awaiting my approval + Open change requests · J5 Match detection ·
 J6 Template authoring + Reference data maintenance · J7 Workflows ·
-J8 Python Workspace · J9 Connections ·
+J8 retired (ADR-0004) · J9 Connections ·
 J10 Data jobs + Test cases + Quarantine + Alerts ·
 J11 Ontology Explorer · J12 Relationships list + Relationship builder
 (types from the Ontology Explorer catalog) · J13 Feeds (Activity +
@@ -258,7 +437,7 @@ reference-data maintenance is folded into J6; relationships got J12.
 
 | # | Item | Resolution |
 |---|------|------------|
-| R1 | README domain model conflict (blocker) | README §2.6/§3 + CLAUDE.md + milestone-plan + user-journey + templates-refdata skill all updated to entity-type domains, fed by every business line's sources. Amended by ADR-0001: a domain holds one or more repositories |
+| R1 | README domain model conflict (blocker) | ARCHITECTURE.md §2.6/§3 + CLAUDE.md + milestone-plan + user-journey + templates-refdata skill all updated to entity-type domains, fed by every business line's sources. Amended by ADR-0001: a domain holds one or more repositories |
 | R2 | "Awaiting my approval" buried in Favorites | Also surfaced on Home and the top-bar inbox badge |
 | R3 | Business operation depth (13 pages) | Collapsible sidebar, group-level collapse, RTL-first layout note added |
 | G1 | Write-back conflict reviews had no home | Surface inside Open change requests detail, system named |
@@ -269,9 +448,9 @@ reference-data maintenance is folded into J6; relationships got J12.
 
 ### External — resolved in v0.4
 
-- ~~The root README defined domains as **organizational lines** (sales,
+- ~~ARCHITECTURE.md defined domains as **organizational lines** (sales,
   procurement, publishing, hr, retail).~~ **Fixed in this version:** the
-  root README (§2.6, §3) now defines a domain as a **master-data entity
+  ARCHITECTURE.md (§2.6, §3) now defines a domain as a **master-data entity
   type** (Customer, Vendor, Product, Author, Employee, Store — the
   Entity list in §3) holding one or more repositories (ADR-0001), fed by every business
   line's sources (SAP C4C, Pharma ERP, Retail POS). The same fix landed

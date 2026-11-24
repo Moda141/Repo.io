@@ -1,0 +1,77 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+	<!-- ADR-0013 §4: one conflicting component of the pair graph. Simple joining (transitive closure) would merge every record;
+	     correlation clustering (match weights, steward must-/cannot-links) suggests a split. Accepting submits the normal match
+	     decisions for the pairs (same / distinct) through the governed path — the page never merges records itself. -->
+	<Dialog id="clDlg" title="{view>/md/clx/title}" contentWidth="62rem" resizable="true" draggable="true" class="repoioOptDlg">
+		<content>
+			<VBox renderType="Bare" class="repoioOptBody">
+				<MessageStrip text="{view>/md/clx/why}" type="Warning" showIcon="true"/>
+				<FlexBox wrap="Wrap" alignItems="Start" renderType="Bare" class="repoioOptCols">
+					<VBox renderType="Bare" class="repoioOptCol repoioClGraphCol">
+						<core:HTML content="{view>/md/clx/svg}"/>
+						<FlexBox wrap="Wrap" renderType="Bare" class="repoioClLegend">
+							<HBox alignItems="Center" renderType="Bare"><Text text="━" class="repoioClPos"/><Text text="{i18n>opt.cl.lgPos}"/></HBox>
+							<HBox alignItems="Center" renderType="Bare"><Text text="┅" class="repoioClNeg"/><Text text="{i18n>opt.cl.lgNeg}"/></HBox>
+							<HBox alignItems="Center" renderType="Bare"><Text text="=" class="repoioClMust"/><Text text="{i18n>opt.cl.lgMust}"/></HBox>
+							<HBox alignItems="Center" renderType="Bare"><Text text="≠" class="repoioClNeg"/><Text text="{i18n>opt.cl.lgCannot}"/></HBox>
+						</FlexBox>
+					</VBox>
+					<VBox renderType="Bare" class="repoioOptCol">
+						<FlexBox wrap="Wrap" renderType="Bare" class="repoioOptKpis">
+							<VBox renderType="Bare" class="repoioOptKpi">
+								<Text text="{i18n>opt.cl.closure}" class="repoioUmMuted"/>
+								<ObjectNumber number="{view>/md/clx/closureN}" unit="{view>/md/clx/closureUnit}" state="Error" textDirection="LTR" class="repoioOptBig"/>
+							</VBox>
+							<VBox renderType="Bare" class="repoioOptKpi">
+								<Text text="{i18n>opt.cl.suggested}" class="repoioUmMuted"/>
+								<ObjectNumber number="{view>/md/clx/bestN}" unit="{view>/md/clx/bestUnit}" state="Success" textDirection="LTR" class="repoioOptBig"/>
+							</VBox>
+						</FlexBox>
+						<Table items="{path: 'view>/md/clx/records', templateShareable: false}" class="repoioDenseTable" fixedLayout="false">
+							<columns>
+								<Column width="2.5rem"><Text text="#"/></Column>
+								<Column><Text text="{i18n>md.c.records}"/></Column>
+								<Column width="9rem"><Text text="{i18n>opt.cl.cluster}"/></Column>
+							</columns>
+							<items>
+								<ColumnListItem>
+									<Text text="{view>letter}" class="repoioClLetter"/>
+									<VBox renderType="Bare">
+										<Text text="{view>name}"/>
+										<Text text="{view>sub}" class="repoioUmMuted" textDirection="LTR"/>
+									</VBox>
+									<ObjectStatus text="{view>clusterText}" state="{view>clusterState}" inverted="true" class="repoioNoWrap"/>
+								</ColumnListItem>
+							</items>
+						</Table>
+					</VBox>
+				</FlexBox>
+				<Table items="{path: 'view>/md/clx/pairs', templateShareable: false}" class="repoioDenseTable" fixedLayout="false" popinLayout="GridSmall">
+					<headerToolbar><OverflowToolbar style="Clear"><Title text="{i18n>opt.cl.decisions}" level="H3"/></OverflowToolbar></headerToolbar>
+					<columns>
+						<Column width="6rem"><Text text="{i18n>opt.cl.pair}"/></Column>
+						<Column hAlign="End" width="8rem"><Text text="{i18n>md.c.prob}"/></Column>
+						<Column hAlign="End" width="7rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>opt.cl.weight}"/></Column>
+						<Column><Text text="{i18n>opt.cl.closureCol}"/></Column>
+						<Column><Text text="{i18n>opt.cl.decision}"/></Column>
+					</columns>
+					<items>
+						<ColumnListItem highlight="{view>highlight}">
+							<Text text="{view>pair}" class="repoioClLetter" textDirection="LTR"/>
+							<ObjectNumber number="{view>prob}" textDirection="LTR"/>
+							<Text text="{view>weight}" textDirection="LTR"/>
+							<Text text="{view>closure}"/>
+							<ObjectStatus text="{view>decision}" state="{view>state}" icon="{view>icon}"/>
+						</ColumnListItem>
+					</items>
+				</Table>
+			</VBox>
+		</content>
+		<beginButton>
+			<Button text="{i18n>opt.cl.accept}" type="Emphasized" enabled="{= !${view>/md/clx/done} }" press=".onClusterAccept"/>
+		</beginButton>
+		<endButton>
+			<Button text="{i18n>common.close}" press=".onOptClose"/>
+		</endButton>
+	</Dialog>
+</core:FragmentDefinition>

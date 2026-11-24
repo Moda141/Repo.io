@@ -1,0 +1,22 @@
+<!-- title: Data quality | description: Great Expectations tests run on every source and repository; failing records wait in quarantine until a steward resolves them. -->
+<div class="callout plan"><b>Status</b><p>Designed and shown in the prototype. Test execution is built with the pipeline in M3.</p></div>
+
+<h2>Tests</h2>
+<p>A <b>test case</b> is a Great Expectations rule on a column or table of a source or repository, for example not empty, a format, allowed values, uniqueness or a range. Each test shows its pass rate, its trend and the records that failed.</p>
+<ul>
+  <li><b>Severity:</b> a <i>blocking</i> test stops a record before mastering; a <i>warning</i> test lets it through and reports it.</li>
+  <li><b>Alerts</b> notify the owner of the domain or test when results drop.</li>
+</ul>
+
+<h2>Quarantine</h2>
+<p>Records that fail a blocking test wait in <b>quarantine</b>. A steward can:</p>
+<ul>
+  <li><b>reprocess</b> after the source is fixed;</li>
+  <li><b>correct and reprocess</b> the record;</li>
+  <li><b>accept</b> or <b>discard</b> it, with a reason and a second steward's approval.</li>
+</ul>
+<figure><img src="img/quarantine.webp" alt="Quarantine with a record that failed checks and the actions available" loading="lazy"><figcaption>Quarantine: the failed checks, the record as received, and the actions.</figcaption></figure>
+
+<h2>Data quality score</h2>
+<p>Repositories and sources show a quality score from the test results. Values that failed quality never win in survivorship.</p>
+<figure><img src="img/dq-tests.webp" alt="Data quality test cases with charts that filter the list" loading="lazy"><figcaption>Test cases: charts above the table work as filters.</figcaption></figure>

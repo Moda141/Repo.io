@@ -1,0 +1,36 @@
+<!-- title: Domains and repositories | description: A domain is a master data entity type. Each domain holds one or more repositories, and each repository masters its own golden records from its sources. -->
+<h2>Domain</h2>
+<p>A <b>domain</b> is a master data entity type: Customer, Vendor, Product, Author, Employee or Store. The list is closed. Request templates, reference data and access grants all refer to it, so there is never a second list of domains.</p>
+<p>A domain has an <b>owner</b> (the stewardship team that governs it). The business line, such as schools or retail, is a property of a source record, never a domain.</p>
+
+<h2>Repository</h2>
+<p>A <b>repository</b> is a governed mastering scope inside a domain. Customer, for example, can hold <i>Customer master</i>, <i>Distribution partners</i> and <i>School accounts</i>. Each repository has:</p>
+<ul>
+  <li>exactly one assigned <b>model version</b>: attributes, match rules and survivorship rules;</li>
+  <li>its own golden records, change log and audit trail;</li>
+  <li>connection details that data platforms use to read its golden tables in place (ADR-0006).</li>
+</ul>
+
+<h2>Source</h2>
+<p>A <b>source</b> is a table or feed from a connected system (SAP C4C, SAP S/4HANA, SQL Server, a REST API, an HR system or a file). A source may feed several repositories, and one source field may map to attributes in more than one model.</p>
+
+<div class="diagram" role="img" aria-label="Domain Customer holds three repositories; sources C4C, S/4HANA and Excel feed them">
+<svg viewBox="0 0 760 230" xmlns="http://www.w3.org/2000/svg">
+  <rect x="10" y="85" width="140" height="56" rx="10" fill="#061235"/><text x="80" y="118" fill="#fff" font-size="15" font-weight="600" text-anchor="middle">Domain: Customer</text>
+  <g font-size="14" text-anchor="middle">
+    <rect x="250" y="20" width="200" height="48" rx="10" fill="#f1eafe" stroke="#7c3aed"/><text x="350" y="49" fill="#3b1d8f">Customer master</text>
+    <rect x="250" y="90" width="200" height="48" rx="10" fill="#f1eafe" stroke="#7c3aed"/><text x="350" y="119" fill="#3b1d8f">Distribution partners</text>
+    <rect x="250" y="160" width="200" height="48" rx="10" fill="#f1eafe" stroke="#7c3aed"/><text x="350" y="189" fill="#3b1d8f">School accounts</text>
+    <rect x="570" y="20" width="170" height="48" rx="10" fill="#fff" stroke="#8a8f99"/><text x="655" y="49" fill="#1c2340">SAP C4C</text>
+    <rect x="570" y="90" width="170" height="48" rx="10" fill="#fff" stroke="#8a8f99"/><text x="655" y="119" fill="#1c2340">SAP S/4HANA</text>
+    <rect x="570" y="160" width="170" height="48" rx="10" fill="#fff" stroke="#8a8f99"/><text x="655" y="189" fill="#1c2340">Excel upload</text>
+  </g>
+  <g stroke="#7c3aed" stroke-width="2" fill="none"><path d="M150 113 L250 44"/><path d="M150 113 L250 114"/><path d="M150 113 L250 184"/></g>
+  <g stroke="#8a8f99" stroke-width="1.5" fill="none" stroke-dasharray="5 4"><path d="M570 44 L450 44"/><path d="M570 44 L450 184"/><path d="M570 114 L450 44"/><path d="M570 114 L450 114"/><path d="M570 184 L450 184"/></g>
+  <text x="200" y="225" font-size="12" fill="#5b6472" text-anchor="middle">holds</text><text x="510" y="225" font-size="12" fill="#5b6472" text-anchor="middle">feed (a source can feed several)</text>
+</svg></div>
+
+<h2>In the console</h2>
+<p><b>Domains</b> lists every domain with its repositories, sources and quality. Opening a domain shows its repositories; opening a repository shows its sources, model and golden records.</p>
+<figure><img src="img/domains.webp" alt="Domains page with charts and the list of domains" loading="lazy"><figcaption>Domains: visual filters above the list; selecting a chart segment filters the table.</figcaption></figure>
+<p>Decision record: <a href="{{REPO}}/blob/{{BRANCH}}/docs/decisions/ADR-0001-multiple-repositories-per-domain.md">ADR-0001</a>.</p>

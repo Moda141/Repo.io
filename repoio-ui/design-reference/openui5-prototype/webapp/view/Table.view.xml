@@ -1,0 +1,371 @@
+<mvc:View controllerName="repoio.proto.controller.Table"
+	xmlns="sap.m" xmlns:t="sap.ui.table" xmlns:trm="sap.ui.table.rowmodes" xmlns:mvc="sap.ui.core.mvc" xmlns:uxap="sap.uxap" xmlns:core="sap.ui.core" xmlns:rc="repoio.proto.control" height="100%">
+	<!-- Source table, laid out like the SAP Datasphere Data Builder table editor (Repo.io look): grouped toolbar, title,
+	     one scrolling page with section links (General, Columns, Associations, Business purpose, Data quality, Dependent objects) and a data preview
+	     docked at the bottom (Data / Errors). Read only: the source system owns the table; descriptions and terms are
+	     changed through a request, quality checks run as a Great Expectations job. -->
+	<VBox height="100%" renderType="Bare" class="repoioTb">
+		<HBox class="repoioDsTb" alignItems="Start" renderType="Bare">
+			<Button icon="sap-icon://nav-back" type="Transparent" tooltip="{i18n>common.back}" press=".onBack" class="repoioDsBack"/>
+			<VBox class="repoioDsTbGrp" renderType="Bare">
+				<Text text="{i18n>ds.tb.general}" class="repoioDsTbLbl"/>
+				<HBox>
+					<Button icon="sap-icon://chain-link" type="Transparent" tooltip="{i18n>cat.copyLink}" press=".onCopyLink"/>
+					<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>tb.exportCols}" press=".onExport"/>
+				</HBox>
+			</VBox>
+			<VBox class="repoioDsTbGrp" renderType="Bare">
+				<Text text="{i18n>tb.tb.view}" class="repoioDsTbLbl"/>
+				<HBox>
+					<ToggleButton icon="sap-icon://table-view" type="Transparent" tooltip="{i18n>tb.preview}" pressed="{view>/tb/preview}"/>
+				</HBox>
+			</VBox>
+			<VBox class="repoioDsTbGrp" renderType="Bare">
+				<Text text="{i18n>ds.tb.tools}" class="repoioDsTbLbl"/>
+				<HBox>
+					<Button icon="sap-icon://quality-issue" type="Transparent" tooltip="{i18n>tbl.runDq}" press=".onRunDq"/>
+					<Button icon="sap-icon://request" type="Transparent" tooltip="{i18n>tb.requestChange}" press=".onRequest"/>
+				</HBox>
+			</VBox>
+			<HBox class="repoioDsTbRight" alignItems="Center" renderType="Bare">
+				<ObjectStatus text="{view>/tb/storageText}" icon="{view>/tb/storageIcon}" class="sapUiSmallMarginEnd"/>
+				<GenericTag text="{i18n>domains.col.quality}" status="{view>/tb/qualityState}" design="StatusIconHidden" class="repoioKpiTag"><value><ObjectNumber number="{view>/tb/qNum}" unit="%" state="{view>/tb/qualityState}" emphasized="false"/></value></GenericTag>
+			</HBox>
+		</HBox>
+
+		<!-- One scrolling page with section links (Object Page anchor bar), like the Datasphere table editor -->
+		<uxap:ObjectPageLayout id="op" upperCaseAnchorBar="false" showFooter="false" headerContentPinnable="false" toggleHeaderOnTitleClick="false"
+			useIconTabBar="false" showAnchorBarPopover="false" class="repoioTbMain repoioTbOp">
+			<uxap:headerTitle>
+				<uxap:ObjectPageDynamicHeaderTitle>
+					<uxap:breadcrumbs>
+						<Breadcrumbs currentLocationText="{view>/tb/name}">
+							<Link text="{i18n>nav.domains}" press=".onToCatalog"/>
+							<Link text="{view>/tb/sourceName}" press=".onToSource"/>
+							<Link text="{view>/tb/schema}" press=".onToSource"/>
+						</Breadcrumbs>
+					</uxap:breadcrumbs>
+					<uxap:expandedHeading>
+						<VBox renderType="Bare">
+							<HBox alignItems="Center" renderType="Bare">
+								<core:Icon src="sap-icon://table-view" size="1.125rem" class="repoioTbIco" decorative="true"/>
+								<Title text="{view>/tb/name}" level="H1" titleStyle="H4" wrapping="true"/>
+							</HBox>
+							<Text text="{view>/tb/techName}" class="repoioMono repoioUmMuted repoioTbTech" textDirection="LTR"/>
+						</VBox>
+					</uxap:expandedHeading>
+					<uxap:snappedHeading>
+						<HBox alignItems="Center" renderType="Bare">
+							<core:Icon src="sap-icon://table-view" size="1.125rem" class="repoioTbIco" decorative="true"/>
+							<Title text="{view>/tb/name}" level="H1" titleStyle="H4" wrapping="false"/>
+						</HBox>
+					</uxap:snappedHeading>
+				</uxap:ObjectPageDynamicHeaderTitle>
+			</uxap:headerTitle>
+			<uxap:sections>
+				<uxap:ObjectPageSection title="{i18n>tb.tab.general}" titleUppercase="false" showTitle="false">
+					<uxap:subSections><uxap:ObjectPageSubSection>
+						<VBox renderType="Bare">
+							<!-- Fields stacked label-over-value, as in the Datasphere table editor. Read only: the boxes are display fields. -->
+							<VBox class="repoioTbCard repoioTbFormCard" renderType="Bare">
+								<VBox renderType="Bare" class="repoioTbForm" items="{path: 'view>/tb/general', templateShareable: false}">
+									<VBox class="repoioTbFormField" renderType="Bare">
+										<Label text="{view>label}"/>
+										<Input value="{view>value}" editable="false" textDirection="{view>dir}" visible="{= ${view>type} === 'text' }"
+											><customData><core:CustomData key="rc" value="{= ${view>mono} ? 'mono' : 'none' }" writeToDom="true"/></customData></Input>
+										<Switch state="{view>on}" enabled="false" customTextOn=" " customTextOff=" " visible="{= ${view>type} === 'switch' }"/>
+										<rc:PersonLink name="{view>value}" visible="{= ${view>type} === 'person' }"/>
+									</VBox>
+								</VBox>
+								<MessageStrip text="{i18n>tb.readOnly}" type="Information" showIcon="true" class="repoioTbFormNote"/>
+							</VBox>
+						</VBox>
+					</uxap:ObjectPageSubSection></uxap:subSections>
+				</uxap:ObjectPageSection>
+				<uxap:ObjectPageSection title="{view>/tb/colsTab}" titleUppercase="false">
+					<uxap:subSections><uxap:ObjectPageSubSection>
+						<VBox renderType="Bare">
+							<!-- Column list laid out like Datasphere attributes: business and technical name, data type, semantic type, label column -->
+							<VBox class="repoioTbCard" renderType="Bare">
+								<t:Table rows="{view>/tb/columns}" selectionMode="None" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{i18n>lin.noColumns}">
+									<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/tb/columns}.length, 15)) }"/></t:rowMode>
+									<t:extension>
+										<OverflowToolbar style="Clear">
+											<ToolbarSpacer/>
+											<SearchField value="{view>/tb/cq}" liveChange=".onColSearch" placeholder="{i18n>lin.find}" width="14rem"/>
+										</OverflowToolbar>
+									</t:extension>
+									<t:columns>
+										<t:Column width="2.75rem" hAlign="Center">
+											<t:label><core:Icon src="sap-icon://key" tooltip="{i18n>tb.key}" class="repoioTbKeyHead"/></t:label>
+											<t:template><core:Icon src="sap-icon://key" visible="{view>key}" tooltip="{i18n>tb.key}" class="repoioTbKey"/></t:template>
+										</t:Column>
+										<t:Column minWidth="150" width="13rem">
+											<t:label><Label text="{i18n>dsp.businessName}"/></t:label>
+											<t:template><HBox alignItems="Center" renderType="Bare">
+												<Text text="{view>label}" wrapping="false"/>
+												<ObjectStatus text="{i18n>tb.pii}" icon="sap-icon://private" state="Information" visible="{view>pii}" class="repoioClassTag"/>
+											</HBox></t:template>
+										</t:Column>
+										<t:Column minWidth="130" width="11rem">
+											<t:label><Label text="{i18n>dsp.technicalName}"/></t:label>
+											<t:template><Text text="{view>name}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template>
+										</t:Column>
+										<t:Column minWidth="110" width="9rem">
+											<t:label><Label text="{i18n>tb.c.type}"/></t:label>
+											<t:template><Text text="{view>type}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template>
+										</t:Column>
+										<t:Column minWidth="150" width="14rem">
+											<t:label><Label text="{i18n>tb.c.semantic}"/></t:label>
+											<t:template><Text text="{view>semText}" wrapping="false"><customData><core:CustomData key="rc" value="{= ${view>semantic} === 'none' ? 'muted' : 'none' }" writeToDom="true"/></customData></Text></t:template>
+										</t:Column>
+										<t:Column minWidth="120" width="10rem">
+											<t:label><Label text="{i18n>tb.c.labelCol}"/></t:label>
+											<t:template><Text text="{= ${view>labelCol} || '—' }"  textDirection="LTR" wrapping="false"><customData><core:CustomData key="rc" value="{= ${view>labelCol} ? 'mono' : 'muted' }" writeToDom="true"/></customData></Text></t:template>
+										</t:Column>
+										<t:Column width="6.5rem" hAlign="Center">
+											<t:label><Label text="{i18n>tb.c.notNull}"/></t:label>
+											<t:template><CheckBox selected="{view>notNull}" displayOnly="true" ariaLabelledBy="tbNotNullLbl"/></t:template>
+										</t:Column>
+										<t:Column minWidth="130" width="11rem">
+											<t:label><Label text="{i18n>tbl.term}"/></t:label>
+											<t:template><Text text="{= ${view>termText} || ${i18n>tbl.notLinked} }" wrapping="false"><customData><core:CustomData key="rc" value="{= ${view>termText} ? 'none' : 'muted' }" writeToDom="true"/></customData></Text></t:template>
+										</t:Column>
+										<t:Column minWidth="100" width="8rem" hAlign="End">
+											<t:label><Label text="{i18n>tbl.empty}"/></t:label>
+											<t:template><HBox renderType="Bare" justifyContent="End">
+												<GenericTag text="{i18n>tag.empty}" status="{view>nullState}" design="StatusIconHidden" visible="{view>nullKpi}" class="repoioKpiTag"><value><ObjectNumber number="{view>nullNum}" unit="%" state="{view>nullState}" emphasized="false"/></value></GenericTag>
+												<Text text="{view>nullText}" visible="{= !${view>nullKpi} }" textDirection="LTR"/>
+											</HBox></t:template>
+										</t:Column>
+										<t:Column minWidth="140">
+											<t:label><Label text="{i18n>src.usedIn}"/></t:label>
+											<t:template><Text text="{view>usedText}" wrapping="false"/></t:template>
+										</t:Column>
+									</t:columns>
+								</t:Table>
+								<core:InvisibleText id="tbNotNullLbl" text="{i18n>tb.c.notNull}"/>
+							</VBox>
+						</VBox>
+					</uxap:ObjectPageSubSection></uxap:subSections>
+				</uxap:ObjectPageSection>
+				<uxap:ObjectPageSection title="{view>/tb/assocTab}" titleUppercase="false">
+					<uxap:subSections><uxap:ObjectPageSubSection>
+						<VBox renderType="Bare">
+							<VBox class="repoioTbCard" renderType="Bare">
+							<t:Table rows="{view>/tb/associations}" selectionMode="None" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{i18n>tb.noAssoc}">
+								<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/tb/associations}.length, 15)) }"/></t:rowMode>
+								<t:columns>
+									<t:Column minWidth="120">
+										<t:label><Label text="{i18n>tb.a.name}"/></t:label>
+										<t:template><Text text="{view>name}" class="repoioMono" textDirection="LTR"/></t:template>
+									</t:Column>
+									<t:Column minWidth="120">
+										<t:label><Label text="{i18n>tb.a.target}"/></t:label>
+										<t:template><HBox alignItems="Center" renderType="Bare">
+																					<core:Icon src="sap-icon://table-view" class="sapUiTinyMarginEnd" decorative="true"/>
+																					<Link text="{view>targetName}" press=".onAssoc"/>
+																				</HBox></t:template>
+									</t:Column>
+									<t:Column minWidth="120">
+										<t:label><Label text="{i18n>tb.a.on}"/></t:label>
+										<t:template><Text text="{view>on}" class="repoioMono" textDirection="LTR"/></t:template>
+									</t:Column>
+								</t:columns>
+							</t:Table>
+						</VBox>
+						</VBox>
+					</uxap:ObjectPageSubSection></uxap:subSections>
+				</uxap:ObjectPageSection>
+				<uxap:ObjectPageSection title="{i18n>tb.tab.purpose}" titleUppercase="false">
+					<uxap:subSections><uxap:ObjectPageSubSection>
+						<VBox renderType="Bare">
+							<VBox class="repoioTbCard" renderType="Bare">
+							<Label text="{i18n>tbl.sec.desc}"/>
+							<Text text="{view>/tb/desc}" class="repoioTbDesc"/>
+							<Text text="{view>/tb/descUpdated}" class="repoioUmMuted sapUiSmallMarginBottom"/>
+							<FlexBox wrap="Wrap" class="repoioTbFields" renderType="Bare">
+								<VBox class="repoioTbField" renderType="Bare">
+									<Label text="{i18n>tbl.terms}"/>
+									<HBox wrap="Wrap" renderType="Bare" class="repoioTbChips" items="{path: 'view>/tb/terms', templateShareable: false}">
+										<rc:TokenCell values="{view>text}" class="repoioTermTok"/>
+									</HBox>
+									<Text text="{i18n>tbl.notLinked}" visible="{= ${view>/tb/terms}.length === 0 }" class="repoioUmMuted"/>
+								</VBox>
+								<VBox class="repoioTbField" renderType="Bare">
+									<Label text="{i18n>tbl.sensitivity}"/>
+									<ObjectStatus text="{view>/tb/sensText}" state="{view>/tb/sensState}" icon="sap-icon://shield"/>
+								</VBox>
+								<VBox class="repoioTbField" renderType="Bare">
+									<Label text="{i18n>tbl.retention}"/>
+									<Text text="{view>/tb/retention}"/>
+								</VBox>
+								<VBox class="repoioTbField" renderType="Bare">
+									<Label text="{i18n>domain.owner}"/>
+									<rc:PersonLink name="{view>/tb/owner}"/>
+								</VBox>
+								<VBox class="repoioTbField" renderType="Bare">
+									<Label text="{i18n>tbl.steward}"/>
+									<rc:PersonLink name="{view>/tb/steward}"/>
+								</VBox>
+							</FlexBox>
+							<MessageStrip text="{i18n>tb.purposeNote}" type="Information" showIcon="true" class="sapUiSmallMarginTop"/>
+						</VBox>
+						</VBox>
+					</uxap:ObjectPageSubSection></uxap:subSections>
+				</uxap:ObjectPageSection>
+				<uxap:ObjectPageSection title="{i18n>tbl.sec.dq}" titleUppercase="false">
+					<uxap:subSections><uxap:ObjectPageSubSection>
+						<VBox renderType="Bare">
+							<VBox class="repoioTbCard" renderType="Bare">
+							<FlexBox wrap="Wrap" class="repoioTbKpis" renderType="Bare" items="{path: 'view>/tb/kpis', templateShareable: false}">
+								<VBox class="repoioTbKpi" renderType="Bare">
+									<Label text="{view>label}"/>
+									<ObjectNumber number="{view>value}" unit="{view>unit}" state="{view>state}" emphasized="true" class="sapMObjectNumberLarge" textDirection="LTR"/>
+								</VBox>
+							</FlexBox>
+							<rc:EChart id="tbTrend" height="9rem" ariaLabel="{i18n>tbl.trend}"/>
+							<Text text="{i18n>tbl.formula}" class="repoioUmMuted sapUiSmallMarginBottom"/>
+						</VBox>
+						<VBox class="repoioTbCard" renderType="Bare">
+							<Title text="{i18n>tbl.dims}" level="H3" titleStyle="H5" class="sapUiSmallMarginBottom"/>
+							<VBox renderType="Bare" items="{path: 'view>/tb/dims', templateShareable: false}" class="repoioTbDims">
+								<HBox alignItems="Center" class="repoioTbDim" renderType="Bare">
+									<VBox class="repoioTbDimName" renderType="Bare">
+										<Text text="{view>label}" class="repoioGrName"/>
+										<Text text="{view>weightText}" class="repoioUmMuted"/>
+									</VBox>
+									<core:HTML content="{view>bar}"/>
+									<GenericTag text="{i18n>tag.score}" status="{view>state}" design="StatusIconHidden" class="repoioKpiTag repoioTbDimVal"><value><ObjectNumber number="{view>num}" unit="%" state="{view>state}" emphasized="false"/></value></GenericTag>
+								</HBox>
+							</VBox>
+						</VBox>
+						<VBox class="repoioTbCard" renderType="Bare">
+							<t:Table rows="{view>/tb/tests}" selectionMode="None" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{i18n>tbl.noTests}">
+								<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/tb/tests}.length, 15)) }" rowContentHeight="44"/></t:rowMode>
+								<t:extension>
+									<OverflowToolbar style="Clear">
+																			<Title text="{view>/tb/testsTitle}" level="H3" titleStyle="H5"/>
+																			<ToolbarSpacer/>
+																			<SegmentedButton selectedKey="{view>/tb/tf}" selectionChange=".onTestFilter">
+																				<items>
+																					<SegmentedButtonItem key="all" text="{view>/tb/tc/all}"/>
+																					<SegmentedButtonItem key="fail" text="{view>/tb/tc/fail}"/>
+																					<SegmentedButtonItem key="warn" text="{view>/tb/tc/warn}"/>
+																					<SegmentedButtonItem key="pass" text="{view>/tb/tc/pass}"/>
+																				</items>
+																			</SegmentedButton>
+																			<Button text="{i18n>tb.testAdd}" icon="sap-icon://add" type="Transparent" press=".onTestAdd"/>
+																			<Button text="{i18n>tb.testsOpen}" icon="sap-icon://action" type="Transparent" press=".onTestsOpen" tooltip="{i18n>tb.testsOpenTip}"/>
+																		</OverflowToolbar>
+								</t:extension>
+								<t:columns>
+									<t:Column minWidth="120">
+										<t:label><Label text="{i18n>tbl.rule}"/></t:label>
+										<t:template><VBox renderType="Bare">
+											<Link text="{view>rule}" press=".onTest" wrapping="false"/>
+											<Text text="{view>id} · {view>sevText}" class="repoioUmMuted" wrapping="false"/>
+										</VBox></t:template>
+									</t:Column>
+									<t:Column minWidth="120">
+										<t:label><Label text="{i18n>tbl.column}"/></t:label>
+										<t:template><Text text="{view>column}" class="repoioMono" textDirection="LTR"/></t:template>
+									</t:Column>
+									<t:Column minWidth="120">
+										<t:label><Label text="{i18n>tb.result}"/></t:label>
+										<t:template><HBox renderType="Bare">
+											<GenericTag text="{view>resultText}" status="{view>state}" design="Full" visible="{= ${view>result} !== 'pass' }" class="repoioSitTag"/>
+											<ObjectStatus text="{view>resultText}" state="Success" icon="sap-icon://sys-enter-2" visible="{= ${view>result} === 'pass' }"/>
+										</HBox></t:template>
+									</t:Column>
+									<t:Column minWidth="120" hAlign="End">
+										<t:label><Label text="{i18n>tbl.failedRows}"/></t:label>
+										<t:template><Text text="{view>failedText}" textDirection="LTR"/></t:template>
+									</t:Column>
+									<t:Column minWidth="120" hAlign="End">
+										<t:label><Label text="{i18n>tbl.failedPct}"/></t:label>
+										<t:template><HBox renderType="Bare" justifyContent="End">
+											<GenericTag text="{i18n>tag.share}" status="{view>state}" design="StatusIconHidden" visible="{view>shareKpi}" class="repoioKpiTag"><value><ObjectNumber number="{view>pctNum}" unit="%" state="{view>state}" emphasized="false"/></value></GenericTag>
+											<GenericTag text="{i18n>tb.notMeasured}" status="Warning" design="StatusIconHidden" valueState="Error" visible="{view>shareErr}" class="repoioKpiTag"/>
+											<Text text="—" visible="{= !${view>shareKpi} &amp;&amp; !${view>shareErr} }" class="repoioUmMuted"/>
+										</HBox></t:template>
+									</t:Column>
+									<t:Column minWidth="120">
+										<t:label><Label text="{i18n>tbl.lastRun}"/></t:label>
+										<t:template><VBox renderType="Bare">
+											<Link text="{view>date}" press=".onTestRun" enabled="{= !!${view>runId} }" textDirection="LTR"/>
+											<Text text="{view>runId}" class="repoioUmMuted repoioMono" textDirection="LTR" visible="{= !!${view>runId} }"/>
+										</VBox></t:template>
+									</t:Column>
+								</t:columns>
+							</t:Table>
+						</VBox>
+						</VBox>
+					</uxap:ObjectPageSubSection></uxap:subSections>
+				</uxap:ObjectPageSection>
+				<uxap:ObjectPageSection title="{view>/tb/depsTab}" titleUppercase="false">
+					<uxap:subSections><uxap:ObjectPageSubSection>
+						<VBox renderType="Bare">
+							<VBox class="repoioTbCard" renderType="Bare">
+							<t:Table rows="{view>/tb/deps}" selectionMode="None" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{i18n>tb.noDeps}">
+								<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/tb/deps}.length, 15)) }"/></t:rowMode>
+								<t:columns>
+									<t:Column minWidth="120">
+										<t:label><Label text="{i18n>repo.repository}"/></t:label>
+										<t:template><HBox alignItems="Center" renderType="Bare">
+																					<core:Icon src="sap-icon://badge" class="sapUiTinyMarginEnd" decorative="true"/>
+																					<Link text="{view>name}" press=".onDep"/>
+																				</HBox></t:template>
+									</t:Column>
+									<t:Column minWidth="120">
+										<t:label><Label text="{i18n>domains.col.domain}"/></t:label>
+										<t:template><Text text="{view>domain}"/></t:template>
+									</t:Column>
+									<t:Column minWidth="120">
+										<t:label><Label text="{i18n>repo.model}"/></t:label>
+										<t:template><Text text="{view>model}"/></t:template>
+									</t:Column>
+									<t:Column minWidth="120">
+										<t:label><Label text="{i18n>tb.d.cols}"/></t:label>
+										<t:template><Text text="{view>colsText}" class="repoioMono" textDirection="LTR"/></t:template>
+									</t:Column>
+									<t:Column minWidth="120">
+										<t:label><Label text="{i18n>domains.col.status}"/></t:label>
+										<t:template><HBox renderType="Bare">
+											<GenericTag text="{view>statusText}" status="{view>state}" design="Full" visible="{= ${view>state} === 'Warning' || ${view>state} === 'Error' }" class="repoioSitTag"/>
+											<ObjectStatus text="{view>statusText}" state="{view>state}" visible="{= ${view>state} !== 'Warning' &amp;&amp; ${view>state} !== 'Error' }"/>
+										</HBox></t:template>
+									</t:Column>
+								</t:columns>
+							</t:Table>
+						</VBox>
+						</VBox>
+					</uxap:ObjectPageSubSection></uxap:subSections>
+				</uxap:ObjectPageSection>
+			</uxap:sections>
+		</uxap:ObjectPageLayout>
+
+		<!-- Data preview docked at the bottom -->
+		<VBox visible="{view>/tb/preview}" renderType="Bare" class="repoioTbPrev">
+			<customData><core:CustomData key="max" value="{= ${view>/tb/max} ? 'on' : 'off' }" writeToDom="true"/></customData>
+			<HBox alignItems="Center" class="repoioTbPrevBar" renderType="Bare">
+				<IconTabHeader selectedKey="{view>/tb/pv}" mode="Inline" backgroundDesign="Transparent" class="repoioTbPrevTabs">
+					<items>
+						<IconTabFilter key="data" text="{view>/tb/dataTab}"/>
+						<IconTabFilter key="errors" text="{view>/tb/errTab}"/>
+					</items>
+				</IconTabHeader>
+				<HBox class="repoioTbPrevActs" renderType="Bare">
+					<Text text="{i18n>tbl.sampleNote}" class="repoioUmMuted sapUiSmallMarginEnd"/>
+					<Button icon="{= ${view>/tb/max} ? 'sap-icon://exit-full-screen' : 'sap-icon://full-screen' }" type="Transparent"
+						tooltip="{= ${view>/tb/max} ? ${i18n>tb.restore} : ${i18n>tb.maximize} }" press=".onMax"/>
+					<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>go.close}" press=".onClosePreview"/>
+				</HBox>
+			</HBox>
+			<VBox renderType="Bare" class="repoioTbPrevBody">
+				<VBox id="tbDataBox" renderType="Bare" height="100%" visible="{= ${view>/tb/pv} === 'data' }" class="repoioTbGridBox"/>
+				<VBox id="tbErrBox" renderType="Bare" height="100%" visible="{= ${view>/tb/pv} === 'errors' }" class="repoioTbGridBox"/>
+			</VBox>
+		</VBox>
+	</VBox>
+</mvc:View>

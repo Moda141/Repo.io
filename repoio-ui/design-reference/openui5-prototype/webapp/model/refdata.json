@@ -1,0 +1,5374 @@
+{
+ "_comment": "Sample for Reference data management (ADR-0017). In the product: the refdata API over ref_list, ref_value, ref_value_code, ref_value_parent and ref_change in the control plane.",
+ "me": "محمد",
+ "systemNames": {
+  "c4c": "SAP C4C",
+  "erp": "SAP ERP",
+  "org": "Orgarise",
+  "sf": "SAP SuccessFactors"
+ },
+ "lists": [
+  {
+   "code": "ACCOUNT_TYPE",
+   "en": "Account type",
+   "ar": "نوع الحساب",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 3,
+   "updated": "2026-10-07 10:45",
+   "origin": "source",
+   "lastSync": "2026-10-07 10:45",
+   "lastUpload": null,
+   "syncNew": [
+    {
+     "code": "07",
+     "en": "Online marketplace",
+     "ar": "متجر إلكتروني",
+     "systems": [
+      "c4c"
+     ],
+     "found": {
+      "c4c": 23
+     }
+    }
+   ],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer.AccountType",
+     "distinct": 7,
+     "approved": 5
+    }
+   },
+   "values": [
+    {
+     "code": "01",
+     "en": "Retailer (bookshop)",
+     "ar": "تاجر تجزئة (مكتبة)",
+     "systems": [
+      "c4c"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 59334
+     }
+    },
+    {
+     "code": "02",
+     "en": "School",
+     "ar": "مدرسة",
+     "systems": [
+      "c4c"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 73410
+     }
+    },
+    {
+     "code": "03",
+     "en": "Distributor",
+     "ar": "موزّع",
+     "systems": [
+      "c4c"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 61073
+     }
+    },
+    {
+     "code": "04",
+     "en": "Consumer",
+     "ar": "مستهلك",
+     "systems": [
+      "c4c"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 59262
+     }
+    },
+    {
+     "code": "05",
+     "en": "Teacher",
+     "ar": "معلّم",
+     "systems": [
+      "c4c"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 66603
+     }
+    },
+    {
+     "code": "01b",
+     "en": "Retailr",
+     "ar": "Retailr",
+     "systems": [
+      "c4c"
+     ],
+     "source": "seed",
+     "found": {
+      "c4c": 37
+     },
+     "by": "",
+     "note": "Typo of Retailer (bookshop)",
+     "status": "proposed"
+    },
+    {
+     "code": "06",
+     "en": "Book club",
+     "ar": "نادي كتاب",
+     "systems": [
+      "c4c"
+     ],
+     "source": "seed",
+     "found": {
+      "c4c": 112
+     },
+     "by": "",
+     "note": "",
+     "status": "proposed"
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_CREATE",
+     "en": "Customer – create bookshop",
+     "ar": "إنشاء عميل: مكتبة",
+     "field": "Account type",
+     "fieldAr": "نوع الحساب",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_SCHOOL",
+     "en": "Customer – create school",
+     "ar": "إنشاء عميل: مدرسة",
+     "field": "Account type",
+     "fieldAr": "نوع الحساب",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_TEACHER",
+     "en": "Customer – create teacher",
+     "ar": "إنشاء عميل: معلّم",
+     "field": "Account type",
+     "fieldAr": "نوع الحساب",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_LINK",
+     "en": "School – link to a distributor",
+     "ar": "ربط مدرسة بموزّع",
+     "field": "Account type",
+     "fieldAr": "نوع الحساب",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_V0",
+     "en": "Customer – create (one form for all types)",
+     "ar": "إنشاء عميل (نموذج واحد لكل الأنواع)",
+     "field": "Account type",
+     "fieldAr": "نوع الحساب",
+     "custom": false
+    },
+    {
+     "template": "TPL_SCHOOL_TENDER",
+     "en": "School – register a tender",
+     "ar": "تسجيل مناقصة مدرسة",
+     "field": "Account type",
+     "fieldAr": "نوع الحساب",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "ACCOUNT_GROUP",
+   "en": "Account group",
+   "ar": "مجموعة الحسابات",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 8,
+   "updated": "2026-10-21 08:45",
+   "origin": "source",
+   "lastSync": "2026-10-21 08:45",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "erp": {
+     "column": "sd.kna1.KTOKD",
+     "distinct": 6,
+     "approved": 5
+    }
+   },
+   "values": [
+    {
+     "code": "Z001",
+     "en": "Domestic customers",
+     "ar": "عملاء محليون",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 12376
+     }
+    },
+    {
+     "code": "Z002",
+     "en": "Schools",
+     "ar": "المدارس",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 58575
+     }
+    },
+    {
+     "code": "Z003",
+     "en": "Distributors",
+     "ar": "الموزعون",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 39807
+     }
+    },
+    {
+     "code": "Z004",
+     "en": "Export customers",
+     "ar": "عملاء التصدير",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 18625
+     }
+    },
+    {
+     "code": "CPD",
+     "en": "One-time customers",
+     "ar": "عملاء لمرة واحدة",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 11924
+     }
+    },
+    {
+     "code": "Z099",
+     "en": "Old domestic group",
+     "ar": "مجموعة محلية قديمة",
+     "systems": [
+      "erp"
+     ],
+     "source": "seed",
+     "found": {
+      "erp": 9
+     },
+     "by": "",
+     "note": "Retired in ERP 2024",
+     "status": "proposed"
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_CREATE_DIST",
+     "en": "Customer – create in ERP",
+     "ar": "إنشاء عميل في ERP",
+     "field": "Account group",
+     "fieldAr": "مجموعة الحسابات",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "SEGMENT",
+   "en": "Segment",
+   "ar": "الشريحة",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 1,
+   "updated": "2026-06-02 11:15",
+   "origin": "source",
+   "lastSync": "2026-06-02 11:15",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer.Industry",
+     "distinct": 4,
+     "approved": 4
+    },
+    "erp": {
+     "column": "sd.kna1.BRSCH",
+     "distinct": 4,
+     "approved": 4
+    }
+   },
+   "values": [
+    {
+     "code": "RET",
+     "en": "Retail",
+     "ar": "التجزئة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 85750,
+      "erp": 80723
+     }
+    },
+    {
+     "code": "EDU",
+     "en": "Education",
+     "ar": "التعليم",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 85246,
+      "erp": 20683
+     }
+    },
+    {
+     "code": "GOV",
+     "en": "Government",
+     "ar": "الجهات الحكومية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 81714,
+      "erp": 2006
+     }
+    },
+    {
+     "code": "COR",
+     "en": "Corporate",
+     "ar": "الشركات",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 69295,
+      "erp": 8319
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_CREATE",
+     "en": "Customer – create bookshop",
+     "ar": "إنشاء عميل: مكتبة",
+     "field": "Segment",
+     "fieldAr": "الشريحة",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_SCHOOL",
+     "en": "Customer – create school",
+     "ar": "إنشاء عميل: مدرسة",
+     "field": "Segment",
+     "fieldAr": "الشريحة",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "GOVERNORATE",
+   "en": "Governorate",
+   "ar": "المحافظة",
+   "domains": [
+    "customers",
+    "employees",
+    "vendors"
+   ],
+   "systems": [
+    "c4c",
+    "erp",
+    "org",
+    "sf"
+   ],
+   "parent": "",
+   "children": [
+    "TERRITORY",
+    "EDU_ADMIN"
+   ],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "محمد",
+   "backup": "سارة عادل",
+   "version": 4,
+   "updated": "2026-09-13 14:00",
+   "origin": "source",
+   "lastSync": "2026-09-13 14:00",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_address.Governorate",
+     "distinct": 10,
+     "approved": 10
+    },
+    "erp": {
+     "column": "mm.lfa1.REGIO",
+     "distinct": 13,
+     "approved": 10
+    },
+    "org": {
+     "column": "employee.governorate",
+     "distinct": 10,
+     "approved": 10
+    },
+    "sf": {
+     "column": "PerAddressDEFLT.province",
+     "distinct": 10,
+     "approved": 10
+    }
+   },
+   "values": [
+    {
+     "code": "01",
+     "en": "Cairo",
+     "ar": "القاهرة",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "codes": {
+      "erp": "C"
+     },
+     "found": {
+      "c4c": 60848,
+      "erp": 42807,
+      "org": 57781,
+      "sf": 77498
+     }
+    },
+    {
+     "code": "02",
+     "en": "Giza",
+     "ar": "الجيزة",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "codes": {
+      "erp": "GZ"
+     },
+     "found": {
+      "c4c": 25641,
+      "erp": 68082,
+      "org": 30664,
+      "sf": 83964
+     }
+    },
+    {
+     "code": "03",
+     "en": "Alexandria",
+     "ar": "الإسكندرية",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "codes": {
+      "erp": "ALX"
+     },
+     "found": {
+      "c4c": 38595,
+      "erp": 65546,
+      "org": 642,
+      "sf": 86868
+     }
+    },
+    {
+     "code": "04",
+     "en": "Dakahlia",
+     "ar": "الدقهلية",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "codes": {
+      "erp": "DK"
+     },
+     "found": {
+      "c4c": 11179,
+      "erp": 59983,
+      "org": 85866,
+      "sf": 36499
+     }
+    },
+    {
+     "code": "05",
+     "en": "Sharqia",
+     "ar": "الشرقية",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "codes": {
+      "erp": "SHR"
+     },
+     "found": {
+      "c4c": 53357,
+      "erp": 72295,
+      "org": 10945,
+      "sf": 33331
+     }
+    },
+    {
+     "code": "06",
+     "en": "Qalyubia",
+     "ar": "القليوبية",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "codes": {
+      "erp": "KB"
+     },
+     "found": {
+      "c4c": 41364,
+      "erp": 30142,
+      "org": 67264,
+      "sf": 37925
+     }
+    },
+    {
+     "code": "07",
+     "en": "Gharbia",
+     "ar": "الغربية",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "codes": {
+      "erp": "GH"
+     },
+     "found": {
+      "c4c": 3939,
+      "erp": 9244,
+      "org": 73852,
+      "sf": 14186
+     }
+    },
+    {
+     "code": "08",
+     "en": "Assiut",
+     "ar": "أسيوط",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "codes": {
+      "erp": "AST"
+     },
+     "found": {
+      "c4c": 52521,
+      "erp": 14169,
+      "org": 38169,
+      "sf": 50701
+     }
+    },
+    {
+     "code": "09",
+     "en": "Sohag",
+     "ar": "سوهاج",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "codes": {
+      "erp": "SHG"
+     },
+     "found": {
+      "c4c": 8799,
+      "erp": 2253,
+      "org": 89810,
+      "sf": 111
+     }
+    },
+    {
+     "code": "10",
+     "en": "Aswan",
+     "ar": "أسوان",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "codes": {
+      "erp": "ASN"
+     },
+     "found": {
+      "c4c": 28024,
+      "erp": 27528,
+      "org": 6898,
+      "sf": 61642
+     }
+    },
+    {
+     "code": "11",
+     "en": "Red Sea",
+     "ar": "البحر الأحمر",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "source": "seed",
+     "found": {
+      "c4c": 212,
+      "erp": 64,
+      "org": 9
+     },
+     "by": "",
+     "note": "",
+     "status": "proposed"
+    },
+    {
+     "code": "12",
+     "en": "Luxor",
+     "ar": "الأقصر",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "source": "seed",
+     "found": {
+      "c4c": 87,
+      "erp": 21
+     },
+     "by": "",
+     "note": "",
+     "status": "proposed"
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_CREATE",
+     "en": "Customer – create bookshop",
+     "ar": "إنشاء عميل: مكتبة",
+     "field": "Governorate",
+     "fieldAr": "المحافظة",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_SCHOOL",
+     "en": "Customer – create school",
+     "ar": "إنشاء عميل: مدرسة",
+     "field": "Governorate",
+     "fieldAr": "المحافظة",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_TEACHER",
+     "en": "Customer – create teacher",
+     "ar": "إنشاء عميل: معلّم",
+     "field": "Governorate",
+     "fieldAr": "المحافظة",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_DIST",
+     "en": "Customer – create in ERP",
+     "ar": "إنشاء عميل في ERP",
+     "field": "Governorate",
+     "fieldAr": "المحافظة",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CHANGE",
+     "en": "Customer – change address and contact",
+     "ar": "تعديل عنوان العميل وبيانات الاتصال",
+     "field": "Governorate",
+     "fieldAr": "المحافظة",
+     "custom": false
+    },
+    {
+     "template": "TPL_VENDOR_CREATE",
+     "en": "Vendor – create",
+     "ar": "إنشاء مورد",
+     "field": "Governorate",
+     "fieldAr": "المحافظة",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_V0",
+     "en": "Customer – create (one form for all types)",
+     "ar": "إنشاء عميل (نموذج واحد لكل الأنواع)",
+     "field": "Governorate",
+     "fieldAr": "المحافظة",
+     "custom": false
+    },
+    {
+     "template": "TPL_EMPLOYEE_HIRE",
+     "en": "Employee – hire",
+     "ar": "تعيين موظف",
+     "field": "Governorate",
+     "fieldAr": "المحافظة",
+     "custom": false
+    },
+    {
+     "template": "TPL_SCHOOL_TENDER",
+     "en": "School – register a tender",
+     "ar": "تسجيل مناقصة مدرسة",
+     "field": "Governorate",
+     "fieldAr": "المحافظة",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "محمد",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "TERRITORY",
+   "en": "Territory",
+   "ar": "المنطقة البيعية",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "GOVERNORATE",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 8,
+   "updated": "2026-09-16 10:15",
+   "origin": "source",
+   "lastSync": "2026-09-16 10:15",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_address.Territory",
+     "distinct": 14,
+     "approved": 14
+    }
+   },
+   "values": [
+    {
+     "code": "CAI-N",
+     "en": "Cairo North",
+     "ar": "شمال القاهرة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "01"
+     ],
+     "found": {
+      "c4c": 88501
+     }
+    },
+    {
+     "code": "CAI-E",
+     "en": "Cairo East",
+     "ar": "شرق القاهرة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "01"
+     ],
+     "found": {
+      "c4c": 35400
+     }
+    },
+    {
+     "code": "CAI-W",
+     "en": "Cairo West",
+     "ar": "غرب القاهرة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "01"
+     ],
+     "found": {
+      "c4c": 44197
+     }
+    },
+    {
+     "code": "GIZ-1",
+     "en": "Giza – Dokki",
+     "ar": "الجيزة – الدقي",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "02"
+     ],
+     "found": {
+      "c4c": 11462
+     }
+    },
+    {
+     "code": "GIZ-2",
+     "en": "Giza – October",
+     "ar": "الجيزة – أكتوبر",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "02"
+     ],
+     "found": {
+      "c4c": 40830
+     }
+    },
+    {
+     "code": "ALX-E",
+     "en": "Alexandria East",
+     "ar": "شرق الإسكندرية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "03"
+     ],
+     "found": {
+      "c4c": 43632
+     }
+    },
+    {
+     "code": "ALX-W",
+     "en": "Alexandria West",
+     "ar": "غرب الإسكندرية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "03"
+     ],
+     "found": {
+      "c4c": 2025
+     }
+    },
+    {
+     "code": "DEL-1",
+     "en": "Delta – Mansoura",
+     "ar": "الدلتا – المنصورة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "04"
+     ],
+     "found": {
+      "c4c": 53786
+     }
+    },
+    {
+     "code": "DEL-2",
+     "en": "Delta – Zagazig",
+     "ar": "الدلتا – الزقازيق",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "05"
+     ],
+     "found": {
+      "c4c": 15505
+     }
+    },
+    {
+     "code": "DEL-3",
+     "en": "Delta – Banha",
+     "ar": "الدلتا – بنها",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "06"
+     ],
+     "found": {
+      "c4c": 17681
+     }
+    },
+    {
+     "code": "DEL-4",
+     "en": "Delta – Tanta",
+     "ar": "الدلتا – طنطا",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "07"
+     ],
+     "found": {
+      "c4c": 32334
+     }
+    },
+    {
+     "code": "UPE-1",
+     "en": "Upper Egypt – Assiut",
+     "ar": "الصعيد – أسيوط",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "08"
+     ],
+     "found": {
+      "c4c": 13284
+     }
+    },
+    {
+     "code": "UPE-2",
+     "en": "Upper Egypt – Sohag",
+     "ar": "الصعيد – سوهاج",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "09"
+     ],
+     "found": {
+      "c4c": 1475
+     }
+    },
+    {
+     "code": "UPE-3",
+     "en": "Upper Egypt – Aswan",
+     "ar": "الصعيد – أسوان",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "10"
+     ],
+     "found": {
+      "c4c": 7890
+     }
+    },
+    {
+     "code": "UPE-4",
+     "en": "Upper Egypt – Luxor",
+     "ar": "الصعيد – الأقصر",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "12"
+     ],
+     "source": "seed",
+     "found": {
+      "c4c": 87
+     },
+     "by": "",
+     "note": "Waits for its parent governorate",
+     "status": "proposed"
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_CREATE",
+     "en": "Customer – create bookshop",
+     "ar": "إنشاء عميل: مكتبة",
+     "field": "Territory",
+     "fieldAr": "المنطقة البيعية",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_SCHOOL",
+     "en": "Customer – create school",
+     "ar": "إنشاء عميل: مدرسة",
+     "field": "Territory",
+     "fieldAr": "المنطقة البيعية",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_TEACHER",
+     "en": "Customer – create teacher",
+     "ar": "إنشاء عميل: معلّم",
+     "field": "Territory",
+     "fieldAr": "المنطقة البيعية",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CHANGE",
+     "en": "Customer – change address and contact",
+     "ar": "تعديل عنوان العميل وبيانات الاتصال",
+     "field": "Territory",
+     "fieldAr": "المنطقة البيعية",
+     "custom": false
+    },
+    {
+     "template": "TPL_SCHOOL_TENDER",
+     "en": "School – register a tender",
+     "ar": "تسجيل مناقصة مدرسة",
+     "field": "Territory",
+     "fieldAr": "المنطقة البيعية",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "SALES_ORG",
+   "en": "Sales organisation",
+   "ar": "مؤسسة المبيعات",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [
+    "DIST_CHANNEL",
+    "DIVISION"
+   ],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 5,
+   "updated": "2026-09-14 11:00",
+   "origin": "source",
+   "lastSync": "2026-09-14 11:00",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_sales_area.SalesOrg",
+     "distinct": 3,
+     "approved": 3
+    },
+    "erp": {
+     "column": "sd.knvv.VKORG",
+     "distinct": 4,
+     "approved": 4
+    }
+   },
+   "values": [
+    {
+     "code": "1000",
+     "en": "Nahdet Misr Publishing",
+     "ar": "نهضة مصر للنشر",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 66738,
+      "erp": 25033
+     }
+    },
+    {
+     "code": "2000",
+     "en": "Education services",
+     "ar": "الخدمات التعليمية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 17206,
+      "erp": 54989
+     }
+    },
+    {
+     "code": "3000",
+     "en": "Retail stores",
+     "ar": "منافذ البيع",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 84413,
+      "erp": 50339
+     }
+    },
+    {
+     "code": "4000",
+     "en": "Export",
+     "ar": "التصدير",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 15310
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_CREATE",
+     "en": "Customer – create bookshop",
+     "ar": "إنشاء عميل: مكتبة",
+     "field": "Sales organisation",
+     "fieldAr": "مؤسسة المبيعات",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_SCHOOL",
+     "en": "Customer – create school",
+     "ar": "إنشاء عميل: مدرسة",
+     "field": "Sales organisation",
+     "fieldAr": "مؤسسة المبيعات",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_TEACHER",
+     "en": "Customer – create teacher",
+     "ar": "إنشاء عميل: معلّم",
+     "field": "Sales organisation",
+     "fieldAr": "مؤسسة المبيعات",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_DIST",
+     "en": "Customer – create in ERP",
+     "ar": "إنشاء عميل في ERP",
+     "field": "Sales organisation",
+     "fieldAr": "مؤسسة المبيعات",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_SALESAREA",
+     "en": "Customer – extend to sales areas",
+     "ar": "توسيع العميل إلى مناطق مبيعات",
+     "field": "Sales organisation",
+     "fieldAr": "مؤسسة المبيعات",
+     "custom": false
+    },
+    {
+     "template": "TPL_SCHOOL_TENDER",
+     "en": "School – register a tender",
+     "ar": "تسجيل مناقصة مدرسة",
+     "field": "Sales organisation",
+     "fieldAr": "مؤسسة المبيعات",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "DIST_CHANNEL",
+   "en": "Distribution channel",
+   "ar": "قناة التوزيع",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "SALES_ORG",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 4,
+   "updated": "2026-10-04 08:15",
+   "origin": "source",
+   "lastSync": "2026-10-04 08:15",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_sales_area.DistributionChannel",
+     "distinct": 4,
+     "approved": 4
+    },
+    "erp": {
+     "column": "sd.knvv.VTWEG",
+     "distinct": 4,
+     "approved": 4
+    }
+   },
+   "values": [
+    {
+     "code": "10",
+     "en": "Direct",
+     "ar": "مباشر",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "1000",
+      "2000",
+      "3000",
+      "4000"
+     ],
+     "found": {
+      "c4c": 77731,
+      "erp": 39904
+     }
+    },
+    {
+     "code": "20",
+     "en": "Wholesale",
+     "ar": "جملة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "1000",
+      "4000"
+     ],
+     "found": {
+      "c4c": 2613,
+      "erp": 27658
+     }
+    },
+    {
+     "code": "30",
+     "en": "Schools",
+     "ar": "المدارس",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "1000",
+      "2000"
+     ],
+     "found": {
+      "c4c": 24590,
+      "erp": 51718
+     }
+    },
+    {
+     "code": "40",
+     "en": "E-commerce",
+     "ar": "التجارة الإلكترونية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "1000",
+      "3000"
+     ],
+     "found": {
+      "c4c": 78947,
+      "erp": 84166
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_CREATE",
+     "en": "Customer – create bookshop",
+     "ar": "إنشاء عميل: مكتبة",
+     "field": "Distribution channel",
+     "fieldAr": "قناة التوزيع",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_SCHOOL",
+     "en": "Customer – create school",
+     "ar": "إنشاء عميل: مدرسة",
+     "field": "Distribution channel",
+     "fieldAr": "قناة التوزيع",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_TEACHER",
+     "en": "Customer – create teacher",
+     "ar": "إنشاء عميل: معلّم",
+     "field": "Distribution channel",
+     "fieldAr": "قناة التوزيع",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_DIST",
+     "en": "Customer – create in ERP",
+     "ar": "إنشاء عميل في ERP",
+     "field": "Distribution channel",
+     "fieldAr": "قناة التوزيع",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_SALESAREA",
+     "en": "Customer – extend to sales areas",
+     "ar": "توسيع العميل إلى مناطق مبيعات",
+     "field": "Distribution channel",
+     "fieldAr": "قناة التوزيع",
+     "custom": false
+    },
+    {
+     "template": "TPL_SCHOOL_TENDER",
+     "en": "School – register a tender",
+     "ar": "تسجيل مناقصة مدرسة",
+     "field": "Distribution channel",
+     "fieldAr": "قناة التوزيع",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "DIVISION",
+   "en": "Division",
+   "ar": "القسم",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "SALES_ORG",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 6,
+   "updated": "2026-07-19 11:00",
+   "origin": "source",
+   "lastSync": "2026-07-19 11:00",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_sales_area.Division",
+     "distinct": 5,
+     "approved": 5
+    },
+    "erp": {
+     "column": "sd.knvv.SPART",
+     "distinct": 5,
+     "approved": 5
+    }
+   },
+   "values": [
+    {
+     "code": "01",
+     "en": "Books",
+     "ar": "الكتب",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "1000",
+      "3000",
+      "4000"
+     ],
+     "found": {
+      "c4c": 57913,
+      "erp": 33892
+     }
+    },
+    {
+     "code": "02",
+     "en": "Educational materials",
+     "ar": "الوسائل التعليمية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "1000",
+      "2000"
+     ],
+     "found": {
+      "c4c": 1295,
+      "erp": 80037
+     }
+    },
+    {
+     "code": "03",
+     "en": "Stationery",
+     "ar": "الأدوات المكتبية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "3000"
+     ],
+     "found": {
+      "c4c": 43156,
+      "erp": 38879
+     }
+    },
+    {
+     "code": "04",
+     "en": "Digital learning",
+     "ar": "التعلّم الرقمي",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "2000"
+     ],
+     "found": {
+      "c4c": 50656,
+      "erp": 9660
+     }
+    },
+    {
+     "code": "05",
+     "en": "Children's books",
+     "ar": "كتب الأطفال",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "1000",
+      "3000"
+     ],
+     "found": {
+      "c4c": 9776,
+      "erp": 11851
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_CREATE",
+     "en": "Customer – create bookshop",
+     "ar": "إنشاء عميل: مكتبة",
+     "field": "Division",
+     "fieldAr": "القسم",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_SCHOOL",
+     "en": "Customer – create school",
+     "ar": "إنشاء عميل: مدرسة",
+     "field": "Division",
+     "fieldAr": "القسم",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_TEACHER",
+     "en": "Customer – create teacher",
+     "ar": "إنشاء عميل: معلّم",
+     "field": "Division",
+     "fieldAr": "القسم",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_DIST",
+     "en": "Customer – create in ERP",
+     "ar": "إنشاء عميل في ERP",
+     "field": "Division",
+     "fieldAr": "القسم",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_SALESAREA",
+     "en": "Customer – extend to sales areas",
+     "ar": "توسيع العميل إلى مناطق مبيعات",
+     "field": "Division",
+     "fieldAr": "القسم",
+     "custom": false
+    },
+    {
+     "template": "TPL_SCHOOL_TENDER",
+     "en": "School – register a tender",
+     "ar": "تسجيل مناقصة مدرسة",
+     "field": "Division",
+     "fieldAr": "القسم",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "CUSTOMER_GROUP",
+   "en": "Customer group",
+   "ar": "مجموعة العملاء",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 3,
+   "updated": "2026-10-05 14:15",
+   "origin": "source",
+   "lastSync": "2026-10-05 14:15",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_sales_area.CustomerGroup",
+     "distinct": 3,
+     "approved": 3
+    },
+    "erp": {
+     "column": "sd.knvv.KDGRP",
+     "distinct": 3,
+     "approved": 3
+    }
+   },
+   "values": [
+    {
+     "code": "A",
+     "en": "Key account",
+     "ar": "عميل رئيسي",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 48759,
+      "erp": 81586
+     }
+    },
+    {
+     "code": "B",
+     "en": "Standard",
+     "ar": "عادي",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 59442,
+      "erp": 16715
+     }
+    },
+    {
+     "code": "C",
+     "en": "Occasional",
+     "ar": "غير منتظم",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 77014,
+      "erp": 63442
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_CREATE",
+     "en": "Customer – create bookshop",
+     "ar": "إنشاء عميل: مكتبة",
+     "field": "Customer group",
+     "fieldAr": "مجموعة العملاء",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_SCHOOL",
+     "en": "Customer – create school",
+     "ar": "إنشاء عميل: مدرسة",
+     "field": "Customer group",
+     "fieldAr": "مجموعة العملاء",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_TEACHER",
+     "en": "Customer – create teacher",
+     "ar": "إنشاء عميل: معلّم",
+     "field": "Customer group",
+     "fieldAr": "مجموعة العملاء",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_DIST",
+     "en": "Customer – create in ERP",
+     "ar": "إنشاء عميل في ERP",
+     "field": "Customer group",
+     "fieldAr": "مجموعة العملاء",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_SALESAREA",
+     "en": "Customer – extend to sales areas",
+     "ar": "توسيع العميل إلى مناطق مبيعات",
+     "field": "Customer group",
+     "fieldAr": "مجموعة العملاء",
+     "custom": false
+    },
+    {
+     "template": "TPL_SCHOOL_TENDER",
+     "en": "School – register a tender",
+     "ar": "تسجيل مناقصة مدرسة",
+     "field": "Customer group",
+     "fieldAr": "مجموعة العملاء",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "PAYMENT_TERMS",
+   "en": "Payment terms",
+   "ar": "شروط الدفع",
+   "domains": [
+    "customers",
+    "vendors"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "محمد",
+   "backup": "سارة عادل",
+   "version": 2,
+   "updated": "2026-07-22 14:45",
+   "origin": "source",
+   "lastSync": "2026-07-22 14:45",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_sales_area.PaymentTerms",
+     "distinct": 4,
+     "approved": 4
+    },
+    "erp": {
+     "column": "mm.lfb1.ZTERM",
+     "distinct": 8,
+     "approved": 4
+    }
+   },
+   "values": [
+    {
+     "code": "0001",
+     "en": "Cash on delivery",
+     "ar": "نقداً عند التسليم",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 40778,
+      "erp": 29974
+     }
+    },
+    {
+     "code": "NT30",
+     "en": "Net 30 days",
+     "ar": "صافي 30 يوماً",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "codes": {
+      "c4c": "Z030"
+     },
+     "found": {
+      "c4c": 80052,
+      "erp": 32742
+     }
+    },
+    {
+     "code": "NT60",
+     "en": "Net 60 days",
+     "ar": "صافي 60 يوماً",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "codes": {
+      "c4c": "Z060"
+     },
+     "found": {
+      "c4c": 24917,
+      "erp": 20811
+     }
+    },
+    {
+     "code": "NT90",
+     "en": "Net 90 days",
+     "ar": "صافي 90 يوماً",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 82481
+     }
+    },
+    {
+     "code": "SCH",
+     "en": "School term instalments",
+     "ar": "أقساط الفصل الدراسي",
+     "systems": [
+      "c4c"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 72644
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_CREATE",
+     "en": "Customer – create bookshop",
+     "ar": "إنشاء عميل: مكتبة",
+     "field": "Payment terms",
+     "fieldAr": "شروط الدفع",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_SCHOOL",
+     "en": "Customer – create school",
+     "ar": "إنشاء عميل: مدرسة",
+     "field": "Payment terms",
+     "fieldAr": "شروط الدفع",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_TEACHER",
+     "en": "Customer – create teacher",
+     "ar": "إنشاء عميل: معلّم",
+     "field": "Payment terms",
+     "fieldAr": "شروط الدفع",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_DIST",
+     "en": "Customer – create in ERP",
+     "ar": "إنشاء عميل في ERP",
+     "field": "Payment terms",
+     "fieldAr": "شروط الدفع",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_SALESAREA",
+     "en": "Customer – extend to sales areas",
+     "ar": "توسيع العميل إلى مناطق مبيعات",
+     "field": "Payment terms",
+     "fieldAr": "شروط الدفع",
+     "custom": false
+    },
+    {
+     "template": "TPL_VENDOR_CREATE",
+     "en": "Vendor – create",
+     "ar": "إنشاء مورد",
+     "field": "Payment terms",
+     "fieldAr": "شروط الدفع",
+     "custom": false
+    },
+    {
+     "template": "TPL_SCHOOL_TENDER",
+     "en": "School – register a tender",
+     "ar": "تسجيل مناقصة مدرسة",
+     "field": "Payment terms",
+     "fieldAr": "شروط الدفع",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "محمد",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "PRICE_LIST",
+   "en": "Price list",
+   "ar": "قائمة الأسعار",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 7,
+   "updated": "2026-08-08 14:30",
+   "origin": "source",
+   "lastSync": "2026-08-08 14:30",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer_sales_area.PriceList",
+     "distinct": 3,
+     "approved": 3
+    },
+    "erp": {
+     "column": "sd.knvv.PLTYP",
+     "distinct": 3,
+     "approved": 3
+    }
+   },
+   "values": [
+    {
+     "code": "PL01",
+     "en": "Retail price",
+     "ar": "سعر التجزئة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 55281,
+      "erp": 6253
+     }
+    },
+    {
+     "code": "PL02",
+     "en": "Wholesale price",
+     "ar": "سعر الجملة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 13650,
+      "erp": 14333
+     }
+    },
+    {
+     "code": "PL03",
+     "en": "Schools price",
+     "ar": "سعر المدارس",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 5112,
+      "erp": 67195
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_CREATE",
+     "en": "Customer – create bookshop",
+     "ar": "إنشاء عميل: مكتبة",
+     "field": "Price list",
+     "fieldAr": "قائمة الأسعار",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_SCHOOL",
+     "en": "Customer – create school",
+     "ar": "إنشاء عميل: مدرسة",
+     "field": "Price list",
+     "fieldAr": "قائمة الأسعار",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_TEACHER",
+     "en": "Customer – create teacher",
+     "ar": "إنشاء عميل: معلّم",
+     "field": "Price list",
+     "fieldAr": "قائمة الأسعار",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_CREATE_DIST",
+     "en": "Customer – create in ERP",
+     "ar": "إنشاء عميل في ERP",
+     "field": "Price list",
+     "fieldAr": "قائمة الأسعار",
+     "custom": false
+    },
+    {
+     "template": "TPL_CUSTOMER_SALESAREA",
+     "en": "Customer – extend to sales areas",
+     "ar": "توسيع العميل إلى مناطق مبيعات",
+     "field": "Price list",
+     "fieldAr": "قائمة الأسعار",
+     "custom": false
+    },
+    {
+     "template": "TPL_SCHOOL_TENDER",
+     "en": "School – register a tender",
+     "ar": "تسجيل مناقصة مدرسة",
+     "field": "Price list",
+     "fieldAr": "قائمة الأسعار",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "CHANNEL",
+   "en": "Channel",
+   "ar": "القناة",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 8,
+   "updated": "2026-07-03 10:15",
+   "origin": "source",
+   "lastSync": "2026-07-03 10:15",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer.PreferredChannels",
+     "distinct": 4,
+     "approved": 4
+    }
+   },
+   "values": [
+    {
+     "code": "PHONE",
+     "en": "Phone",
+     "ar": "الهاتف",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 78220
+     }
+    },
+    {
+     "code": "VISIT",
+     "en": "Field visit",
+     "ar": "زيارة ميدانية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 64396
+     }
+    },
+    {
+     "code": "WEB",
+     "en": "Web shop",
+     "ar": "المتجر الإلكتروني",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 38501
+     }
+    },
+    {
+     "code": "MAIL",
+     "en": "Email",
+     "ar": "البريد الإلكتروني",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 68207
+     }
+    }
+   ],
+   "usedBy": [],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "CONTACT_ROLE",
+   "en": "Contact role",
+   "ar": "دور جهة الاتصال",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 7,
+   "updated": "2026-11-01 09:30",
+   "origin": "source",
+   "lastSync": "2026-11-01 09:30",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "c4c": {
+     "column": "sales.contact_person.Role",
+     "distinct": 4,
+     "approved": 4
+    },
+    "erp": {
+     "column": "sd.knvk.PAFKT",
+     "distinct": 4,
+     "approved": 4
+    }
+   },
+   "values": [
+    {
+     "code": "OWN",
+     "en": "Owner",
+     "ar": "المالك",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 73357,
+      "erp": 85696
+     }
+    },
+    {
+     "code": "PUR",
+     "en": "Purchasing",
+     "ar": "المشتريات",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 80763,
+      "erp": 80557
+     }
+    },
+    {
+     "code": "FIN",
+     "en": "Finance",
+     "ar": "المالية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 9757,
+      "erp": 36768
+     }
+    },
+    {
+     "code": "PRN",
+     "en": "Principal",
+     "ar": "مدير المدرسة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 27879,
+      "erp": 26775
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_CREATE_SCHOOL",
+     "en": "Customer – create school",
+     "ar": "إنشاء عميل: مدرسة",
+     "field": "Role",
+     "fieldAr": "الدور",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "BLOCK_STATUS",
+   "en": "Status",
+   "ar": "الحالة",
+   "domains": [
+    "customers",
+    "vendors"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "محمد",
+   "backup": "سارة عادل",
+   "version": 2,
+   "updated": "2026-08-12 16:15",
+   "origin": "source",
+   "lastSync": "2026-08-12 16:15",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "c4c": {
+     "column": "sales.customer.Status",
+     "distinct": 2,
+     "approved": 2
+    },
+    "erp": {
+     "column": "mm.lfa1.SPERR",
+     "distinct": 3,
+     "approved": 3
+    }
+   },
+   "values": [
+    {
+     "code": "ACT",
+     "en": "Active",
+     "ar": "نشط",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "codes": {
+      "erp": ""
+     },
+     "found": {
+      "c4c": 58459,
+      "erp": 32685
+     }
+    },
+    {
+     "code": "BLK",
+     "en": "Blocked",
+     "ar": "محظور",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "codes": {
+      "erp": "01"
+     },
+     "found": {
+      "c4c": 7964,
+      "erp": 6147
+     }
+    },
+    {
+     "code": "OBS",
+     "en": "Marked for deletion",
+     "ar": "معلَّم للحذف",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "codes": {
+      "erp": "X"
+     },
+     "found": {
+      "erp": 23141
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_BLOCK",
+     "en": "Customer – block or unblock",
+     "ar": "حظر العميل أو رفع الحظر",
+     "field": "Status",
+     "fieldAr": "الحالة",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "محمد",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "BLOCK_REASON",
+   "en": "Reason",
+   "ar": "السبب",
+   "domains": [
+    "customers",
+    "vendors"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "محمد",
+   "backup": "سارة عادل",
+   "version": 9,
+   "updated": "2026-08-05 15:30",
+   "origin": "upload",
+   "lastSync": "",
+   "lastUpload": {
+    "file": "block-reason-2026-11.xlsx",
+    "at": "2026-08-05 15:30",
+    "by": "محمد",
+    "rows": 5,
+    "accepted": 5,
+    "rejected": 0
+   },
+   "syncNew": [],
+   "seed": {},
+   "values": [
+    {
+     "code": "CRD",
+     "en": "Credit risk",
+     "ar": "مخاطر ائتمانية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "DUP",
+     "en": "Duplicate record",
+     "ar": "سجل مكرر",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "CLS",
+     "en": "Business closed",
+     "ar": "توقف النشاط",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "LEG",
+     "en": "Legal hold",
+     "ar": "إيقاف قانوني",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "OTH",
+     "en": "Other",
+     "ar": "أخرى",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_BLOCK",
+     "en": "Customer – block or unblock",
+     "ar": "حظر العميل أو رفع الحظر",
+     "field": "Reason",
+     "fieldAr": "السبب",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "محمد",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "REL_TYPE",
+   "en": "Relationship type",
+   "ar": "نوع العلاقة",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 2,
+   "updated": "2026-08-10 08:00",
+   "origin": "source",
+   "lastSync": "2026-08-10 08:00",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "c4c": {
+     "column": "sales.relationship.RelationshipType",
+     "distinct": 3,
+     "approved": 3
+    },
+    "erp": {
+     "column": "sd.knvp.PARVW",
+     "distinct": 3,
+     "approved": 3
+    }
+   },
+   "values": [
+    {
+     "code": "served_by",
+     "en": "Served by distributor",
+     "ar": "يخدمه موزّع",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 76643,
+      "erp": 18435
+     }
+    },
+    {
+     "code": "branch_of",
+     "en": "Branch of",
+     "ar": "فرع من",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 77356,
+      "erp": 4638
+     }
+    },
+    {
+     "code": "same_group",
+     "en": "Same business group",
+     "ar": "ضمن مجموعة الأعمال نفسها",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "c4c": 2385,
+      "erp": 62272
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_LINK",
+     "en": "School – link to a distributor",
+     "ar": "ربط مدرسة بموزّع",
+     "field": "Relationship type",
+     "fieldAr": "نوع العلاقة",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "VENDOR_GROUP",
+   "en": "Vendor account group",
+   "ar": "مجموعة حسابات الموردين",
+   "domains": [
+    "vendors"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "هالة سمير",
+   "backup": "كريم فوزي",
+   "version": 9,
+   "updated": "2026-07-03 09:45",
+   "origin": "source",
+   "lastSync": "2026-07-03 09:45",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "erp": {
+     "column": "mm.lfa1.KTOKK",
+     "distinct": 4,
+     "approved": 4
+    }
+   },
+   "values": [
+    {
+     "code": "PRN",
+     "en": "Printing house",
+     "ar": "مطبعة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 63247
+     }
+    },
+    {
+     "code": "PAP",
+     "en": "Paper supplier",
+     "ar": "مورد ورق",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 8857
+     }
+    },
+    {
+     "code": "LOG",
+     "en": "Logistics",
+     "ar": "خدمات لوجستية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 40811
+     }
+    },
+    {
+     "code": "SRV",
+     "en": "Services",
+     "ar": "خدمات عامة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 41839
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_VENDOR_CREATE",
+     "en": "Vendor – create",
+     "ar": "إنشاء مورد",
+     "field": "Account group",
+     "fieldAr": "مجموعة الحسابات",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "هالة سمير",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "BANK",
+   "en": "Bank",
+   "ar": "البنك",
+   "domains": [
+    "employees",
+    "vendors"
+   ],
+   "systems": [
+    "c4c",
+    "erp",
+    "org",
+    "sf"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "محمد",
+   "backup": "سارة عادل",
+   "version": 6,
+   "updated": "2026-11-04 12:45",
+   "origin": "source",
+   "lastSync": "2026-11-04 12:45",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "erp": {
+     "column": "mm.lfbk.BANKL",
+     "distinct": 8,
+     "approved": 8
+    },
+    "org": {
+     "column": "employee_bank.bank",
+     "distinct": 8,
+     "approved": 8
+    },
+    "sf": {
+     "column": "PaymentInformationDetailV3.bank",
+     "distinct": 8,
+     "approved": 8
+    }
+   },
+   "values": [
+    {
+     "code": "NBE",
+     "en": "National Bank of Egypt",
+     "ar": "البنك الأهلي المصري",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 48245,
+      "org": 5868,
+      "sf": 17019
+     }
+    },
+    {
+     "code": "BMI",
+     "en": "Banque Misr",
+     "ar": "بنك مصر",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 44816,
+      "org": 46155,
+      "sf": 11171
+     }
+    },
+    {
+     "code": "CIB",
+     "en": "Commercial International Bank",
+     "ar": "البنك التجاري الدولي",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 89843,
+      "org": 62073,
+      "sf": 10220
+     }
+    },
+    {
+     "code": "QNB",
+     "en": "QNB Egypt",
+     "ar": "بنك QNB مصر",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 54717,
+      "org": 4007,
+      "sf": 65566
+     }
+    },
+    {
+     "code": "AAI",
+     "en": "Arab African International Bank",
+     "ar": "البنك العربي الأفريقي الدولي",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 75119,
+      "org": 1944,
+      "sf": 81954
+     }
+    },
+    {
+     "code": "HSB",
+     "en": "HSBC Egypt",
+     "ar": "بنك HSBC مصر",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 86844,
+      "org": 50153,
+      "sf": 49739
+     }
+    },
+    {
+     "code": "ALX",
+     "en": "Bank of Alexandria",
+     "ar": "بنك الإسكندرية",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 76412,
+      "org": 1671,
+      "sf": 79845
+     }
+    },
+    {
+     "code": "FAB",
+     "en": "First Abu Dhabi Bank Egypt",
+     "ar": "بنك أبوظبي الأول مصر",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 9509,
+      "org": 10552,
+      "sf": 11921
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_VENDOR_CREATE",
+     "en": "Vendor – create",
+     "ar": "إنشاء مورد",
+     "field": "Bank",
+     "fieldAr": "البنك",
+     "custom": false
+    },
+    {
+     "template": "TPL_VENDOR_BANK",
+     "en": "Vendor – change bank account",
+     "ar": "تعديل الحساب البنكي للمورد",
+     "field": "Bank",
+     "fieldAr": "البنك",
+     "custom": false
+    },
+    {
+     "template": "TPL_EMPLOYEE_HIRE",
+     "en": "Employee – hire",
+     "ar": "تعيين موظف",
+     "field": "Bank",
+     "fieldAr": "البنك",
+     "custom": false
+    },
+    {
+     "template": "TPL_EMPLOYEE_BANK",
+     "en": "Employee – change payroll bank account",
+     "ar": "تعديل الحساب البنكي لراتب الموظف",
+     "field": "Bank",
+     "fieldAr": "البنك",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "محمد",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "CURRENCY",
+   "en": "Currency",
+   "ar": "العملة",
+   "domains": [
+    "vendors"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "هالة سمير",
+   "backup": "كريم فوزي",
+   "version": 9,
+   "updated": "2026-09-15 16:00",
+   "origin": "source",
+   "lastSync": "2026-09-15 16:00",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "erp": {
+     "column": "mm.lfbk.WAERS",
+     "distinct": 3,
+     "approved": 3
+    }
+   },
+   "values": [
+    {
+     "code": "EGP",
+     "en": "Egyptian pound",
+     "ar": "الجنيه المصري",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 50953
+     }
+    },
+    {
+     "code": "USD",
+     "en": "US dollar",
+     "ar": "الدولار الأمريكي",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 76186
+     }
+    },
+    {
+     "code": "EUR",
+     "en": "Euro",
+     "ar": "اليورو",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 60038
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_VENDOR_CREATE",
+     "en": "Vendor – create",
+     "ar": "إنشاء مورد",
+     "field": "Currency",
+     "fieldAr": "العملة",
+     "custom": false
+    },
+    {
+     "template": "TPL_VENDOR_BANK",
+     "en": "Vendor – change bank account",
+     "ar": "تعديل الحساب البنكي للمورد",
+     "field": "Currency",
+     "fieldAr": "العملة",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "هالة سمير",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "PURCH_ORG",
+   "en": "Purchasing organisation",
+   "ar": "مؤسسة المشتريات",
+   "domains": [
+    "vendors"
+   ],
+   "systems": [
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "هالة سمير",
+   "backup": "كريم فوزي",
+   "version": 1,
+   "updated": "2026-08-20 09:45",
+   "origin": "source",
+   "lastSync": "2026-08-20 09:45",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "erp": {
+     "column": "mm.lfm1.EKORG",
+     "distinct": 2,
+     "approved": 2
+    }
+   },
+   "values": [
+    {
+     "code": "P100",
+     "en": "Central purchasing",
+     "ar": "المشتريات المركزية",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 67480
+     }
+    },
+    {
+     "code": "P200",
+     "en": "Printing purchasing",
+     "ar": "مشتريات الطباعة",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 3944
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_VENDOR_CREATE",
+     "en": "Vendor – create",
+     "ar": "إنشاء مورد",
+     "field": "Purchasing organisation",
+     "fieldAr": "مؤسسة المشتريات",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "هالة سمير",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "MATERIAL_TYPE",
+   "en": "Material type",
+   "ar": "نوع المادة",
+   "domains": [
+    "products"
+   ],
+   "systems": [
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "كريم فوزي",
+   "backup": "هالة سمير",
+   "version": 3,
+   "updated": "2026-08-01 13:30",
+   "origin": "source",
+   "lastSync": "2026-08-01 13:30",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "erp": {
+     "column": "mm.mara.MTART",
+     "distinct": 6,
+     "approved": 6
+    }
+   },
+   "values": [
+    {
+     "code": "ZBOK",
+     "en": "Printed book",
+     "ar": "كتاب مطبوع",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 30215
+     }
+    },
+    {
+     "code": "ZEBK",
+     "en": "E-book",
+     "ar": "كتاب إلكتروني",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 14836
+     }
+    },
+    {
+     "code": "ZEDU",
+     "en": "Educational kit",
+     "ar": "حقيبة تعليمية",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 65215
+     }
+    },
+    {
+     "code": "ZSTA",
+     "en": "Stationery",
+     "ar": "أدوات مكتبية",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 80584
+     }
+    },
+    {
+     "code": "ZDIG",
+     "en": "Digital subscription",
+     "ar": "اشتراك رقمي",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 86564
+     }
+    },
+    {
+     "code": "ZMER",
+     "en": "Merchandise",
+     "ar": "منتجات ترويجية",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 63779
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_PRODUCT_CREATE",
+     "en": "Product – create",
+     "ar": "إنشاء منتج",
+     "field": "Material type",
+     "fieldAr": "نوع المادة",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "كريم فوزي",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "MATERIAL_GROUP",
+   "en": "Product group",
+   "ar": "مجموعة المنتجات",
+   "domains": [
+    "products"
+   ],
+   "systems": [
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [
+    {
+     "en": "Category",
+     "ar": "الفئة"
+    },
+    {
+     "en": "Group",
+     "ar": "المجموعة"
+    }
+   ],
+   "leafOnly": true,
+   "owner": "كريم فوزي",
+   "backup": "هالة سمير",
+   "version": 6,
+   "updated": "2026-11-15 15:15",
+   "origin": "source",
+   "lastSync": "2026-11-15 15:15",
+   "lastUpload": {
+    "file": "material-group-2026-11.xlsx",
+    "at": "2026-11-15 15:15",
+    "by": "كريم فوزي",
+    "rows": 11,
+    "accepted": 11,
+    "rejected": 0
+   },
+   "syncNew": [],
+   "seed": {
+    "erp": {
+     "column": "mm.mara.MATKL",
+     "distinct": 12,
+     "approved": 9
+    }
+   },
+   "values": [
+    {
+     "code": "BOOK",
+     "en": "Books",
+     "ar": "الكتب",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "node": true,
+     "found": {}
+    },
+    {
+     "code": "SUPP",
+     "en": "Supplies and tools",
+     "ar": "المستلزمات والأدوات",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "node": true,
+     "found": {}
+    },
+    {
+     "code": "DIGI",
+     "en": "Digital",
+     "ar": "الرقمي",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "node": true,
+     "found": {}
+    },
+    {
+     "code": "SCHL",
+     "en": "School books",
+     "ar": "الكتب المدرسية",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "up": "BOOK",
+     "found": {
+      "erp": 88924
+     }
+    },
+    {
+     "code": "CHLD",
+     "en": "Children's books",
+     "ar": "كتب الأطفال",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "up": "BOOK",
+     "found": {
+      "erp": 80224
+     }
+    },
+    {
+     "code": "NOVL",
+     "en": "Fiction and general",
+     "ar": "الروايات والكتب العامة",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "up": "BOOK",
+     "found": {
+      "erp": 26591
+     }
+    },
+    {
+     "code": "LRNG",
+     "en": "Learning tools",
+     "ar": "الوسائل التعليمية",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "up": "SUPP",
+     "found": {
+      "erp": 67987
+     }
+    },
+    {
+     "code": "OFFC",
+     "en": "Office and school supplies",
+     "ar": "الأدوات المكتبية والمدرسية",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "up": "SUPP",
+     "found": {
+      "erp": 22270
+     }
+    },
+    {
+     "code": "PLTF",
+     "en": "Digital platforms",
+     "ar": "المنصات الرقمية",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "up": "DIGI",
+     "found": {
+      "erp": 44935
+     }
+    },
+    {
+     "code": "MAPS",
+     "en": "Maps and atlases",
+     "ar": "الخرائط والأطالس",
+     "systems": [
+      "erp"
+     ],
+     "up": "BOOK",
+     "source": "seed",
+     "found": {
+      "erp": 64
+     },
+     "by": "",
+     "note": "",
+     "status": "proposed"
+    },
+    {
+     "code": "SCH",
+     "en": "School bks",
+     "ar": "School bks",
+     "systems": [
+      "erp"
+     ],
+     "up": "BOOK",
+     "source": "seed",
+     "found": {
+      "erp": 18
+     },
+     "by": "",
+     "note": "Same as School books",
+     "status": "proposed"
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_PRODUCT_CREATE",
+     "en": "Product – create",
+     "ar": "إنشاء منتج",
+     "field": "Product group",
+     "fieldAr": "مجموعة المنتجات",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "كريم فوزي",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "UNIT",
+   "en": "Unit",
+   "ar": "الوحدة",
+   "domains": [
+    "products"
+   ],
+   "systems": [
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "كريم فوزي",
+   "backup": "هالة سمير",
+   "version": 7,
+   "updated": "2026-11-14 11:15",
+   "origin": "source",
+   "lastSync": "2026-11-14 11:15",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "erp": {
+     "column": "mm.mara.MEINS",
+     "distinct": 4,
+     "approved": 4
+    }
+   },
+   "values": [
+    {
+     "code": "EA",
+     "en": "Each",
+     "ar": "قطعة",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 53092
+     }
+    },
+    {
+     "code": "PAK",
+     "en": "Pack",
+     "ar": "عبوة",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 87320
+     }
+    },
+    {
+     "code": "SET",
+     "en": "Set",
+     "ar": "طقم",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 32886
+     }
+    },
+    {
+     "code": "LIC",
+     "en": "Licence",
+     "ar": "ترخيص",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 26058
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_PRODUCT_CREATE",
+     "en": "Product – create",
+     "ar": "إنشاء منتج",
+     "field": "Base unit",
+     "fieldAr": "وحدة القياس الأساسية",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "كريم فوزي",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "GRADE",
+   "en": "Grade level",
+   "ar": "المرحلة الدراسية",
+   "domains": [
+    "products"
+   ],
+   "systems": [
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "كريم فوزي",
+   "backup": "هالة سمير",
+   "version": 1,
+   "updated": "2026-07-05 15:30",
+   "origin": "source",
+   "lastSync": "2026-07-05 15:30",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "erp": {
+     "column": "mm.mara.ZZGRADES",
+     "distinct": 4,
+     "approved": 4
+    }
+   },
+   "values": [
+    {
+     "code": "KG",
+     "en": "Kindergarten",
+     "ar": "رياض الأطفال",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 28820
+     }
+    },
+    {
+     "code": "PRI",
+     "en": "Primary",
+     "ar": "الابتدائية",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 76469
+     }
+    },
+    {
+     "code": "PREP",
+     "en": "Preparatory",
+     "ar": "الإعدادية",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 41522
+     }
+    },
+    {
+     "code": "SEC",
+     "en": "Secondary",
+     "ar": "الثانوية",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 27551
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_PRODUCT_CREATE",
+     "en": "Product – create",
+     "ar": "إنشاء منتج",
+     "field": "Grade levels",
+     "fieldAr": "المراحل الدراسية",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "كريم فوزي",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "PLANT",
+   "en": "Plant",
+   "ar": "المصنع / المخزن",
+   "domains": [
+    "products"
+   ],
+   "systems": [
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "كريم فوزي",
+   "backup": "هالة سمير",
+   "version": 4,
+   "updated": "2026-06-15 15:30",
+   "origin": "source",
+   "lastSync": "2026-06-15 15:30",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "erp": {
+     "column": "mm.marc.WERKS",
+     "distinct": 3,
+     "approved": 3
+    }
+   },
+   "values": [
+    {
+     "code": "1100",
+     "en": "6th of October printing plant",
+     "ar": "مطبعة السادس من أكتوبر",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 8446
+     }
+    },
+    {
+     "code": "1200",
+     "en": "Cairo central warehouse",
+     "ar": "المخزن المركزي بالقاهرة",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 36320
+     }
+    },
+    {
+     "code": "1300",
+     "en": "Alexandria warehouse",
+     "ar": "مخزن الإسكندرية",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 22208
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_PRODUCT_CREATE",
+     "en": "Product – create",
+     "ar": "إنشاء منتج",
+     "field": "Plant",
+     "fieldAr": "المصنع / المخزن",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "كريم فوزي",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "PLANT_STATUS",
+   "en": "Plant status",
+   "ar": "حالة المادة في المصنع",
+   "domains": [
+    "products"
+   ],
+   "systems": [
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "كريم فوزي",
+   "backup": "هالة سمير",
+   "version": 6,
+   "updated": "2026-10-16 13:45",
+   "origin": "source",
+   "lastSync": "2026-10-16 13:45",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "erp": {
+     "column": "mm.marc.MMSTA",
+     "distinct": 3,
+     "approved": 3
+    }
+   },
+   "values": [
+    {
+     "code": "00",
+     "en": "Active",
+     "ar": "نشط",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 54301
+     }
+    },
+    {
+     "code": "01",
+     "en": "Blocked for purchasing",
+     "ar": "محظور للشراء",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 50181
+     }
+    },
+    {
+     "code": "02",
+     "en": "Phase out",
+     "ar": "إيقاف تدريجي",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 82056
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_PRODUCT_CREATE",
+     "en": "Product – create",
+     "ar": "إنشاء منتج",
+     "field": "Plant status",
+     "fieldAr": "حالة المادة في المصنع",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "كريم فوزي",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "SALES_STATUS",
+   "en": "Sales status",
+   "ar": "حالة البيع",
+   "domains": [
+    "products"
+   ],
+   "systems": [
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "كريم فوزي",
+   "backup": "هالة سمير",
+   "version": 5,
+   "updated": "2026-10-02 12:30",
+   "origin": "source",
+   "lastSync": "2026-10-02 12:30",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "erp": {
+     "column": "mm.mvke.VMSTA",
+     "distinct": 3,
+     "approved": 3
+    }
+   },
+   "values": [
+    {
+     "code": "AV",
+     "en": "Available",
+     "ar": "متاح للبيع",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 9828
+     }
+    },
+    {
+     "code": "BL",
+     "en": "Blocked for sale",
+     "ar": "محظور البيع",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 4166
+     }
+    },
+    {
+     "code": "OP",
+     "en": "Out of print",
+     "ar": "نفدت الطبعة",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {
+      "erp": 36494
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_PRODUCT_STATUS",
+     "en": "Product – stop or resume sales",
+     "ar": "إيقاف بيع المنتج أو استئنافه",
+     "field": "Sales status",
+     "fieldAr": "حالة البيع",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "كريم فوزي",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "PRODUCT_REASON",
+   "en": "Reason",
+   "ar": "السبب",
+   "domains": [
+    "products"
+   ],
+   "systems": [
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "كريم فوزي",
+   "backup": "هالة سمير",
+   "version": 7,
+   "updated": "2026-11-19 08:15",
+   "origin": "upload",
+   "lastSync": "",
+   "lastUpload": {
+    "file": "product-reason-2026-11.xlsx",
+    "at": "2026-11-19 08:15",
+    "by": "كريم فوزي",
+    "rows": 4,
+    "accepted": 4,
+    "rejected": 0
+   },
+   "syncNew": [],
+   "seed": {},
+   "values": [
+    {
+     "code": "CUR",
+     "en": "Curriculum changed",
+     "ar": "تغيّر المنهج",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "ERR",
+     "en": "Defect or printing error",
+     "ar": "عيب أو خطأ طباعة",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "RIG",
+     "en": "Rights expired",
+     "ar": "انتهاء حقوق النشر",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "OTH",
+     "en": "Other",
+     "ar": "أخرى",
+     "systems": [
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_PRODUCT_STATUS",
+     "en": "Product – stop or resume sales",
+     "ar": "إيقاف بيع المنتج أو استئنافه",
+     "field": "Reason",
+     "fieldAr": "السبب",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "كريم فوزي",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "EMP_CLASS",
+   "en": "Employee class",
+   "ar": "فئة الموظف",
+   "domains": [
+    "employees"
+   ],
+   "systems": [
+    "org",
+    "sf"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "هالة سمير",
+   "backup": "كريم فوزي",
+   "version": 2,
+   "updated": "2026-06-15 09:30",
+   "origin": "source",
+   "lastSync": "2026-06-15 09:30",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "org": {
+     "column": "employee_job.contract_type",
+     "distinct": 4,
+     "approved": 4
+    },
+    "sf": {
+     "column": "EmpJob.employeeClass",
+     "distinct": 4,
+     "approved": 4
+    }
+   },
+   "values": [
+    {
+     "code": "P",
+     "en": "Permanent",
+     "ar": "دائم",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 59655,
+      "sf": 24932
+     }
+    },
+    {
+     "code": "C",
+     "en": "Fixed-term contract",
+     "ar": "عقد محدد المدة",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 3280,
+      "sf": 34959
+     }
+    },
+    {
+     "code": "I",
+     "en": "Intern",
+     "ar": "متدرب",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 31157,
+      "sf": 18504
+     }
+    },
+    {
+     "code": "S",
+     "en": "Seasonal (book fair)",
+     "ar": "موسمي (معرض الكتاب)",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 6192,
+      "sf": 82507
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_EMPLOYEE_HIRE",
+     "en": "Employee – hire",
+     "ar": "تعيين موظف",
+     "field": "Employee class",
+     "fieldAr": "فئة الموظف",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "هالة سمير",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "DEPARTMENT",
+   "en": "Department",
+   "ar": "الإدارة",
+   "domains": [
+    "employees"
+   ],
+   "systems": [
+    "org",
+    "sf"
+   ],
+   "parent": "",
+   "children": [
+    "JOB_TITLE"
+   ],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "هالة سمير",
+   "backup": "كريم فوزي",
+   "version": 9,
+   "updated": "2026-07-08 12:30",
+   "origin": "source",
+   "lastSync": "2026-07-08 12:30",
+   "lastUpload": null,
+   "syncNew": [
+    {
+     "code": "DIG",
+     "en": "Digital",
+     "ar": "الرقمي",
+     "systems": [
+      "org"
+     ],
+     "found": {
+      "org": 12
+     }
+    }
+   ],
+   "seed": {
+    "org": {
+     "column": "employee_job.department",
+     "distinct": 6,
+     "approved": 5
+    },
+    "sf": {
+     "column": "EmpJob.department",
+     "distinct": 5,
+     "approved": 5
+    }
+   },
+   "values": [
+    {
+     "code": "PUB",
+     "en": "Publishing",
+     "ar": "النشر",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 89757,
+      "sf": 25998
+     }
+    },
+    {
+     "code": "SAL",
+     "en": "Sales",
+     "ar": "المبيعات",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 26168,
+      "sf": 62317
+     }
+    },
+    {
+     "code": "EDU",
+     "en": "Education services",
+     "ar": "الخدمات التعليمية",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 33599,
+      "sf": 23460
+     }
+    },
+    {
+     "code": "FIN",
+     "en": "Finance",
+     "ar": "المالية",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 1451,
+      "sf": 61932
+     }
+    },
+    {
+     "code": "IT",
+     "en": "IT and data",
+     "ar": "تقنية المعلومات والبيانات",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 70143,
+      "sf": 4781
+     }
+    },
+    {
+     "code": "LOG",
+     "en": "Logistics",
+     "ar": "الخدمات اللوجستية",
+     "systems": [
+      "org"
+     ],
+     "source": "seed",
+     "found": {
+      "org": 41
+     },
+     "by": "",
+     "note": "",
+     "status": "proposed"
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_EMPLOYEE_HIRE",
+     "en": "Employee – hire",
+     "ar": "تعيين موظف",
+     "field": "Department",
+     "fieldAr": "الإدارة",
+     "custom": false
+    },
+    {
+     "template": "TPL_EMPLOYEE_JOB",
+     "en": "Employee – change job",
+     "ar": "تغيير وظيفة موظف",
+     "field": "Department",
+     "fieldAr": "الإدارة",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "هالة سمير",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "JOB_TITLE",
+   "en": "Job title",
+   "ar": "المسمى الوظيفي",
+   "domains": [
+    "employees"
+   ],
+   "systems": [
+    "org",
+    "sf"
+   ],
+   "parent": "DEPARTMENT",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "هالة سمير",
+   "backup": "كريم فوزي",
+   "version": 8,
+   "updated": "2026-10-19 16:30",
+   "origin": "source",
+   "lastSync": "2026-10-19 16:30",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "org": {
+     "column": "employee_job.job_title",
+     "distinct": 8,
+     "approved": 8
+    },
+    "sf": {
+     "column": "EmpJob.jobCode",
+     "distinct": 8,
+     "approved": 8
+    }
+   },
+   "values": [
+    {
+     "code": "EDT",
+     "en": "Editor",
+     "ar": "محرر",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "parents": [
+      "PUB"
+     ],
+     "found": {
+      "org": 68252,
+      "sf": 65630
+     }
+    },
+    {
+     "code": "DSG",
+     "en": "Designer",
+     "ar": "مصمم",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "parents": [
+      "PUB"
+     ],
+     "found": {
+      "org": 80576,
+      "sf": 20905
+     }
+    },
+    {
+     "code": "REP",
+     "en": "Sales representative",
+     "ar": "مندوب مبيعات",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "parents": [
+      "SAL"
+     ],
+     "found": {
+      "org": 51618,
+      "sf": 29390
+     }
+    },
+    {
+     "code": "KAM",
+     "en": "Key account manager",
+     "ar": "مدير حسابات رئيسية",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "parents": [
+      "SAL"
+     ],
+     "found": {
+      "org": 11470,
+      "sf": 53842
+     }
+    },
+    {
+     "code": "TRN",
+     "en": "Trainer",
+     "ar": "مدرب",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "parents": [
+      "EDU"
+     ],
+     "found": {
+      "org": 50892,
+      "sf": 17067
+     }
+    },
+    {
+     "code": "ACC",
+     "en": "Accountant",
+     "ar": "محاسب",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "parents": [
+      "FIN"
+     ],
+     "found": {
+      "org": 59088,
+      "sf": 59485
+     }
+    },
+    {
+     "code": "DST",
+     "en": "Data steward",
+     "ar": "مسؤول بيانات",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "parents": [
+      "IT"
+     ],
+     "found": {
+      "org": 25845,
+      "sf": 82031
+     }
+    },
+    {
+     "code": "DEV",
+     "en": "Developer",
+     "ar": "مطوّر",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "parents": [
+      "IT"
+     ],
+     "found": {
+      "org": 921,
+      "sf": 49428
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_EMPLOYEE_HIRE",
+     "en": "Employee – hire",
+     "ar": "تعيين موظف",
+     "field": "Job title",
+     "fieldAr": "المسمى الوظيفي",
+     "custom": false
+    },
+    {
+     "template": "TPL_EMPLOYEE_JOB",
+     "en": "Employee – change job",
+     "ar": "تغيير وظيفة موظف",
+     "field": "Job title",
+     "fieldAr": "المسمى الوظيفي",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "هالة سمير",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "LOCATION",
+   "en": "Location",
+   "ar": "مقر العمل",
+   "domains": [
+    "employees"
+   ],
+   "systems": [
+    "org",
+    "sf"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "هالة سمير",
+   "backup": "كريم فوزي",
+   "version": 5,
+   "updated": "2026-09-03 12:30",
+   "origin": "source",
+   "lastSync": "2026-09-03 12:30",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "org": {
+     "column": "employee_job.location",
+     "distinct": 4,
+     "approved": 4
+    },
+    "sf": {
+     "column": "EmpJob.location",
+     "distinct": 4,
+     "approved": 4
+    }
+   },
+   "values": [
+    {
+     "code": "HQ",
+     "en": "Head office – 6th of October",
+     "ar": "المقر الرئيسي – السادس من أكتوبر",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 42830,
+      "sf": 85410
+     }
+    },
+    {
+     "code": "CAI",
+     "en": "Cairo branch",
+     "ar": "فرع القاهرة",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 26895,
+      "sf": 13011
+     }
+    },
+    {
+     "code": "ALX",
+     "en": "Alexandria branch",
+     "ar": "فرع الإسكندرية",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 84137,
+      "sf": 16225
+     }
+    },
+    {
+     "code": "PLT",
+     "en": "Printing plant",
+     "ar": "المطبعة",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 27997,
+      "sf": 31797
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_EMPLOYEE_HIRE",
+     "en": "Employee – hire",
+     "ar": "تعيين موظف",
+     "field": "Location",
+     "fieldAr": "مقر العمل",
+     "custom": false
+    },
+    {
+     "template": "TPL_EMPLOYEE_JOB",
+     "en": "Employee – change job",
+     "ar": "تغيير وظيفة موظف",
+     "field": "Location",
+     "fieldAr": "مقر العمل",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "هالة سمير",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "EMP_STATUS",
+   "en": "Employment status",
+   "ar": "حالة التوظيف",
+   "domains": [
+    "employees"
+   ],
+   "systems": [
+    "org",
+    "sf"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "هالة سمير",
+   "backup": "كريم فوزي",
+   "version": 8,
+   "updated": "2026-08-18 14:30",
+   "origin": "source",
+   "lastSync": "2026-08-18 14:30",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "org": {
+     "column": "employee.status",
+     "distinct": 3,
+     "approved": 3
+    },
+    "sf": {
+     "column": "EmpJob.emplStatus",
+     "distinct": 3,
+     "approved": 3
+    }
+   },
+   "values": [
+    {
+     "code": "A",
+     "en": "Active",
+     "ar": "على رأس العمل",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 2091,
+      "sf": 45719
+     }
+    },
+    {
+     "code": "T",
+     "en": "Terminated",
+     "ar": "انتهت الخدمة",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 66194,
+      "sf": 10889
+     }
+    },
+    {
+     "code": "U",
+     "en": "Unpaid leave",
+     "ar": "إجازة بدون أجر",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 4907,
+      "sf": 57829
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_EMPLOYEE_EXIT",
+     "en": "Employee – leave the company",
+     "ar": "انتهاء خدمة موظف",
+     "field": "Employment status",
+     "fieldAr": "حالة التوظيف",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "هالة سمير",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "EXIT_REASON",
+   "en": "Reason for leaving",
+   "ar": "سبب انتهاء الخدمة",
+   "domains": [
+    "employees"
+   ],
+   "systems": [
+    "org",
+    "sf"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "هالة سمير",
+   "backup": "كريم فوزي",
+   "version": 9,
+   "updated": "2026-11-05 15:15",
+   "origin": "source",
+   "lastSync": "2026-11-05 15:15",
+   "lastUpload": null,
+   "syncNew": [],
+   "seed": {
+    "org": {
+     "column": "employee.status_reason",
+     "distinct": 4,
+     "approved": 4
+    },
+    "sf": {
+     "column": "EmpJob.eventReason",
+     "distinct": 4,
+     "approved": 4
+    }
+   },
+   "values": [
+    {
+     "code": "RES",
+     "en": "Resignation",
+     "ar": "استقالة",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 3763,
+      "sf": 28652
+     }
+    },
+    {
+     "code": "END",
+     "en": "End of contract",
+     "ar": "انتهاء العقد",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 8436,
+      "sf": 56261
+     }
+    },
+    {
+     "code": "RET",
+     "en": "Retirement",
+     "ar": "تقاعد",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 4641,
+      "sf": 22701
+     }
+    },
+    {
+     "code": "DIS",
+     "en": "Dismissal",
+     "ar": "فصل",
+     "systems": [
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {
+      "org": 69917,
+      "sf": 43949
+     }
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_EMPLOYEE_EXIT",
+     "en": "Employee – leave the company",
+     "ar": "انتهاء خدمة موظف",
+     "field": "Reason for leaving",
+     "fieldAr": "سبب انتهاء الخدمة",
+     "custom": false
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "هالة سمير",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "EDU_ADMIN",
+   "en": "Education administration",
+   "ar": "الإدارة التعليمية",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "GOVERNORATE",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 2,
+   "updated": "2026-11-17 15:45",
+   "origin": "upload",
+   "lastSync": "",
+   "lastUpload": {
+    "file": "edu-admin-2026-11.xlsx",
+    "at": "2026-11-17 15:45",
+    "by": "سارة عادل",
+    "rows": 8,
+    "accepted": 8,
+    "rejected": 0
+   },
+   "syncNew": [],
+   "seed": {},
+   "values": [
+    {
+     "code": "NC",
+     "en": "Nasr City",
+     "ar": "مدينة نصر",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "01"
+     ],
+     "found": {}
+    },
+    {
+     "code": "HEL",
+     "en": "Heliopolis",
+     "ar": "مصر الجديدة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "01"
+     ],
+     "found": {},
+     "pending": {
+      "value": {
+       "code": "HEL",
+       "en": "Heliopolis (Masr El Gedida)",
+       "ar": "مصر الجديدة (هليوبوليس)",
+       "systems": [
+        "c4c",
+        "erp"
+       ],
+       "parents": [
+        "01"
+       ]
+      },
+      "diff": [
+       "name"
+      ],
+      "by": "سارة عادل",
+      "file": "edu-admin-2026-11.xlsx",
+      "row": 3
+     }
+    },
+    {
+     "code": "DOK",
+     "en": "Dokki",
+     "ar": "الدقي",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "02"
+     ],
+     "found": {}
+    },
+    {
+     "code": "OCT",
+     "en": "6th of October",
+     "ar": "السادس من أكتوبر",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "02"
+     ],
+     "found": {}
+    },
+    {
+     "code": "MON",
+     "en": "Montaza – Alexandria",
+     "ar": "المنتزه – الإسكندرية",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "03"
+     ],
+     "found": {}
+    },
+    {
+     "code": "MNS",
+     "en": "Mansoura",
+     "ar": "المنصورة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "parents": [
+      "04"
+     ],
+     "found": {}
+    },
+    {
+     "code": "ZAG",
+     "en": "Zagazig",
+     "ar": "الزقازيق",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "05"
+     ],
+     "source": "upload",
+     "found": {},
+     "by": "سارة عادل",
+     "file": "edu-admin-2026-11.xlsx",
+     "row": 9,
+     "note": "",
+     "status": "proposed"
+    },
+    {
+     "code": "TNT",
+     "en": "East Tanta",
+     "ar": "شرق طنطا",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "parents": [
+      "07"
+     ],
+     "source": "upload",
+     "found": {},
+     "by": "محمد",
+     "file": "edu-admin-2026-11.xlsx",
+     "row": 10,
+     "note": "",
+     "status": "proposed"
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_SCHOOL_TENDER",
+     "en": "School – register a tender",
+     "ar": "تسجيل مناقصة مدرسة",
+     "field": "Education administration",
+     "fieldAr": "الإدارة التعليمية",
+     "custom": true
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "ISSUE_CATEGORY",
+   "en": "Issue category",
+   "ar": "فئة المشكلة",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 9,
+   "updated": "2026-07-15 16:30",
+   "origin": "upload",
+   "lastSync": "",
+   "lastUpload": {
+    "file": "issue-category-2026-11.xlsx",
+    "at": "2026-07-15 16:30",
+    "by": "سارة عادل",
+    "rows": 5,
+    "accepted": 5,
+    "rejected": 0
+   },
+   "syncNew": [],
+   "seed": {},
+   "values": [
+    {
+     "code": "DUP",
+     "en": "Looks like a duplicate",
+     "ar": "يبدو مكرراً",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "WRN",
+     "en": "Wrong value",
+     "ar": "قيمة خاطئة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "OLD",
+     "en": "Out of date",
+     "ar": "بيانات قديمة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "MIS",
+     "en": "Missing data",
+     "ar": "بيانات ناقصة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "LNK",
+     "en": "Wrong relationship",
+     "ar": "علاقة خاطئة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_CUSTOMER_ISSUE",
+     "en": "Customer – report a data issue",
+     "ar": "الإبلاغ عن مشكلة في بيانات عميل",
+     "field": "Issue category",
+     "fieldAr": "فئة المشكلة",
+     "custom": true
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "TENDER_TYPE",
+   "en": "Tender type",
+   "ar": "نوع المناقصة",
+   "domains": [
+    "customers"
+   ],
+   "systems": [
+    "c4c",
+    "erp"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "سارة عادل",
+   "backup": "محمد",
+   "version": 5,
+   "updated": "2026-11-06 16:30",
+   "origin": "upload",
+   "lastSync": "",
+   "lastUpload": {
+    "file": "tender-type-2026-11.xlsx",
+    "at": "2026-11-06 16:30",
+    "by": "سارة عادل",
+    "rows": 3,
+    "accepted": 3,
+    "rejected": 0
+   },
+   "syncNew": [],
+   "seed": {},
+   "values": [
+    {
+     "code": "PUB",
+     "en": "Public tender",
+     "ar": "مناقصة عامة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "LTD",
+     "en": "Limited tender",
+     "ar": "مناقصة محدودة",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "DIR",
+     "en": "Direct order",
+     "ar": "أمر مباشر",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "status": "approved",
+     "found": {}
+    }
+   ],
+   "usedBy": [
+    {
+     "template": "TPL_SCHOOL_TENDER",
+     "en": "School – register a tender",
+     "ar": "تسجيل مناقصة مدرسة",
+     "field": "Tender type",
+     "fieldAr": "نوع المناقصة",
+     "custom": true
+    }
+   ],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "سارة عادل",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  },
+  {
+   "code": "DOC_TYPE",
+   "en": "Document type",
+   "ar": "نوع المستند",
+   "domains": [
+    "customers",
+    "employees",
+    "products",
+    "vendors"
+   ],
+   "systems": [
+    "c4c",
+    "erp",
+    "org",
+    "sf"
+   ],
+   "parent": "",
+   "children": [],
+   "levels": [],
+   "leafOnly": false,
+   "owner": "محمد",
+   "backup": "سارة عادل",
+   "version": 5,
+   "updated": "2026-11-13 17:15",
+   "origin": "upload",
+   "lastSync": "",
+   "lastUpload": {
+    "file": "doc-type-2026-11.xlsx",
+    "at": "2026-11-13 17:15",
+    "by": "محمد",
+    "rows": 9,
+    "accepted": 9,
+    "rejected": 0
+   },
+   "syncNew": [],
+   "seed": {},
+   "values": [
+    {
+     "code": "cr",
+     "en": "Commercial register extract",
+     "ar": "مستخرج السجل التجاري",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "tax",
+     "en": "Tax card",
+     "ar": "البطاقة الضريبية",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "bank",
+     "en": "Bank letter confirming the account",
+     "ar": "خطاب من البنك يؤكد الحساب",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "id",
+     "en": "ID of the authorised signatory",
+     "ar": "إثبات هوية المفوّض بالتوقيع",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "school",
+     "en": "School licence",
+     "ar": "ترخيص المدرسة",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "rights",
+     "en": "Publishing rights contract",
+     "ar": "عقد حقوق النشر",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "offer",
+     "en": "Signed offer letter",
+     "ar": "خطاب العرض الموقّع",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "resign",
+     "en": "Resignation letter",
+     "ar": "خطاب الاستقالة",
+     "systems": [
+      "c4c",
+      "erp",
+      "org",
+      "sf"
+     ],
+     "status": "approved",
+     "found": {}
+    },
+    {
+     "code": "LEASE",
+     "en": "Lease contract",
+     "ar": "عقد إيجار",
+     "systems": [
+      "c4c",
+      "erp"
+     ],
+     "source": "upload",
+     "found": {},
+     "by": "سارة عادل",
+     "file": "doc-type-2026-11.xlsx",
+     "row": 10,
+     "note": "",
+     "status": "proposed"
+    }
+   ],
+   "usedBy": [],
+   "history": [
+    {
+     "at": "2026-11-20 10:00",
+     "who": "محمد",
+     "en": "Version published",
+     "ar": "نُشر إصدار"
+    }
+   ]
+  }
+ ]
+}

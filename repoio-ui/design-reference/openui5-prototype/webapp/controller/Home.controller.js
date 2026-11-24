@@ -10,8 +10,9 @@ sap.ui.define([
 	"sap/m/List",
 	"sap/m/StandardListItem",
 	"sap/ui/unified/DateTypeRange",
-	"sap/ui/core/library"
-], function (BaseController, Filter, FilterOperator, MessageToast, Dialog, Button, TextArea, Label, List, StandardListItem, DateTypeRange, coreLibrary) {
+	"sap/ui/core/library",
+	"repoio/proto/util/semantic"
+], function (BaseController, Filter, FilterOperator, MessageToast, Dialog, Button, TextArea, Label, List, StandardListItem, DateTypeRange, coreLibrary, Sem) {
 	"use strict";
 
 	var LAYOUT_KEY = "repoio-proto-home-cards-v2",
@@ -24,6 +25,18 @@ sap.ui.define([
 			var oHome = this.getOwnerComponent().getModel("home");
 			oHome.dataLoaded().then(this._onData.bind(this));
 			this._restoreLayout();
+			this.router().getRoute("home").attachPatternMatched(this._pinned, this);
+		},
+
+		/* The strip shows the live pinned announcement authored in Administration → Announcements (J13). In the product the
+		   announcements API returns only what the viewer's audience allows; with none live, the strip hides. */
+		_pinned: function () {
+			var oHome = this.getOwnerComponent().getModel("home"), oA = this.getOwnerComponent().getModel("admin");
+			Promise.all([oHome.dataLoaded(), oA.dataLoaded()]).then(function () {
+				var d = oA.getData(), now = d.now.slice(0, 16);
+				var a = d.announcements.filter(function (x) { return x.status === "published" && x.pinned && (!x.from || x.from <= now) && (!x.until || x.until > now); })[0];
+				oHome.setProperty("/announcement", a ? { text_ar: a.ar + (a.body_ar ? " — " + a.body_ar : ""), text_en: a.en + (a.body_en ? " — " + a.body_en : "") } : null);
+			});
 		},
 
 		_onData: function () {
@@ -34,10 +47,8 @@ sap.ui.define([
 					that.data().getProperty("/domains").map(function (d) { return { key: d.id, text: that.domainName(d) }; })));
 				if (that.byId("fDomain")) { that.byId("fDomain").setSelectedKey(""); }
 			});
-			this._updateCounts();
-			var aPipes = oHome.getProperty("/pipelines"),
-				nWarn = aPipes.filter(function (p) { return p.state !== "Success"; }).length;
-			this.viewModel().setProperty("/home/pipeStatus", this.text("home.pipeStatus", [aPipes.length - nWarn, aPipes.length]));
+			this._steps();
+			this._live();
 			this._drawCompleteness();
 			var oCal = this.byId("runCalendar");
 			oCal.setMinDate(new Date("2026-11-01T00:00:00")).setMaxDate(new Date("2026-11-30T00:00:00"));
@@ -45,6 +56,33 @@ sap.ui.define([
 			oCal.focusDate(TODAY);
 			oHome.getProperty("/runDays").forEach(function (d) {
 				oCal.addSpecialDate(new DateTypeRange({ startDate: new Date(d + "T00:00:00"), type: "Type08" }));
+			});
+		},
+
+		/* Pipelines and merge candidates come from the same data as their pages (Data jobs, Match detection), so a row
+		   opens the run or the pair it shows. */
+		_live: function () {
+			var that = this, C = this.getOwnerComponent(), oHome = C.getModel("home"), ar = this.lang() === "ar";
+			Promise.all([C.getModel("runs").dataLoaded(), C.getModel("stewardship").dataLoaded()]).then(function () {
+				var R = C.getModel("runs").getData(), STAGE = { ingest: "ingest", push: "ingest", stream: "stream", dq: "dq" },
+					KEY = { Success: "pos", Warning: "crit", Error: "neg", Information: "run", None: "neutral" };
+				var pipes = R.jobs.filter(function (j) { return STAGE[j.kind]; }).map(function (j) {
+					var last = R.runs.filter(function (r) { return r.job === j.id; }).sort(function (a, b) { return a.start < b.start ? 1 : -1; })[0];
+					if (!last) { return null; }
+					var st = Sem.of("outcome", last.status);
+					return { name: ar ? j.title_ar : j.title_en, stage: STAGE[j.kind], last: last.start.slice(0, 16), state: st[0], icon: st[1],
+						stateKey: KEY[st[0]], runId: last.id };
+				}).filter(Boolean).slice(0, 6);
+				oHome.setProperty("/pipelines", pipes);
+				var ok = pipes.filter(function (p) { return p.state === "Success" || p.state === "Information"; }).length;
+				that.viewModel().setProperty("/home/pipeStatus", that.text("home.pipeStatus", [ok, pipes.length]));
+				var SRC = { c4c: "C4C", s4: "ERP", csv: "CSV" }, open = C.getModel("stewardship").getProperty("/pairs").filter(function (p) { return p.state === "open"; });
+				oHome.setProperty("/mergeCandidates", open.slice().sort(function (a, b) { return b.prob - a.prob; }).slice(0, 6).map(function (p) {
+					return { id: p.id, customer: p.records[0].name, domain: "customers", source: p.records.map(function (r) { return SRC[r.source] || r.source; })
+						.filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" · "), detected: p.since, score: Math.round(p.prob * 100) };
+				}));
+				oHome.setProperty("/mergeCandidatesTotal", open.length);
+				that._updateCounts();
 			});
 		},
 
@@ -117,6 +155,11 @@ sap.ui.define([
 
 		/* ---------- Card content helpers ---------- */
 		recentType: function (k) { return k ? this.text("home.recent." + k) : ""; },
+		/* Type of a recent item as a coloured label: tables blue, repositories green, connections grey. */
+		recentState: function () { return "None"; },
+		attnTitle: function (k) { return k ? this.text("home.attn." + k) : ""; },
+		attnSub: function (k) { return k ? this.text("home.attn." + k + ".sub") : ""; },
+		attnFooter: function (k) { return k ? this.text("home.attn." + k + ".foot") : ""; },
 		recentDomain: function (k) { var d = this.data().getProperty("/domains").filter(function (x) { return x.id === k; })[0]; return this.domainName(d); },
 		stepText: function (k) { return k ? this.text("home.step." + k) : ""; },
 		stepHint: function (k) { return k ? this.text("home.step." + k + ".hint") : ""; },
@@ -125,7 +168,35 @@ sap.ui.define([
 		stageText: function (k) { return k ? this.text("home.stage." + k) : ""; },
 		runText: function (k) { return k ? this.text("home.run." + k) : ""; },
 
-		onOwnerDomain: function () { this.navKey("domains"); },
+		/* Getting started: done steps are ticked; the card hides itself once every step is done. */
+		_steps: function () {
+			var a = this.getOwnerComponent().getModel("home").getProperty("/steps") || [], done = a.filter(function (x) { return x.done; }).length;
+			this.viewModel().setProperty("/home/stepsLeft", a.length - done);
+			this.viewModel().setProperty("/home/stepsText", this.text("home.wc.progress", [done, a.length]));
+			if (a.length && done === a.length) { this.byId("card_welcome").setVisible(false); }
+		},
+		onHideWelcome: function () {
+			this.byId("card_welcome").setVisible(false);
+			this._saveLayout();
+			MessageToast.show(this.text("home.wc.hidden"));
+		},
+
+		onPerson: function (oEvent) { var o = oEvent.getSource(); this.openPerson(o.getBindingContext("home").getProperty("name_ar"), o); },
+		onOwnerCard: function (oEvent) { this.openPerson(this.getView().getModel("home").getProperty("/owner/name_ar"), oEvent.getSource()); },
+		onOwnerDomain: function () { this.router().navTo("domain", { domain: this.data().getProperty("/domains/0/id") }); },
+		/* Every card row opens the thing it shows, not the list it comes from */
+		onAttn: function (oEvent) {
+			var o = oEvent.getSource().getBindingContext("home").getObject();
+			this.navKey(o.nav, o.args);
+		},
+		onRecent: function (oEvent) {
+			var g = oEvent.getParameter("listItem") ? oEvent.getParameter("listItem").getBindingContext("home").getProperty("go")
+				: oEvent.getSource().getBindingContext("home").getProperty("go");
+			if (g) { this.router().navTo(g.route, g.args); }
+		},
+		onDomain: function (oEvent) { this.router().navTo("domain", { domain: oEvent.getSource().getBindingContext("data").getProperty("id") }); },
+		onPipe: function (oEvent) { this.router().navTo("jobRun", { runId: oEvent.getSource().getBindingContext("home").getProperty("runId") }); },
+		onPair: function (oEvent) { this.router().navTo("matches", { id: oEvent.getSource().getBindingContext("home").getProperty("id") }); },
 
 		/* Hero "Learn more": a short brief of what the tool does. */
 		onLearnMore: function () {
@@ -182,6 +253,7 @@ sap.ui.define([
 
 		_cardTitle: function (oCard) {
 			var oHeader = oCard.getHeader();
+			if (oCard === this.byId("card_welcome")) { return this.text("home.wc.title"); }
 			return oHeader && oHeader.getTitle ? oHeader.getTitle() : oCard.getId();
 		},
 
