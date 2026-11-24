@@ -8,9 +8,8 @@ is short on purpose so that you can.
 The architecture source of truth is `ARCHITECTURE.md` (the Repo.io
 architecture document, originally installed from this kit's
 `README_repoio_openui5.md`). The root `README.md` is the project's front
-page on GitHub (overview, quick start, links to the docs site at
-`docs/site/`); keep its status summary in step with the milestone table in
-`ARCHITECTURE.md` §4.
+page on GitHub: a product overview only (no plan, status or milestones),
+with links to the docs site at `docs/site/`.
 If anything in this file conflicts with ARCHITECTURE.md, ARCHITECTURE.md wins — and you
 must report the conflict so this file can be corrected.
 

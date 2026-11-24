@@ -11,14 +11,12 @@
 
   <p>
     <a href="https://moda141.github.io/Repo.io/"><img alt="Docs" src="https://img.shields.io/badge/docs-repo.io-7C3AED"></a>
-    <a href="#project-status"><img alt="Status" src="https://img.shields.io/badge/status-design%20·%20M0%20done-2E5BFF"></a>
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-061235"></a>
     <img alt="Languages" src="https://img.shields.io/badge/UI-Arabic%20%2B%20English-A855F7">
   </p>
 
   <p>
     <a href="https://moda141.github.io/Repo.io/"><b>Documentation</b></a> ·
-    <a href="#quickstart">Quickstart</a> ·
     <a href="ARCHITECTURE.md">Architecture</a> ·
     <a href="docs/decisions/">Decision records</a> ·
     <a href="CONTRIBUTING.md">Contributing</a> ·
@@ -40,7 +38,7 @@ workflows.
 
 <p align="center">
   <img src="docs/site/assets/img/golden-record.webp" alt="A golden customer record in the Repo.io console, with each value's source" width="860">
-  <br><sub>A golden record in the console prototype: every value shows the system it came from and why it won.</sub>
+  <br><sub>A golden record: every value shows the system it came from and why it won.</sub>
 </p>
 
 ## Why Repo.io
@@ -93,35 +91,6 @@ Read the full design in [ARCHITECTURE.md](ARCHITECTURE.md) and the
 | **AI ready** | An MCP server where every agent acts with its user's own permissions, an RDF ontology, and Arabic-aware search. |
 | **Arabic and English** | Every screen works right to left and left to right with the same features. |
 
-## Quickstart
-
-The platform services are being built (see [project status](#project-status)).
-What runs today is the **console prototype**: every screen, with sample data,
-in Arabic and English.
-
-```bash
-git clone https://github.com/Moda141/Repo.io.git
-cd Repo.io/repoio-ui/design-reference/openui5-prototype
-npm install
-npm start          # opens http://localhost:8080/index.html
-```
-
-Requires Node.js 20+. Full steps and troubleshooting are in the
-[Quick start guide](https://moda141.github.io/Repo.io/quick-start/).
-
-## Project status
-
-| | Status |
-|---|---|
-| Reference architecture, 19 decision records, persona journeys | ✅ done |
-| Clickable console prototype (all screens, Arabic and English) | ✅ done |
-| M0 · scaffold: modules, folder tree, Maven parent, CI outline | ✅ done |
-| M1 · entity model and REST service, templates and reference data | ⏭ next |
-| M2–M9 · ingestion, mastering pipeline, console, MCP and identity, hardening, workflows, Python runtime, connections and write-back | planned |
-
-The milestone table with deliverables is in [ARCHITECTURE.md §4](ARCHITECTURE.md#4-milestones),
-and the acceptance criteria are in [docs/milestone-plan.md](docs/milestone-plan.md).
-
 ## Technology
 
 Dropwizard 4 (Java 17) · FastAPI · Apache Kafka · Apache Spark Structured Streaming ·
@@ -129,35 +98,16 @@ Apache Iceberg v3 · Trino · Splink · Great Expectations · Google OR-Tools ·
 Flowable · Apache Jena · OpenSearch · Apache Airflow 3.4 · Postgres 15 ·
 OpenUI5 (Morning Horizon) · MCP · Kubernetes and Helm.
 
-## Repository layout
-
-| Path | Contents |
-|---|---|
-| [`repoio-spec/`](repoio-spec/) | Entity JSON Schemas (OpenAPI 3.1) |
-| [`repoio-service/`](repoio-service/) | Dropwizard service: REST, GraphQL, auth, workflow, templates |
-| [`repoio-stream/`](repoio-stream/) | Spark jobs: standardise, quality, match, survivorship |
-| [`repoio-catalog/`](repoio-catalog/) | Iceberg REST catalog and table DDL |
-| [`ingestion/`](ingestion/) | Source connectors and FastAPI push ingest |
-| [`repoio-mcp/`](repoio-mcp/) | MCP server for AI agents |
-| [`repoio-ui/`](repoio-ui/) | Console; approved prototype in [`design-reference/`](repoio-ui/design-reference/) |
-| [`docs/`](docs/) | Decision records, milestone plan, user journeys, brand, and the [docs site](docs/site/) |
-| [`openspec/`](openspec/) | Reviewed specs, one per milestone |
-
 ## Documentation and community
 
 - **Docs:** https://moda141.github.io/Repo.io/ (source in [`docs/site/`](docs/site/))
 - **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
 - **Decisions:** [docs/decisions/](docs/decisions/)
-- **User journeys:** [docs/user-journey.md](docs/user-journey.md)
 - **Issues:** [GitHub issues](https://github.com/Moda141/Repo.io/issues)
 
 ## Contributing
 
-Work is spec first: every milestone starts with a reviewed spec under
-`openspec/changes/`, and every change to the architecture is a decision record.
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the
-[developer guide](https://moda141.github.io/Repo.io/contribute/developers/).
-AI coding agents start from [CLAUDE.md](CLAUDE.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
