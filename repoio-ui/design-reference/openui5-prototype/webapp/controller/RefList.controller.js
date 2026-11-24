@@ -75,7 +75,7 @@ sap.ui.define([
 			m.setProperty("/approver", me === l.owner || me === l.backup);
 			m.setProperty("/approverHint", me === l.owner || me === l.backup ? "" : this.text("rd.own.notYou", [this.personLabel(l.owner), this.personLabel(l.backup || "")]));
 			m.setProperty("/seedText", seeds.map(function (s) { return (R.systemNames[s] || s) + ": " + l.seed[s].column; }).join("\n"));
-			m.setProperty("/sys", { c4c: l.systems.indexOf("c4c") > -1, erp: l.systems.indexOf("erp") > -1, org: l.systems.indexOf("org") > -1 });
+			m.setProperty("/sys", { c4c: l.systems.indexOf("c4c") > -1, erp: l.systems.indexOf("erp") > -1, org: l.systems.indexOf("org") > -1, sf: l.systems.indexOf("sf") > -1 });
 			var kind = this._kind(l);
 			m.setProperty("/treeHint", kind === "levels" ? this.text("rd.hint.levels", [l.levels.map(this._nm.bind(this)).join(" → ")]) + (l.leafOnly ? " " + this.text("rd.hint.leafOnly") : "")
 				: l.parent ? this.text("rd.hint.parent", [this._nm(this._list(l.parent))]) : (l.children || []).length ? this.text("rd.hint.hasChildren", [l.children.map(function (c) { return that._nm(that._list(c)); }).join("، ")])
@@ -136,7 +136,7 @@ sap.ui.define([
 			return {
 				key: (ctxList ? "p:" : "") + v.code, code: v.code, name: this._nm(v), ctx: !!ctxList, value: v, node: !!v.node,
 				icon: ctxList ? "sap-icon://folder-blank" : v.node ? "sap-icon://folder" : "sap-icon://tag", iconColor: ctxList ? "Neutral" : "Default",
-				c4c: code("c4c"), erp: code("erp"), org: code("org"),
+				c4c: code("c4c"), erp: code("erp"), org: code("org"), sf: code("sf"),
 				statusText: ctxList ? this.text("rd.fromList", [this._nm(l)]) : v.pending ? this.text("rd.st.change") : this.text("rd.st." + v.status),
 				statusState: ctxList ? "None" : v.pending ? "Warning" : st[0], statusIcon: ctxList ? "" : v.pending ? "sap-icon://edit" : st[1],
 				found: found ? fmt(found) : "–", childText: kids.join(" · "),

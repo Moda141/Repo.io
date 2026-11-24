@@ -597,15 +597,16 @@ SRC["products"] = {
     "blockStatus": {"erp": "mm.mvke.VMSTA"}, "blockReason": {"erp": REQ}, "effectiveDate": {"erp": REQ}, "comment": {"erp": REQ}, "attachments": {"erp": REQ},
 }
 SRC["employees"] = {
-    # Orgarise (HR/payroll). Its API or export is not known yet: the tables below are placeholders to replace with the real ones.
-    "name": {"org": "employee.name_ar"}, "nameEn": {"org": "employee.name_en"}, "nationalId": {"org": "employee.national_id"},
-    "birthDate": {"org": "employee.birth_date"}, "mobile": {"org": "employee.mobile"}, "email": {"org": "employee.email"},
-    "state": {"org": "employee.governorate"}, "employeeClass": {"org": "employee_job.contract_type"}, "department": {"org": "employee_job.department"},
-    "jobTitle": {"org": "employee_job.job_title"}, "location": {"org": "employee_job.location"}, "manager": {"org": "employee_job.manager_id"},
-    "hireDate": {"org": "employee.hire_date"},
-    "bankAccounts": {"org": "employee_bank", "cols": {"bank": {"org": "bank"}, "iban": {"org": "iban"}, "holder": {"org": "account_holder"}}},
-    "blockStatus": {"org": "employee.status"}, "blockReason": {"org": "employee.status_reason"}, "effectiveDate": {"org": "employee.end_date"},
-    "comment": {"org": REQ}, "attachments": {"org": REQ},
+    # Orgarise (HR/payroll) by default; SAP SuccessFactors Employee Central for a company that runs it (ADR-0018).
+    # Orgarise: Its API or export is not known yet: the tables below are placeholders to replace with the real ones.
+    "name": {"org": "employee.name_ar", "sf": "PerPersonal.displayName_ar"}, "nameEn": {"org": "employee.name_en", "sf": "PerPersonal.displayName"}, "nationalId": {"org": "employee.national_id", "sf": "PerNationalId.nationalId"},
+    "birthDate": {"org": "employee.birth_date", "sf": "PerPerson.dateOfBirth"}, "mobile": {"org": "employee.mobile", "sf": "PerPhone.phoneNumber"}, "email": {"org": "employee.email", "sf": "PerEmail.emailAddress"},
+    "state": {"org": "employee.governorate", "sf": "PerAddressDEFLT.province"}, "employeeClass": {"org": "employee_job.contract_type", "sf": "EmpJob.employeeClass"}, "department": {"org": "employee_job.department", "sf": "EmpJob.department"},
+    "jobTitle": {"org": "employee_job.job_title", "sf": "EmpJob.jobCode"}, "location": {"org": "employee_job.location", "sf": "EmpJob.location"}, "manager": {"org": "employee_job.manager_id", "sf": "EmpJob.managerId"},
+    "hireDate": {"org": "employee.hire_date", "sf": "EmpEmployment.startDate"},
+    "bankAccounts": {"org": "employee_bank", "sf": "PaymentInformationDetailV3", "cols": {"bank": {"org": "bank", "sf": "bank"}, "iban": {"org": "iban", "sf": "iban"}, "holder": {"org": "account_holder", "sf": "accountOwner"}}},
+    "blockStatus": {"org": "employee.status", "sf": "EmpJob.emplStatus"}, "blockReason": {"org": "employee.status_reason", "sf": "EmpJob.eventReason"}, "effectiveDate": {"org": "employee.end_date", "sf": "EmpEmploymentTermination.endDate"},
+    "comment": {"org": REQ, "sf": REQ}, "attachments": {"org": REQ, "sf": REQ},
 }
 REF.update({
     "MATERIAL_TYPE": {"en": "Material type", "ar": "نوع المادة", "values": [
@@ -636,26 +637,26 @@ REF.update({
         v("CUR", "Curriculum changed", "تغيّر المنهج", ("erp",)), v("ERR", "Defect or printing error", "عيب أو خطأ طباعة", ("erp",)), v("RIG", "Rights expired", "انتهاء حقوق النشر", ("erp",)),
         v("OTH", "Other", "أخرى", ("erp",))]},
     "EMP_CLASS": {"en": "Employee class", "ar": "فئة الموظف", "values": [
-        v("P", "Permanent", "دائم", ("org",)), v("C", "Fixed-term contract", "عقد محدد المدة", ("org",)), v("I", "Intern", "متدرب", ("org",)),
-        v("S", "Seasonal (book fair)", "موسمي (معرض الكتاب)", ("org",))]},
+        v("P", "Permanent", "دائم", ("org", "sf")), v("C", "Fixed-term contract", "عقد محدد المدة", ("org", "sf")), v("I", "Intern", "متدرب", ("org", "sf")),
+        v("S", "Seasonal (book fair)", "موسمي (معرض الكتاب)", ("org", "sf"))]},
     "DEPARTMENT": {"en": "Department", "ar": "الإدارة", "values": [
-        v("PUB", "Publishing", "النشر", ("org",)), v("SAL", "Sales", "المبيعات", ("org",)), v("EDU", "Education services", "الخدمات التعليمية", ("org",)),
-        v("FIN", "Finance", "المالية", ("org",)), v("IT", "IT and data", "تقنية المعلومات والبيانات", ("org",))]},
+        v("PUB", "Publishing", "النشر", ("org", "sf")), v("SAL", "Sales", "المبيعات", ("org", "sf")), v("EDU", "Education services", "الخدمات التعليمية", ("org", "sf")),
+        v("FIN", "Finance", "المالية", ("org", "sf")), v("IT", "IT and data", "تقنية المعلومات والبيانات", ("org", "sf"))]},
     "JOB_TITLE": {"en": "Job title", "ar": "المسمى الوظيفي", "values": [
-        v("EDT", "Editor", "محرر", ("org",), ["PUB"]), v("DSG", "Designer", "مصمم", ("org",), ["PUB"]), v("REP", "Sales representative", "مندوب مبيعات", ("org",), ["SAL"]),
-        v("KAM", "Key account manager", "مدير حسابات رئيسية", ("org",), ["SAL"]), v("TRN", "Trainer", "مدرب", ("org",), ["EDU"]),
-        v("ACC", "Accountant", "محاسب", ("org",), ["FIN"]), v("DST", "Data steward", "مسؤول بيانات", ("org",), ["IT"]), v("DEV", "Developer", "مطوّر", ("org",), ["IT"])]},
+        v("EDT", "Editor", "محرر", ("org", "sf"), ["PUB"]), v("DSG", "Designer", "مصمم", ("org", "sf"), ["PUB"]), v("REP", "Sales representative", "مندوب مبيعات", ("org", "sf"), ["SAL"]),
+        v("KAM", "Key account manager", "مدير حسابات رئيسية", ("org", "sf"), ["SAL"]), v("TRN", "Trainer", "مدرب", ("org", "sf"), ["EDU"]),
+        v("ACC", "Accountant", "محاسب", ("org", "sf"), ["FIN"]), v("DST", "Data steward", "مسؤول بيانات", ("org", "sf"), ["IT"]), v("DEV", "Developer", "مطوّر", ("org", "sf"), ["IT"])]},
     "LOCATION": {"en": "Location", "ar": "مقر العمل", "values": [
-        v("HQ", "Head office – 6th of October", "المقر الرئيسي – السادس من أكتوبر", ("org",)), v("CAI", "Cairo branch", "فرع القاهرة", ("org",)),
-        v("ALX", "Alexandria branch", "فرع الإسكندرية", ("org",)), v("PLT", "Printing plant", "المطبعة", ("org",))]},
+        v("HQ", "Head office – 6th of October", "المقر الرئيسي – السادس من أكتوبر", ("org", "sf")), v("CAI", "Cairo branch", "فرع القاهرة", ("org", "sf")),
+        v("ALX", "Alexandria branch", "فرع الإسكندرية", ("org", "sf")), v("PLT", "Printing plant", "المطبعة", ("org", "sf"))]},
     "EMP_STATUS": {"en": "Employment status", "ar": "حالة التوظيف", "values": [
-        v("A", "Active", "على رأس العمل", ("org",)), v("T", "Terminated", "انتهت الخدمة", ("org",)), v("U", "Unpaid leave", "إجازة بدون أجر", ("org",))]},
+        v("A", "Active", "على رأس العمل", ("org", "sf")), v("T", "Terminated", "انتهت الخدمة", ("org", "sf")), v("U", "Unpaid leave", "إجازة بدون أجر", ("org", "sf"))]},
     "EXIT_REASON": {"en": "Reason for leaving", "ar": "سبب انتهاء الخدمة", "values": [
-        v("RES", "Resignation", "استقالة", ("org",)), v("END", "End of contract", "انتهاء العقد", ("org",)), v("RET", "Retirement", "تقاعد", ("org",)),
-        v("DIS", "Dismissal", "فصل", ("org",))]},
+        v("RES", "Resignation", "استقالة", ("org", "sf")), v("END", "End of contract", "انتهاء العقد", ("org", "sf")), v("RET", "Retirement", "تقاعد", ("org", "sf")),
+        v("DIS", "Dismissal", "فصل", ("org", "sf"))]},
 })
-REF["BANK"]["values"] = [dict(x, systems=x["systems"] + ["org"]) for x in REF["BANK"]["values"]]
-REF["GOVERNORATE"]["values"] = [dict(x, systems=x["systems"] + ["org"]) for x in REF["GOVERNORATE"]["values"]]
+REF["BANK"]["values"] = [dict(x, systems=x["systems"] + ["org", "sf"]) for x in REF["BANK"]["values"]]
+REF["GOVERNORATE"]["values"] = [dict(x, systems=x["systems"] + ["org", "sf"]) for x in REF["GOVERNORATE"]["values"]]
 UNAPPROVED.update({("MATERIAL_GROUP", "erp"): 3, ("DEPARTMENT", "org"): 1})
 WIDGETS["isbn"] = ["isbn"]
 
@@ -850,8 +851,8 @@ PROPOSED = {
     "ACCOUNT_TYPE": [{"code": "01b", "en": "Retailr", "ar": "Retailr", "systems": ["c4c"], "source": "seed", "found": {"c4c": 37}, "by": "", "note": "Typo of Retailer (bookshop)"},
                      {"code": "06", "en": "Book club", "ar": "نادي كتاب", "systems": ["c4c"], "source": "seed", "found": {"c4c": 112}, "by": "", "note": ""}],
     "ACCOUNT_GROUP": [{"code": "Z099", "en": "Old domestic group", "ar": "مجموعة محلية قديمة", "systems": ["erp"], "source": "seed", "found": {"erp": 9}, "by": "", "note": "Retired in ERP 2024"}],
-    "GOVERNORATE": [{"code": "11", "en": "Red Sea", "ar": "البحر الأحمر", "systems": ["c4c", "erp", "org"], "source": "seed", "found": {"c4c": 212, "erp": 64, "org": 9}, "by": "", "note": ""},
-                    {"code": "12", "en": "Luxor", "ar": "الأقصر", "systems": ["c4c", "erp", "org"], "source": "seed", "found": {"c4c": 87, "erp": 21}, "by": "", "note": ""}],
+    "GOVERNORATE": [{"code": "11", "en": "Red Sea", "ar": "البحر الأحمر", "systems": ["c4c", "erp", "org", "sf"], "source": "seed", "found": {"c4c": 212, "erp": 64, "org": 9}, "by": "", "note": ""},
+                    {"code": "12", "en": "Luxor", "ar": "الأقصر", "systems": ["c4c", "erp", "org", "sf"], "source": "seed", "found": {"c4c": 87, "erp": 21}, "by": "", "note": ""}],
     "TERRITORY": [{"code": "UPE-4", "en": "Upper Egypt – Luxor", "ar": "الصعيد – الأقصر", "systems": ["c4c", "erp"], "parents": ["12"], "source": "seed", "found": {"c4c": 87}, "by": "",
                    "note": "Waits for its parent governorate"}],
     # Upload lists (ADR-0017 §1a): proposals come from an Excel upload, one batch per file
@@ -954,7 +955,7 @@ def build_refdata():
             by[l_["parent"]]["children"].append(l_["code"])
     with open(os.path.join(ROOT, "refdata.json"), "w", encoding="utf-8") as fh:
         json.dump({"_comment": "Sample for Reference data management (ADR-0017). In the product: the refdata API over ref_list, ref_value, ref_value_code, ref_value_parent and ref_change in the control plane.",
-                   "me": "محمد", "systemNames": {"c4c": "SAP C4C", "erp": "SAP ERP", "org": "Orgarise"}, "lists": lists}, fh, ensure_ascii=False, indent=1)
+                   "me": "محمد", "systemNames": {"c4c": "SAP C4C", "erp": "SAP ERP", "org": "Orgarise", "sf": "SAP SuccessFactors"}, "lists": lists}, fh, ensure_ascii=False, indent=1)
     print("refdata.json:", len(lists), "lists,", sum(1 for l_ in lists if l_["parent"] or l_["levels"]), "hierarchies,",
           sum(1 for l_ in lists for x in l_["values"] if x["status"] == "proposed"), "proposed values")
 
@@ -972,7 +973,7 @@ def main():
     invert_workflows()
     # Attachment document types are a reference list too (ADR-0015 §1d)
     REF["DOC_TYPE"] = {"en": "Document type", "ar": "نوع المستند",
-                       "values": [v(a["key"], a["en"], a["ar"], ("c4c", "erp", "org")) for a in ATTACH_KINDS]}
+                       "values": [v(a["key"], a["en"], a["ar"], ("c4c", "erp", "org", "sf")) for a in ATTACH_KINDS]}
     import random
     rnd = random.Random(7)
     for t in TEMPLATES:
@@ -982,12 +983,12 @@ def main():
         t["usage"]["rejWeeks"] = [round(min(30, max(0, t["usage"]["rejected"] / n * 100 * (0.5 + rnd.random()))), 1) for _ in range(12)] if n else []
     out = {"_comment": " ".join(__doc__.strip().split("\n\n")[1].split()),
            "me": "محمد", "grants": ["customers", "vendors", "products", "employees"],
-           "systemNames": {"c4c": "SAP C4C", "erp": "SAP ERP", "org": "Orgarise"},
+           "systemNames": {"c4c": "SAP C4C", "erp": "SAP ERP", "org": "Orgarise", "sf": "SAP SuccessFactors"},
            # The field that says what kind of record it is, per domain: a template is made for one value of it (ADR-0015 §1a)
            # Per source system: C4C by account type, ERP by account group
            "scope": {"customers": {"c4c": "accountType", "erp": "accountGroup"}, "vendors": {"erp": "vendorGroup"},
-                     "products": {"erp": "materialType"}, "employees": {"org": "employeeClass"}},
-           "systems": {"customers": ["c4c", "erp"], "vendors": ["erp"], "products": ["erp"], "employees": ["org"]},
+                     "products": {"erp": "materialType"}, "employees": {"org": "employeeClass", "sf": "employeeClass"}},
+           "systems": {"customers": ["c4c", "erp"], "vendors": ["erp"], "products": ["erp"], "employees": ["org", "sf"]},
            # Only these target systems fix the account type in the template: C4C validates by account type, ERP in its
            # application layer, so an ERP template keeps the field on the form
            "scopeSystems": ["c4c"],

@@ -4,7 +4,8 @@
  "systemNames": {
   "c4c": "SAP C4C",
   "erp": "SAP ERP",
-  "org": "Orgarise"
+  "org": "Orgarise",
+  "sf": "SAP SuccessFactors"
  },
  "lists": [
   {
@@ -456,7 +457,8 @@
    "systems": [
     "c4c",
     "erp",
-    "org"
+    "org",
+    "sf"
    ],
    "parent": "",
    "children": [
@@ -467,10 +469,10 @@
    "leafOnly": false,
    "owner": "محمد",
    "backup": "سارة عادل",
-   "version": 1,
-   "updated": "2026-08-13 09:00",
+   "version": 4,
+   "updated": "2026-09-13 14:00",
    "origin": "source",
-   "lastSync": "2026-08-13 09:00",
+   "lastSync": "2026-09-13 14:00",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -488,6 +490,11 @@
      "column": "employee.governorate",
      "distinct": 10,
      "approved": 10
+    },
+    "sf": {
+     "column": "PerAddressDEFLT.province",
+     "distinct": 10,
+     "approved": 10
     }
    },
    "values": [
@@ -498,7 +505,8 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "codes": {
@@ -507,7 +515,8 @@
      "found": {
       "c4c": 60848,
       "erp": 42807,
-      "org": 57781
+      "org": 57781,
+      "sf": 77498
      }
     },
     {
@@ -517,16 +526,18 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "codes": {
       "erp": "GZ"
      },
      "found": {
-      "c4c": 77498,
-      "erp": 25641,
-      "org": 68082
+      "c4c": 25641,
+      "erp": 68082,
+      "org": 30664,
+      "sf": 83964
      }
     },
     {
@@ -536,16 +547,18 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "codes": {
       "erp": "ALX"
      },
      "found": {
-      "c4c": 30664,
-      "erp": 83964,
-      "org": 38595
+      "c4c": 38595,
+      "erp": 65546,
+      "org": 642,
+      "sf": 86868
      }
     },
     {
@@ -555,16 +568,18 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "codes": {
       "erp": "DK"
      },
      "found": {
-      "c4c": 65546,
-      "erp": 642,
-      "org": 86868
+      "c4c": 11179,
+      "erp": 59983,
+      "org": 85866,
+      "sf": 36499
      }
     },
     {
@@ -574,16 +589,18 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "codes": {
       "erp": "SHR"
      },
      "found": {
-      "c4c": 11179,
-      "erp": 59983,
-      "org": 85866
+      "c4c": 53357,
+      "erp": 72295,
+      "org": 10945,
+      "sf": 33331
      }
     },
     {
@@ -593,16 +610,18 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "codes": {
       "erp": "KB"
      },
      "found": {
-      "c4c": 36499,
-      "erp": 53357,
-      "org": 72295
+      "c4c": 41364,
+      "erp": 30142,
+      "org": 67264,
+      "sf": 37925
      }
     },
     {
@@ -612,16 +631,18 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "codes": {
       "erp": "GH"
      },
      "found": {
-      "c4c": 10945,
-      "erp": 33331,
-      "org": 41364
+      "c4c": 3939,
+      "erp": 9244,
+      "org": 73852,
+      "sf": 14186
      }
     },
     {
@@ -631,16 +652,18 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "codes": {
       "erp": "AST"
      },
      "found": {
-      "c4c": 30142,
-      "erp": 67264,
-      "org": 37925
+      "c4c": 52521,
+      "erp": 14169,
+      "org": 38169,
+      "sf": 50701
      }
     },
     {
@@ -650,16 +673,18 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "codes": {
       "erp": "SHG"
      },
      "found": {
-      "c4c": 3939,
-      "erp": 9244,
-      "org": 73852
+      "c4c": 8799,
+      "erp": 2253,
+      "org": 89810,
+      "sf": 111
      }
     },
     {
@@ -669,16 +694,18 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "codes": {
       "erp": "ASN"
      },
      "found": {
-      "c4c": 14186,
-      "erp": 52521,
-      "org": 14169
+      "c4c": 28024,
+      "erp": 27528,
+      "org": 6898,
+      "sf": 61642
      }
     },
     {
@@ -688,7 +715,8 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "source": "seed",
      "found": {
@@ -707,7 +735,8 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "source": "seed",
      "found": {
@@ -819,10 +848,10 @@
    "leafOnly": false,
    "owner": "سارة عادل",
    "backup": "محمد",
-   "version": 7,
-   "updated": "2026-06-10 13:00",
+   "version": 8,
+   "updated": "2026-09-16 10:15",
    "origin": "source",
-   "lastSync": "2026-06-10 13:00",
+   "lastSync": "2026-09-16 10:15",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -846,7 +875,7 @@
       "01"
      ],
      "found": {
-      "c4c": 28024
+      "c4c": 88501
      }
     },
     {
@@ -862,7 +891,7 @@
       "01"
      ],
      "found": {
-      "c4c": 27528
+      "c4c": 35400
      }
     },
     {
@@ -878,7 +907,7 @@
       "01"
      ],
      "found": {
-      "c4c": 6898
+      "c4c": 44197
      }
     },
     {
@@ -894,7 +923,7 @@
       "02"
      ],
      "found": {
-      "c4c": 61642
+      "c4c": 11462
      }
     },
     {
@@ -910,7 +939,7 @@
       "02"
      ],
      "found": {
-      "c4c": 49252
+      "c4c": 40830
      }
     },
     {
@@ -926,7 +955,7 @@
       "03"
      ],
      "found": {
-      "c4c": 52131
+      "c4c": 43632
      }
     },
     {
@@ -942,7 +971,7 @@
       "03"
      ],
      "found": {
-      "c4c": 55062
+      "c4c": 2025
      }
     },
     {
@@ -958,7 +987,7 @@
       "04"
      ],
      "found": {
-      "c4c": 9613
+      "c4c": 53786
      }
     },
     {
@@ -974,7 +1003,7 @@
       "05"
      ],
      "found": {
-      "c4c": 74258
+      "c4c": 15505
      }
     },
     {
@@ -990,7 +1019,7 @@
       "06"
      ],
      "found": {
-      "c4c": 82543
+      "c4c": 17681
      }
     },
     {
@@ -1006,7 +1035,7 @@
       "07"
      ],
      "found": {
-      "c4c": 26056
+      "c4c": 32334
      }
     },
     {
@@ -1022,7 +1051,7 @@
       "08"
      ],
      "found": {
-      "c4c": 88501
+      "c4c": 13284
      }
     },
     {
@@ -1038,7 +1067,7 @@
       "09"
      ],
      "found": {
-      "c4c": 35400
+      "c4c": 1475
      }
     },
     {
@@ -1054,7 +1083,7 @@
       "10"
      ],
      "found": {
-      "c4c": 44197
+      "c4c": 7890
      }
     },
     {
@@ -1148,10 +1177,10 @@
    "leafOnly": false,
    "owner": "سارة عادل",
    "backup": "محمد",
-   "version": 8,
-   "updated": "2026-09-06 16:15",
+   "version": 5,
+   "updated": "2026-09-14 11:00",
    "origin": "source",
-   "lastSync": "2026-09-06 16:15",
+   "lastSync": "2026-09-14 11:00",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -1177,8 +1206,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 15505,
-      "erp": 17681
+      "c4c": 66738,
+      "erp": 25033
      }
     },
     {
@@ -1191,8 +1220,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 32334,
-      "erp": 13284
+      "c4c": 17206,
+      "erp": 54989
      }
     },
     {
@@ -1205,8 +1234,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 1475,
-      "erp": 7890
+      "c4c": 84413,
+      "erp": 50339
      }
     },
     {
@@ -1218,7 +1247,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 60980
+      "erp": 15310
      }
     }
    ],
@@ -1298,10 +1327,10 @@
    "leafOnly": false,
    "owner": "سارة عادل",
    "backup": "محمد",
-   "version": 5,
-   "updated": "2026-09-07 08:30",
+   "version": 4,
+   "updated": "2026-10-04 08:15",
    "origin": "source",
-   "lastSync": "2026-09-07 08:30",
+   "lastSync": "2026-10-04 08:15",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -1333,8 +1362,8 @@
       "4000"
      ],
      "found": {
-      "c4c": 66738,
-      "erp": 25033
+      "c4c": 77731,
+      "erp": 39904
      }
     },
     {
@@ -1351,8 +1380,8 @@
       "4000"
      ],
      "found": {
-      "c4c": 17206,
-      "erp": 54989
+      "c4c": 2613,
+      "erp": 27658
      }
     },
     {
@@ -1369,8 +1398,8 @@
       "2000"
      ],
      "found": {
-      "c4c": 84413,
-      "erp": 50339
+      "c4c": 24590,
+      "erp": 51718
      }
     },
     {
@@ -1387,8 +1416,8 @@
       "3000"
      ],
      "found": {
-      "c4c": 15310,
-      "erp": 51794
+      "c4c": 78947,
+      "erp": 84166
      }
     }
    ],
@@ -1469,9 +1498,9 @@
    "owner": "سارة عادل",
    "backup": "محمد",
    "version": 6,
-   "updated": "2026-07-15 12:00",
+   "updated": "2026-07-19 11:00",
    "origin": "source",
-   "lastSync": "2026-07-15 12:00",
+   "lastSync": "2026-07-19 11:00",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -1502,8 +1531,8 @@
       "4000"
      ],
      "found": {
-      "c4c": 2613,
-      "erp": 27658
+      "c4c": 57913,
+      "erp": 33892
      }
     },
     {
@@ -1520,8 +1549,8 @@
       "2000"
      ],
      "found": {
-      "c4c": 24590,
-      "erp": 51718
+      "c4c": 1295,
+      "erp": 80037
      }
     },
     {
@@ -1537,8 +1566,8 @@
       "3000"
      ],
      "found": {
-      "c4c": 78947,
-      "erp": 84166
+      "c4c": 43156,
+      "erp": 38879
      }
     },
     {
@@ -1554,8 +1583,8 @@
       "2000"
      ],
      "found": {
-      "c4c": 75663,
-      "erp": 13190
+      "c4c": 50656,
+      "erp": 9660
      }
     },
     {
@@ -1572,8 +1601,8 @@
       "3000"
      ],
      "found": {
-      "c4c": 5559,
-      "erp": 19223
+      "c4c": 9776,
+      "erp": 11851
      }
     }
    ],
@@ -1653,10 +1682,10 @@
    "leafOnly": false,
    "owner": "سارة عادل",
    "backup": "محمد",
-   "version": 6,
-   "updated": "2026-10-21 11:00",
+   "version": 3,
+   "updated": "2026-10-05 14:15",
    "origin": "source",
-   "lastSync": "2026-10-21 11:00",
+   "lastSync": "2026-10-05 14:15",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -1682,8 +1711,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 38879,
-      "erp": 50656
+      "c4c": 48759,
+      "erp": 81586
      }
     },
     {
@@ -1696,8 +1725,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 9660,
-      "erp": 9776
+      "c4c": 59442,
+      "erp": 16715
      }
     },
     {
@@ -1710,8 +1739,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 11851,
-      "erp": 27399
+      "c4c": 77014,
+      "erp": 63442
      }
     }
    ],
@@ -1792,10 +1821,10 @@
    "leafOnly": false,
    "owner": "محمد",
    "backup": "سارة عادل",
-   "version": 4,
-   "updated": "2026-09-06 10:30",
+   "version": 2,
+   "updated": "2026-07-22 14:45",
    "origin": "source",
-   "lastSync": "2026-09-06 10:30",
+   "lastSync": "2026-07-22 14:45",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -1821,8 +1850,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 48759,
-      "erp": 81586
+      "c4c": 40778,
+      "erp": 29974
      }
     },
     {
@@ -1838,8 +1867,8 @@
       "c4c": "Z030"
      },
      "found": {
-      "c4c": 59442,
-      "erp": 16715
+      "c4c": 80052,
+      "erp": 32742
      }
     },
     {
@@ -1855,8 +1884,8 @@
       "c4c": "Z060"
      },
      "found": {
-      "c4c": 77014,
-      "erp": 63442
+      "c4c": 24917,
+      "erp": 20811
      }
     },
     {
@@ -1868,7 +1897,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 75350
+      "erp": 82481
      }
     },
     {
@@ -1880,7 +1909,7 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 17831
+      "c4c": 72644
      }
     }
    ],
@@ -1968,10 +1997,10 @@
    "leafOnly": false,
    "owner": "سارة عادل",
    "backup": "محمد",
-   "version": 2,
-   "updated": "2026-07-22 14:45",
+   "version": 7,
+   "updated": "2026-08-08 14:30",
    "origin": "source",
-   "lastSync": "2026-07-22 14:45",
+   "lastSync": "2026-08-08 14:30",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -1997,8 +2026,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 80052,
-      "erp": 32742
+      "c4c": 55281,
+      "erp": 6253
      }
     },
     {
@@ -2011,8 +2040,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 24917,
-      "erp": 20811
+      "c4c": 13650,
+      "erp": 14333
      }
     },
     {
@@ -2025,8 +2054,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 82481,
-      "erp": 72644
+      "c4c": 5112,
+      "erp": 67195
      }
     }
    ],
@@ -2106,10 +2135,10 @@
    "leafOnly": false,
    "owner": "سارة عادل",
    "backup": "محمد",
-   "version": 7,
-   "updated": "2026-06-17 12:15",
+   "version": 8,
+   "updated": "2026-07-03 10:15",
    "origin": "source",
-   "lastSync": "2026-06-17 12:15",
+   "lastSync": "2026-07-03 10:15",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -2130,7 +2159,7 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 55281
+      "c4c": 78220
      }
     },
     {
@@ -2143,7 +2172,7 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 6253
+      "c4c": 64396
      }
     },
     {
@@ -2156,7 +2185,7 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 13650
+      "c4c": 38501
      }
     },
     {
@@ -2169,7 +2198,7 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 14333
+      "c4c": 68207
      }
     }
    ],
@@ -2200,10 +2229,10 @@
    "leafOnly": false,
    "owner": "سارة عادل",
    "backup": "محمد",
-   "version": 5,
-   "updated": "2026-07-08 15:00",
+   "version": 7,
+   "updated": "2026-11-01 09:30",
    "origin": "source",
-   "lastSync": "2026-07-08 15:00",
+   "lastSync": "2026-11-01 09:30",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -2229,8 +2258,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 33723,
-      "erp": 55197
+      "c4c": 73357,
+      "erp": 85696
      }
     },
     {
@@ -2243,8 +2272,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 78220,
-      "erp": 64396
+      "c4c": 80763,
+      "erp": 80557
      }
     },
     {
@@ -2257,8 +2286,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 38501,
-      "erp": 68207
+      "c4c": 9757,
+      "erp": 36768
      }
     },
     {
@@ -2271,8 +2300,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 23034,
-      "erp": 9054
+      "c4c": 27879,
+      "erp": 26775
      }
     }
    ],
@@ -2313,10 +2342,10 @@
    "leafOnly": false,
    "owner": "محمد",
    "backup": "سارة عادل",
-   "version": 1,
-   "updated": "2026-09-15 11:00",
+   "version": 2,
+   "updated": "2026-08-12 16:15",
    "origin": "source",
-   "lastSync": "2026-09-15 11:00",
+   "lastSync": "2026-08-12 16:15",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -2345,8 +2374,8 @@
       "erp": ""
      },
      "found": {
-      "c4c": 27879,
-      "erp": 26775
+      "c4c": 58459,
+      "erp": 32685
      }
     },
     {
@@ -2362,8 +2391,8 @@
       "erp": "01"
      },
      "found": {
-      "c4c": 2212,
-      "erp": 9104
+      "c4c": 7964,
+      "erp": 6147
      }
     },
     {
@@ -2378,7 +2407,7 @@
       "erp": "X"
      },
      "found": {
-      "erp": 35323
+      "erp": 23141
      }
     }
    ],
@@ -2419,13 +2448,13 @@
    "leafOnly": false,
    "owner": "محمد",
    "backup": "سارة عادل",
-   "version": 2,
-   "updated": "2026-07-10 13:15",
+   "version": 9,
+   "updated": "2026-08-05 15:30",
    "origin": "upload",
    "lastSync": "",
    "lastUpload": {
     "file": "block-reason-2026-11.xlsx",
-    "at": "2026-07-10 13:15",
+    "at": "2026-08-05 15:30",
     "by": "محمد",
     "rows": 5,
     "accepted": 5,
@@ -2526,10 +2555,10 @@
    "leafOnly": false,
    "owner": "سارة عادل",
    "backup": "محمد",
-   "version": 1,
-   "updated": "2026-10-05 17:00",
+   "version": 2,
+   "updated": "2026-08-10 08:00",
    "origin": "source",
-   "lastSync": "2026-10-05 17:00",
+   "lastSync": "2026-08-10 08:00",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -2555,8 +2584,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 47507,
-      "erp": 18181
+      "c4c": 76643,
+      "erp": 18435
      }
     },
     {
@@ -2569,8 +2598,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 59067,
-      "erp": 43420
+      "c4c": 77356,
+      "erp": 4638
      }
     },
     {
@@ -2583,8 +2612,8 @@
      ],
      "status": "approved",
      "found": {
-      "c4c": 86145,
-      "erp": 68451
+      "c4c": 2385,
+      "erp": 62272
      }
     }
    ],
@@ -2624,10 +2653,10 @@
    "leafOnly": false,
    "owner": "هالة سمير",
    "backup": "كريم فوزي",
-   "version": 2,
-   "updated": "2026-06-20 09:45",
+   "version": 9,
+   "updated": "2026-07-03 09:45",
    "origin": "source",
-   "lastSync": "2026-06-20 09:45",
+   "lastSync": "2026-07-03 09:45",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -2648,7 +2677,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 62272
+      "erp": 63247
      }
     },
     {
@@ -2661,7 +2690,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 46894
+      "erp": 8857
      }
     },
     {
@@ -2674,7 +2703,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 40908
+      "erp": 40811
      }
     },
     {
@@ -2687,7 +2716,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 4436
+      "erp": 41839
      }
     }
    ],
@@ -2721,7 +2750,8 @@
    "systems": [
     "c4c",
     "erp",
-    "org"
+    "org",
+    "sf"
    ],
    "parent": "",
    "children": [],
@@ -2729,10 +2759,10 @@
    "leafOnly": false,
    "owner": "محمد",
    "backup": "سارة عادل",
-   "version": 7,
-   "updated": "2026-09-01 15:00",
+   "version": 6,
+   "updated": "2026-11-04 12:45",
    "origin": "source",
-   "lastSync": "2026-09-01 15:00",
+   "lastSync": "2026-11-04 12:45",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -2745,6 +2775,11 @@
      "column": "employee_bank.bank",
      "distinct": 8,
      "approved": 8
+    },
+    "sf": {
+     "column": "PaymentInformationDetailV3.bank",
+     "distinct": 8,
+     "approved": 8
     }
    },
    "values": [
@@ -2755,12 +2790,14 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "erp": 40811,
-      "org": 41839
+      "erp": 48245,
+      "org": 5868,
+      "sf": 17019
      }
     },
     {
@@ -2770,12 +2807,14 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "erp": 17945,
-      "org": 9533
+      "erp": 44816,
+      "org": 46155,
+      "sf": 11171
      }
     },
     {
@@ -2785,12 +2824,14 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "erp": 9904,
-      "org": 59427
+      "erp": 89843,
+      "org": 62073,
+      "sf": 10220
      }
     },
     {
@@ -2800,12 +2841,14 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "erp": 71617,
-      "org": 48245
+      "erp": 54717,
+      "org": 4007,
+      "sf": 65566
      }
     },
     {
@@ -2815,12 +2858,14 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "erp": 5868,
-      "org": 17019
+      "erp": 75119,
+      "org": 1944,
+      "sf": 81954
      }
     },
     {
@@ -2830,12 +2875,14 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "erp": 44816,
-      "org": 46155
+      "erp": 86844,
+      "org": 50153,
+      "sf": 49739
      }
     },
     {
@@ -2845,12 +2892,14 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "erp": 11171,
-      "org": 89843
+      "erp": 76412,
+      "org": 1671,
+      "sf": 79845
      }
     },
     {
@@ -2860,12 +2909,14 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "erp": 62073,
-      "org": 10220
+      "erp": 9509,
+      "org": 10552,
+      "sf": 11921
      }
     }
    ],
@@ -2929,10 +2980,10 @@
    "leafOnly": false,
    "owner": "هالة سمير",
    "backup": "كريم فوزي",
-   "version": 2,
-   "updated": "2026-10-03 09:00",
+   "version": 9,
+   "updated": "2026-09-15 16:00",
    "origin": "source",
-   "lastSync": "2026-10-03 09:00",
+   "lastSync": "2026-09-15 16:00",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -2953,7 +3004,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 49739
+      "erp": 50953
      }
     },
     {
@@ -2966,7 +3017,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 76412
+      "erp": 76186
      }
     },
     {
@@ -2979,7 +3030,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 1671
+      "erp": 60038
      }
     }
    ],
@@ -3026,10 +3077,10 @@
    "leafOnly": false,
    "owner": "هالة سمير",
    "backup": "كريم فوزي",
-   "version": 8,
-   "updated": "2026-11-11 14:45",
+   "version": 1,
+   "updated": "2026-08-20 09:45",
    "origin": "source",
-   "lastSync": "2026-11-11 14:45",
+   "lastSync": "2026-08-20 09:45",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -3049,7 +3100,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 33752
+      "erp": 67480
      }
     },
     {
@@ -3061,7 +3112,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 54598
+      "erp": 3944
      }
     }
    ],
@@ -3100,10 +3151,10 @@
    "leafOnly": false,
    "owner": "كريم فوزي",
    "backup": "هالة سمير",
-   "version": 1,
-   "updated": "2026-08-20 09:45",
+   "version": 3,
+   "updated": "2026-08-01 13:30",
    "origin": "source",
-   "lastSync": "2026-08-20 09:45",
+   "lastSync": "2026-08-01 13:30",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -3123,7 +3174,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 60676
+      "erp": 30215
      }
     },
     {
@@ -3135,7 +3186,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 70982
+      "erp": 14836
      }
     },
     {
@@ -3147,7 +3198,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 11021
+      "erp": 65215
      }
     },
     {
@@ -3159,7 +3210,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 68026
+      "erp": 80584
      }
     },
     {
@@ -3171,7 +3222,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 67480
+      "erp": 86564
      }
     },
     {
@@ -3183,7 +3234,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 3944
+      "erp": 63779
      }
     }
    ],
@@ -3231,13 +3282,13 @@
    "leafOnly": true,
    "owner": "كريم فوزي",
    "backup": "هالة سمير",
-   "version": 3,
-   "updated": "2026-08-01 13:30",
+   "version": 6,
+   "updated": "2026-11-15 15:15",
    "origin": "source",
-   "lastSync": "2026-08-01 13:30",
+   "lastSync": "2026-11-15 15:15",
    "lastUpload": {
     "file": "material-group-2026-11.xlsx",
-    "at": "2026-08-01 13:30",
+    "at": "2026-11-15 15:15",
     "by": "كريم فوزي",
     "rows": 11,
     "accepted": 11,
@@ -3295,7 +3346,7 @@
      "status": "approved",
      "up": "BOOK",
      "found": {
-      "erp": 30215
+      "erp": 88924
      }
     },
     {
@@ -3308,7 +3359,7 @@
      "status": "approved",
      "up": "BOOK",
      "found": {
-      "erp": 14836
+      "erp": 80224
      }
     },
     {
@@ -3321,7 +3372,7 @@
      "status": "approved",
      "up": "BOOK",
      "found": {
-      "erp": 65215
+      "erp": 26591
      }
     },
     {
@@ -3334,7 +3385,7 @@
      "status": "approved",
      "up": "SUPP",
      "found": {
-      "erp": 80584
+      "erp": 67987
      }
     },
     {
@@ -3347,7 +3398,7 @@
      "status": "approved",
      "up": "SUPP",
      "found": {
-      "erp": 86564
+      "erp": 22270
      }
     },
     {
@@ -3360,7 +3411,7 @@
      "status": "approved",
      "up": "DIGI",
      "found": {
-      "erp": 63779
+      "erp": 44935
      }
     },
     {
@@ -3431,10 +3482,10 @@
    "leafOnly": false,
    "owner": "كريم فوزي",
    "backup": "هالة سمير",
-   "version": 4,
-   "updated": "2026-07-11 15:45",
+   "version": 7,
+   "updated": "2026-11-14 11:15",
    "origin": "source",
-   "lastSync": "2026-07-11 15:45",
+   "lastSync": "2026-11-14 11:15",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -3454,7 +3505,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 88924
+      "erp": 53092
      }
     },
     {
@@ -3466,7 +3517,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 80224
+      "erp": 87320
      }
     },
     {
@@ -3478,7 +3529,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 26591
+      "erp": 32886
      }
     },
     {
@@ -3490,7 +3541,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 67987
+      "erp": 26058
      }
     }
    ],
@@ -3529,10 +3580,10 @@
    "leafOnly": false,
    "owner": "كريم فوزي",
    "backup": "هالة سمير",
-   "version": 4,
-   "updated": "2026-07-21 14:15",
+   "version": 1,
+   "updated": "2026-07-05 15:30",
    "origin": "source",
-   "lastSync": "2026-07-21 14:15",
+   "lastSync": "2026-07-05 15:30",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -3552,7 +3603,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 42895
+      "erp": 28820
      }
     },
     {
@@ -3564,7 +3615,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 53092
+      "erp": 76469
      }
     },
     {
@@ -3576,7 +3627,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 87320
+      "erp": 41522
      }
     },
     {
@@ -3588,7 +3639,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 32886
+      "erp": 27551
      }
     }
    ],
@@ -3627,10 +3678,10 @@
    "leafOnly": false,
    "owner": "كريم فوزي",
    "backup": "هالة سمير",
-   "version": 8,
-   "updated": "2026-08-07 10:15",
+   "version": 4,
+   "updated": "2026-06-15 15:30",
    "origin": "source",
-   "lastSync": "2026-08-07 10:15",
+   "lastSync": "2026-06-15 15:30",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -3650,7 +3701,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 50426
+      "erp": 8446
      }
     },
     {
@@ -3662,7 +3713,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 28820
+      "erp": 36320
      }
     },
     {
@@ -3674,7 +3725,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 76469
+      "erp": 22208
      }
     }
    ],
@@ -3713,10 +3764,10 @@
    "leafOnly": false,
    "owner": "كريم فوزي",
    "backup": "هالة سمير",
-   "version": 8,
-   "updated": "2026-08-06 09:45",
+   "version": 6,
+   "updated": "2026-10-16 13:45",
    "origin": "source",
-   "lastSync": "2026-08-06 09:45",
+   "lastSync": "2026-10-16 13:45",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -3736,7 +3787,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 46012
+      "erp": 54301
      }
     },
     {
@@ -3748,7 +3799,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 5357
+      "erp": 50181
      }
     },
     {
@@ -3760,7 +3811,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 8446
+      "erp": 82056
      }
     }
    ],
@@ -3799,10 +3850,10 @@
    "leafOnly": false,
    "owner": "كريم فوزي",
    "backup": "هالة سمير",
-   "version": 6,
-   "updated": "2026-09-21 16:45",
+   "version": 5,
+   "updated": "2026-10-02 12:30",
    "origin": "source",
-   "lastSync": "2026-09-21 16:45",
+   "lastSync": "2026-10-02 12:30",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
@@ -3822,7 +3873,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 36106
+      "erp": 9828
      }
     },
     {
@@ -3834,7 +3885,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 28099
+      "erp": 4166
      }
     },
     {
@@ -3846,7 +3897,7 @@
      ],
      "status": "approved",
      "found": {
-      "erp": 54301
+      "erp": 36494
      }
     }
    ],
@@ -3885,13 +3936,13 @@
    "leafOnly": false,
    "owner": "كريم فوزي",
    "backup": "هالة سمير",
-   "version": 2,
-   "updated": "2026-11-20 15:30",
+   "version": 7,
+   "updated": "2026-11-19 08:15",
    "origin": "upload",
    "lastSync": "",
    "lastUpload": {
     "file": "product-reason-2026-11.xlsx",
-    "at": "2026-11-20 15:30",
+    "at": "2026-11-19 08:15",
     "by": "كريم فوزي",
     "rows": 4,
     "accepted": 4,
@@ -3968,7 +4019,8 @@
     "employees"
    ],
    "systems": [
-    "org"
+    "org",
+    "sf"
    ],
    "parent": "",
    "children": [],
@@ -3976,15 +4028,20 @@
    "leafOnly": false,
    "owner": "هالة سمير",
    "backup": "كريم فوزي",
-   "version": 5,
-   "updated": "2026-11-09 17:30",
+   "version": 2,
+   "updated": "2026-06-15 09:30",
    "origin": "source",
-   "lastSync": "2026-11-09 17:30",
+   "lastSync": "2026-06-15 09:30",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
     "org": {
      "column": "employee_job.contract_type",
+     "distinct": 4,
+     "approved": 4
+    },
+    "sf": {
+     "column": "EmpJob.employeeClass",
      "distinct": 4,
      "approved": 4
     }
@@ -3995,11 +4052,13 @@
      "en": "Permanent",
      "ar": "دائم",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 4166
+      "org": 59655,
+      "sf": 24932
      }
     },
     {
@@ -4007,11 +4066,13 @@
      "en": "Fixed-term contract",
      "ar": "عقد محدد المدة",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 36494
+      "org": 3280,
+      "sf": 34959
      }
     },
     {
@@ -4019,11 +4080,13 @@
      "en": "Intern",
      "ar": "متدرب",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 79673
+      "org": 31157,
+      "sf": 18504
      }
     },
     {
@@ -4031,11 +4094,13 @@
      "en": "Seasonal (book fair)",
      "ar": "موسمي (معرض الكتاب)",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 5477
+      "org": 6192,
+      "sf": 82507
      }
     }
    ],
@@ -4066,7 +4131,8 @@
     "employees"
    ],
    "systems": [
-    "org"
+    "org",
+    "sf"
    ],
    "parent": "",
    "children": [
@@ -4076,10 +4142,10 @@
    "leafOnly": false,
    "owner": "هالة سمير",
    "backup": "كريم فوزي",
-   "version": 5,
-   "updated": "2026-09-15 11:00",
+   "version": 9,
+   "updated": "2026-07-08 12:30",
    "origin": "source",
-   "lastSync": "2026-09-15 11:00",
+   "lastSync": "2026-07-08 12:30",
    "lastUpload": null,
    "syncNew": [
     {
@@ -4099,6 +4165,11 @@
      "column": "employee_job.department",
      "distinct": 6,
      "approved": 5
+    },
+    "sf": {
+     "column": "EmpJob.department",
+     "distinct": 5,
+     "approved": 5
     }
    },
    "values": [
@@ -4107,11 +4178,13 @@
      "en": "Publishing",
      "ar": "النشر",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 85143
+      "org": 89757,
+      "sf": 25998
      }
     },
     {
@@ -4119,11 +4192,13 @@
      "en": "Sales",
      "ar": "المبيعات",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 73969
+      "org": 26168,
+      "sf": 62317
      }
     },
     {
@@ -4131,11 +4206,13 @@
      "en": "Education services",
      "ar": "الخدمات التعليمية",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 2545
+      "org": 33599,
+      "sf": 23460
      }
     },
     {
@@ -4143,11 +4220,13 @@
      "en": "Finance",
      "ar": "المالية",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 84055
+      "org": 1451,
+      "sf": 61932
      }
     },
     {
@@ -4155,11 +4234,13 @@
      "en": "IT and data",
      "ar": "تقنية المعلومات والبيانات",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 17850
+      "org": 70143,
+      "sf": 4781
      }
     },
     {
@@ -4213,7 +4294,8 @@
     "employees"
    ],
    "systems": [
-    "org"
+    "org",
+    "sf"
    ],
    "parent": "DEPARTMENT",
    "children": [],
@@ -4221,15 +4303,20 @@
    "leafOnly": false,
    "owner": "هالة سمير",
    "backup": "كريم فوزي",
-   "version": 4,
-   "updated": "2026-10-21 13:00",
+   "version": 8,
+   "updated": "2026-10-19 16:30",
    "origin": "source",
-   "lastSync": "2026-10-21 13:00",
+   "lastSync": "2026-10-19 16:30",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
     "org": {
      "column": "employee_job.job_title",
+     "distinct": 8,
+     "approved": 8
+    },
+    "sf": {
+     "column": "EmpJob.jobCode",
      "distinct": 8,
      "approved": 8
     }
@@ -4240,14 +4327,16 @@
      "en": "Editor",
      "ar": "محرر",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "parents": [
       "PUB"
      ],
      "found": {
-      "org": 31157
+      "org": 68252,
+      "sf": 65630
      }
     },
     {
@@ -4255,14 +4344,16 @@
      "en": "Designer",
      "ar": "مصمم",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "parents": [
       "PUB"
      ],
      "found": {
-      "org": 18504
+      "org": 80576,
+      "sf": 20905
      }
     },
     {
@@ -4270,14 +4361,16 @@
      "en": "Sales representative",
      "ar": "مندوب مبيعات",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "parents": [
       "SAL"
      ],
      "found": {
-      "org": 6192
+      "org": 51618,
+      "sf": 29390
      }
     },
     {
@@ -4285,14 +4378,16 @@
      "en": "Key account manager",
      "ar": "مدير حسابات رئيسية",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "parents": [
       "SAL"
      ],
      "found": {
-      "org": 82507
+      "org": 11470,
+      "sf": 53842
      }
     },
     {
@@ -4300,14 +4395,16 @@
      "en": "Trainer",
      "ar": "مدرب",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "parents": [
       "EDU"
      ],
      "found": {
-      "org": 15153
+      "org": 50892,
+      "sf": 17067
      }
     },
     {
@@ -4315,14 +4412,16 @@
      "en": "Accountant",
      "ar": "محاسب",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "parents": [
       "FIN"
      ],
      "found": {
-      "org": 58561
+      "org": 59088,
+      "sf": 59485
      }
     },
     {
@@ -4330,14 +4429,16 @@
      "en": "Data steward",
      "ar": "مسؤول بيانات",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "parents": [
       "IT"
      ],
      "found": {
-      "org": 14329
+      "org": 25845,
+      "sf": 82031
      }
     },
     {
@@ -4345,14 +4446,16 @@
      "en": "Developer",
      "ar": "مطوّر",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "parents": [
       "IT"
      ],
      "found": {
-      "org": 82610
+      "org": 921,
+      "sf": 49428
      }
     }
    ],
@@ -4391,7 +4494,8 @@
     "employees"
    ],
    "systems": [
-    "org"
+    "org",
+    "sf"
    ],
    "parent": "",
    "children": [],
@@ -4399,15 +4503,20 @@
    "leafOnly": false,
    "owner": "هالة سمير",
    "backup": "كريم فوزي",
-   "version": 3,
-   "updated": "2026-11-01 15:00",
+   "version": 5,
+   "updated": "2026-09-03 12:30",
    "origin": "source",
-   "lastSync": "2026-11-01 15:00",
+   "lastSync": "2026-09-03 12:30",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
     "org": {
      "column": "employee_job.location",
+     "distinct": 4,
+     "approved": 4
+    },
+    "sf": {
+     "column": "EmpJob.location",
      "distinct": 4,
      "approved": 4
     }
@@ -4418,11 +4527,13 @@
      "en": "Head office – 6th of October",
      "ar": "المقر الرئيسي – السادس من أكتوبر",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 26168
+      "org": 42830,
+      "sf": 85410
      }
     },
     {
@@ -4430,11 +4541,13 @@
      "en": "Cairo branch",
      "ar": "فرع القاهرة",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 62317
+      "org": 26895,
+      "sf": 13011
      }
     },
     {
@@ -4442,11 +4555,13 @@
      "en": "Alexandria branch",
      "ar": "فرع الإسكندرية",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 33599
+      "org": 84137,
+      "sf": 16225
      }
     },
     {
@@ -4454,11 +4569,13 @@
      "en": "Printing plant",
      "ar": "المطبعة",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 23460
+      "org": 27997,
+      "sf": 31797
      }
     }
    ],
@@ -4497,7 +4614,8 @@
     "employees"
    ],
    "systems": [
-    "org"
+    "org",
+    "sf"
    ],
    "parent": "",
    "children": [],
@@ -4505,15 +4623,20 @@
    "leafOnly": false,
    "owner": "هالة سمير",
    "backup": "كريم فوزي",
-   "version": 7,
-   "updated": "2026-10-17 16:15",
+   "version": 8,
+   "updated": "2026-08-18 14:30",
    "origin": "source",
-   "lastSync": "2026-10-17 16:15",
+   "lastSync": "2026-08-18 14:30",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
     "org": {
      "column": "employee.status",
+     "distinct": 3,
+     "approved": 3
+    },
+    "sf": {
+     "column": "EmpJob.emplStatus",
      "distinct": 3,
      "approved": 3
     }
@@ -4524,11 +4647,13 @@
      "en": "Active",
      "ar": "على رأس العمل",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 29722
+      "org": 2091,
+      "sf": 45719
      }
     },
     {
@@ -4536,11 +4661,13 @@
      "en": "Terminated",
      "ar": "انتهت الخدمة",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 35738
+      "org": 66194,
+      "sf": 10889
      }
     },
     {
@@ -4548,11 +4675,13 @@
      "en": "Unpaid leave",
      "ar": "إجازة بدون أجر",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 45356
+      "org": 4907,
+      "sf": 57829
      }
     }
    ],
@@ -4583,7 +4712,8 @@
     "employees"
    ],
    "systems": [
-    "org"
+    "org",
+    "sf"
    ],
    "parent": "",
    "children": [],
@@ -4591,15 +4721,20 @@
    "leafOnly": false,
    "owner": "هالة سمير",
    "backup": "كريم فوزي",
-   "version": 1,
-   "updated": "2026-07-15 15:15",
+   "version": 9,
+   "updated": "2026-11-05 15:15",
    "origin": "source",
-   "lastSync": "2026-07-15 15:15",
+   "lastSync": "2026-11-05 15:15",
    "lastUpload": null,
    "syncNew": [],
    "seed": {
     "org": {
      "column": "employee.status_reason",
+     "distinct": 4,
+     "approved": 4
+    },
+    "sf": {
+     "column": "EmpJob.eventReason",
      "distinct": 4,
      "approved": 4
     }
@@ -4610,11 +4745,13 @@
      "en": "Resignation",
      "ar": "استقالة",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 29390
+      "org": 3763,
+      "sf": 28652
      }
     },
     {
@@ -4622,11 +4759,13 @@
      "en": "End of contract",
      "ar": "انتهاء العقد",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 11470
+      "org": 8436,
+      "sf": 56261
      }
     },
     {
@@ -4634,11 +4773,13 @@
      "en": "Retirement",
      "ar": "تقاعد",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 53842
+      "org": 4641,
+      "sf": 22701
      }
     },
     {
@@ -4646,11 +4787,13 @@
      "en": "Dismissal",
      "ar": "فصل",
      "systems": [
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {
-      "org": 50892
+      "org": 69917,
+      "sf": 43949
      }
     }
    ],
@@ -4690,13 +4833,13 @@
    "leafOnly": false,
    "owner": "سارة عادل",
    "backup": "محمد",
-   "version": 8,
-   "updated": "2026-09-18 17:30",
+   "version": 2,
+   "updated": "2026-11-17 15:45",
    "origin": "upload",
    "lastSync": "",
    "lastUpload": {
     "file": "edu-admin-2026-11.xlsx",
-    "at": "2026-09-18 17:30",
+    "at": "2026-11-17 15:45",
     "by": "سارة عادل",
     "rows": 8,
     "accepted": 8,
@@ -4884,13 +5027,13 @@
    "leafOnly": false,
    "owner": "سارة عادل",
    "backup": "محمد",
-   "version": 2,
-   "updated": "2026-08-21 11:00",
+   "version": 9,
+   "updated": "2026-07-15 16:30",
    "origin": "upload",
    "lastSync": "",
    "lastUpload": {
     "file": "issue-category-2026-11.xlsx",
-    "at": "2026-08-21 11:00",
+    "at": "2026-07-15 16:30",
     "by": "سارة عادل",
     "rows": 5,
     "accepted": 5,
@@ -4992,12 +5135,12 @@
    "owner": "سارة عادل",
    "backup": "محمد",
    "version": 5,
-   "updated": "2026-07-08 14:00",
+   "updated": "2026-11-06 16:30",
    "origin": "upload",
    "lastSync": "",
    "lastUpload": {
     "file": "tender-type-2026-11.xlsx",
-    "at": "2026-07-08 14:00",
+    "at": "2026-11-06 16:30",
     "by": "سارة عادل",
     "rows": 3,
     "accepted": 3,
@@ -5072,7 +5215,8 @@
    "systems": [
     "c4c",
     "erp",
-    "org"
+    "org",
+    "sf"
    ],
    "parent": "",
    "children": [],
@@ -5080,13 +5224,13 @@
    "leafOnly": false,
    "owner": "محمد",
    "backup": "سارة عادل",
-   "version": 6,
-   "updated": "2026-10-11 12:00",
+   "version": 5,
+   "updated": "2026-11-13 17:15",
    "origin": "upload",
    "lastSync": "",
    "lastUpload": {
     "file": "doc-type-2026-11.xlsx",
-    "at": "2026-10-11 12:00",
+    "at": "2026-11-13 17:15",
     "by": "محمد",
     "rows": 9,
     "accepted": 9,
@@ -5102,7 +5246,8 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {}
@@ -5114,7 +5259,8 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {}
@@ -5126,7 +5272,8 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {}
@@ -5138,7 +5285,8 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {}
@@ -5150,7 +5298,8 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {}
@@ -5162,7 +5311,8 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {}
@@ -5174,7 +5324,8 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {}
@@ -5186,7 +5337,8 @@
      "systems": [
       "c4c",
       "erp",
-      "org"
+      "org",
+      "sf"
      ],
      "status": "approved",
      "found": {}
