@@ -4,9 +4,9 @@ sap.ui.define([
 	"repoio/proto/util/visualFilter",
 	"sap/m/Dialog", "sap/m/Button", "sap/m/Input", "sap/m/Label", "sap/m/Select", "sap/m/MultiComboBox", "sap/m/CheckBox", "sap/m/VBox",
 	"sap/m/RadioButtonGroup", "sap/m/RadioButton", "sap/m/SegmentedButton", "sap/m/SegmentedButtonItem", "sap/m/MessageStrip", "sap/m/MessageToast",
-	"sap/ui/core/Item", "sap/ui/core/ListItem", "sap/m/MessageBox", "repoio/proto/util/refSources"
+	"sap/ui/core/Item", "sap/ui/core/ListItem", "sap/m/MessageBox", "repoio/proto/util/refSources", "sap/m/Text"
 ], function (BaseController, JSONModel, VF, Dialog, Button, Input, Label, Select, MultiComboBox, CheckBox, VBox, RadioButtonGroup, RadioButton,
-	SegmentedButton, SegmentedButtonItem, MessageStrip, MessageToast, Item, ListItem, MessageBox, RS) {
+	SegmentedButton, SegmentedButtonItem, MessageStrip, MessageToast, Item, ListItem, MessageBox, RS, Text) {
 	"use strict";
 
 	var DIMS = ["kinds", "domains", "systems", "owners", "codes", "origins"],
