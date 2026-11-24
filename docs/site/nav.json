@@ -13,6 +13,7 @@
   ]},
   {"title": "Architecture", "pages": [
     {"slug": "architecture/overview", "title": "Overview"},
+    {"slug": "architecture/iceberg", "title": "Built on Apache Iceberg v3"},
     {"slug": "architecture/technology", "title": "Technology stack"},
     {"slug": "architecture/operations-research", "title": "Operations research"},
     {"slug": "architecture/security", "title": "Security and governance"},

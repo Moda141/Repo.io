@@ -75,6 +75,24 @@ workflows.
 Read the full design in [ARCHITECTURE.md](ARCHITECTURE.md) and the
 [architecture pages](https://moda141.github.io/Repo.io/architecture/overview/) of the docs.
 
+## Built on Apache Iceberg v3
+
+<p align="center"><img src="docs/readme/iceberg-v3.webp" alt="Built on Apache Iceberg v3: deletion vectors for faster merges, row lineage for incremental reads, variant for flexible source fields, and an open format any engine can read" width="100%"></p>
+
+- **Deletion vectors: faster merges.** Survivorship updates golden records
+  all the time. In v3 a MERGE marks replaced rows in one small bitmap per data
+  file, instead of rewriting files or piling up delete files, so golden tables
+  stay fast to read.
+- **Row lineage: incremental by design.** Every row keeps an ID and the commit
+  that last changed it, so the change log, search, feeds and data platforms
+  read only what changed.
+- **Variant: flexible source fields.** Semi-structured JSON, such as C4C
+  extension fields or REST payloads, stays queryable in one column.
+- **Open: no lock-in.** Spark, Trino, Databricks and Snowflake read the same
+  tables in place.
+
+See [Built on Apache Iceberg v3](https://moda141.github.io/Repo.io/architecture/iceberg/) in the docs.
+
 ## Repo.io with SAP
 
 <p align="center"><img src="docs/readme/sap-two-way.webp" alt="Governed, connected, two-way: SAP C4C, S/4HANA, SuccessFactors and non-SAP sources flow into Repo.io and become golden records served to Databricks, Snowflake, BI, APIs, AI agents and the console; approved changes go back to C4C and S/4HANA after a check" width="100%"></p>

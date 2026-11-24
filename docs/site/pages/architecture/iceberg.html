@@ -1,0 +1,29 @@
+<!-- title: Built on Apache Iceberg v3 | description: Every record Repo.io keeps lives in Apache Iceberg tables on your storage. Version 3 of the table spec adds deletion vectors, row lineage and the variant type, which make mastering faster and incremental. -->
+
+<figure><img src="img/iceberg-v3.webp" alt="Built on Apache Iceberg v3: deletion vectors for faster merges, row lineage for incremental reads, variant for flexible source fields, and an open format any engine can read" loading="lazy"></figure>
+
+<h2>Why a table format matters</h2>
+<p>Repo.io keeps raw, staged, matched and golden records, the change log and the audit trail as Apache Iceberg tables on your object storage. Iceberg is an open table format: the files and their metadata follow a public spec, so Spark, Trino, Databricks and Snowflake can read the same tables without an export. Repo.io pins <b>version 3</b> of that spec for the tables it owns.</p>
+
+<h2>What v3 changes for Repo.io</h2>
+<table class="tbl">
+<thead><tr><th>v3 feature</th><th>What it is</th><th>Effect on Repo.io</th></tr></thead>
+<tbody>
+<tr><td><b>Deletion vectors</b></td><td>A small bitmap per data file, stored as a Puffin file, marking the rows that were deleted or replaced. It replaces v2's positional delete files.</td><td>Survivorship updates golden records with MERGE all the time. Each MERGE now writes a bitmap instead of rewriting data files or adding another delete file, so writes are cheaper and reads apply one bitmap per file instead of merging many delete files. Golden tables stay fast to read between compactions.</td></tr>
+<tr><td><b>Row lineage</b></td><td>Every row carries a row ID and the sequence number of the commit that last changed it.</td><td>Consumers can read only the rows that changed since their last read: the change log, the search projection, activity feeds and data platforms. Row-level provenance complements the change log, so a golden value can be traced through every commit.</td></tr>
+<tr><td><b>Variant type</b></td><td>A column type for semi-structured data such as JSON, stored in a binary form that engines can query.</td><td>Source fields that do not fit a fixed schema, such as C4C extension fields or REST API payloads, are kept in the raw and staged tables and stay queryable, without a new table for each shape.</td></tr>
+</tbody></table>
+
+<h2>Where performance comes from</h2>
+<ul>
+  <li><b>Fewer files to read.</b> A golden table that changes every few minutes does not accumulate delete files; a reader opens a data file and its one bitmap.</li>
+  <li><b>Less to rewrite.</b> Replacing one value of one record touches a bitmap and a new row, not the whole data file it lived in.</li>
+  <li><b>Less to scan downstream.</b> Row lineage lets every consumer read the delta since its last run instead of the whole table.</li>
+  <li><b>Same data, any engine.</b> Data platforms read the golden tables in place, so there is no second copy to keep in sync.</li>
+</ul>
+
+<h2>What v3 does not give you</h2>
+<p>Looking up one golden record by its master ID in under 100 ms needs the <b>Iceberg Index</b>, an upcoming Iceberg feature that is <b>not part of the v3 spec</b>. Repo.io benchmarks that read path separately and, if the target is missed, serves point lookups through a cache in front of Iceberg. Search uses the OpenSearch projection to find a master ID; values are always read from Iceberg.</p>
+
+<h2>Engines</h2>
+<p>Spark writes the tables; Trino and Spark SQL query them through the Iceberg REST catalog. Every engine that writes or reads Repo.io tables must support the v3 features above; check your engine's release notes for deletion vectors and row lineage before you point it at the golden tables.</p>
