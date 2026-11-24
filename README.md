@@ -1,10 +1,5 @@
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/logo-tagline-on-dark.svg">
-    <img src="docs/brand/logo/logo-tagline.svg" alt="repo.io — Trusted Layer" width="300">
-  </picture>
-
-  <h3>The trusted layer for master data</h3>
+  <img src="docs/readme/banner.webp" alt="repo.io — One trusted layer for master data. Connect, Master, Govern, Serve." width="100%">
 
   <p>One governed golden record for every customer, product, vendor, author, employee and store,<br>
   served to applications, BI and AI agents.</p>
