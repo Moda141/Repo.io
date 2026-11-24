@@ -82,7 +82,7 @@ Read the full design in [ARCHITECTURE.md](ARCHITECTURE.md) and the
 
 ## Repo.io with SAP
 
-<p align="center"><img src="docs/readme/sap.webp" alt="Repo.io with SAP: changes come in from SAP C4C, S/4HANA and SuccessFactors, are matched into golden records, and approved changes go back to C4C and S/4HANA through a workflow" width="100%"></p>
+<p align="center"><img src="docs/readme/sap.webp" alt="Governed, connected, two-way: SAP C4C, S/4HANA, SuccessFactors and non-SAP sources flow into Repo.io and become golden records served to Databricks, Snowflake, BI, APIs, AI agents and the console; approved changes go back to C4C and S/4HANA after a check" width="100%"></p>
 
 - **Standard interfaces only.** C4C pushes its changes; S/4HANA is read through
   delta-enabled CDS views over ODP and OData, with a read-only user and no

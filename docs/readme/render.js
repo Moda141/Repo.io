@@ -11,7 +11,7 @@ const icons = {};
 const dir = path.join(work, 'node_modules/lucide-static/icons');
 for (const f of fs.readdirSync(dir)) icons[f.replace('.svg', '')] = fs.readFileSync(path.join(dir, f), 'utf8');
 fs.mkdirSync(path.join(work, 'logo'), {recursive: true});
-fs.copyFileSync(path.join(repo, 'docs/brand/logo/mark.svg'), path.join(work, 'logo/mark.svg'));
+for (const f of ['mark.svg', 'app-icon.svg', 'logo-on-dark.svg']) fs.copyFileSync(path.join(repo, 'docs/brand/logo', f), path.join(work, 'logo', f));
 const html = fs.readFileSync(path.join(repo, 'docs/readme/diagrams.html'), 'utf8')
   .replace('<script>', `<script>window.ICONS=${JSON.stringify(icons)};</script><script>`);
 fs.writeFileSync(path.join(work, 'diagrams.html'), html);

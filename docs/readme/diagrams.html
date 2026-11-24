@@ -261,47 +261,64 @@ board({
   ],
   notes: [{s: 8, x: 40, y: 715, w: 1520, h: 120, k: 'Rule', title: 'Awareness, never authority', text: 'Nothing posted changes data. Decisions happen on the record, pair or request, and the audit trail stays the record.'}],
 });
-/* ---------- 5. Repo.io with SAP ---------- */
-board({
-  id: 'sap', w: 1600, h: 900,
-  title: 'Repo.io with SAP', sub: 'Only what changed comes in; only what was approved goes back', by: 'SAP C4C · S/4HANA · SuccessFactors',
-  regions: [
-    {x: 30, y: 150, w: 370, h: 590, label: 'SAP systems', icon: 'server', col: C[9], border: C[9]},
-    {x: 450, y: 150, w: 1120, h: 280, label: 'In', hint: '· only what changed', icon: 'cloud-upload', col: C[2], border: '#8B6CFF'},
-    {x: 450, y: 460, w: 1120, h: 280, label: 'Back', hint: '· only what was approved', icon: 'reply', col: C[8], border: C[8]},
-  ],
-  links: [
-    {s: 9, p: [[380, 290], [425, 290]], end: false},
-    {s: 9, p: [[380, 470], [425, 470]], end: false},
-    {s: 9, p: [[380, 650], [425, 650]], end: false},
-    {s: 9, p: [[425, 650], [425, 290]], end: false},
-    {s: 9, p: [[425, 305], [486, 305]]},
-    {s: 5, p: [[800, 305], [856, 305]]},
-    {s: 6, p: [[1170, 305], [1226, 305]]},
-    {s: 3, p: [[1385, 397], [1385, 523]], label: 'change asked for', at: [1385, 445]},
-    {s: 7, p: [[1228, 615], [1174, 615]]},
-    {s: 8, p: [[858, 615], [804, 615]]},
-    {s: 8, p: [[645, 707], [645, 790], [215, 790], [215, 744]], label: 'OData · RFC → C4C, S/4HANA', at: [430, 790]},
-  ],
-  cards: [
-    {s: 9, n: 0, x: 50, y: 205, w: 330, h: 160, icon: 'cloud', title: 'SAP C4C', sub: 'customers · account types', pills: ['push']},
-    {s: 9, n: 0, x: 50, y: 385, w: 330, h: 160, icon: 'server', title: 'SAP S/4HANA', sub: 'business partners · products', pills: ['ODP / CDS delta · OData']},
-    {s: 9, n: 0, x: 50, y: 565, w: 330, h: 160, icon: 'users', title: 'SAP SuccessFactors', sub: 'employees · users', pills: ['Employee Central API']},
-    {s: 2, n: 1, x: 490, y: 215, w: 310, h: 180, icon: 'cloud-upload', title: 'Ingest', sub: 'raw, with SAP IDs', pills: ['read-only user']},
-    {s: 5, n: 2, x: 860, y: 215, w: 310, h: 180, icon: 'git-compare', title: 'Match · survive', sub: 'one record across systems', pills: ['Splink']},
-    {s: 6, n: 3, x: 1230, y: 215, w: 310, h: 180, icon: 'gem', title: 'Golden record', sub: 'every value traced to SAP', pills: ['lineage']},
-    {s: 8, n: 6, x: 490, y: 525, w: 310, h: 180, icon: 'reply', title: 'Write-back', sub: 'only allowlisted fields', pills: ['conflict check']},
-    {s: 7, n: 5, x: 860, y: 525, w: 310, h: 180, icon: 'workflow', title: 'Workflow', sub: 'approvals · SLAs', pills: ['Flowable']},
-    {s: 3, n: 4, x: 1230, y: 525, w: 310, h: 180, icon: 'list-tree', title: 'Request', sub: 'template per target system', pills: ['C4C account type']},
-  ],
-  notes: [],
-});
+/* ---------- 5. Repo.io with SAP (16:9, dark) ---------- */
 (() => {
-  const b = document.getElementById('sap');
-  const facts = [['lock', 'No direct database access'], ['key-round', 'Credentials in your vault'], ['shield-check', 'SAP changed? Review before writing'], ['history', 'Every write audited']];
-  h('div', null, facts.map(([i, t]) => `<span style="display:flex;align-items:center;gap:10px;font:600 18px Inter;color:#14103A;background:#F5F4FA;border-radius:999px;padding:10px 20px">${ico(i, C[9])}${t}</span>`).join(''), b,
-    {position: 'absolute', left: '30px', top: '826px', width: '1540px', display: 'flex', gap: '16px', justifyContent: 'center'});
-  b.querySelectorAll('span svg').forEach(v => { v.style.width = '22px'; v.style.height = '22px'; });
+  const CO = '#F2708A', PK = '#E0559E', VI = '#9B6BFF', W = '#FFFFFF', MUT = '#B9BEDF';
+  const sec = h('section', 'board sapx', null, document.getElementById('out'), {width: '1920px', height: '1080px', background: 'radial-gradient(1200px 700px at 75% 40%, #2A1F6E 0%, transparent 60%), linear-gradient(160deg,#141844 0%,#1B1F52 55%,#221A55 100%)', borderRadius: '0'});
+  sec.id = 'sap';
+  const ic = (n, col, sz) => ico(n, col).replace('<svg', `<svg width="${sz}" height="${sz}" style="color:${col};stroke-width:1.6"`);
+  const nodes = [
+    {y: 365, icon: 'database', t: 'Non-SAP'}, {y: 465, icon: 'users', t: 'SuccessFactors'},
+    {y: 565, icon: 'server', t: 'SAP S/4HANA'}, {y: 665, icon: 'cloud', t: 'SAP C4C'}];
+  const NX = 880, HX = 1190, HY = 515, RX = 1560, RY = 515;
+  let lines = '';
+  nodes.forEach(n => { lines += `<path d="M${NX + 46} ${n.y} H${(NX + HX) / 2 - 30} Q${(NX + HX) / 2} ${n.y} ${(NX + HX) / 2} ${n.y + (HY - n.y) * 0.25} V${HY - (HY - n.y) * 0.25} Q${(NX + HX) / 2} ${HY} ${(NX + HX) / 2 + 30} ${HY} H${HX - 96}" fill="none" stroke="#7C83C2" stroke-width="2.2"/>`; });
+  lines += `<path d="M${HX + 96} ${HY} H${RX - 160}" stroke="${CO}" stroke-width="3" fill="none" marker-end="url(#sapA)"/>`;
+  lines += `<path d="M${HX} ${HY + 44} V${HY + 190} Q${HX} ${HY + 225} ${HX - 35} ${HY + 225} H${NX + 35} Q${NX} ${HY + 225} ${NX} ${HY + 199}" stroke="${PK}" stroke-width="2.6" fill="none" stroke-dasharray="9 8" marker-end="url(#sapB)"/>`;
+  sec.innerHTML = `
+  <img src="logo/logo-on-dark.svg" style="position:absolute;left:72px;top:52px;height:54px" alt="">
+  <div style="position:absolute;right:72px;top:54px;display:flex;gap:6px;padding:7px;border-radius:999px;background:linear-gradient(90deg,#8F4BD9,${PK},${CO})">
+    ${['Read-only user', 'No database access', 'Vault credentials', 'Every write audited'].map(t => `<span style="display:flex;align-items:center;gap:8px;font:600 17px Inter;color:#fff;padding:5px 14px">${ic('shield-check', '#fff', 18)}${t}</span>`).join('')}
+  </div>
+  <div style="position:absolute;left:0;top:150px;width:1920px;text-align:center">
+    <div style="font:600 46px Outfit;background:linear-gradient(90deg,${CO},${PK},#C24EFB);-webkit-background-clip:text;color:transparent">Governed. Connected. Two-way.</div>
+    <div style="font:700 64px/1.1 Outfit;color:#fff;margin-top:8px">Master your SAP data, and send approved changes back</div>
+  </div>
+  <div style="position:absolute;left:100px;top:350px;width:520px">
+    <div style="display:inline-flex;align-items:center;gap:14px;padding:12px 22px;border-radius:16px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.18);font:700 26px Outfit;color:#fff">${ic('server', '#7FB7FF', 30)}Your SAP landscape</div>
+    <p style="font:400 25px/1.5 Inter;color:${MUT};margin-top:30px">Read only what changed from C4C, S/4HANA and SuccessFactors, next to your non-SAP sources.</p>
+    <p style="font:400 25px/1.5 Inter;color:${MUT};margin-top:22px">Write back only what a workflow approved, after checking that SAP did not change in the meantime.</p>
+  </div>
+  <svg width="1920" height="1080" style="position:absolute;inset:0;overflow:visible">
+    <defs>
+      <marker id="sapA" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="${CO}" stroke-width="2.5"/></marker>
+      <marker id="sapB" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="${PK}" stroke-width="2.5"/></marker>
+      <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${CO}"/><stop offset=".5" stop-color="${PK}"/><stop offset="1" stop-color="#8F4BD9"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#E0559E" stop-opacity=".35"/><stop offset="1" stop-color="#E0559E" stop-opacity="0"/></radialGradient>
+    </defs>
+    ${lines}
+    <circle cx="${RX}" cy="${RY}" r="230" fill="url(#glow)"/>
+    <circle cx="${RX}" cy="${RY}" r="150" fill="#1A1C4C" stroke="url(#ring)" stroke-width="7"/>
+    <circle cx="${RX}" cy="${RY}" r="122" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2"/>
+  </svg>
+  ${nodes.map(n => `<div style="position:absolute;left:${NX - 46}px;top:${n.y - 46}px;width:92px;height:92px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:#1B1F52;display:grid;place-items:center">${ic(n.icon, '#fff', 36)}</div>
+    <div style="position:absolute;left:${NX - 230}px;top:${n.y - 13}px;width:170px;text-align:right;font:600 19px Inter;color:#fff">${n.t}</div>`).join('')}
+  <div style="position:absolute;left:${HX - 96}px;top:${HY - 44}px;width:192px;height:88px;border-radius:44px;background:#24285F;border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;gap:16px">
+    <img src="logo/app-icon.svg" style="width:56px;height:56px" alt=""><span style="width:2px;height:40px;background:rgba(255,255,255,.25)"></span>${ic('shield-check', CO, 40)}
+  </div>
+  <div style="position:absolute;left:${HX - 150}px;top:${HY - 100}px;width:300px;text-align:center;font:600 18px Inter;color:${MUT}">Match · survive · govern</div>
+  <div style="position:absolute;left:${RX - 110}px;top:${RY - 72}px;width:220px;text-align:center">${ic('gem', '#fff', 64)}<div style="font:700 26px Outfit;color:#fff;margin-top:10px">Golden records</div><div style="font:500 17px Inter;color:${MUT};margin-top:4px">Apache Iceberg</div></div>
+  <div style="position:absolute;left:${NX + 70}px;top:${HY + 207}px;padding:6px 16px;border-radius:999px;background:#1B1F52;border:1.8px solid ${PK};font:600 18px Inter;color:#FFC2DD">Approved changes back to C4C and S/4HANA · checked first</div>
+  <div style="position:absolute;left:0;top:808px;width:1920px;display:flex;justify-content:center;gap:16px">
+    ${['Databricks', 'Snowflake', 'Trino · BI', 'REST · GraphQL', 'AI agents · MCP', 'Repo.io console'].map(t => `<span style="font:600 20px Inter;color:#fff;padding:12px 24px;border-radius:14px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.2)">${t}</span>`).join('')}
+  </div>
+  <div style="position:absolute;left:0;top:775px;width:1920px;text-align:center;font:500 18px Inter;color:${MUT};letter-spacing:.08em;text-transform:uppercase">Golden records served to</div>
+  <div style="position:absolute;left:100px;top:900px;width:1720px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
+    ${[['plug', 'Connect SAP and non-SAP', 'C4C push, S/4HANA CDS deltas over ODP, SuccessFactors, SQL Server, REST and files.'],
+       ['gem', 'One golden record', 'Arabic-aware matching across systems, every value traced to its SAP record.'],
+       ['reply', 'Governed write-back', 'Requests shaped per SAP system and account type, approved before they reach SAP.']].map(([i, t, d]) =>
+      `<div style="background:#fff;border-radius:20px;padding:22px 28px;display:flex;gap:20px;align-items:flex-start;box-shadow:0 18px 50px rgba(0,0,0,.35)">${ic(i, PK, 44)}<div><div style="font:700 24px Outfit;color:#14103A">${t}</div><div style="font:400 18px/1.45 Inter;color:#4B5579;margin-top:6px">${d}</div></div></div>`).join('')}
+  </div>`;
 })();
 </script>
 </body></html>
