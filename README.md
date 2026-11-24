@@ -70,7 +70,7 @@ workflows.
 
 ### People work together around the data
 
-<p align="center"><img src="docs/readme/collaboration.webp" alt="Requesters, approvers, stewards, data owners and administrators work together through domain channels, a personal notification tray and announcements" width="100%"></p>
+<p align="center"><img src="docs/readme/collaboration.webp" alt="Connected, accountable, aware: requesters, approvers, stewards, data owners and administrators meet in each domain channel; replies, mentions and what needs you reach the notification tray" width="100%"></p>
 
 Read the full design in [ARCHITECTURE.md](ARCHITECTURE.md) and the
 [architecture pages](https://moda141.github.io/Repo.io/architecture/overview/) of the docs.
