@@ -366,9 +366,9 @@ system (ADR-0015).**
   actions; published templates are immutable, and every change is a new
   version with audit.
 - A template pre-fills a request (fields validated against the
-  `repoio-spec` entity schema) but does **not** hard-bind a workflow: at
-  request creation the user selects from the applicable published
-  workflows.
+  `repoio-spec` entity schema) and names no workflow: a workflow names its
+  template in its Template step, and the request's workflow is resolved
+  from the template (ADR-0015 §1e).
 - **Template studio** (ADR-0015): stewards design a template around the
   request type (create, change selected fields, change status, change
   sensitive data, link records). Fields come only from the schema; each
@@ -396,17 +396,19 @@ system (ADR-0015).**
   Territory, Sales org → Channel / Division, Department → Job title —
   the only source of template cascades) and inside a list (levels such as
   Category → Group, optionally leaves-only); a code per system
-  (crosswalk); values proposed → approved by a second steward → retired,
+  (crosswalk); values proposed → approved by the list's owner (a backup
+  approves what the owner proposed) → retired,
   never deleted; values come only from the list's origin — a **source
   system** sync (proposes a column's distinct values with row counts) or
   an **Excel upload** whose template also carries the hierarchy (parent
   code, level) and system codes, validated row by row (ADR-0017 §1a).
-- **Every list a template shows comes from Reference data management**
-  (coded columns, custom list fields, condition and default values,
-  attachment document types); a template never holds its own values
-  (ADR-0015 §1d).
+- **Every shared list a template shows comes from Reference data
+  management** (coded columns, condition and default values, attachment
+  document types). A dropdown says where its values come from: a
+  reference list, or — for custom and request-only fields only — an enum
+  the author types on the template (ADR-0015 §1d).
 - The author may also add **custom fields** (or start a custom template):
-  defined on the template, lists bound to existing reference lists, kept
+  defined on the template, lists bound to a reference list or an enum, kept
   with the request, never written back nor mastered — a field needed as
   master data is proposed as a model attribute. The **duplicate check is
   required** on create and custom templates; the author chooses the
@@ -983,8 +985,8 @@ Recommended order:
 - **Request templates:** domain-scoped — one template per domain, no
   cross-domain sharing; the Templates catalog is server-side filtered by the
   user's role→domain grants; authoring is a dedicated role granted by the
-  Admin (typically master data stewards); the user selects from applicable
-  published workflows at request creation.
+  Admin (typically master data stewards); the workflow is resolved from
+  the template — a workflow names its template (ADR-0015 §1e).
 - **Reference data:** code lists are assigned by (domain, source/target
   system); reference lists in request forms are filtered by the target
   system the template's author set (ADR-0015).

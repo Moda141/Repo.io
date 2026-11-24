@@ -182,16 +182,17 @@ with this customer's values on the traced columns.
    the user confirms "not a duplicate" or links the request to the
    existing record. Submitting with an unresolved flagged match is
    rejected or routed to review.
-5. At submission the user selects one of the template's **applicable
-   published workflows** (the template never hard-binds one).
+5. The workflow is resolved from the template: the published workflow
+   whose Template step names it (ADR-0015 §1e); the user does not choose.
 6. Submit → ChangeRequest created; confirmation shows the request id,
-   the selected workflow, and the expected approvers.
+   the workflow, and the expected approvers.
 7. The request records template id+version and workflow id+version in
    its audit trail.
 
 *Edge cases:* form validation errors inline per field; no published
-applicable workflow → the template explains the gap instead of
-dead-ending; reference list empty for the (domain, system) pair →
+workflow → the template explains the gap instead of
+dead-ending (no published workflow uses the template); reference list
+empty for the (domain, system) pair →
 message to contact the steward, never a silent empty dropdown.
 
 ## J4 — Approve or reject a request
@@ -202,7 +203,7 @@ message to contact the steward, never a silent empty dropdown.
    the current golden values**, plus the requester's justification.
 3. Approve or **Reject with a comment** (comment mandatory on
    rejection).
-4. The next step follows the selected workflow: next approver, or
+4. The next step follows the request's workflow: next approver, or
    execution.
 5. On final approval: the change flows through the governed MDM path
    into the golden record — and, **only when the workflow contains a
