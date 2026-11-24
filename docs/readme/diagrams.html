@@ -180,60 +180,93 @@ board({
   h('div', null, 'Iceberg tables', b, {position: 'absolute', left: '445px', top: '910px', width: '1040px', textAlign: 'center', font: '500 14px Inter', color: '#5A6488'});
 })();
 
-/* ---------- 2. Mastering ---------- */
-board({
-  id: 'master', w: 1600, h: 760,
-  title: 'How a golden record is made', sub: 'From staged records to one trusted golden record, in 5 steps', by: 'Mastering engine',
-  regions: [{x: 20, y: 130, w: 1560, h: 250, label: 'Spark Structured Streaming', icon: 'sparkles', col: C[4]}],
-  links: [
-    {s: 4, p: [[300, 270], [351, 270]]},
-    {s: 5, p: [[615, 270], [666, 270]]},
-    {s: 6, p: [[930, 270], [981, 270]]},
-    {s: 8, p: [[1245, 270], [1296, 270]]},
-    {s: 4, p: [[487, 350], [487, 443]], label: 'fails a check', at: [487, 410]},
-    {s: 5, p: [[810, 518], [810, 352]], label: 'thresholds · blocking', at: [810, 410]},
-    {s: 6, p: [[1105, 518], [1105, 352]], label: 'who reviews', at: [1105, 410]},
-  ],
-  cards: [
-    {s: 1, x: 40, y: 190, w: 260, h: 160, icon: 'scan-search', n: 1, title: 'Standardise', sub: 'names, phones, keys', pills: ['Spark']},
-    {s: 4, x: 355, y: 190, w: 260, h: 160, icon: 'shield-check', n: 2, title: 'Check', sub: 'rules on every record', pills: ['Great Expectations']},
-    {s: 5, x: 670, y: 190, w: 260, h: 160, icon: 'git-compare', n: 3, title: 'Match', sub: 'Arabic-aware scoring', pills: ['Splink']},
-    {s: 6, x: 985, y: 190, w: 260, h: 160, icon: 'user-check', n: 4, title: 'Review', sub: 'stewards decide', pills: ['Match detection']},
-    {s: 8, x: 1300, y: 190, w: 260, h: 160, icon: 'gem', n: 5, title: 'Survive', sub: 'value, source, reason', pills: ['golden record']},
-    {s: 4, x: 355, y: 445, w: 260, h: 110, icon: 'filter', n: 2, title: 'Quarantine', sub: 'fix or release'},
-    {s: 5, x: 670, y: 520, w: 575, h: 75, row: true, icon: 'target', n: 3, title: 'Optimiser · OR-Tools', sub: 'suggests thresholds, blocking rules, cluster splits and assignments'},
-  ],
-  notes: [{s: 1, x: 40, y: 445, w: 260, h: 150, k: 'Rule', title: 'People decide', text: 'Nothing merges on its own below the auto-merge band.'}],
-  legend: ['Standardise', 'Check', 'Match', 'Review', 'Survive'], legendSteps: [1, 4, 5, 6, 8],
-});
+/* ---------- shared dark infographic frame ---------- */
+const DK = {CO: '#F2708A', PK: '#E0559E', MUT: '#B9BEDF'};
+function dark(id, pills, kicker, title) {
+  const sec = h('section', 'board', null, document.getElementById('out'), {width: '1920px', height: '1080px', background: 'radial-gradient(1100px 650px at 60% 52%, #2E1F72 0%, transparent 62%), linear-gradient(160deg,#141844 0%,#1B1F52 55%,#221A55 100%)', borderRadius: '0'});
+  sec.id = id;
+  const ic = (n, col, sz) => ico(n, col).replace('<svg', `<svg width="${sz}" height="${sz}" style="color:${col};stroke-width:1.6"`);
+  sec.insertAdjacentHTML('beforeend', `
+  <img src="logo/logo-on-dark.svg" style="position:absolute;left:72px;top:52px;height:54px" alt="">
+  <div style="position:absolute;right:72px;top:54px;display:flex;gap:6px;padding:7px;border-radius:999px;background:linear-gradient(90deg,#8F4BD9,${DK.PK},${DK.CO})">
+    ${pills.map(t => `<span style="display:flex;align-items:center;gap:8px;font:600 17px Inter;color:#fff;padding:5px 14px">${ic('shield-check', '#fff', 18)}${t}</span>`).join('')}</div>
+  <div style="position:absolute;left:0;top:150px;width:1920px;text-align:center">
+    <div style="font:600 44px Outfit;background:linear-gradient(90deg,${DK.CO},${DK.PK},#C24EFB);-webkit-background-clip:text;color:transparent">${kicker}</div>
+    <div style="font:700 62px/1.1 Outfit;color:#fff;margin-top:8px">${title}</div></div>`);
+  return {sec, ic};
+}
+function darkCards(sec, ic, y, items) {
+  sec.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:100px;top:${y}px;width:1720px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
+    ${items.map(([i, t, d]) => `<div style="background:#fff;border-radius:20px;padding:20px 26px;display:flex;gap:20px;align-items:center;box-shadow:0 18px 50px rgba(0,0,0,.35)"><div style="flex:none;width:64px;height:64px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#FDE3EF,#EDE3FF)">${ic(i, DK.PK, 34)}</div><div><div style="font:700 23px Outfit;color:#14103A">${t}</div><div style="font:400 17px/1.45 Inter;color:#4B5579;margin-top:4px">${d}</div></div></div>`).join('')}</div>`);
+}
+function dpill(sec, ic, x, y, icon, text, col, anchor) {
+  sec.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:${x}px;top:${y}px;transform:translate(${anchor === 'c' ? '-50%' : '0'},-50%);white-space:nowrap;display:flex;align-items:center;gap:10px;padding:9px 18px;border-radius:999px;background:#1B1F52;border:1.8px solid ${col};font:600 18px Inter;color:#fff">${icon ? ic(icon, col, 22) : ''}${text}</div>`);
+}
 
-/* ---------- 3. Governed change ---------- */
-board({
-  id: 'change', w: 1600, h: 760,
-  title: 'Every change follows one governed path', sub: 'From a request template to the golden record and back to the source, in 6 steps', by: 'Requests · workflows',
-  regions: [{x: 805, y: 130, w: 775, h: 250, label: 'Workflow', hint: '(Flowable)', icon: 'workflow', col: C[7]}],
-  links: [
-    {s: 2, p: [[270, 270], [298, 270]]},
-    {s: 3, p: [[530, 270], [558, 270]]},
-    {s: 7, p: [[790, 270], [838, 270]]},
-    {s: 6, p: [[1070, 270], [1098, 270]]},
-    {s: 8, p: [[1330, 270], [1358, 270]]},
-    {s: 7, p: [[955, 352], [955, 488]], end: false},
-    {s: 6, p: [[1215, 352], [1215, 488]], end: false},
-  ],
-  cards: [
-    {s: 1, x: 40, y: 190, w: 230, h: 160, icon: 'list-tree', n: 1, title: 'Template', sub: 'one domain, one target', pills: ['studio']},
-    {s: 2, x: 300, y: 190, w: 230, h: 160, icon: 'file-input', n: 2, title: 'Request', sub: 'lists from reference data'},
-    {s: 3, x: 560, y: 190, w: 230, h: 160, icon: 'search', n: 3, title: 'Duplicate check', sub: 'similar records first'},
-    {s: 7, x: 840, y: 190, w: 230, h: 160, icon: 'user-check', n: 4, title: 'Approvals', sub: 'validations · SLAs', pills: ['team routing']},
-    {s: 6, x: 1100, y: 190, w: 230, h: 160, icon: 'gem', n: 5, title: 'Golden record', sub: 'history · lineage'},
-    {s: 8, x: 1360, y: 190, w: 200, h: 160, icon: 'reply', n: 6, title: 'Write-back', sub: 'C4C · S/4HANA'},
-    {s: 7, x: 805, y: 490, w: 300, h: 100, row: true, icon: 'key-round', n: 4, title: 'SLA owner stays', sub: 'delegate or reassign: the owner keeps the clock'},
-    {s: 6, x: 1125, y: 490, w: 300, h: 100, row: true, icon: 'history', n: 5, title: 'Audit', sub: 'every step, who and when'},
-  ],
-  notes: [{s: 2, x: 40, y: 445, w: 740, h: 150, k: 'Rule', title: 'No direct edits', text: 'Golden records change only through a request and its workflow. Write-back to the source runs only when the workflow has a Write-back step.'}],
-  legend: ['Template', 'Request', 'Duplicate check', 'Approvals', 'Golden record', 'Write-back'], legendSteps: [1, 2, 3, 7, 6, 8],
-});
+/* ---------- 2. Mastering: a funnel from many records to one ---------- */
+(() => {
+  const {sec, ic} = dark('master', ['Spark', 'Great Expectations', 'Splink', 'OR-Tools'], 'Clean. Matched. Trusted.', 'How a golden record is made');
+  const Y = 560, X0 = 130, X1 = 1530;
+  const half = x => 175 - (x - X0) / (X1 - X0) * 130;
+  const stages = [[420, 'scan-search', 'Standardise', 'names, phones, keys'], [660, 'shield-check', 'Check', 'rules on every record'], [900, 'git-compare', 'Match', 'Arabic-aware scoring'], [1140, 'user-check', 'Review', 'stewards decide'], [1380, 'list-tree', 'Survive', 'value · source · reason']];
+  let dots = ''; let sd = 11; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  for (let k = 0; k < 46; k++) { const x = X0 + 25 + rnd() * 150, hh = half(x) - 18, y = Y + (rnd() * 2 - 1) * hh; const c = ['#F2708A', '#9B6BFF', '#6EA8FF', '#E0559E', '#C9CCFF'][k % 5]; dots += `<circle cx="${x}" cy="${y}" r="${5 + rnd() * 5}" fill="${c}" opacity="${.55 + rnd() * .45}"/>`; }
+  sec.insertAdjacentHTML('beforeend', `<svg width="1920" height="1080" style="position:absolute;inset:0;overflow:visible"><defs>
+    <linearGradient id="fun" x1="0" x2="1"><stop offset="0" stop-color="#6A5CFF" stop-opacity=".30"/><stop offset=".6" stop-color="#B04BD8" stop-opacity=".28"/><stop offset="1" stop-color="#F2708A" stop-opacity=".45"/></linearGradient>
+    <linearGradient id="fune" x1="0" x2="1"><stop offset="0" stop-color="#8F8CFF"/><stop offset="1" stop-color="#F2708A"/></linearGradient>
+    <linearGradient id="ringM" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${DK.CO}"/><stop offset=".5" stop-color="${DK.PK}"/><stop offset="1" stop-color="#8F4BD9"/></linearGradient>
+    <radialGradient id="glowM"><stop offset="0" stop-color="#E0559E" stop-opacity=".45"/><stop offset="1" stop-color="#E0559E" stop-opacity="0"/></radialGradient>
+    <marker id="mA" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="${DK.CO}" stroke-width="2.5"/></marker></defs>
+    <path d="M${X0} ${Y - half(X0)} C ${X0 + 500} ${Y - half(X0)}, ${X1 - 600} ${Y - half(X1)}, ${X1} ${Y - half(X1)} L ${X1} ${Y + half(X1)} C ${X1 - 600} ${Y + half(X1)}, ${X0 + 500} ${Y + half(X0)}, ${X0} ${Y + half(X0)} Z" fill="url(#fun)" stroke="url(#fune)" stroke-width="2"/>
+    ${dots}
+    <line x1="660" y1="${Y + 56}" x2="660" y2="${Y + 168}" stroke="${DK.PK}" stroke-width="2.4" stroke-dasharray="8 8"/>
+    <line x1="900" y1="${Y + 232}" x2="900" y2="${Y + 60}" stroke="#F5A35C" stroke-width="2.4" stroke-dasharray="8 8"/>
+    <line x1="1140" y1="${Y + 230}" x2="1140" y2="${Y + 60}" stroke="#F5A35C" stroke-width="2.4" stroke-dasharray="8 8"/>
+    <path d="M${1380 + 58} ${Y} H${1700 - 142}" stroke="${DK.CO}" stroke-width="3" marker-end="url(#mA)"/>
+    <circle cx="1700" cy="${Y}" r="220" fill="url(#glowM)"/>
+    <circle cx="1700" cy="${Y}" r="130" fill="#1A1C4C" stroke="url(#ringM)" stroke-width="7"/>
+    <circle cx="1700" cy="${Y}" r="104" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2"/></svg>`);
+  sec.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:90px;top:${Y - 215}px;width:300px;text-align:center;font:600 18px Inter;color:${DK.MUT}">Records from every source</div>`);
+  stages.forEach(([x, icon, t, d], k) => sec.insertAdjacentHTML('beforeend', `
+    <div style="position:absolute;left:${x - 52}px;top:${Y - 52}px;width:104px;height:104px;border-radius:50%;background:linear-gradient(145deg,#2C2F72,#1B1F52);border:2px solid rgba(255,255,255,.65);box-shadow:0 0 34px rgba(224,85,158,.3);display:grid;place-items:center">${ic(icon, '#fff', 40)}</div>
+    <div style="position:absolute;left:${x + 22}px;top:${Y - 58}px;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,${DK.CO},#8F4BD9);font:700 16px/30px Outfit;color:#fff;text-align:center">${k + 1}</div>
+    <div style="position:absolute;left:${x - 110}px;top:${Y - 128}px;width:220px;text-align:center"><div style="font:700 25px Outfit;color:#fff">${t}</div><div style="font:500 16px Inter;color:${DK.MUT};margin-top:2px">${d}</div></div>`));
+  sec.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:1580px;top:${Y - 62}px;width:240px;text-align:center">${ic('gem', '#fff', 58)}<div style="font:700 25px Outfit;color:#fff;margin-top:8px">Golden record</div></div>`);
+  dpill(sec, ic, 660, Y + 190, 'filter', 'Quarantine · fix or release', DK.PK, 'c');
+  dpill(sec, ic, 1040, Y + 255, 'target', 'Optimiser · OR-Tools: thresholds, blocking, who reviews', '#F5A35C', 'c');
+  darkCards(sec, ic, 880, [['languages', 'Arabic-aware matching', 'Name variants, diacritics and transliteration, scored by Splink.'],
+    ['user-check', 'People decide', 'Nothing merges on its own below the auto-merge band; decisions train the next model.'],
+    ['search', 'Every value explained', 'Each golden value shows the source it came from and the rule that picked it.']]);
+})();
+
+/* ---------- 3. Governed change: a road with six stops ---------- */
+(() => {
+  const {sec, ic} = dark('change', ['Template studio', 'Flowable', 'Write-back', 'Audit'], 'Requested. Approved. Recorded.', 'Every change follows one governed path');
+  const d = 'M110 640 C 380 420, 560 420, 800 600 S 1220 790, 1440 600 S 1700 430, 1830 520';
+  sec.insertAdjacentHTML('beforeend', `<svg width="1920" height="1080" style="position:absolute;inset:0;overflow:visible"><defs>
+    <linearGradient id="road" x1="0" x2="1"><stop offset="0" stop-color="#6A5CFF"/><stop offset=".5" stop-color="#B04BD8"/><stop offset="1" stop-color="${DK.CO}"/></linearGradient>
+    <filter id="rglow"><feGaussianBlur stdDeviation="10"/></filter></defs>
+    <path d="${d}" fill="none" stroke="url(#road)" stroke-width="34" stroke-linecap="round" opacity=".35" filter="url(#rglow)"/>
+    <path id="roadP" d="${d}" fill="none" stroke="url(#road)" stroke-width="26" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="14 14" opacity=".7"/></svg>`);
+  const path = sec.querySelector('#roadP'), L = path.getTotalLength();
+  const stops = [[.05, 'list-tree', 'Template', 'one domain, one target system', -1], [.22, 'file-input', 'Request', 'lists from reference data', 1], [.39, 'search', 'Duplicate check', 'similar records first', -1],
+    [.58, 'user-check', 'Approvals', 'team routing · SLA owner stays', 1], [.76, 'gem', 'Golden record', 'history · lineage · audit', -1], [.94, 'reply', 'Write-back', 'to C4C or S/4HANA, checked', 1]];
+  stops.forEach(([f, icon, t, sub, side], k) => {
+    const p = path.getPointAtLength(f * L);
+    const wf = k >= 3;
+    sec.insertAdjacentHTML('beforeend', `
+      <div style="position:absolute;left:${p.x - 44}px;top:${p.y - 44}px;width:88px;height:88px;border-radius:50%;background:${wf ? 'linear-gradient(135deg,#B0229B,#6A2BE0)' : '#1B1F52'};border:3px solid #fff;box-shadow:0 0 30px rgba(224,85,158,.45);display:grid;place-items:center">${ic(icon, '#fff', 36)}</div>
+      <div style="position:absolute;left:${p.x + 20}px;top:${p.y - 50}px;width:28px;height:28px;border-radius:50%;background:#fff;font:700 15px/28px Outfit;color:#6A2BE0;text-align:center">${k + 1}</div>
+      <div style="position:absolute;left:${p.x - 120}px;top:${side < 0 ? p.y - 140 : p.y + 58}px;width:240px;text-align:center"><div style="font:700 24px Outfit;color:#fff">${t}</div><div style="font:500 16px Inter;color:${DK.MUT};margin-top:3px">${sub}</div></div>`);
+  });
+  const a = path.getPointAtLength(.58 * L), b = path.getPointAtLength(.94 * L);
+  sec.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:${a.x - 70}px;top:328px;width:${b.x - a.x + 140}px;height:2px;background:linear-gradient(90deg,transparent,${DK.PK},transparent)"></div>`);
+  dpill(sec, ic, (a.x + b.x) / 2, 328, 'workflow', 'Workflow · run by Flowable', DK.PK, 'c');
+  darkCards(sec, ic, 880, [['lock', 'No direct edits', 'Golden records change only through a request and its workflow.'],
+    ['key-round', 'SLA owner stays', 'Delegate or reassign a task; the owner keeps the clock.'],
+    ['history', 'Every step audited', 'Who asked, who approved, what changed and when.']]);
+})();
 
 /* ---------- 4. Collaboration (16:9, dark, orbit) ---------- */
 (() => {

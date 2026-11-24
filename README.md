@@ -62,11 +62,11 @@ workflows.
 
 ### How a golden record is made
 
-<p align="center"><img src="docs/readme/mastering.webp" alt="How a golden record is made: standardise, check, match, review and survive, with quarantine and the OR-Tools optimiser" width="100%"></p>
+<p align="center"><img src="docs/readme/mastering-funnel.webp" alt="Clean, matched, trusted: records from every source narrow through standardise, check, match, review and survive into one golden record; failures wait in quarantine and the OR-Tools optimiser suggests thresholds, blocking and reviewers" width="100%"></p>
 
 ### Every change follows one governed path
 
-<p align="center"><img src="docs/readme/governed-change.webp" alt="Every change follows one governed path: template, request, duplicate check, approvals, golden record and write-back" width="100%"></p>
+<p align="center"><img src="docs/readme/governed-path.webp" alt="Requested, approved, recorded: a road through template, request, duplicate check, approvals, golden record and write-back, with the workflow run by Flowable" width="100%"></p>
 
 ### People work together around the data
 
