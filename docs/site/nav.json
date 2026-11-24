@@ -1,8 +1,7 @@
 [
   {"title": "Get started", "pages": [
     {"slug": "index", "title": "Introduction"},
-    {"slug": "quick-start", "title": "Quick start"},
-    {"slug": "status", "title": "Status and roadmap"}
+    {"slug": "quick-start", "title": "Quick start"}
   ]},
   {"title": "Concepts", "pages": [
     {"slug": "concepts/domains", "title": "Domains and repositories"},
@@ -17,13 +16,14 @@
     {"slug": "architecture/operations-research", "title": "Operations research"},
     {"slug": "architecture/security", "title": "Security and governance"}
   ]},
-  {"title": "Console guide", "pages": [
-    {"slug": "console/discover", "title": "Home and discovery"},
-    {"slug": "console/stewardship", "title": "Stewardship"},
-    {"slug": "console/requests", "title": "Templates and reference data"},
-    {"slug": "console/workflows", "title": "Workflow designer"},
-    {"slug": "console/admin", "title": "Administration"}
-  ]},
+  {"title": "Console · Discover", "screens": "Discover", "pages": [{"slug": "console/index", "title": "Console overview"}]},
+  {"title": "Console · Stewardship", "screens": "Stewardship", "pages": []},
+  {"title": "Console · Requests", "screens": "Requests", "pages": []},
+  {"title": "Console · Processes", "screens": "Processes", "pages": []},
+  {"title": "Console · Analytics", "screens": "Analytics", "pages": []},
+  {"title": "Console · Integration", "screens": "Integration", "pages": []},
+  {"title": "Console · Administration", "screens": "Administration", "pages": []},
+  {"title": "API reference", "api": true, "pages": [{"slug": "api/index", "title": "Overview"}]},
   {"title": "Reference", "pages": [
     {"slug": "reference/decisions", "title": "Decision records"},
     {"slug": "reference/glossary", "title": "Glossary"}

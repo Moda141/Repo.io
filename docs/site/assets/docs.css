@@ -143,3 +143,37 @@ figcaption { font-size: 13.5px; color: var(--muted); margin-top: 8px; }
   .search, .ver { display: none; }
   h1 { font-size: 28px; }
 }
+
+/* console screen pages */
+figure.shot img { width: 100%; }
+.callouts { counter-reset: c; list-style: none; padding-left: 0 !important; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; }
+.callouts li { counter-increment: c; position: relative; padding-left: 38px; margin: 0 !important; }
+.callouts li::before { content: counter(c); position: absolute; left: 0; top: 2px; width: 26px; height: 26px; border-radius: 50%; background: #7c3aed; color: #fff; font: 700 13px/26px Inter, sans-serif; text-align: center; }
+.callouts li b { display: block; color: var(--ink); }
+.callouts li span { display: block; font-size: 14.5px; color: var(--muted); line-height: 1.55; }
+.dodont { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+.dodont > div { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+.dodont .do { border-top: 3px solid var(--tip-line); }
+.dodont .dont { border-top: 3px solid var(--warn-line); }
+.dodont ul { margin: 6px 0 0; }
+.dodont li { font-size: 14.5px; }
+.route { font-size: 13px; color: var(--muted); margin-top: 28px; }
+
+/* API pages */
+.m { display: inline-block; min-width: 58px; text-align: center; font: 700 11.5px/1 Inter, sans-serif; padding: 5px 7px; border-radius: 6px; color: #fff; vertical-align: 2px; letter-spacing: .03em; }
+.m.get { background: #1f8f4e; } .m.post { background: #2e5bff; } .m.put, .m.patch { background: #b26b00; } .m.delete { background: #c0392b; }
+.oplist { list-style: none; padding-left: 0 !important; }
+.oplist li { margin: 6px 0; font-size: 14.5px; color: var(--muted); }
+.oplist a { color: var(--ink); margin-right: 6px; }
+.oplist code { background: none; padding: 0; font-weight: 500; }
+.op { border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 20px 12px; margin: 22px 0; }
+.op h3 { font-family: "JetBrains Mono", monospace; font-size: 16px; }
+.op h3 code { background: none; padding: 0; font-size: 15px; }
+.op h4 { font: 600 14px Inter, sans-serif; color: var(--ink); margin: 16px 0 4px; }
+.opsum { font-weight: 600; color: var(--ink); margin: 0; }
+.req { font: 600 10.5px Inter, sans-serif; color: var(--warn-line); text-transform: uppercase; letter-spacing: .04em; }
+.ct, .exl { font: 500 12.5px Inter, sans-serif; color: var(--muted); }
+@media (max-width: 860px) { .callouts, .dodont { grid-template-columns: 1fr; } }
+.op h3, .oplist li, .tbl td { overflow-wrap: break-word; }
+.tbl td.mono { word-break: break-all; }
+@media (max-width: 860px) { .tbl { display: block; overflow-x: auto; } }

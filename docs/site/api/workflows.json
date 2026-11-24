@@ -1,0 +1,348 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Workflows",
+  "version": "v1",
+  "description": "Workflow definitions designed in the console and executed by Flowable."
+ },
+ "servers": [
+  {
+   "url": "${REPOIO_API_BASE_URL}",
+   "description": "Set per deployment (API gateway)."
+  }
+ ],
+ "security": [
+  {
+   "entra": []
+  },
+  {
+   "pat": []
+  }
+ ],
+ "paths": {
+  "/v1/workflows": {
+   "get": {
+    "summary": "List workflows",
+    "description": "**Required grant:** `read`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Workflow"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Workflows"
+    ]
+   }
+  },
+  "/v1/workflows/{id}/versions/{version}/bpmn": {
+   "get": {
+    "summary": "Export compiled BPMN 2.0",
+    "description": "**Required grant:** `read`",
+    "responses": {
+     "200": {
+      "description": "BPMN XML"
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "tags": [
+     "Workflows"
+    ]
+   }
+  },
+  "/v1/workflows/{id}/publish-requests": {
+   "post": {
+    "summary": "Submit for publishing",
+    "description": "**Required grant:** `author workflows`",
+    "responses": {
+     "202": {
+      "description": "Accepted"
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Workflows"
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Problem": {
+    "type": "object",
+    "description": "RFC 9457 problem details.",
+    "properties": {
+     "type": {
+      "type": "string",
+      "format": "uri"
+     },
+     "title": {
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "requestId": {
+      "type": "string",
+      "examples": [
+       "req-ce5cc2"
+      ]
+     }
+    },
+    "required": [
+     "title",
+     "status",
+     "requestId"
+    ]
+   },
+   "EntityReference": {
+    "title": "EntityReference",
+    "type": "object",
+    "required": [
+     "id",
+     "type",
+     "name"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "type": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "fullyQualifiedName": {
+      "type": "string"
+     },
+     "href": {
+      "type": "string",
+      "format": "uri"
+     }
+    }
+   },
+   "Workflow": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "in review",
+       "published",
+       "retired"
+      ]
+     },
+     "template": {
+      "$ref": "#/components/schemas/EntityReference"
+     }
+    }
+   }
+  },
+  "securitySchemes": {
+   "entra": {
+    "type": "oauth2",
+    "description": "Microsoft Entra ID (interactive users and app registrations).",
+    "flows": {
+     "authorizationCode": {
+      "authorizationUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/authorize",
+      "tokenUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/token",
+      "scopes": {
+       "repoio.read": "Read within your grants",
+       "repoio.write": "Submit change requests"
+      }
+     }
+    }
+   },
+   "pat": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "Access token issued by an administrator to a named owner. Acts with the owner's grants."
+   }
+  }
+ },
+ "x-repoio": {
+  "id": "workflows",
+  "area": "process",
+  "kind": "rest",
+  "deprecated": false,
+  "sunset": null,
+  "order": 9
+ },
+ "tags": [
+  {
+   "name": "Workflows"
+  }
+ ]
+}

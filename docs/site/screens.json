@@ -1,0 +1,1498 @@
+[
+ {
+  "section": "Discover",
+  "slug": "home",
+  "title": "Home",
+  "guide": "home",
+  "route": "#/",
+  "intro": "Home is the start of the day: what waits for you, what broke overnight, what changed, and the announcements that concern you.",
+  "highlights": [
+   {
+    "t": "Manage cards",
+    "n": "Manage cards",
+    "d": "Choose which cards appear and in what order, for your role."
+   },
+   {
+    "t": "All announcements",
+    "n": "All announcements",
+    "d": "Open every announcement addressed to you; the strip shows the newest live one.",
+    "c": "lnk"
+   },
+   {
+    "t": "Hide",
+    "n": "Hide",
+    "d": "Hide the getting-started panel once you know your way around."
+   },
+   {
+    "t": "Create a domain and its repositories",
+    "n": "Getting started",
+    "d": "Short paths to the first tasks: create a domain, connect sources, review matches.",
+    "c": "lnk"
+   }
+  ],
+  "features": [
+   "Cards for approvals waiting for you, review pairs, quarantined records, failed write-backs and data quality.",
+   "Recent activity in the domains you follow.",
+   "Announcements with an audience and a publish window.",
+   "Global search in the top bar (press /) and the notification tray."
+  ]
+ },
+ {
+  "section": "Discover",
+  "slug": "domains",
+  "title": "Domains",
+  "guide": "domains",
+  "route": "#/domains",
+  "intro": "Every domain, repository, data source and table in one catalogue, with owners, quality and favourites.",
+  "highlights": [
+   {
+    "t": "Domains (6)",
+    "c": "tab",
+    "n": "Asset tabs",
+    "d": "Switch between all assets, domains, repositories, data sources, tables, favourites and recently opened."
+   },
+   {
+    "t": "",
+    "c": "sf",
+    "n": "Search",
+    "d": "Find an asset by name, owner or description."
+   },
+   {
+    "t": "Filters",
+    "n": "Filters",
+    "d": "Narrow by owner, quality, status or tag."
+   },
+   {
+    "t": "Create domain",
+    "n": "Create domain",
+    "d": "Add a domain from the closed list with its owner and stewards."
+   },
+   {
+    "t": "Cards",
+    "c": "seg",
+    "n": "Cards or table",
+    "d": "Show the catalogue as cards or as a table."
+   },
+   {
+    "t": "Add to favorites",
+    "n": "Favourite",
+    "d": "Pin an asset to the Favourites tab."
+   }
+  ],
+  "features": [
+   "Six domains: Customer, Vendor, Product, Author, Employee and Store / Outlet.",
+   "Each card shows the owner, repositories, sources and quality score.",
+   "Copy a link to any asset to share it."
+  ]
+ },
+ {
+  "section": "Discover",
+  "slug": "domain",
+  "title": "Domain",
+  "guide": "domain",
+  "route": "#/domains/domain/customers",
+  "intro": "One domain at a glance: its repositories, quality, owners and open work, with shortcuts to everything that belongs to it.",
+  "highlights": [
+   {
+    "t": "Standard",
+    "c": "menu",
+    "n": "Views",
+    "d": "Save and switch personal views of the page."
+   },
+   {
+    "t": "Create repository",
+    "n": "Create repository",
+    "d": "Add a repository to the domain with its model, sources and owner."
+   },
+   {
+    "t": "By repository",
+    "c": "slt",
+    "n": "Chart grouping",
+    "d": "Group each chart by repository, source or failed check.",
+    "p": true
+   },
+   {
+    "t": "Customer Master",
+    "c": "lnk",
+    "n": "Repositories",
+    "d": "Open a repository of the domain."
+   },
+   {
+    "t": "Golden records",
+    "c": "lnk",
+    "n": "Related pages",
+    "d": "Jump to the domain's golden records, templates, models, match detection, quarantine and ontology."
+   }
+  ],
+  "features": [
+   "Quality, volume and open work per repository.",
+   "Owner, stewards and description.",
+   "Every change to the domain is audited."
+  ]
+ },
+ {
+  "section": "Discover",
+  "slug": "repository",
+  "title": "Repository",
+  "guide": "repository",
+  "route": "#/domains/repository/customer-master",
+  "intro": "A repository masters one set of golden records with one assigned model version, fed by the sources connected to it.",
+  "highlights": [
+   {
+    "t": "Connection details",
+    "n": "Connection details",
+    "d": "The Iceberg REST details data platforms use to read the golden tables in place."
+   },
+   {
+    "t": "Open golden records",
+    "n": "Open golden records",
+    "d": "Go to the repository's golden records."
+   },
+   {
+    "t": "Open match model",
+    "n": "Open match model",
+    "d": "Open the model version assigned to this repository."
+   },
+   {
+    "t": "Attributes (28)",
+    "c": "tab",
+    "n": "Tabs",
+    "d": "General information, attributes, golden records, data sources and tables."
+   }
+  ],
+  "features": [
+   "One assigned model version; changes go through a new version and approval.",
+   "Every business line's source that holds the entity can feed it.",
+   "Data platforms read golden records through the repository's connection details."
+  ]
+ },
+ {
+  "section": "Discover",
+  "slug": "table",
+  "title": "Source table",
+  "guide": "table",
+  "route": "#/domains/table/c4c/sales/customer",
+  "intro": "A source table as it arrives: its columns, profiling and the data quality tests that run on it.",
+  "highlights": [],
+  "features": [
+   "Column list with types and fill rates.",
+   "Profiling of values and patterns.",
+   "The tests that run on the table and their latest results.",
+   "The repositories the table feeds."
+  ]
+ },
+ {
+  "section": "Discover",
+  "slug": "golden-records",
+  "title": "Golden records",
+  "guide": "goldenRecords",
+  "route": "#/golden-records/customer-master",
+  "intro": "The trusted, merged records of a repository, with filters, saved views and the actions that start a governed change.",
+  "highlights": [
+   {
+    "t": "Customer Master · Customer Customer Mast",
+    "c": "slt",
+    "n": "Repository",
+    "d": "Choose the repository to browse."
+   },
+   {
+    "t": "Adapt Filters",
+    "n": "Adapt filters",
+    "d": "Add or remove filter fields; Go applies them."
+   },
+   {
+    "t": "Request new customer",
+    "n": "Request new customer",
+    "d": "Start a create request from a template; the duplicate check runs before submit."
+   },
+   {
+    "t": "Copy into a request",
+    "n": "Copy into a request",
+    "d": "Start a change request pre-filled from the selected record."
+   },
+   {
+    "t": "Show lineage",
+    "n": "Show lineage",
+    "d": "Open the lineage of the selected record."
+   },
+   {
+    "t": "Export to Excel",
+    "n": "Export",
+    "d": "Export the filtered list, within your grants."
+   },
+   {
+    "t": "How the rating is calculated",
+    "n": "Rating",
+    "d": "See how the record's quality rating is calculated."
+   }
+  ],
+  "features": [
+   "Search by ID, phone or national ID.",
+   "Saved views per user.",
+   "Columns you may not read are never returned."
+  ]
+ },
+ {
+  "section": "Discover",
+  "slug": "golden-record",
+  "title": "Golden record",
+  "guide": "goldenRecord",
+  "route": "#/golden-records/customer-master/GR-C-000184",
+  "intro": "One golden record: each value with the system it came from and the rule that chose it, its relationships, history and open requests.",
+  "highlights": [
+   {
+    "t": "Request a change",
+    "n": "Request a change",
+    "d": "Change values through a governed request; the workflow can write back to SAP."
+   },
+   {
+    "t": "Lineage",
+    "n": "Lineage",
+    "d": "Trace the record to its source rows, column by column."
+   }
+  ],
+  "features": [
+   "Value, source and survivorship rule for each attribute.",
+   "Source records that make up the golden record.",
+   "Governed relationships (branch of, parent of, same as).",
+   "History of every change with who and why.",
+   "Data quality of the record."
+  ]
+ },
+ {
+  "section": "Discover",
+  "slug": "lineage",
+  "title": "Lineage",
+  "guide": "goldenRecord",
+  "route": "#/golden-records/customer-master/GR-C-000184/lineage",
+  "intro": "How a golden record was built: from each source row through standardise, check and match to the golden value.",
+  "highlights": [
+   {
+    "t": "Mobile 1 · mobile_1 Mobile 1 · mobile_1",
+    "c": "slt",
+    "n": "Column",
+    "d": "Follow one attribute from its source columns to the golden value."
+   },
+   {
+    "t": "Back to the record",
+    "n": "Back to the record",
+    "d": "Return to the golden record."
+   }
+  ],
+  "features": [
+   "Column-level lineage across sources.",
+   "The survivorship rule and model version behind each value."
+  ]
+ },
+ {
+  "section": "Discover",
+  "slug": "ontology",
+  "title": "Ontology",
+  "guide": "ontology",
+  "route": "#/ontology",
+  "intro": "The business concepts, what they mean and how they relate, linked to golden record IDs. Versioned and reviewed.",
+  "highlights": [
+   {
+    "t": "New concept",
+    "n": "New concept",
+    "d": "Add a concept with Arabic and English labels and a definition."
+   },
+   {
+    "t": "New relationship type",
+    "n": "New relationship type",
+    "d": "Propose a relationship type for the catalogue."
+   },
+   {
+    "t": "Validate",
+    "n": "Validate",
+    "d": "Run the SHACL checks on the draft."
+   },
+   {
+    "t": "SPARQL query",
+    "n": "SPARQL query",
+    "d": "Query the graph with SPARQL, filtered by your grants."
+   },
+   {
+    "t": "v1.5 · Draft v1.5 · Draft",
+    "c": "slt",
+    "n": "Version",
+    "d": "Switch between the draft and published versions."
+   },
+   {
+    "t": "Submit for review",
+    "n": "Submit for review",
+    "d": "Send the draft version for approval."
+   },
+   {
+    "t": "Hierarchy",
+    "c": "seg",
+    "n": "Layout",
+    "d": "Show the graph as a hierarchy, a network or rings."
+   }
+  ],
+  "features": [
+   "Concepts and records views.",
+   "Relationship type catalogue: the only source of relationship types.",
+   "Bounded reasoning (is-a, inverse, transitive)."
+  ]
+ },
+ {
+  "section": "Discover",
+  "slug": "feeds",
+  "title": "Feeds",
+  "guide": "feeds",
+  "route": "#/feeds",
+  "intro": "What happened in your domains, and conversations with your team. Awareness only: decisions happen on the record, pair or request.",
+  "highlights": [
+   {
+    "t": "Follow this domain",
+    "n": "Follow",
+    "d": "Follow or unfollow a domain."
+   },
+   {
+    "t": "Following (63)",
+    "c": "tab",
+    "n": "Views",
+    "d": "Latest, important, following and saved items."
+   },
+   {
+    "t": "Post",
+    "n": "Post",
+    "d": "Post to a domain; mention a colleague with @."
+   },
+   {
+    "t": "Mark all as read",
+    "n": "Mark all as read",
+    "d": "Clear the unread markers."
+   },
+   {
+    "t": "Like",
+    "n": "React",
+    "d": "Like, comment, open the record or follow the item."
+   }
+  ],
+  "features": [
+   "Activity from change requests, golden record changes and match decisions.",
+   "Posts and comments scoped by domain.",
+   "The same events feed the personal notification tray."
+  ]
+ },
+ {
+  "section": "Stewardship",
+  "slug": "matches",
+  "title": "Match detection",
+  "guide": "matches",
+  "route": "#/stewardship/matches/MP-40101",
+  "intro": "The pairs and stopped requests that the model could not decide alone, compared side by side.",
+  "highlights": [
+   {
+    "t": "Consolidation pairs (30)",
+    "c": "tab",
+    "n": "Queues",
+    "d": "Consolidation pairs, stopped requests, decisions waiting for a second steward, recent decisions and clusters."
+   },
+   {
+    "t": "Select batch pairs",
+    "n": "Select batch pairs",
+    "d": "Select the clear pairs (0.93 or more, no warning) to confirm together, up to 50."
+   },
+   {
+    "t": "Confirm merge (0)",
+    "n": "Confirm selected",
+    "d": "Merge the selected pairs; each is audited on its own."
+   },
+   {
+    "t": "Additional Options",
+    "n": "More",
+    "d": "Auto-assign the queue and other actions."
+   },
+   {
+    "t": "Defer or assign",
+    "n": "Defer or assign",
+    "d": "Hand the pair to another steward with a note. A reassign keeps the first assignee as SLA owner."
+   },
+   {
+    "t": "Not a match",
+    "n": "Not a match",
+    "d": "Keep the records apart; the decision becomes a labelled pair."
+   },
+   {
+    "t": "Confirm merge",
+    "n": "Confirm merge",
+    "d": "Merge the pair. Risky merges go to a second steward."
+   }
+  ],
+  "features": [
+   "Both records field by field with Splink's weight per comparison.",
+   "The golden record after the merge, before you decide.",
+   "Shortcuts: J / K next and previous, Shift+M merge, Shift+N not a match.",
+   "Clusters: groups that simple joining would chain together, with the suggested split."
+  ]
+ },
+ {
+  "section": "Stewardship",
+  "slug": "quarantine",
+  "title": "Quarantine",
+  "guide": "quarantine",
+  "route": "#/stewardship/quarantine/Q-08125",
+  "intro": "Records stopped by a blocking quality test before they reach matching.",
+  "highlights": [
+   {
+    "t": "Reprocess (0)",
+    "n": "Reprocess selected",
+    "d": "Send the selected records through the pipeline again after the source is fixed."
+   },
+   {
+    "t": "Open the rule",
+    "n": "Open the rule",
+    "d": "Open the test that stopped the record."
+   },
+   {
+    "t": "Discard",
+    "n": "Discard",
+    "d": "Drop the record, with a reason and a second steward."
+   },
+   {
+    "t": "Accept as exception",
+    "n": "Accept as exception",
+    "d": "Let the record through despite the failure, with a reason and a second steward."
+   },
+   {
+    "t": "Correct and reprocess",
+    "n": "Correct and reprocess",
+    "d": "Fix the values and send the record through again."
+   }
+  ],
+  "features": [
+   "The failed checks and the record as received.",
+   "Grouping by test to fix many records with one source correction.",
+   "Link to the job run that loaded the record."
+  ]
+ },
+ {
+  "section": "Stewardship",
+  "slug": "models",
+  "title": "Models and rules",
+  "guide": "models",
+  "route": "#/stewardship/models/customer-master",
+  "intro": "How records are standardised, compared, matched and merged: one versioned model per repository.",
+  "highlights": [
+   {
+    "t": "Create model",
+    "n": "Create model",
+    "d": "Create a model for a repository."
+   },
+   {
+    "t": "Splink settings",
+    "n": "Splink settings",
+    "d": "Training, blocking and comparison settings."
+   },
+   {
+    "t": "Segments (5)",
+    "c": "tab",
+    "n": "Model tabs",
+    "d": "Match, segments, consolidation, request check, survivorship and impact test."
+   },
+   {
+    "t": "Add comparison",
+    "n": "Add comparison",
+    "d": "Add a comparison on a field: exact, fuzzy, phonetic or a list of values."
+   },
+   {
+    "t": "Edit",
+    "n": "Edit",
+    "d": "Edit a comparison's levels; the change goes to the draft version."
+   }
+  ],
+  "features": [
+   "Segments by a code column, each with its own thresholds and exceptions.",
+   "Suggest thresholds from business costs and Suggest rule set for blocking (operations research).",
+   "Survivorship per attribute with field groups and steward locks.",
+   "Impact test of the draft against the active version.",
+   "Approval gated on precision and recall."
+  ]
+ },
+ {
+  "section": "Stewardship",
+  "slug": "dq-tests",
+  "title": "Data quality tests",
+  "guide": "dqTests",
+  "route": "#/data-quality/tests",
+  "intro": "Great Expectations tests on source tables and on the repository gate, with owners, schedules and results.",
+  "highlights": [
+   {
+    "t": "Visual filters",
+    "c": "seg",
+    "n": "Visual filters",
+    "d": "Charts above the table work as filters."
+   },
+   {
+    "t": "Alerts",
+    "n": "Alerts",
+    "d": "Open fired alerts and alert rules."
+   },
+   {
+    "t": "New test",
+    "c": "menu",
+    "n": "New test",
+    "d": "Create a test on a column or table."
+   },
+   {
+    "t": "Repository gate (16)",
+    "c": "tab",
+    "n": "Levels",
+    "d": "Repository gate tests and source table tests."
+   },
+   {
+    "t": "Run now",
+    "n": "Run now",
+    "d": "Run the selected tests."
+   },
+   {
+    "t": "Pause",
+    "n": "Pause",
+    "d": "Pause the selected tests."
+   }
+  ],
+  "features": [
+   "Severity: blocking tests quarantine records, warnings report them.",
+   "Pass rates and trends per test.",
+   "Owner and schedule per test."
+  ]
+ },
+ {
+  "section": "Stewardship",
+  "slug": "dq-test",
+  "title": "Data quality test",
+  "guide": "dqTest",
+  "route": "#/data-quality/tests/DQ-101",
+  "intro": "One test: its rule, results over time, the records it held or flagged, and its change history.",
+  "highlights": [
+   {
+    "t": "Edit",
+    "n": "Edit",
+    "d": "Change the rule as a new version, with a reason."
+   },
+   {
+    "t": "Run now",
+    "n": "Run now",
+    "d": "Run the test immediately."
+   },
+   {
+    "t": "Duplicate",
+    "n": "Duplicate",
+    "d": "Start a new test from this one."
+   },
+   {
+    "t": "Records held or flagged (11)",
+    "c": "tab",
+    "n": "Tabs",
+    "d": "Definition, results, records held or flagged, and change history."
+   }
+  ],
+  "features": [
+   "Trend of the pass rate.",
+   "Links to the job runs that executed the test."
+  ]
+ },
+ {
+  "section": "Stewardship",
+  "slug": "dq-alerts",
+  "title": "Data quality alerts",
+  "guide": "dqAlerts",
+  "route": "#/data-quality/alerts",
+  "intro": "Failed tests and incidents that need someone to act, and the rules that raise them.",
+  "highlights": [
+   {
+    "t": "New alert rule",
+    "n": "New alert rule",
+    "d": "Raise an alert when tests fail or pass rates drop."
+   },
+   {
+    "t": "Alert rules (8)",
+    "c": "tab",
+    "n": "Tabs",
+    "d": "Fired alerts and alert rules."
+   },
+   {
+    "t": "Active (5)",
+    "c": "seg",
+    "n": "State",
+    "d": "Active, resolved or all alerts."
+   },
+   {
+    "t": "Acknowledge",
+    "n": "Acknowledge",
+    "d": "Say you are working on it, so others do not duplicate the work."
+   },
+   {
+    "t": "Resolve",
+    "n": "Resolve",
+    "d": "Close the alert with its cause and fix."
+   }
+  ],
+  "features": [
+   "Each alert links to the failing tests and open requests.",
+   "Owners are notified in the tray and by email."
+  ]
+ },
+ {
+  "section": "Requests",
+  "slug": "templates",
+  "title": "Request templates",
+  "guide": "templates",
+  "route": "#/requests/templates",
+  "intro": "The request forms requesters use: one domain, one request type and one target system each.",
+  "highlights": [
+   {
+    "t": "Reference data",
+    "n": "Reference data",
+    "d": "Open the reference lists behind the dropdowns."
+   },
+   {
+    "t": "New template",
+    "n": "New template",
+    "d": "Design a template in the studio."
+   },
+   {
+    "t": "Published (15)",
+    "c": "tab",
+    "n": "States",
+    "d": "All, published, in progress and archived templates."
+   },
+   {
+    "t": "New version",
+    "n": "New version",
+    "d": "Start a new version of a published template."
+   },
+   {
+    "t": "Archive",
+    "n": "Archive",
+    "d": "Retire a template; running requests keep their version."
+   }
+  ],
+  "features": [
+   "The catalogue is filtered on the server by your role's domain grants.",
+   "Author, approve and publish are separate permissions."
+  ]
+ },
+ {
+  "section": "Requests",
+  "slug": "template-studio",
+  "title": "Template studio",
+  "guide": "templates",
+  "route": "#/requests/templates/TPL_CUSTOMER_CREATE_SCHOOL",
+  "intro": "Design a request form without code: fields from the source tables, rules, conditions and the duplicate check.",
+  "highlights": [
+   {
+    "t": "Design",
+    "c": "seg",
+    "n": "Design or preview",
+    "d": "Switch between designing and previewing the form in Arabic and English."
+   },
+   {
+    "t": "SAP C4C",
+    "c": "seg",
+    "n": "Target system",
+    "d": "The system the request targets; it decides which reference codes the form offers."
+   },
+   {
+    "t": "",
+    "c": "sf",
+    "n": "Fields",
+    "d": "Find source fields to add to the form."
+   },
+   {
+    "t": "Add to the selected section",
+    "n": "Add field",
+    "d": "Add the chosen fields to the selected section."
+   },
+   {
+    "t": "No problems",
+    "n": "Checks",
+    "d": "Problems found in the template, such as a required field that is hidden."
+   },
+   {
+    "t": "New version",
+    "n": "New version",
+    "d": "Create a new version of a published template."
+   }
+  ],
+  "features": [
+   "Widgets follow the field type; arrays become tables.",
+   "Rules only tighten the schema; conditions show, hide or require fields.",
+   "Dropdowns are reference lists, or author-typed values for request-only fields.",
+   "Preview and test submit before sending for approval."
+  ]
+ },
+ {
+  "section": "Requests",
+  "slug": "reference-data",
+  "title": "Reference data",
+  "guide": "templates",
+  "route": "#/requests/reference-data",
+  "intro": "Every reference list behind the dropdowns, with its domain, systems, owner and pending changes.",
+  "highlights": [
+   {
+    "t": "New list",
+    "n": "New list",
+    "d": "Create a list from a source system (table, then column) or from an Excel upload."
+   },
+   {
+    "t": "Hierarchies (9)",
+    "c": "tab",
+    "n": "Views",
+    "d": "All lists, hierarchies, lists waiting for approval and lists not used."
+   },
+   {
+    "t": "Sync from source",
+    "n": "Sync from source",
+    "d": "Pull new and changed values from the source; they wait for the owner's approval."
+   },
+   {
+    "t": "Download template",
+    "n": "Download template",
+    "d": "Get the Excel layout, including the hierarchy columns."
+   },
+   {
+    "t": "Upload Excel",
+    "n": "Upload Excel",
+    "d": "Load values from Excel; each row is checked."
+   },
+   {
+    "t": "Delete",
+    "n": "Delete",
+    "d": "Delete a list that nothing uses."
+   }
+  ],
+  "features": [
+   "One master code per value and a code per system.",
+   "Several sources per list.",
+   "Every list has an owner and a backup who approve changes."
+  ]
+ },
+ {
+  "section": "Requests",
+  "slug": "reference-list",
+  "title": "Reference list",
+  "guide": "templates",
+  "route": "#/requests/reference-data/GOVERNORATE",
+  "intro": "One list: its values with the master code and each system's code, where it is used, and its history.",
+  "highlights": [
+   {
+    "t": "12 Values",
+    "c": "tab",
+    "n": "Tabs",
+    "d": "Values, where the list is used, and history."
+   },
+   {
+    "t": "Approved",
+    "c": "seg",
+    "n": "State",
+    "d": "Approved, proposed or all values."
+   },
+   {
+    "t": "Add source",
+    "n": "Add source",
+    "d": "Add another source system to the list."
+   },
+   {
+    "t": "Approve",
+    "n": "Approve",
+    "d": "The owner approves proposed values; the backup approves the owner's own proposals."
+   },
+   {
+    "t": "Reject",
+    "n": "Reject",
+    "d": "Reject a proposed value with a reason."
+   },
+   {
+    "t": "Retire",
+    "n": "Retire",
+    "d": "Retire a value; it stays in history."
+   }
+  ],
+  "features": [
+   "Parent lists (governorate → territory) and levels inside a list.",
+   "Request forms show only the codes valid in the target system."
+  ]
+ },
+ {
+  "section": "Processes",
+  "slug": "workflows",
+  "title": "Workflows",
+  "guide": "workflows",
+  "route": "#/workflows",
+  "intro": "The approval and write-back processes that run behind each request template.",
+  "highlights": [
+   {
+    "t": "Create",
+    "c": "menu",
+    "n": "Create",
+    "d": "Create a workflow from a template or from scratch."
+   },
+   {
+    "t": "My workflows (1)",
+    "c": "tab",
+    "n": "Views",
+    "d": "All, mine, shared with me, recently changed and favourites."
+   },
+   {
+    "t": "Edit",
+    "n": "Edit",
+    "d": "Open the selected workflow in the designer."
+   },
+   {
+    "t": "Export BPMN",
+    "n": "Export BPMN",
+    "d": "Download the published version as BPMN 2.0."
+   },
+   {
+    "t": "Retire",
+    "n": "Retire",
+    "d": "Stop new requests from using the workflow."
+   }
+  ],
+  "features": [
+   "One workflow per template; a request's workflow is resolved from its template.",
+   "Published versions are immutable; running requests keep their version."
+  ]
+ },
+ {
+  "section": "Processes",
+  "slug": "workflow-designer",
+  "title": "Workflow designer",
+  "guide": "workflows",
+  "route": "#/workflows/new",
+  "intro": "Design, test and publish a workflow: validations, approvals, scripts, notifications, conditions and write-back.",
+  "highlights": [
+   {
+    "t": "Design",
+    "c": "seg",
+    "n": "Design or runs",
+    "d": "Edit the draft, or see how the published version runs."
+   },
+   {
+    "t": "New",
+    "c": "menu",
+    "n": "New",
+    "d": "Start a new workflow or a new version."
+   },
+   {
+    "t": "Save version",
+    "n": "Save version",
+    "d": "Save the draft as a version."
+   },
+   {
+    "t": "Validate",
+    "n": "Validate",
+    "d": "Check the definition: template, approvers, messages in both languages, mapped keys."
+   },
+   {
+    "t": "Test run",
+    "n": "Test run",
+    "d": "Walk a sample request through the flow; nothing is written or sent."
+   },
+   {
+    "t": "Compare",
+    "n": "Compare",
+    "d": "Compare with another saved version."
+   },
+   {
+    "t": "Submit for publishing",
+    "n": "Submit for publishing",
+    "d": "Send the version to the domain owner for approval."
+   }
+  ],
+  "features": [
+   "Add steps with + on any path.",
+   "Approval steps: named people or a team, any one or all, parallel groups, SLA, reminder, escalation and delegation.",
+   "Write-back steps with field mapping and transformations.",
+   "Compiles to BPMN 2.0 for Flowable."
+  ]
+ },
+ {
+  "section": "Processes",
+  "slug": "workflow-runs",
+  "title": "Workflow runs",
+  "guide": "workflows",
+  "route": "#/workflows/new",
+  "pre": [
+   {
+    "seg": "Runs"
+   },
+   {
+    "card": "Steward review"
+   }
+  ],
+  "intro": "How the published version runs: numbers per step, the tasks waiting at an approval, and who owns each SLA.",
+  "highlights": [
+   {
+    "t": "Runs",
+    "c": "seg",
+    "n": "Runs",
+    "d": "Show the published version with numbers per step."
+   },
+   {
+    "t": "Auto-assign",
+    "n": "Auto-assign",
+    "d": "Propose a team member for each waiting task, and a delegate for owners who are away."
+   },
+   {
+    "t": "Suggest SLA",
+    "n": "Suggest SLA",
+    "d": "See how each SLA option performed on history, against a target, and apply it to the draft."
+   }
+  ],
+  "features": [
+   "Started, failed, waiting, average time and SLA breaches per step.",
+   "Each waiting task shows its SLA owner and who handles it; delegation never moves the SLA owner."
+  ]
+ },
+ {
+  "section": "Processes",
+  "slug": "job-runs",
+  "title": "Job runs",
+  "guide": "jobs",
+  "route": "#/jobs/runs",
+  "intro": "Every ingestion, matching and quality run, with filters, charts, logs and timings.",
+  "highlights": [
+   {
+    "t": "Streams",
+    "c": "seg",
+    "n": "Runs or streams",
+    "d": "Switch to the live streaming jobs."
+   },
+   {
+    "t": "Adapt filters",
+    "n": "Adapt filters",
+    "d": "Choose the filter fields."
+   },
+   {
+    "t": "Last 48 hours Last 48 hours",
+    "c": "slt",
+    "n": "Period",
+    "d": "Choose the time window."
+   },
+   {
+    "t": "Chart and table",
+    "c": "seg",
+    "n": "Layout",
+    "d": "Chart only, chart and table, or table only."
+   },
+   {
+    "t": "Stop run",
+    "n": "Stop run",
+    "d": "Stop a running job."
+   }
+  ],
+  "features": [
+   "Folders by domain and repository.",
+   "Durations compared with previous runs."
+  ]
+ },
+ {
+  "section": "Processes",
+  "slug": "job-run",
+  "title": "Job run",
+  "guide": "jobs",
+  "route": "#/jobs/runs/R-5731",
+  "intro": "One run: its tasks, messages, metrics and log.",
+  "highlights": [
+   {
+    "t": "Run",
+    "c": "menu",
+    "n": "Run",
+    "d": "Run again, or from a failed task."
+   },
+   {
+    "t": "extract_source",
+    "n": "Tasks",
+    "d": "Each task of the run with its state; select one to see its messages."
+   },
+   {
+    "t": "Messages (1)",
+    "c": "tab",
+    "n": "Messages and metrics",
+    "d": "Errors, warnings and metrics of the selected task."
+   },
+   {
+    "t": "Download run log",
+    "n": "Download run log",
+    "d": "Download the full log."
+   }
+  ],
+  "features": [
+   "Start from the first error, not the last."
+  ]
+ },
+ {
+  "section": "Processes",
+  "slug": "streams",
+  "title": "Streams",
+  "guide": "streams",
+  "route": "#/jobs/streams",
+  "intro": "The live streaming jobs per entity: standardise, quality, match and survivorship, with lag and throughput.",
+  "highlights": [
+   {
+    "t": "Open dead-letter records",
+    "n": "Dead-letter records",
+    "d": "Records the stream could not process.",
+    "c": "lnk"
+   },
+   {
+    "t": "Open the latest run",
+    "n": "Latest run",
+    "d": "Open the stream's latest micro-batch run."
+   }
+  ],
+  "features": [
+   "Lag and micro-batch time against targets.",
+   "Pause and resume with a maintenance announcement."
+  ]
+ },
+ {
+  "section": "Analytics",
+  "slug": "reports",
+  "title": "Reports",
+  "guide": "reports",
+  "route": "#/analytics/reports",
+  "intro": "Ready-made analysis of golden records, quality and stewardship work.",
+  "highlights": [
+   {
+    "t": "Create",
+    "c": "menu",
+    "n": "Create",
+    "d": "Create a report or a story."
+   },
+   {
+    "t": "Edit in Analytics studio",
+    "n": "Edit in studio",
+    "d": "Open the selected report in the studio."
+   },
+   {
+    "t": "Broadcast by email",
+    "n": "Broadcast by email",
+    "d": "Schedule the report as a broadcast."
+   },
+   {
+    "t": "Export",
+    "n": "Export",
+    "d": "Export the report."
+   }
+  ],
+  "features": [
+   "Reports on the governed golden-record views.",
+   "Favourites and filters."
+  ]
+ },
+ {
+  "section": "Analytics",
+  "slug": "report",
+  "title": "Analytical list report",
+  "guide": "reports",
+  "route": "#/analytics/reports/RPT_CUSTOMER_GOLDEN",
+  "intro": "A report where the chart and the table work together: select a chart segment to filter the table.",
+  "highlights": [
+   {
+    "t": "Visual filters",
+    "c": "seg",
+    "n": "Visual filters",
+    "d": "Filter with small charts instead of fields."
+   },
+   {
+    "t": "Region Region",
+    "c": "slt",
+    "n": "Dimension",
+    "d": "Choose the dimension of the main chart."
+   },
+   {
+    "t": "Column",
+    "c": "seg",
+    "n": "Chart type",
+    "d": "Column, bar or donut."
+   },
+   {
+    "t": "Chart and table",
+    "c": "seg",
+    "n": "Layout",
+    "d": "Chart only, chart and table, or table only."
+   },
+   {
+    "t": "Share",
+    "n": "Share",
+    "d": "Share a link with the current filters."
+   }
+  ],
+  "features": [
+   "Rows and columns follow your grants."
+  ]
+ },
+ {
+  "section": "Analytics",
+  "slug": "studio",
+  "title": "Analytics studio",
+  "guide": "studio",
+  "route": "#/analytics/studio/STY_MDM_OVERVIEW",
+  "intro": "Build a story of pages and charts on the governed golden-record views.",
+  "highlights": [
+   {
+    "t": "Insert",
+    "c": "menu",
+    "n": "Insert",
+    "d": "Insert a chart, table, KPI, text or image."
+   },
+   {
+    "t": "Story filter",
+    "n": "Story filter",
+    "d": "A filter that applies to every page."
+   },
+   {
+    "t": "Linked analysis",
+    "n": "Linked analysis",
+    "d": "Selecting a chart filters the others."
+   },
+   {
+    "t": "Designer",
+    "c": "seg",
+    "n": "Designer or view",
+    "d": "Edit the story or view it as readers will."
+   },
+   {
+    "t": "Overview",
+    "c": "tab",
+    "n": "Pages",
+    "d": "The pages of the story."
+   }
+  ],
+  "features": [
+   "Save a copy and name it for the question it answers."
+  ]
+ },
+ {
+  "section": "Analytics",
+  "slug": "broadcasts",
+  "title": "Broadcasts",
+  "guide": "broadcasts",
+  "route": "#/analytics/broadcasts",
+  "intro": "Reports sent by email on a schedule, as PDF, PowerPoint or Excel, rendered for each recipient's access.",
+  "highlights": [
+   {
+    "t": "Create",
+    "n": "Create",
+    "d": "Schedule a report to groups."
+   },
+   {
+    "t": "Start now",
+    "n": "Start now",
+    "d": "Send the selected broadcast now."
+   },
+   {
+    "t": "Pause",
+    "n": "Pause",
+    "d": "Pause the schedule."
+   },
+   {
+    "t": "Email settings",
+    "n": "Email settings",
+    "d": "Sender and relay settings.",
+    "c": "lnk"
+   }
+  ],
+  "features": [
+   "Attachments up to 10 MB; larger exports are sent as a link.",
+   "Recipients outside the report's grants are refused."
+  ]
+ },
+ {
+  "section": "Integration",
+  "slug": "connections",
+  "title": "Connections",
+  "guide": "connections",
+  "route": "#/connections",
+  "intro": "Every system Repo.io reads from or writes to. Secrets live in the vault; the registry keeps a reference.",
+  "highlights": [
+   {
+    "t": "Create",
+    "n": "Create",
+    "d": "Add SAP C4C, SAP S/4HANA, SQL Server, a custom REST API, an HR system or a file upload."
+   },
+   {
+    "t": "Upload file",
+    "n": "Upload file",
+    "d": "Upload a CSV or Excel file as a source."
+   },
+   {
+    "t": "Validate",
+    "n": "Validate",
+    "d": "Test the connection after a credential rotation."
+   },
+   {
+    "t": "Pause",
+    "n": "Pause or resume",
+    "d": "Stop or restart loads from the connection."
+   },
+   {
+    "t": "SAP C4C — Production",
+    "c": "lnk",
+    "n": "Connection",
+    "d": "Open a connection's details, objects and health."
+   }
+  ],
+  "features": [
+   "Change capture: ODP / CDS delta for S/4HANA, Change Tracking for SQL Server.",
+   "Separate accounts for ingestion and write-back.",
+   "A connection in use cannot be deleted; deprecate it."
+  ]
+ },
+ {
+  "section": "Integration",
+  "slug": "data-sync",
+  "title": "Data sync",
+  "guide": "dataSync",
+  "route": "#/integration/sync",
+  "intro": "Flows that move data from sources into repositories on a schedule or on change.",
+  "highlights": [
+   {
+    "t": "Create",
+    "n": "Create",
+    "d": "Create a sync flow."
+   },
+   {
+    "t": "Deploy",
+    "n": "Deploy",
+    "d": "Activate the selected flow."
+   },
+   {
+    "t": "Run",
+    "n": "Run",
+    "d": "Run the selected flow now."
+   }
+  ],
+  "features": [
+   "Each flow shows its source connection, target and schedule."
+  ]
+ },
+ {
+  "section": "Integration",
+  "slug": "sync-flow",
+  "title": "Sync flow",
+  "guide": "dataSync",
+  "route": "#/integration/sync/SYNC_C4C_CUSTOMER",
+  "intro": "Map a source's objects to a repository, with projections, settings and a preview.",
+  "highlights": [
+   {
+    "t": "Select Source Connection",
+    "n": "Source",
+    "d": "Choose the source connection and container."
+   },
+   {
+    "t": "Add source objects",
+    "n": "Add source objects",
+    "d": "Choose the tables or entities to load."
+   },
+   {
+    "t": "Projections (3)",
+    "c": "tab",
+    "n": "Projections and settings",
+    "d": "Filters and field projections, load settings."
+   },
+   {
+    "t": "Select Target",
+    "n": "Target",
+    "d": "Choose the target repository."
+   },
+   {
+    "t": "Validate",
+    "n": "Validate",
+    "d": "Check the mapping before deploying."
+   },
+   {
+    "t": "Deploy",
+    "n": "Deploy",
+    "d": "Activate the flow."
+   }
+  ],
+  "features": [
+   "Start with a small window and widen it once counts reconcile.",
+   "Write-back is never a sync flow; it runs only in approved workflows."
+  ]
+ },
+ {
+  "section": "Integration",
+  "slug": "api-management",
+  "title": "API management",
+  "guide": "apiManagement",
+  "route": "#/integration/api",
+  "intro": "The API catalogue, access tokens, webhooks, MCP exposure and usage.",
+  "highlights": [
+   {
+    "t": "Create",
+    "c": "menu",
+    "n": "Create",
+    "d": "Create a token, a client or a webhook."
+   },
+   {
+    "t": "Access tokens (6)",
+    "c": "tab",
+    "n": "Tabs",
+    "d": "API catalogue, access tokens, webhooks, MCP exposure, usage and limits."
+   },
+   {
+    "t": "API reference",
+    "n": "API reference",
+    "d": "Open the documented endpoints."
+   },
+   {
+    "t": "All types All types",
+    "c": "slt",
+    "n": "Filters",
+    "d": "Filter by type, domain and state."
+   }
+  ],
+  "features": [
+   "Each client gets its own token and the smallest scope it needs.",
+   "Tokens expire and are rotated.",
+   "AI agents use the MCP server with their user's permissions."
+  ]
+ },
+ {
+  "section": "Administration",
+  "slug": "users",
+  "title": "Users and org units",
+  "guide": "users",
+  "route": "#/admin/users",
+  "intro": "People synced from the directory, the organisation tree, and every effective role with where it came from.",
+  "highlights": [
+   {
+    "t": "Sync settings",
+    "n": "Sync settings",
+    "d": "Directory sync: Entra ID, Orgarise or SAP SuccessFactors."
+   },
+   {
+    "t": "Users (12)",
+    "c": "tab",
+    "n": "Tabs",
+    "d": "Employees, users and access reviews."
+   },
+   {
+    "t": "All sources All sources",
+    "c": "slt",
+    "n": "Source",
+    "d": "Filter by the directory a person came from."
+   },
+   {
+    "t": "Maintain business user",
+    "n": "Maintain business user",
+    "d": "Turn an employee into a user and grant roles."
+   },
+   {
+    "t": "Review changes",
+    "n": "Review changes",
+    "d": "Review changes from the last directory sync."
+   }
+  ],
+  "features": [
+   "Roles on a department, a team or a person.",
+   "Quarterly access reviews."
+  ]
+ },
+ {
+  "section": "Administration",
+  "slug": "roles",
+  "title": "Roles",
+  "guide": "roles",
+  "route": "#/admin/roles",
+  "intro": "What each role can see and do, per domain.",
+  "highlights": [
+   {
+    "t": "Create role",
+    "n": "Create role",
+    "d": "Start from a standard role and add only what is missing."
+   },
+   {
+    "t": "All domains All domains",
+    "c": "slt",
+    "n": "Domain",
+    "d": "Filter roles by domain."
+   },
+   {
+    "t": "Data steward — Customer",
+    "c": "lnk",
+    "n": "Role",
+    "d": "Open a role's permissions and members."
+   }
+  ],
+  "features": [
+   "Segregation of duties: whoever submits a request never approves it."
+  ]
+ },
+ {
+  "section": "Administration",
+  "slug": "system",
+  "title": "System settings",
+  "guide": "system",
+  "route": "#/admin/system",
+  "intro": "Platform settings: authentication, retention, SLAs, notifications and integrations. Every change is audited.",
+  "highlights": [],
+  "features": [
+   "Settings saved one section at a time.",
+   "Announce changes that affect users before they take effect."
+  ]
+ },
+ {
+  "section": "Administration",
+  "slug": "announcements",
+  "title": "Announcements",
+  "guide": "announcements",
+  "route": "#/admin/announcements",
+  "intro": "Messages to users with an audience and a publish window.",
+  "highlights": [
+   {
+    "t": "New announcement",
+    "n": "New announcement",
+    "d": "Write the message in Arabic and English, choose the audience and the window."
+   },
+   {
+    "t": "Live",
+    "c": "seg",
+    "n": "State",
+    "d": "All, live, scheduled, draft and ended."
+   }
+  ],
+  "features": [
+   "Audience by domain or role.",
+   "An end date retires the message on its own."
+  ]
+ },
+ {
+  "section": "Administration",
+  "slug": "audit",
+  "title": "Audit log",
+  "guide": "audit",
+  "route": "#/admin/audit",
+  "intro": "Who did what, when and why: the forensic record of every change.",
+  "highlights": [
+   {
+    "t": "",
+    "c": "sf",
+    "n": "Search",
+    "d": "Search by object, person or detail."
+   },
+   {
+    "t": "All areas All areas",
+    "c": "slt",
+    "n": "Area",
+    "d": "Filter by area."
+   },
+   {
+    "t": "Export (CSV)",
+    "n": "Export",
+    "d": "Export the filtered view as evidence."
+   }
+  ],
+  "features": [
+   "Only the audit log is evidence; feeds and emails are not."
+  ]
+ }
+]

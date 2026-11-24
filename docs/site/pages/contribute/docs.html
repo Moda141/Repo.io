@@ -9,13 +9,22 @@ python3 -m http.server -d docs/site/_site 8000</code></pre>
 <li><b>Write the page</b><p>Create <code>docs/site/pages/&lt;section&gt;/&lt;name&gt;.html</code>. The first line is a comment with the title and description:</p>
 <pre data-lang="html"><code>&lt;!-- title: Page title | description: One sentence shown under the title. --&gt;</code></pre></li>
 <li><b>Add it to the sidebar</b><p>Add <code>{"slug": "section/name", "title": "…"}</code> to <code>docs/site/nav.json</code>. The order there sets the sidebar and the Previous / Next links.</p></li>
-<li><b>Use the building blocks</b><p><code>h2</code> and <code>h3</code> fill "On this page". Callouts: <code>&lt;div class="callout tip|warn|plan"&gt;</code>. Numbered steps: <code>&lt;ol class="steps"&gt;</code>. Cards: <code>&lt;div class="cards"&gt;&lt;a class="card"&gt;</code>. Images: <code>&lt;img src=&quot;img/name.webp&quot;&gt;</code> from <code>docs/site/assets/img/</code>. Internal links start with <code>/</code>.</p></li>
+<li><b>Use the building blocks</b><p><code>h2</code> and <code>h3</code> fill "On this page". Callouts: <code>&lt;div class="callout tip|warn"&gt;</code>. Numbered steps: <code>&lt;ol class="steps"&gt;</code>. Cards: <code>&lt;div class="cards"&gt;&lt;a class="card"&gt;</code>. Images: <code>&lt;img src=&quot;img/name.webp&quot;&gt;</code> from <code>docs/site/assets/img/</code>. Internal links start with <code>/</code>.</p></li>
 <li><b>Build and check</b><p>Rebuild, then check the page in light and dark themes and at phone width.</p></li>
 </ol>
 
+<h2>Console screen pages</h2>
+<p>The Console pages are generated from <code>docs/site/screens.json</code>: one entry per screen with its route, intro, numbered highlights and features; good practice comes from the console's page guides. To refresh the screenshots, serve a self-contained build of the console and run:</p>
+<pre data-lang="bash"><code>node docs/site/tools/capture.js http://localhost:8097/repoio-console.html   # all screens, or add slugs
+python3 docs/site/tools/to-webp.py</code></pre>
+<p>A highlight finds its control by visible text (<code>t</code>) and kind (<code>c</code>: btn, seg, tab, sf, slt, sw, lnk, menu); the capture reports any it cannot find.</p>
+
+<h2>API reference pages</h2>
+<p>The API pages are generated from the OpenAPI 3.1 documents in <code>docs/site/api/</code>, exported from the console's API reference with <code>python3 docs/site/tools/export-openapi.py</code>.</p>
+
 <h2>Rules</h2>
 <ul>
-  <li>Mark anything not built as <b>planned</b>, with the milestone. Do not document a command that has never run.</li>
+  <li>Describe the product: what each screen and endpoint does. Do not document a command that has never run.</li>
   <li>Keep the docs in step with ARCHITECTURE.md and the ADRs; ARCHITECTURE.md wins on conflict.</li>
   <li>The decision index is generated from <code>docs/decisions/</code>; do not edit it by hand.</li>
 </ul>

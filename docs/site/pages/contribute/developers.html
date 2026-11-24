@@ -1,16 +1,15 @@
-<!-- title: Developer guide | description: How the repository is organised and how work moves from a spec to a verified change. -->
+<!-- title: Developer guide | description: How the repository is organised and the conventions every change follows. -->
 <h2>How work is done</h2>
 <ol class="steps">
-<li><b>Find the milestone</b><p>The milestone table in ARCHITECTURE.md and <a href="{{REPO}}/blob/{{BRANCH}}/docs/milestone-plan.md">docs/milestone-plan.md</a> say what is next and how it is accepted.</p></li>
-<li><b>Write the spec first</b><p>Every milestone gets a reviewed spec under <code>openspec/changes/</code> before code. API contracts live in <code>repoio-spec</code> and change in the same commit as the code.</p></li>
+<li><b>Write the spec first</b><p>Every change of scope gets a reviewed spec under <code>openspec/changes/</code> before code. API contracts live in <code>repoio-spec</code> and change in the same commit as the code.</p></li>
 <li><b>Record decisions</b><p>A deviation from ARCHITECTURE.md is an ADR in <code>docs/decisions/</code>, and ARCHITECTURE.md is updated with it.</p></li>
 <li><b>Verify</b><p>Nothing is done until the real build and tests have run. Report what was verified, with the commands, and what was not.</p></li>
 </ol>
 
 <h2>Repository layout</h2>
-<p>The tree mirrors OpenMetadata. See the module table on <a href="/architecture/overview/">Architecture overview</a>. Two folders matter for design work:</p>
+<p>The tree mirrors OpenMetadata. See the module table on <a href="/architecture/overview/">Architecture overview</a>. Two folders matter for console work:</p>
 <ul>
-  <li><code>repoio-ui/design-reference/openui5-prototype/</code>: the approved console prototype, the visual contract for every screen.</li>
+  <li><code>repoio-ui/design-reference/openui5-prototype/</code>: the approved console, the visual contract for every screen.</li>
   <li><code>docs/user-journey.md</code>: the persona journeys, the UX contract for the console.</li>
 </ul>
 
@@ -22,7 +21,5 @@
   <li>Versions are pinned; never upgrade a dependency as a side effect.</li>
 </ul>
 
-<div class="callout plan"><b>Building the platform</b><p>Build and run commands for the Java service, ingestion and the Docker stacks are added here as M1 and M2 deliver them.</p></div>
-
 <h2>AI coding agents</h2>
-<p><a href="{{REPO}}/blob/{{BRANCH}}/CLAUDE.md">CLAUDE.md</a> is the operating manual for agents: milestone routing, guardrails and the verification protocol. Domain skills are in <code>.claude/skills/</code>.</p>
+<p><a href="{{REPO}}/blob/{{BRANCH}}/CLAUDE.md">CLAUDE.md</a> is the operating manual for agents: skill routing, guardrails and the verification protocol. Domain skills are in <code>.claude/skills/</code>.</p>

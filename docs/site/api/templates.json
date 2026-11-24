@@ -1,0 +1,429 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Templates and reference data",
+  "version": "v1",
+  "description": "Domain-scoped request templates (filtered server-side by your role→domain grants) and reference lists filtered by target system."
+ },
+ "servers": [
+  {
+   "url": "${REPOIO_API_BASE_URL}",
+   "description": "Set per deployment (API gateway)."
+  }
+ ],
+ "security": [
+  {
+   "entra": []
+  },
+  {
+   "pat": []
+  }
+ ],
+ "paths": {
+  "/v1/templates": {
+   "get": {
+    "summary": "List templates I may use",
+    "description": "Server-side filtered by role→domain grants.\n\n**Required grant:** `request:<domain>`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Template"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "domain",
+      "in": "query",
+      "required": false,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "targetSystem",
+      "in": "query",
+      "required": false,
+      "description": "",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "C4C",
+        "ERP"
+       ]
+      }
+     }
+    ],
+    "tags": [
+     "Templates and reference data"
+    ]
+   }
+  },
+  "/v1/templates/{id}": {
+   "get": {
+    "summary": "Get a template",
+    "description": "**Required grant:** `request:<domain>`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Template"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Templates and reference data"
+    ]
+   }
+  },
+  "/v1/reference-lists/{listId}/values": {
+   "get": {
+    "summary": "Reference values for one target system",
+    "description": "C4C values never reach an ERP-targeted request.\n\n**Required grant:** `request:<domain>`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ReferenceValue"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "listId",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "targetSystem",
+      "in": "query",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "C4C",
+        "ERP"
+       ]
+      }
+     }
+    ],
+    "tags": [
+     "Templates and reference data"
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Problem": {
+    "type": "object",
+    "description": "RFC 9457 problem details.",
+    "properties": {
+     "type": {
+      "type": "string",
+      "format": "uri"
+     },
+     "title": {
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "requestId": {
+      "type": "string",
+      "examples": [
+       "req-ce5cc2"
+      ]
+     }
+    },
+    "required": [
+     "title",
+     "status",
+     "requestId"
+    ]
+   },
+   "EntityReference": {
+    "title": "EntityReference",
+    "type": "object",
+    "required": [
+     "id",
+     "type",
+     "name"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "type": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "fullyQualifiedName": {
+      "type": "string"
+     },
+     "href": {
+      "type": "string",
+      "format": "uri"
+     }
+    }
+   },
+   "Template": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "domain": {
+      "type": "string",
+      "enum": [
+       "Customer",
+       "Vendor",
+       "Product",
+       "Author",
+       "Employee",
+       "Store"
+      ]
+     },
+     "targetSystem": {
+      "type": "string",
+      "enum": [
+       "C4C",
+       "ERP"
+      ]
+     },
+     "version": {
+      "type": "integer"
+     },
+     "workflow": {
+      "$ref": "#/components/schemas/EntityReference"
+     },
+     "fields": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "domain"
+    ]
+   },
+   "ReferenceValue": {
+    "type": "object",
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "labelAr": {
+      "type": "string"
+     },
+     "targetSystem": {
+      "type": "string",
+      "enum": [
+       "C4C",
+       "ERP"
+      ]
+     },
+     "active": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "securitySchemes": {
+   "entra": {
+    "type": "oauth2",
+    "description": "Microsoft Entra ID (interactive users and app registrations).",
+    "flows": {
+     "authorizationCode": {
+      "authorizationUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/authorize",
+      "tokenUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/token",
+      "scopes": {
+       "repoio.read": "Read within your grants",
+       "repoio.write": "Submit change requests"
+      }
+     }
+    }
+   },
+   "pat": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "Access token issued by an administrator to a named owner. Acts with the owner's grants."
+   }
+  }
+ },
+ "x-repoio": {
+  "id": "templates",
+  "area": "data",
+  "kind": "rest",
+  "deprecated": false,
+  "sunset": null,
+  "order": 2
+ },
+ "tags": [
+  {
+   "name": "Templates and reference data"
+  }
+ ]
+}

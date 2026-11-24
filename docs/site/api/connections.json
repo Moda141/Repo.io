@@ -1,0 +1,328 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Connections",
+  "version": "v1",
+  "description": "Registry of external systems. Tokens live in the secret store; the API only ever returns a reference."
+ },
+ "servers": [
+  {
+   "url": "${REPOIO_API_BASE_URL}",
+   "description": "Set per deployment (API gateway)."
+  }
+ ],
+ "security": [
+  {
+   "entra": []
+  },
+  {
+   "pat": []
+  }
+ ],
+ "paths": {
+  "/v1/connections": {
+   "get": {
+    "summary": "List connections",
+    "description": "**Required grant:** `administer connections`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Connection"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "Connections"
+    ]
+   },
+   "post": {
+    "summary": "Register a connection",
+    "description": "The secret is sent once and stored in the secret store.\n\n**Required grant:** `administer connections`",
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Connection"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Connection"
+       }
+      }
+     }
+    },
+    "tags": [
+     "Connections"
+    ]
+   }
+  },
+  "/v1/connections/{id}/test": {
+   "post": {
+    "summary": "Test connection",
+    "description": "**Required grant:** `administer connections`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "healthy": {
+           "type": "boolean"
+          },
+          "detail": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Connections"
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Problem": {
+    "type": "object",
+    "description": "RFC 9457 problem details.",
+    "properties": {
+     "type": {
+      "type": "string",
+      "format": "uri"
+     },
+     "title": {
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "requestId": {
+      "type": "string",
+      "examples": [
+       "req-ce5cc2"
+      ]
+     }
+    },
+    "required": [
+     "title",
+     "status",
+     "requestId"
+    ]
+   },
+   "Connection": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "sap_c4c",
+       "sap_erp",
+       "sqlserver",
+       "databricks",
+       "snowflake",
+       "data_fabric"
+      ]
+     },
+     "endpoint": {
+      "type": "string"
+     },
+     "authMethod": {
+      "type": "string"
+     },
+     "secretRef": {
+      "type": "string",
+      "description": "Reference into the secret store; never the token."
+     },
+     "health": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "securitySchemes": {
+   "entra": {
+    "type": "oauth2",
+    "description": "Microsoft Entra ID (interactive users and app registrations).",
+    "flows": {
+     "authorizationCode": {
+      "authorizationUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/authorize",
+      "tokenUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/token",
+      "scopes": {
+       "repoio.read": "Read within your grants",
+       "repoio.write": "Submit change requests"
+      }
+     }
+    }
+   },
+   "pat": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "Access token issued by an administrator to a named owner. Acts with the owner's grants."
+   }
+  }
+ },
+ "x-repoio": {
+  "id": "connections",
+  "area": "admin",
+  "kind": "rest",
+  "deprecated": false,
+  "sunset": null,
+  "order": 8
+ },
+ "tags": [
+  {
+   "name": "Connections"
+  }
+ ]
+}

@@ -1,0 +1,462 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Relationships",
+  "version": "v1",
+  "description": "The governed relationship type catalog and links between golden records. Edits are change requests; there is no delete path."
+ },
+ "servers": [
+  {
+   "url": "${REPOIO_API_BASE_URL}",
+   "description": "Set per deployment (API gateway)."
+  }
+ ],
+ "security": [
+  {
+   "entra": []
+  },
+  {
+   "pat": []
+  }
+ ],
+ "paths": {
+  "/v1/relationship-types": {
+   "get": {
+    "summary": "Relationship type catalog",
+    "description": "**Required grant:** `read`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/RelationshipType"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "Relationships"
+    ]
+   }
+  },
+  "/v1/{entity}/{masterId}/relationships": {
+   "get": {
+    "summary": "Links of one golden record",
+    "description": "**Required grant:** `read:<domain>`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Relationship"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "entity",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "masterId",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "required": false,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Relationships"
+    ]
+   }
+  },
+  "/v1/relationship-requests": {
+   "post": {
+    "summary": "Request new or changed links",
+    "description": "One request per row or a bulk batch; validated per row.\n\n**Required grant:** `steward:<domain>`",
+    "responses": {
+     "202": {
+      "description": "Accepted as a change request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChangeRequest"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "rows": {
+          "type": "array",
+          "items": {
+           "$ref": "#/components/schemas/Relationship"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "Relationships"
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Problem": {
+    "type": "object",
+    "description": "RFC 9457 problem details.",
+    "properties": {
+     "type": {
+      "type": "string",
+      "format": "uri"
+     },
+     "title": {
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "requestId": {
+      "type": "string",
+      "examples": [
+       "req-ce5cc2"
+      ]
+     }
+    },
+    "required": [
+     "title",
+     "status",
+     "requestId"
+    ]
+   },
+   "EntityReference": {
+    "title": "EntityReference",
+    "type": "object",
+    "required": [
+     "id",
+     "type",
+     "name"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "type": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "fullyQualifiedName": {
+      "type": "string"
+     },
+     "href": {
+      "type": "string",
+      "format": "uri"
+     }
+    }
+   },
+   "RelationshipType": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "examples": [
+       "parent_of"
+      ]
+     },
+     "from": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     },
+     "inverse": {
+      "type": "string"
+     },
+     "cardinality": {
+      "type": "string"
+     }
+    }
+   },
+   "Relationship": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string"
+     },
+     "from": {
+      "$ref": "#/components/schemas/EntityReference"
+     },
+     "to": {
+      "$ref": "#/components/schemas/EntityReference"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "active",
+       "pending approval"
+      ]
+     },
+     "provenance": {
+      "type": "string"
+     }
+    }
+   },
+   "ChangeRequest": {
+    "title": "ChangeRequest",
+    "type": "object",
+    "required": [
+     "id",
+     "crId",
+     "type",
+     "repository",
+     "requester",
+     "state"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "crId": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "Create",
+       "Change",
+       "Merge",
+       "Deactivate"
+      ]
+     },
+     "repository": {
+      "$ref": "#/components/schemas/EntityReference"
+     },
+     "requester": {
+      "$ref": "#/components/schemas/EntityReference"
+     },
+     "template": {
+      "$ref": "#/components/schemas/EntityReference"
+     },
+     "workflow": {
+      "$ref": "#/components/schemas/EntityReference"
+     },
+     "priority": {
+      "type": "string",
+      "enum": [
+       "Low",
+       "Medium",
+       "High",
+       "Critical"
+      ]
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "Draft",
+       "Submitted",
+       "In approval",
+       "Approved",
+       "Rejected",
+       "Deployed"
+      ]
+     },
+     "fields": {
+      "type": "object"
+     },
+     "reason": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "securitySchemes": {
+   "entra": {
+    "type": "oauth2",
+    "description": "Microsoft Entra ID (interactive users and app registrations).",
+    "flows": {
+     "authorizationCode": {
+      "authorizationUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/authorize",
+      "tokenUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/token",
+      "scopes": {
+       "repoio.read": "Read within your grants",
+       "repoio.write": "Submit change requests"
+      }
+     }
+    }
+   },
+   "pat": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "Access token issued by an administrator to a named owner. Acts with the owner's grants."
+   }
+  }
+ },
+ "x-repoio": {
+  "id": "relationships",
+  "area": "data",
+  "kind": "rest",
+  "deprecated": false,
+  "sunset": null,
+  "order": 3
+ },
+ "tags": [
+  {
+   "name": "Relationships"
+  }
+ ]
+}

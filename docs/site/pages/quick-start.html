@@ -1,14 +1,11 @@
-<!-- title: Quick start | description: Run the Repo.io console prototype locally. It is the approved design reference for every screen, with sample data in Arabic and English. -->
-<div class="callout plan"><b>What runs today</b>
-<p>The <b>console prototype</b> runs locally and is described on this page. It uses sample data only and calls no backend. A local Docker deployment of the platform services (Postgres, Kafka, Iceberg, Spark, the Dropwizard service) is <b>planned</b>: it arrives with milestones M1 to M3, and this page will get a "Local Docker deployment" section then.</p></div>
-
+<!-- title: Quick start | description: Run the Repo.io console on your machine with sample data, in Arabic and English. -->
 <h2>Requirements</h2>
 <ul>
   <li><b>Node.js 20</b> or later, with npm. Check with <code>node --version</code>.</li>
   <li><b>Git</b>, to clone the repository.</li>
   <li>A modern browser (Chrome, Edge, Firefox or Safari).</li>
 </ul>
-<div class="callout tip"><b>Tip</b><p>No Java, Python or Docker is needed for the prototype. The tooling takes about 100 MB in <code>node_modules</code>, and the first start downloads the OpenUI5 framework into <code>~/.ui5</code>, so it needs internet access once.</p></div>
+<div class="callout tip"><b>Tip</b><p>No Java, Python or Docker is needed. The tooling takes about 100 MB in <code>node_modules</code>, and the first start downloads the OpenUI5 framework into <code>~/.ui5</code>, so it needs internet access once.</p></div>
 
 <h2>Procedure</h2>
 <ol class="steps">
@@ -25,10 +22,10 @@ cd Repo.io/repoio-ui/design-reference/openui5-prototype</code></pre></li>
 <p>The console opens on Home in Arabic. Use the <b>Language</b> button in the header to switch between Arabic (right to left) and English (left to right); the choice is kept in your browser.</p></li>
 </ol>
 
-<figure><img src="img/home.webp" alt="The Home page of the console prototype" loading="lazy"><figcaption>Home: what needs you, quality at a glance, recent activity and shortcuts.</figcaption></figure>
+<figure><img src="img/home.webp" alt="The Home page of the console" loading="lazy"><figcaption>Home: what needs you, quality at a glance, recent activity and shortcuts.</figcaption></figure>
 
 <h2>Build a self-contained copy</h2>
-<p>To share the prototype as static files (for example on an internal web server):</p>
+<p>To share the console as static files (for example on an internal web server):</p>
 <pre data-lang="bash"><code>npx ui5 serve --port 8095 &amp;          # compiles the theme on request
 npm run build                         # ui5 build self-contained → dist/
 tools/collect-framework-files.sh     # adds themes, fonts and message bundles to dist/</code></pre>
@@ -61,5 +58,5 @@ tools/collect-framework-files.sh     # adds themes, fonts and message bundles to
 <h2>Next steps</h2>
 <div class="cards">
   <a class="card" href="/concepts/domains/"><b>Learn the concepts</b><span>How domains, repositories and golden records fit together.</span></a>
-  <a class="card" href="/console/stewardship/"><b>Walk through stewardship</b><span>Review matches, resolve clusters and fix quarantined records.</span></a>
+  <a class="card" href="/console/matches/"><b>Walk through stewardship</b><span>Review matches, resolve clusters and fix quarantined records.</span></a>
 </div>

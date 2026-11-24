@@ -1,0 +1,421 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Reports and broadcasts",
+  "version": "v1",
+  "description": "Report definitions over governed views and scheduled broadcasts. Each recipient gets only the data they may read."
+ },
+ "servers": [
+  {
+   "url": "${REPOIO_API_BASE_URL}",
+   "description": "Set per deployment (API gateway)."
+  }
+ ],
+ "security": [
+  {
+   "entra": []
+  },
+  {
+   "pat": []
+  }
+ ],
+ "paths": {
+  "/v1/reports": {
+   "get": {
+    "summary": "List reports",
+    "description": "**Required grant:** `read`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Report"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "Reports and broadcasts"
+    ]
+   }
+  },
+  "/v1/reports/{id}/query": {
+   "post": {
+    "summary": "Run a report query",
+    "description": "Evaluated as the caller.\n\n**Required grant:** `read:<domain>`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "rows": {
+           "type": "array",
+           "items": {
+            "type": "object"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "filters": {
+          "type": "object"
+         }
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "Reports and broadcasts"
+    ]
+   }
+  },
+  "/v1/broadcasts": {
+   "get": {
+    "summary": "List broadcasts",
+    "description": "**Required grant:** `read`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Broadcast"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "tags": [
+     "Reports and broadcasts"
+    ]
+   },
+   "post": {
+    "summary": "Create a broadcast",
+    "description": "**Required grant:** `broadcast`",
+    "responses": {
+     "201": {
+      "description": "Created",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Broadcast"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Broadcast"
+       }
+      }
+     }
+    },
+    "tags": [
+     "Reports and broadcasts"
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Problem": {
+    "type": "object",
+    "description": "RFC 9457 problem details.",
+    "properties": {
+     "type": {
+      "type": "string",
+      "format": "uri"
+     },
+     "title": {
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "requestId": {
+      "type": "string",
+      "examples": [
+       "req-ce5cc2"
+      ]
+     }
+    },
+    "required": [
+     "title",
+     "status",
+     "requestId"
+    ]
+   },
+   "Report": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "story",
+       "alp"
+      ]
+     },
+     "domain": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    }
+   },
+   "Broadcast": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "report": {
+      "type": "string"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "pdf",
+       "pptx",
+       "xlsx"
+      ]
+     },
+     "schedule": {
+      "type": "string"
+     },
+     "recipients": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "securitySchemes": {
+   "entra": {
+    "type": "oauth2",
+    "description": "Microsoft Entra ID (interactive users and app registrations).",
+    "flows": {
+     "authorizationCode": {
+      "authorizationUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/authorize",
+      "tokenUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/token",
+      "scopes": {
+       "repoio.read": "Read within your grants",
+       "repoio.write": "Submit change requests"
+      }
+     }
+    }
+   },
+   "pat": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "Access token issued by an administrator to a named owner. Acts with the owner's grants."
+   }
+  }
+ },
+ "x-repoio": {
+  "id": "analytics",
+  "area": "platform",
+  "kind": "rest",
+  "deprecated": false,
+  "sunset": null,
+  "order": 11
+ },
+ "tags": [
+  {
+   "name": "Reports and broadcasts"
+  }
+ ]
+}

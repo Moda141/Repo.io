@@ -1,0 +1,1955 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Golden records",
+  "version": "v1",
+  "description": "Read golden records per domain. Writes never go here: they go through change requests."
+ },
+ "servers": [
+  {
+   "url": "${REPOIO_API_BASE_URL}",
+   "description": "Set per deployment (API gateway)."
+  }
+ ],
+ "security": [
+  {
+   "entra": []
+  },
+  {
+   "pat": []
+  }
+ ],
+ "paths": {
+  "/v1/customers": {
+   "get": {
+    "summary": "List golden customer records",
+    "description": "Paged and filtered. Rows and columns the caller may not read are never returned.\n\n**Required grant:** `read:customers`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/GoldenRecord"
+           }
+          },
+          "page": {
+           "type": "integer"
+          },
+          "pageSize": {
+           "type": "integer"
+          },
+          "total": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "description": "1-based page.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "description": "Rows per page, at most 200.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "repository",
+      "in": "query",
+      "required": false,
+      "description": "Repository code.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "description": "",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "Active",
+        "Pending approval",
+        "Deactivated"
+       ]
+      }
+     }
+    ],
+    "tags": [
+     "Customer"
+    ]
+   }
+  },
+  "/v1/customers/{masterId}": {
+   "get": {
+    "summary": "Get one golden customer record",
+    "description": "Point lookup by master ID.\n\n**Required grant:** `read:customers`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoldenRecord"
+        },
+        "example": {
+         "id": "8f15ba58-…",
+         "goldenId": "C-10001",
+         "repository": {
+          "id": "customer-master",
+          "type": "repository",
+          "name": "Customer Master"
+         },
+         "status": "Active",
+         "qualityScore": 0.97,
+         "attributes": [
+          {
+           "name": "name",
+           "value": "مكتبة الأسرة"
+          },
+          {
+           "name": "city",
+           "value": "Cairo"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "No golden record with this ID in your grants."
+     }
+    },
+    "parameters": [
+     {
+      "name": "masterId",
+      "in": "path",
+      "required": true,
+      "description": "Golden record master ID, e.g. C-10001.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Customer"
+    ]
+   }
+  },
+  "/v1/customers/{masterId}/sources": {
+   "get": {
+    "summary": "Source records behind a golden record",
+    "description": "Survivorship lineage per attribute.\n\n**Required grant:** `read:customers`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/EntityReference"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "masterId",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Customer"
+    ]
+   }
+  },
+  "/v1/customers/{masterId}/history": {
+   "get": {
+    "summary": "Change history",
+    "description": "Versions with the change request that produced each one.\n\n**Required grant:** `read:customers`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/AuditEntry"
+           }
+          },
+          "page": {
+           "type": "integer"
+          },
+          "pageSize": {
+           "type": "integer"
+          },
+          "total": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "masterId",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "description": "1-based page.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "description": "Rows per page, at most 200.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "tags": [
+     "Customer"
+    ]
+   }
+  },
+  "/v1/vendors": {
+   "get": {
+    "summary": "List golden vendor records",
+    "description": "Paged and filtered. Rows and columns the caller may not read are never returned.\n\n**Required grant:** `read:vendors`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/GoldenRecord"
+           }
+          },
+          "page": {
+           "type": "integer"
+          },
+          "pageSize": {
+           "type": "integer"
+          },
+          "total": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "description": "1-based page.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "description": "Rows per page, at most 200.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "repository",
+      "in": "query",
+      "required": false,
+      "description": "Repository code.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "description": "",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "Active",
+        "Pending approval",
+        "Deactivated"
+       ]
+      }
+     }
+    ],
+    "tags": [
+     "Vendor"
+    ]
+   }
+  },
+  "/v1/vendors/{masterId}": {
+   "get": {
+    "summary": "Get one golden vendor record",
+    "description": "Point lookup by master ID.\n\n**Required grant:** `read:vendors`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoldenRecord"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "No golden record with this ID in your grants."
+     }
+    },
+    "parameters": [
+     {
+      "name": "masterId",
+      "in": "path",
+      "required": true,
+      "description": "Golden record master ID, e.g. C-10001.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Vendor"
+    ]
+   }
+  },
+  "/v1/vendors/{masterId}/sources": {
+   "get": {
+    "summary": "Source records behind a golden record",
+    "description": "Survivorship lineage per attribute.\n\n**Required grant:** `read:vendors`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/EntityReference"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "masterId",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Vendor"
+    ]
+   }
+  },
+  "/v1/vendors/{masterId}/history": {
+   "get": {
+    "summary": "Change history",
+    "description": "Versions with the change request that produced each one.\n\n**Required grant:** `read:vendors`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/AuditEntry"
+           }
+          },
+          "page": {
+           "type": "integer"
+          },
+          "pageSize": {
+           "type": "integer"
+          },
+          "total": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "masterId",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "description": "1-based page.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "description": "Rows per page, at most 200.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "tags": [
+     "Vendor"
+    ]
+   }
+  },
+  "/v1/products": {
+   "get": {
+    "summary": "List golden product records",
+    "description": "Paged and filtered. Rows and columns the caller may not read are never returned.\n\n**Required grant:** `read:products`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/GoldenRecord"
+           }
+          },
+          "page": {
+           "type": "integer"
+          },
+          "pageSize": {
+           "type": "integer"
+          },
+          "total": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "description": "1-based page.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "description": "Rows per page, at most 200.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "repository",
+      "in": "query",
+      "required": false,
+      "description": "Repository code.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "description": "",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "Active",
+        "Pending approval",
+        "Deactivated"
+       ]
+      }
+     }
+    ],
+    "tags": [
+     "Product"
+    ]
+   }
+  },
+  "/v1/products/{masterId}": {
+   "get": {
+    "summary": "Get one golden product record",
+    "description": "Point lookup by master ID.\n\n**Required grant:** `read:products`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoldenRecord"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "No golden record with this ID in your grants."
+     }
+    },
+    "parameters": [
+     {
+      "name": "masterId",
+      "in": "path",
+      "required": true,
+      "description": "Golden record master ID, e.g. C-10001.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Product"
+    ]
+   }
+  },
+  "/v1/products/{masterId}/sources": {
+   "get": {
+    "summary": "Source records behind a golden record",
+    "description": "Survivorship lineage per attribute.\n\n**Required grant:** `read:products`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/EntityReference"
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "masterId",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Product"
+    ]
+   }
+  },
+  "/v1/products/{masterId}/history": {
+   "get": {
+    "summary": "Change history",
+    "description": "Versions with the change request that produced each one.\n\n**Required grant:** `read:products`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/AuditEntry"
+           }
+          },
+          "page": {
+           "type": "integer"
+          },
+          "pageSize": {
+           "type": "integer"
+          },
+          "total": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "masterId",
+      "in": "path",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "description": "1-based page.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "description": "Rows per page, at most 200.",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "tags": [
+     "Product"
+    ]
+   }
+  },
+  "/v1/authors": {
+   "get": {
+    "summary": "List golden author records",
+    "description": "Paged and filtered. Rows and columns the caller may not read are never returned.\n\n**Required grant:** `read:authors`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/GoldenRecord"
+           }
+          },
+          "page": {
+           "type": "integer"
+          },
+          "pageSize": {
+           "type": "integer"
+          },
+          "total": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "description": "1-based page.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "description": "Rows per page, at most 200.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "repository",
+      "in": "query",
+      "required": false,
+      "description": "Repository code.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "description": "",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "Active",
+        "Pending approval",
+        "Deactivated"
+       ]
+      }
+     }
+    ],
+    "tags": [
+     "Author"
+    ]
+   }
+  },
+  "/v1/authors/{masterId}": {
+   "get": {
+    "summary": "Get one golden author record",
+    "description": "Point lookup by master ID.\n\n**Required grant:** `read:authors`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoldenRecord"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "No golden record with this ID in your grants."
+     }
+    },
+    "parameters": [
+     {
+      "name": "masterId",
+      "in": "path",
+      "required": true,
+      "description": "Golden record master ID, e.g. C-10001.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Author"
+    ]
+   }
+  },
+  "/v1/employees": {
+   "get": {
+    "summary": "List golden employee records",
+    "description": "Paged and filtered. Rows and columns the caller may not read are never returned.\n\n**Required grant:** `read:employees`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/GoldenRecord"
+           }
+          },
+          "page": {
+           "type": "integer"
+          },
+          "pageSize": {
+           "type": "integer"
+          },
+          "total": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "description": "1-based page.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "description": "Rows per page, at most 200.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "repository",
+      "in": "query",
+      "required": false,
+      "description": "Repository code.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "description": "",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "Active",
+        "Pending approval",
+        "Deactivated"
+       ]
+      }
+     }
+    ],
+    "tags": [
+     "Employee"
+    ]
+   }
+  },
+  "/v1/employees/{masterId}": {
+   "get": {
+    "summary": "Get one golden employee record",
+    "description": "Point lookup by master ID.\n\n**Required grant:** `read:employees`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoldenRecord"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "No golden record with this ID in your grants."
+     }
+    },
+    "parameters": [
+     {
+      "name": "masterId",
+      "in": "path",
+      "required": true,
+      "description": "Golden record master ID, e.g. C-10001.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Employee"
+    ]
+   }
+  },
+  "/v1/stores": {
+   "get": {
+    "summary": "List golden store records",
+    "description": "Paged and filtered. Rows and columns the caller may not read are never returned.\n\n**Required grant:** `read:stores`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/GoldenRecord"
+           }
+          },
+          "page": {
+           "type": "integer"
+          },
+          "pageSize": {
+           "type": "integer"
+          },
+          "total": {
+           "type": "integer"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "description": "1-based page.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "pageSize",
+      "in": "query",
+      "required": false,
+      "description": "Rows per page, at most 200.",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "description": "Free-text search.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "repository",
+      "in": "query",
+      "required": false,
+      "description": "Repository code.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "description": "",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "Active",
+        "Pending approval",
+        "Deactivated"
+       ]
+      }
+     }
+    ],
+    "tags": [
+     "Store"
+    ]
+   }
+  },
+  "/v1/stores/{masterId}": {
+   "get": {
+    "summary": "Get one golden store record",
+    "description": "Point lookup by master ID.\n\n**Required grant:** `read:stores`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoldenRecord"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "No golden record with this ID in your grants."
+     }
+    },
+    "parameters": [
+     {
+      "name": "masterId",
+      "in": "path",
+      "required": true,
+      "description": "Golden record master ID, e.g. C-10001.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "tags": [
+     "Store"
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Problem": {
+    "type": "object",
+    "description": "RFC 9457 problem details.",
+    "properties": {
+     "type": {
+      "type": "string",
+      "format": "uri"
+     },
+     "title": {
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "requestId": {
+      "type": "string",
+      "examples": [
+       "req-ce5cc2"
+      ]
+     }
+    },
+    "required": [
+     "title",
+     "status",
+     "requestId"
+    ]
+   },
+   "EntityReference": {
+    "title": "EntityReference",
+    "type": "object",
+    "required": [
+     "id",
+     "type",
+     "name"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "type": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "fullyQualifiedName": {
+      "type": "string"
+     },
+     "href": {
+      "type": "string",
+      "format": "uri"
+     }
+    }
+   },
+   "GoldenRecord": {
+    "title": "GoldenRecord",
+    "type": "object",
+    "required": [
+     "id",
+     "goldenId",
+     "repository",
+     "status",
+     "attributes"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "goldenId": {
+      "type": "string"
+     },
+     "repository": {
+      "$ref": "#/components/schemas/EntityReference"
+     },
+     "parent": {
+      "$ref": "#/components/schemas/EntityReference"
+     },
+     "children": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/EntityReference"
+      }
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "Draft",
+       "Active",
+       "Pending approval",
+       "Deactivated"
+      ]
+     },
+     "qualityScore": {
+      "type": "number"
+     },
+     "attributes": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "classifications": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/EntityReference"
+      }
+     }
+    }
+   },
+   "AuditEntry": {
+    "type": "object",
+    "properties": {
+     "at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "actor": {
+      "$ref": "#/components/schemas/EntityReference"
+     },
+     "action": {
+      "type": "string"
+     },
+     "object": {
+      "$ref": "#/components/schemas/EntityReference"
+     },
+     "version": {
+      "type": "integer"
+     }
+    }
+   }
+  },
+  "securitySchemes": {
+   "entra": {
+    "type": "oauth2",
+    "description": "Microsoft Entra ID (interactive users and app registrations).",
+    "flows": {
+     "authorizationCode": {
+      "authorizationUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/authorize",
+      "tokenUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/token",
+      "scopes": {
+       "repoio.read": "Read within your grants",
+       "repoio.write": "Submit change requests"
+      }
+     }
+    }
+   },
+   "pat": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "Access token issued by an administrator to a named owner. Acts with the owner's grants."
+   }
+  }
+ },
+ "x-repoio": {
+  "id": "golden-records",
+  "area": "data",
+  "kind": "rest",
+  "deprecated": false,
+  "sunset": null,
+  "order": 0
+ },
+ "tags": [
+  {
+   "name": "Customer"
+  },
+  {
+   "name": "Vendor"
+  },
+  {
+   "name": "Product"
+  },
+  {
+   "name": "Author"
+  },
+  {
+   "name": "Employee"
+  },
+  {
+   "name": "Store"
+  }
+ ]
+}

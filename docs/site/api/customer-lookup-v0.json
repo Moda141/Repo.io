@@ -1,0 +1,246 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Customer lookup (legacy)",
+  "version": "v0",
+  "description": "Kept for existing clients only. Use `GET /v1/customers?q=` instead."
+ },
+ "servers": [
+  {
+   "url": "${REPOIO_API_BASE_URL}",
+   "description": "Set per deployment (API gateway)."
+  }
+ ],
+ "security": [
+  {
+   "entra": []
+  },
+  {
+   "pat": []
+  }
+ ],
+ "paths": {
+  "/v0/customer-lookup": {
+   "get": {
+    "summary": "Look up a customer by source code",
+    "description": "**Required grant:** `read:customers`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoldenRecord"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "code",
+      "in": "query",
+      "required": true,
+      "description": "",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "deprecated": true,
+    "tags": [
+     "Customer lookup (legacy)"
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Problem": {
+    "type": "object",
+    "description": "RFC 9457 problem details.",
+    "properties": {
+     "type": {
+      "type": "string",
+      "format": "uri"
+     },
+     "title": {
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "requestId": {
+      "type": "string",
+      "examples": [
+       "req-ce5cc2"
+      ]
+     }
+    },
+    "required": [
+     "title",
+     "status",
+     "requestId"
+    ]
+   },
+   "EntityReference": {
+    "title": "EntityReference",
+    "type": "object",
+    "required": [
+     "id",
+     "type",
+     "name"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "type": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "fullyQualifiedName": {
+      "type": "string"
+     },
+     "href": {
+      "type": "string",
+      "format": "uri"
+     }
+    }
+   },
+   "GoldenRecord": {
+    "title": "GoldenRecord",
+    "type": "object",
+    "required": [
+     "id",
+     "goldenId",
+     "repository",
+     "status",
+     "attributes"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "goldenId": {
+      "type": "string"
+     },
+     "repository": {
+      "$ref": "#/components/schemas/EntityReference"
+     },
+     "parent": {
+      "$ref": "#/components/schemas/EntityReference"
+     },
+     "children": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/EntityReference"
+      }
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "Draft",
+       "Active",
+       "Pending approval",
+       "Deactivated"
+      ]
+     },
+     "qualityScore": {
+      "type": "number"
+     },
+     "attributes": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
+     },
+     "classifications": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/EntityReference"
+      }
+     }
+    }
+   }
+  },
+  "securitySchemes": {
+   "entra": {
+    "type": "oauth2",
+    "description": "Microsoft Entra ID (interactive users and app registrations).",
+    "flows": {
+     "authorizationCode": {
+      "authorizationUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/authorize",
+      "tokenUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/token",
+      "scopes": {
+       "repoio.read": "Read within your grants",
+       "repoio.write": "Submit change requests"
+      }
+     }
+    }
+   },
+   "pat": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "Access token issued by an administrator to a named owner. Acts with the owner's grants."
+   }
+  }
+ },
+ "x-repoio": {
+  "id": "customer-lookup-v0",
+  "area": "data",
+  "kind": "rest",
+  "deprecated": true,
+  "sunset": "2027-03-31",
+  "order": 17
+ },
+ "tags": [
+  {
+   "name": "Customer lookup (legacy)"
+  }
+ ]
+}

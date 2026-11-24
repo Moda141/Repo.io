@@ -1,0 +1,183 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "MCP server",
+  "version": "2026-06",
+  "description": "Model Context Protocol (JSON-RPC 2.0) for AI agents. Every tool call runs with the initiating user's scopes and is audited.\n\nTools: `search_golden_records`, `get_golden_record`, `list_potential_matches`, `explain_lineage`, `query_sql`, `create_change_request` (drafts only), `confirm_match`."
+ },
+ "servers": [
+  {
+   "url": "${REPOIO_MCP_URL}",
+   "description": "Set per deployment (API gateway)."
+  }
+ ],
+ "security": [
+  {
+   "entra": []
+  },
+  {
+   "pat": []
+  }
+ ],
+ "paths": {
+  "/mcp": {
+   "post": {
+    "summary": "JSON-RPC request",
+    "description": "`tools/list` returns only the tools your role is granted; `tools/call` runs one.\n\n**Required grant:** `mcp`",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JsonRpc"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Missing, expired or revoked token.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The caller (the token owner) has no grant for this domain, repository or action. Never answered with partial data.",
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Daily limit reached for this client.",
+      "headers": {
+       "Retry-After": {
+        "schema": {
+         "type": "integer"
+        }
+       }
+      },
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JsonRpc"
+       }
+      }
+     }
+    },
+    "tags": [
+     "MCP server"
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Problem": {
+    "type": "object",
+    "description": "RFC 9457 problem details.",
+    "properties": {
+     "type": {
+      "type": "string",
+      "format": "uri"
+     },
+     "title": {
+      "type": "string"
+     },
+     "status": {
+      "type": "integer"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "requestId": {
+      "type": "string",
+      "examples": [
+       "req-ce5cc2"
+      ]
+     }
+    },
+    "required": [
+     "title",
+     "status",
+     "requestId"
+    ]
+   },
+   "JsonRpc": {
+    "type": "object",
+    "properties": {
+     "jsonrpc": {
+      "const": "2.0"
+     },
+     "id": {
+      "type": [
+       "string",
+       "integer"
+      ]
+     },
+     "method": {
+      "type": "string",
+      "examples": [
+       "tools/call"
+      ]
+     },
+     "params": {
+      "type": "object"
+     }
+    }
+   }
+  },
+  "securitySchemes": {
+   "entra": {
+    "type": "oauth2",
+    "description": "Microsoft Entra ID (interactive users and app registrations).",
+    "flows": {
+     "authorizationCode": {
+      "authorizationUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/authorize",
+      "tokenUrl": "${ENTRA_AUTHORITY}/oauth2/v2.0/token",
+      "scopes": {
+       "repoio.read": "Read within your grants",
+       "repoio.write": "Submit change requests"
+      }
+     }
+    }
+   },
+   "pat": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "Access token issued by an administrator to a named owner. Acts with the owner's grants."
+   }
+  }
+ },
+ "x-repoio": {
+  "id": "mcp",
+  "area": "agents",
+  "kind": "mcp",
+  "deprecated": false,
+  "sunset": null,
+  "order": 16
+ },
+ "tags": [
+  {
+   "name": "MCP server"
+  }
+ ]
+}

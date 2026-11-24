@@ -20,10 +20,12 @@ Python 3 only; no packages.
 | `build.py` | Wraps each page in the layout, builds the sidebar, "On this page" and the ADR index |
 | `nav.json` | Sidebar groups and page order |
 | `pages/` | One HTML fragment per page; first line `<!-- title: … \| description: … -->` |
+| `screens.json` | Console screen pages: route, intro, numbered highlights, features |
+| `api/` | OpenAPI documents rendered as the API reference |
+| `tools/` | `capture.js` (annotated screenshots), `to-webp.py`, `export-openapi.py` |
 | `assets/` | `docs.css`, `docs.js`, logos and `img/` screenshots (from the console prototype) |
 
-See the "Writing these docs" page for the building blocks and rules. Anything
-not built is marked **planned**; pages grow as milestones are delivered.
+See the "Writing these docs" page for the building blocks and rules.
 
 ## One-time setup
 

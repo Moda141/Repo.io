@@ -1,0 +1,36 @@
+<!-- title: API reference | description: Applications, data platforms and AI agents reach Repo.io through REST, GraphQL, SQL and MCP. Reads come from the golden records; every write is a change request. -->
+<h2>APIs</h2>
+{{API_INDEX}}
+
+<h2>Base URL</h2>
+<p>Every API is served behind your deployment's API gateway. In these pages the base URL is written as <code>${REPOIO_API_BASE_URL}</code>; replace it with your gateway's address.</p>
+
+<h2>Authentication</h2>
+<table class="tbl">
+<thead><tr><th>Method</th><th>Use it for</th></tr></thead>
+<tbody>
+<tr><td>Microsoft Entra ID (OAuth 2.0, authorization code)</td><td>Interactive users and app registrations. Scopes: <code>repoio.read</code> (read within your grants) and <code>repoio.write</code> (submit change requests).</td></tr>
+<tr><td>Access token (HTTP Bearer)</td><td>Issued by an administrator to a named owner in API management. It acts with the owner's grants, has an expiry and can be revoked.</td></tr>
+</tbody></table>
+<pre data-lang="bash"><code>curl -H "Authorization: Bearer $REPOIO_TOKEN" \
+     "$REPOIO_API_BASE_URL/v1/customers/C-10001"</code></pre>
+
+<h2>Grants</h2>
+<p>Every call runs with the caller's own grants: rows and columns the caller may not read are never returned, and a call outside the caller's domains is refused with <code>403</code>, never answered with partial data. AI agents on the MCP server act with the scopes of the user who started them.</p>
+
+<h2>Errors</h2>
+<p>Errors use RFC 9457 problem details (<code>application/problem+json</code>).</p>
+<table class="tbl">
+<thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td class="mono">401</td><td>Missing, expired or revoked token.</td></tr>
+<tr><td class="mono">403</td><td>No grant for this domain, repository or action.</td></tr>
+<tr><td class="mono">404</td><td>No such object within your grants.</td></tr>
+<tr><td class="mono">429</td><td>Daily limit reached for this client; wait for <code>Retry-After</code> seconds.</td></tr>
+</tbody></table>
+
+<h2>Writes</h2>
+<p>Golden records are never written directly. Create, change, merge and deactivate go through the <a href="/api/change-requests/">Change requests API</a>, which runs the template's workflow (duplicate check, approvals, optional write-back to the source system).</p>
+
+<h2>Changes and events</h2>
+<p>Read by master ID, and subscribe to <code>changes.&lt;entity&gt;</code> or a webhook instead of polling. Webhooks are managed in API management.</p>

@@ -102,39 +102,6 @@ Read the full design in [ARCHITECTURE.md](ARCHITECTURE.md) and the
 | **Security and audit** | Entra ID sign-in, roles by department, team or user, server-side domain filtering, segregation of duties and an audit of every change. |
 | **Arabic and English** | Every screen works right to left and left to right with the same features. |
 
-## See it in action
-
-<table>
-<tr>
-<td width="50%"><img src="docs/site/assets/img/matches.webp" alt="Match detection"><br><b>Match detection</b>: two records field by field, the weight of each comparison, and the golden record after the merge.</td>
-<td width="50%"><img src="docs/site/assets/img/lineage.webp" alt="Lineage"><br><b>Lineage</b>: from source rows through standardise, check and match to the golden record.</td>
-</tr>
-<tr>
-<td><img src="docs/site/assets/img/or-cluster.webp" alt="Cluster resolution"><br><b>Cluster resolution</b>: a shared phone chains three people; the optimiser suggests the split.</td>
-<td><img src="docs/site/assets/img/or-thresholds.webp" alt="Threshold suggestion"><br><b>Threshold suggestion</b>: expected wrong merges, missed duplicates and reviews per day, from business costs.</td>
-</tr>
-<tr>
-<td><img src="docs/site/assets/img/dq-tests.webp" alt="Data quality tests"><br><b>Data quality</b>: tests, pass rates and trends, with charts that filter the list.</td>
-<td><img src="docs/site/assets/img/quarantine.webp" alt="Quarantine"><br><b>Quarantine</b>: failed checks, the record as received, and four-eyes decisions.</td>
-</tr>
-<tr>
-<td><img src="docs/site/assets/img/template-studio.webp" alt="Template studio"><br><b>Template studio</b>: drag fields from source tables, set rules and a duplicate check, preview in both languages.</td>
-<td><img src="docs/site/assets/img/reflist.webp" alt="Reference list"><br><b>Reference data</b>: a master code, a code per system, hierarchy and owner approval.</td>
-</tr>
-<tr>
-<td><img src="docs/site/assets/img/workflow-designer.webp" alt="Workflow designer"><br><b>Workflow designer</b>: approvals, validations, scripts, notifications and write-back on one canvas.</td>
-<td><img src="docs/site/assets/img/wf-assign.webp" alt="Auto-assign"><br><b>Auto-assign</b>: route a team's approvals by deadline, load and access, with delegates for absent owners.</td>
-</tr>
-<tr>
-<td><img src="docs/site/assets/img/connections.webp" alt="Connections hub"><br><b>Connections hub</b>: every system Repo.io reads from or writes to, with secrets in a vault.</td>
-<td><img src="docs/site/assets/img/ontology.webp" alt="Ontology"><br><b>Ontology</b>: business concepts and relationships, shared by people and AI agents.</td>
-</tr>
-<tr>
-<td><img src="docs/site/assets/img/reports.webp" alt="Analytical list report"><br><b>Analytics</b>: analytical list reports where charts filter the table.</td>
-<td><img src="docs/site/assets/img/home-ar.webp" alt="Arabic interface"><br><b>Arabic first</b>: every screen right to left, with the same features as English.</td>
-</tr>
-</table>
-
 ## Technology
 
 Dropwizard 4 (Java 17) · FastAPI · Apache Kafka · Apache Spark Structured Streaming ·
