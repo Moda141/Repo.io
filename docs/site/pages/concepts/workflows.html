@@ -1,0 +1,33 @@
+<!-- title: Workflows, approvals and SLAs | description: Each change request runs a governed workflow designed in Repo.io and executed by Flowable. Every task has an owner who is accountable for its SLA. -->
+<div class="callout plan"><b>Status</b><p>Designed and shown in the prototype. Flowable execution is M7, Script steps M8, write-back M9.</p></div>
+
+<h2>Steps</h2>
+<table class="tbl">
+<thead><tr><th>Step</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Template</td><td>The one request template the workflow serves</td></tr>
+<tr><td>Validation</td><td>A data quality rule, or a duplicate check that runs the repository's match model</td></tr>
+<tr><td>Approval</td><td>Named people or a team, any one or all, or parallel groups; SLA, reminder and escalation; return for rework; segregation of duties; out-of-office delegation</td></tr>
+<tr><td>Script</td><td>Python or read-only SQL, run in isolated workers as the requester</td></tr>
+<tr><td>Write-back</td><td>Sends the approved change to SAP C4C or SAP S/4HANA, with a field mapping and simple transformations</td></tr>
+<tr><td>Notification</td><td>In-app and email, in Arabic and English</td></tr>
+<tr><td>Condition and End</td><td>Branch on a field or on an earlier step's result; end as completed, rejected or cancelled</td></tr>
+</tbody></table>
+<p>The designer only authors; publishing compiles the flow to BPMN 2.0 for Flowable. A published version is immutable and needs the domain owner's approval. Write-back to a source system happens <b>only</b> through a workflow with a Write-back step.</p>
+
+<h2>Who owns an SLA</h2>
+<p>Every task has two people: the <b>owner</b>, who is accountable for the SLA, and the person who <b>handles</b> it now. Handing work on never moves the accountability (ADR-0019).</p>
+<table class="tbl">
+<thead><tr><th>When</th><th>Handled by</th><th>SLA counts against</th></tr></thead>
+<tbody>
+<tr><td>First assignment</td><td>That person</td><td>That person, who becomes the owner</td></tr>
+<tr><td>Delegated (out of office, or by the owner)</td><td>The delegate</td><td><b>The owner</b></td></tr>
+<tr><td>Assigned to someone else</td><td>The new person</td><td><b>The owner</b></td></tr>
+<tr><td>Steward review reassigned</td><td>The new steward</td><td><b>The first assignee</b></td></tr>
+<tr><td>Team task not assigned yet</td><td>Nobody</td><td>The team lead</td></tr>
+</tbody></table>
+<p>The clock never restarts and escalation goes to the owner. A delegate or new handler must pass the same checks as the owner: domain grant, not the requester, not an earlier approver of the same request, not out of office.</p>
+
+<h2>Routing and SLA suggestions</h2>
+<p>For a team step, <b>Auto-assign</b> proposes a member for each waiting task, and a delegate for owners who are away without one. <b>Suggest SLA</b> shows how each SLA option would have performed on the step's history. A lead applies both; see <a href="/architecture/operations-research/">Operations research</a>.</p>
+<figure><img src="img/wf-runs.webp" alt="Runs of a published workflow with waiting tasks, their SLA owner and handler" loading="lazy"><figcaption>Runs: the tasks waiting at an approval step, each with its SLA owner and who handles it.</figcaption></figure>

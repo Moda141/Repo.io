@@ -1,0 +1,24 @@
+<!-- title: Glossary | description: The terms used across Repo.io, the console and these docs. -->
+<table class="tbl">
+<thead><tr><th style="width:26%">Term</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>Domain</td><td>A master data entity type: Customer, Vendor, Product, Author, Employee or Store.</td></tr>
+<tr><td>Repository</td><td>A governed mastering scope inside a domain, with one model version and its own golden records.</td></tr>
+<tr><td>Source</td><td>A table or feed from a connected system that feeds one or more repositories.</td></tr>
+<tr><td>Golden record</td><td>The single trusted version of an entity, with a master ID, built from its source records.</td></tr>
+<tr><td>Model version</td><td>A repository's attributes, match comparisons, blocking rules, thresholds and survivorship rules.</td></tr>
+<tr><td>Segment</td><td>A subset of a model by a code column (for example customer type) with its own thresholds.</td></tr>
+<tr><td>Blocking rule</td><td>An equality rule that decides which record pairs are compared.</td></tr>
+<tr><td>Survivorship</td><td>The rules that pick each golden value from the source values.</td></tr>
+<tr><td>Quarantine</td><td>Records that failed a blocking quality check and wait for a steward.</td></tr>
+<tr><td>Change request</td><td>A requested change to master data, made from a template and run through a workflow.</td></tr>
+<tr><td>Request template</td><td>A domain-scoped form for one request type and target system.</td></tr>
+<tr><td>Reference list</td><td>A governed code list with a master code and a code per system, owned by one person.</td></tr>
+<tr><td>Crosswalk</td><td>The mapping of a master code to each system's code.</td></tr>
+<tr><td>Write-back</td><td>Sending an approved change to a source system, only through a workflow step.</td></tr>
+<tr><td>SLA owner</td><td>The person accountable for a task's SLA; delegation and reassign do not change it.</td></tr>
+<tr><td>Handler</td><td>The person working on a task now.</td></tr>
+<tr><td>Control plane</td><td>Postgres: metadata, rules, workflow state, roles, audit.</td></tr>
+<tr><td>Data plane</td><td>Apache Iceberg: raw, staged, matched and golden records, change log.</td></tr>
+<tr><td>Steward</td><td>A person who reviews matches, quarantine and requests for a domain.</td></tr>
+</tbody></table>

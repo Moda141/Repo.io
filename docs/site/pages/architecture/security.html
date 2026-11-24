@@ -1,0 +1,19 @@
+<!-- title: Security and governance | description: Governance is part of the architecture: secrets stay in a vault, access is filtered on the server, AI agents act with each user's own permissions, and every change is audited. -->
+<h2>Rules the platform enforces</h2>
+<div class="cards">
+  <div class="card"><b>Secrets in a vault</b><span>Connection tokens live in Azure Key Vault or HashiCorp Vault. The connections registry keeps references only, so a leaked table never means leaked credentials.</span></div>
+  <div class="card"><b>Server-side access</b><span>Roles grant domains. Templates, reference data, feeds and search results are filtered in the API; hiding a row in the screen is presentation, not authorization.</span></div>
+  <div class="card"><b>Per-user AI agents</b><span>MCP tools and SPARQL endpoints are filtered per user. No shared agent identity replaces a user's scope.</span></div>
+  <div class="card"><b>Segregation of duties</b><span>Nobody approves or releases their own request. Sensitive steward decisions need a second steward.</span></div>
+  <div class="card"><b>Controlled write-back</b><span>Changes reach C4C or S/4HANA only through an approved workflow with a Write-back step, never from an automatic consumer.</span></div>
+  <div class="card"><b>Isolated scripts</b><span>Workflow scripts run in disposable, resource-limited workers: no outbound network by default, no Docker socket, packages from approved registries only.</span></div>
+</div>
+
+<h2>Identity</h2>
+<p>Sign-in is with Microsoft Entra ID. Users and the organisation tree sync from Entra ID, Orgarise or SAP SuccessFactors, and roles can be granted to a department, a team or a user (ADR-0009).</p>
+
+<h2>Audit</h2>
+<p>Every request, decision, model change, connection change and solver run is audited. Activity feeds and notifications are awareness only; the audit trail is the forensic record.</p>
+
+<h2>Reporting a vulnerability</h2>
+<p>See <a href="{{REPO}}/blob/{{BRANCH}}/SECURITY.md">SECURITY.md</a>.</p>

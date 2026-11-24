@@ -1,0 +1,35 @@
+[
+  {"title": "Get started", "pages": [
+    {"slug": "index", "title": "Introduction"},
+    {"slug": "quick-start", "title": "Quick start"},
+    {"slug": "status", "title": "Status and roadmap"}
+  ]},
+  {"title": "Concepts", "pages": [
+    {"slug": "concepts/domains", "title": "Domains and repositories"},
+    {"slug": "concepts/golden-records", "title": "Golden records and matching"},
+    {"slug": "concepts/data-quality", "title": "Data quality"},
+    {"slug": "concepts/templates", "title": "Requests, templates and reference data"},
+    {"slug": "concepts/workflows", "title": "Workflows, approvals and SLAs"}
+  ]},
+  {"title": "Architecture", "pages": [
+    {"slug": "architecture/overview", "title": "Overview"},
+    {"slug": "architecture/technology", "title": "Technology stack"},
+    {"slug": "architecture/operations-research", "title": "Operations research"},
+    {"slug": "architecture/security", "title": "Security and governance"}
+  ]},
+  {"title": "Console guide", "pages": [
+    {"slug": "console/discover", "title": "Home and discovery"},
+    {"slug": "console/stewardship", "title": "Stewardship"},
+    {"slug": "console/requests", "title": "Templates and reference data"},
+    {"slug": "console/workflows", "title": "Workflow designer"},
+    {"slug": "console/admin", "title": "Administration"}
+  ]},
+  {"title": "Reference", "pages": [
+    {"slug": "reference/decisions", "title": "Decision records"},
+    {"slug": "reference/glossary", "title": "Glossary"}
+  ]},
+  {"title": "Contribute", "pages": [
+    {"slug": "contribute/developers", "title": "Developer guide"},
+    {"slug": "contribute/docs", "title": "Writing these docs"}
+  ]}
+]

@@ -1,0 +1,29 @@
+<!-- title: Golden records and matching | description: How records from many sources become one golden record: standardise, check, match with Splink, review, and survive. -->
+<div class="callout plan"><b>Status</b><p>Designed and shown in the prototype. The streaming pipeline is built in M3.</p></div>
+
+<h2>The mastering pipeline</h2>
+<ol class="steps">
+<li><b>Standardise</b><p>Names, phone numbers (+20, 20 and a leading 0 removed), addresses and codes are cleaned, and derived keys are computed for matching.</p></li>
+<li><b>Check</b><p>Great Expectations rules run on every record. A record that fails a blocking rule goes to <b>quarantine</b> and never reaches a golden record.</p></li>
+<li><b>Match</b><p>Splink scores candidate pairs. Blocking rules decide which pairs are compared; comparisons cover the name with governorate and territories, all phone numbers as one list, and the fields of each customer type. A missing value adds no weight.</p></li>
+<li><b>Review</b><p>Pairs between the review and auto-merge thresholds wait for a steward in <b>Match detection</b>. Steward decisions become labelled pairs for the next training.</p></li>
+<li><b>Survive</b><p>Survivorship picks each golden value per attribute: source priority, most recent, most complete, most frequent, or all values combined. Every field decision writes the source, rule and model version to the change log.</p></li>
+</ol>
+
+<h2>Thresholds and bands</h2>
+<table class="tbl">
+<thead><tr><th>Band</th><th>Score</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td>Auto-merge</td><td>At or above the upper threshold</td><td>Merged automatically (can be turned off per segment)</td></tr>
+<tr><td>Review</td><td>Between the two thresholds</td><td>A steward decides in Match detection</td></tr>
+<tr><td>Distinct</td><td>Below the review threshold</td><td>Records stay apart</td></tr>
+</tbody></table>
+<p>Segments, such as customer types, share one model and training but can each have their own thresholds and exceptions (siblings with the same parent name are not duplicates). The thresholds can be suggested from business costs: see <a href="/architecture/operations-research/">Operations research</a>.</p>
+
+<h2>One model, three uses</h2>
+<p>Each repository has one match model, used in three places so they never disagree: consolidating sources into golden records, checking change requests for duplicates before they are submitted, and survivorship.</p>
+
+<h2>Quality gate for a model</h2>
+<p>A new model version is approved only when precision and recall on the labelled pairs meet the target for the whole model and for every segment. Edits are a draft; the active version keeps running until the draft is approved.</p>
+
+<figure><img src="img/matches.webp" alt="Match detection comparing two customer records field by field" loading="lazy"><figcaption>Match detection: both records field by field, Splink's weight per comparison, and the golden record after the merge.</figcaption></figure>

@@ -1,0 +1,42 @@
+<!-- title: Introduction | description: Repo.io is a lakehouse-native master data management platform: one governed golden record for every customer, product, vendor, author, employee and store. -->
+<div class="hero">
+  <p class="hero-t">One trusted record for every entity</p>
+  <p>Repo.io unifies master data from SAP C4C, SAP S/4HANA, SQL Server, HR systems and spreadsheets into governed golden records, and serves them to applications, BI and AI agents.</p>
+  <a class="btn" href="/quick-start/">Quick start</a><a class="btn ghost" href="/architecture/overview/">Architecture</a><a class="btn ghost" href="{{REPO}}">GitHub</a>
+</div>
+
+<div class="callout warn"><b>Where the project is today</b>
+<p>Repo.io is in <b>design</b>. The architecture, the decision records and a clickable console prototype (Arabic and English) are complete. The platform build has finished its scaffold (M0); the entity model and APIs (M1) are next. Pages in these docs say which parts are designed and which run today. See <a href="/status/">Status and roadmap</a>.</p></div>
+
+<h2>What Repo.io does</h2>
+<ul>
+  <li><b>Unify:</b> every source lands in an open Apache Iceberg lakehouse, with its history and lineage.</li>
+  <li><b>Master:</b> records are standardised, checked by data quality rules, matched with Splink (Arabic-aware) and merged into one golden record by survivorship rules.</li>
+  <li><b>Govern:</b> domain owners, request templates, approval workflows, reference data with an owner per list, and an audit trail of every change.</li>
+  <li><b>Serve:</b> REST and GraphQL APIs, an MCP server for AI agents scoped to each user, and in-place access for Databricks, Snowflake and Trino.</li>
+</ul>
+
+<figure><img src="img/golden-record.webp" alt="A golden customer record with its values, sources and history in the console prototype" loading="lazy"><figcaption>A golden record in the console prototype: each value shows the system it came from and why it won.</figcaption></figure>
+
+<h2>Explore the docs</h2>
+<div class="cards">
+  <a class="card" href="/quick-start/"><b>Quick start</b><span>Run the console prototype on your machine in a few minutes.</span></a>
+  <a class="card" href="/concepts/domains/"><b>Concepts</b><span>Domains, repositories, golden records, quality, templates and workflows.</span></a>
+  <a class="card" href="/architecture/overview/"><b>Architecture</b><span>Six layers, two planes, and the open-source stack behind them.</span></a>
+  <a class="card" href="/console/discover/"><b>Console guide</b><span>The screens for stewards, requesters and administrators.</span></a>
+  <a class="card" href="/architecture/operations-research/"><b>Operations research</b><span>How OR-Tools suggests thresholds, assignments, clusters and SLAs.</span></a>
+  <a class="card" href="/reference/decisions/"><b>Decision records</b><span>Every accepted change to the reference architecture.</span></a>
+</div>
+
+<h2>Phase 1 entities</h2>
+<table class="tbl">
+<thead><tr><th>Domain</th><th>Main sources</th></tr></thead>
+<tbody>
+<tr><td>Customer</td><td>SAP C4C, CRM, campaigns, loyalty</td></tr>
+<tr><td>Vendor</td><td>SAP S/4HANA, payments</td></tr>
+<tr><td>Product</td><td>Books, e-books, educational kits, stationery: ISBN registry, warehouse, bookshops</td></tr>
+<tr><td>Author</td><td>Contracts, royalties</td></tr>
+<tr><td>Employee</td><td>Orgarise (default) or SAP SuccessFactors</td></tr>
+<tr><td>Store / outlet</td><td>POS, inventory</td></tr>
+</tbody></table>
+<p>The domain list is closed: request templates, reference data and access grants all use these six domains.</p>

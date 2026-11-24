@@ -1,0 +1,35 @@
+<!-- title: Requests, templates and reference data | description: Master data changes start from a domain-scoped request template. Dropdowns come from reference data lists, each with an owner who approves changes. -->
+<div class="callout plan"><b>Status</b><p>Designed and shown in the prototype. The template and reference data registry is part of M1; the console screens are part of M4.</p></div>
+
+<h2>Change requests</h2>
+<p>Nobody edits master data directly. A change, such as a new customer or a new address, is a <b>change request</b> made from a template. The request runs through its workflow (duplicate check, approvals, optional write-back) and every step is audited.</p>
+
+<h2>Request templates</h2>
+<ul>
+  <li>A template belongs to exactly <b>one domain</b>. The Templates catalog each user sees is filtered on the server by their role's domain grants.</li>
+  <li>The author fixes the <b>target system</b> (for example SAP C4C or SAP S/4HANA) and, for C4C, the account type. Requesters never choose it.</li>
+  <li>Stewards design templates in the <b>template studio</b>: fields come from the source tables, widgets follow the field's type, arrays become tables, rules can only tighten the schema, and conditions show or hide fields.</li>
+  <li>A template names no workflow: a workflow names its template, and a request's workflow is resolved from the template.</li>
+  <li>Author, approve and publish are separate permissions. Published templates are immutable; a change is a new version.</li>
+</ul>
+<figure><img src="img/template-studio.webp" alt="Template studio with fields, rules and a form preview" loading="lazy"><figcaption>Template studio: drag fields from the source tables, set rules and a duplicate check, preview in Arabic and English.</figcaption></figure>
+
+<h2>Dropdown values</h2>
+<p>A field with a list of values is one of two kinds:</p>
+<table class="tbl">
+<thead><tr><th>Kind</th><th>When</th><th>Values</th></tr></thead>
+<tbody>
+<tr><td>Enum</td><td>Only for custom, request-only fields</td><td>Typed by the template author</td></tr>
+<tr><td>Reference list</td><td>Every field mapped to a source column</td><td>From reference data, filtered by the template's target system</td></tr>
+</tbody></table>
+
+<h2>Reference data</h2>
+<ul>
+  <li>A reference list (governorates, account types, territories…) has one <b>master code</b> per value and the matching code in each system (a crosswalk).</li>
+  <li>Values come from a <b>source system</b> (any connection: table, then column) or an <b>Excel upload</b>, which also carries the hierarchy. A list can have several sources.</li>
+  <li>Lists can form hierarchies: a parent list (governorate → territory) or levels inside one list.</li>
+  <li>Every list has an <b>owner</b> who approves changes, and a backup who approves what the owner proposed.</li>
+  <li>Request forms show only the codes valid in the target system: a C4C code never reaches an S/4HANA request.</li>
+</ul>
+<figure><img src="img/reflist.webp" alt="A reference list with a master code and a code per system" loading="lazy"><figcaption>A reference list: master code, code per system, hierarchy and approval state of each value.</figcaption></figure>
+<p>Decision records: <a href="{{REPO}}/blob/{{BRANCH}}/docs/decisions/ADR-0015-template-authoring-studio.md">ADR-0015</a>, <a href="{{REPO}}/blob/{{BRANCH}}/docs/decisions/ADR-0017-reference-data-hierarchies.md">ADR-0017</a>.</p>

@@ -1,3 +1,29 @@
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/logo-on-dark.svg">
+    <img src="docs/brand/logo/logo.svg" alt="repo.io" width="260">
+  </picture>
+  <h3>The trusted layer for master data</h3>
+  <p>One governed golden record for every customer, product, vendor, author, employee and store,<br>served to apps, BI and AI agents.</p>
+  <p>
+    <a href="https://moda141.github.io/Repo.io/"><img alt="Docs" src="https://img.shields.io/badge/docs-repo.io-7C3AED"></a>
+    <img alt="Status" src="https://img.shields.io/badge/status-design%20%2B%20M0-2E5BFF">
+    <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-061235"></a>
+  </p>
+  <p>
+    <a href="https://moda141.github.io/Repo.io/"><b>Documentation</b></a> ·
+    <a href="https://moda141.github.io/Repo.io/quick-start/">Quick start</a> ·
+    <a href="https://moda141.github.io/Repo.io/architecture/overview/">Architecture</a> ·
+    <a href="https://moda141.github.io/Repo.io/status/">Status and roadmap</a> ·
+    <a href="https://moda141.github.io/Repo.io/reference/decisions/">Decision records</a> ·
+    <a href="CONTRIBUTING.md">Contributing</a>
+  </p>
+</div>
+
+> **Documentation:** the docs site (https://moda141.github.io/Repo.io/) covers the concepts, architecture,
+> console guide and a quick start for the console prototype. Its source is in
+> [`docs/site/`](docs/site/) and it is published by the `docs` workflow.
+
 # Repo.io — Lakehouse-Native MDM Architecture
 
 > Nahdet Misr Publishing Group — Enterprise Master Data Management

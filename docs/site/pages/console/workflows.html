@@ -1,0 +1,23 @@
+<!-- title: Workflow designer | description: Design, test and publish the workflow behind a request template, and watch how the published version runs. -->
+<h2>Design</h2>
+<p>Start from a template, then add steps with <b>+</b> on a path: validation, approval, script, write-back, notification, condition. Each step's properties open on the side.</p>
+<figure><img src="img/workflow-designer.webp" alt="Workflow designer canvas" loading="lazy"></figure>
+
+<h2>Test, validate, compare</h2>
+<ul>
+  <li><b>Test run:</b> pick a sample request, the requester and each approval's decision. The canvas highlights the path, and the panel lists each step's outcome, who approves after segregation of duties and delegation, and the write-back payload. Nothing is written or sent.</li>
+  <li><b>Validate</b> checks the definition: a template, approvers, messages in both languages, mapped key fields.</li>
+  <li><b>Compare</b> shows what changed against another saved version.</li>
+</ul>
+
+<h2>Publish</h2>
+<p>Submit the version for publishing: it goes to the domain owner, or to the data governance board when the owner designed it. The published version compiles to BPMN 2.0 for Flowable and is immutable; running requests keep their version.</p>
+
+<h2>Runs</h2>
+<p><b>Runs</b> shows the published version with numbers per step from the engine history: started, failed, waiting, average time and SLA breaches. Select an approval step to see the tasks waiting there, each with its <b>SLA owner</b> and who <b>handles</b> it.</p>
+<figure><img src="img/wf-runs.webp" alt="Runs with waiting tasks" loading="lazy"></figure>
+<h3>Auto-assign</h3>
+<p>For a team step, proposes a member for each unassigned task and a delegate for an owner who is away without one. The team lead applies it.</p>
+<h3>Suggest SLA</h3>
+<p>Set an on-time target. For each SLA option the dialog shows the share of past tasks that finished within it and the expected breaches per month, and applies the shortest option that meets the target to the draft version.</p>
+<figure><img src="img/wf-sla.webp" alt="Suggest SLA dialog" loading="lazy"></figure>

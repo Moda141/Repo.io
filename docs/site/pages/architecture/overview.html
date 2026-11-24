@@ -1,0 +1,59 @@
+<!-- title: Architecture overview | description: Data flows from sources through ingest, the event bus and the mastering engine into an Iceberg lakehouse, and out to consumers. A separate control plane governs every step. -->
+<h2>Six layers</h2>
+<div class="diagram" role="img" aria-label="Six layers from sources to serve, with the control plane on the side">
+<svg viewBox="0 0 960 470" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker></defs>
+  <g font-size="14">
+    <g><rect x="10" y="10" width="700" height="56" rx="10" fill="#fff" stroke="#d9d4ea"/><text x="28" y="43" font-weight="700" fill="#7c3aed">SOURCES</text><text x="140" font-size="13.5" y="43" fill="#1c2340">SAP C4C · SAP S/4HANA · SQL Server · REST APIs · HR systems · Excel / CSV</text></g>
+    <g><rect x="10" y="86" width="700" height="56" rx="10" fill="#fff" stroke="#d9d4ea"/><text x="28" y="119" font-weight="700" fill="#7c3aed">INGEST</text><text x="140" font-size="13.5" y="119" fill="#1c2340">Push API (FastAPI) · scheduled pulls (Airflow) · change capture</text></g>
+    <g><rect x="10" y="162" width="700" height="56" rx="10" fill="#fff" stroke="#d9d4ea"/><text x="28" y="195" font-weight="700" fill="#7c3aed">EVENT BUS</text><text x="140" font-size="13.5" y="195" fill="#1c2340">Kafka: raw → staged → matched → golden → changes</text></g>
+    <g><rect x="10" y="238" width="700" height="56" rx="10" fill="#061235"/><text x="28" y="271" font-weight="700" fill="#c4b5fd">MASTERING</text><text x="140" font-size="13.5" y="271" fill="#fff">Standardise · quality · match (Splink) · survivorship · optimise (OR-Tools)</text></g>
+    <g><rect x="10" y="314" width="700" height="56" rx="10" fill="#fff" stroke="#d9d4ea"/><text x="28" y="347" font-weight="700" fill="#7c3aed">LAKEHOUSE</text><text x="140" font-size="13.5" y="347" fill="#1c2340">Apache Iceberg: raw, staged, matched, golden, change log, audit</text></g>
+    <g><rect x="10" y="390" width="700" height="56" rx="10" fill="#fff" stroke="#d9d4ea"/><text x="28" y="423" font-weight="700" fill="#7c3aed">SERVE</text><text x="140" font-size="13.5" y="423" fill="#1c2340">REST · GraphQL · MCP for AI agents · console · Trino · Databricks · Snowflake</text></g>
+    <g stroke="#7c3aed" stroke-width="2" marker-end="url(#ar)"><path d="M360 66 V84"/><path d="M360 142 V160"/><path d="M360 218 V236"/><path d="M360 294 V312"/><path d="M360 370 V388"/></g>
+    <rect x="730" y="10" width="220" height="436" rx="12" fill="#f1eafe" stroke="#7c3aed" stroke-width="1.5"/>
+    <text x="750" y="42" font-weight="700" fill="#7c3aed" font-size="13">CONTROL PLANE</text>
+    <g fill="#1c2340" font-size="13.5"><text x="750" y="76">Models and match rules</text><text x="750" y="106">Templates, reference data</text><text x="750" y="136">Workflows (Flowable)</text><text x="750" y="166">Users, roles, domain access</text><text x="750" y="196">Connections (secrets</text><text x="750" y="214">in a vault)</text><text x="750" y="244">Audit of every change</text><text x="750" y="274">Activity and announcements</text></g>
+    <text x="750" y="320" font-weight="700" fill="#7c3aed" font-size="13">WRITE-BACK</text>
+    <g fill="#1c2340" font-size="13.5"><text x="750" y="348">Approved changes go back</text><text x="750" y="366">to C4C and S/4HANA only</text><text x="750" y="384">through a workflow</text></g>
+  </g>
+</svg></div>
+
+<h2>Two planes</h2>
+<table class="tbl">
+<thead><tr><th></th><th>Data plane</th><th>Control plane</th></tr></thead>
+<tbody>
+<tr><td>Store</td><td>Apache Iceberg tables on your object storage</td><td>Postgres 15</td></tr>
+<tr><td>Holds</td><td>Raw, staged, matched and golden records; change log; audit</td><td>Models, rules, templates, reference data, workflows, roles, connections (as references), activity</td></tr>
+<tr><td>Read by</td><td>Spark, Trino, Databricks, Snowflake, the service</td><td>The Dropwizard service only</td></tr>
+</tbody></table>
+<p>Golden records never sit in Postgres, and operational metadata never sits in Iceberg. The one exception is the <b>search projection</b> in OpenSearch: display fields only, to find a record's master ID; values are always read from Iceberg.</p>
+
+<h2>Event flow</h2>
+<p>Each entity has five Kafka topics, produced and consumed in order: <code>raw.&lt;entity&gt;</code>, <code>staged.&lt;entity&gt;</code>, <code>matched.&lt;entity&gt;</code>, <code>golden.&lt;entity&gt;</code> and <code>changes.&lt;entity&gt;</code>. The <code>changes</code> topic feeds the search projection and activity feeds; it never triggers write-back on its own.</p>
+
+<h2>Separation of concerns</h2>
+<ul>
+  <li><b>MDM</b> answers which records are the same entity (service and stream jobs).</li>
+  <li><b>Ontology</b> answers what concepts mean (Apache Jena), linked to canonical entity IDs.</li>
+  <li><b>Catalog</b> answers where an asset lives (Iceberg REST catalog).</li>
+  <li><b>Workflow</b> answers which process runs (Flowable).</li>
+  <li>The <b>console</b> owns no entity definitions or business rules; it calls the APIs.</li>
+</ul>
+
+<h2>Modules</h2>
+<table class="tbl">
+<thead><tr><th>Module</th><th>Responsibility</th></tr></thead>
+<tbody>
+<tr><td class="mono">repoio-spec</td><td>JSON Schemas (OpenAPI 3.1), one per entity plus shared types</td></tr>
+<tr><td class="mono">repoio-service</td><td>Dropwizard 4 app: REST, GraphQL, auth, workflow, templates and reference data</td></tr>
+<tr><td class="mono">repoio-stream</td><td>Spark Structured Streaming: standardise, DQ, match, survivorship</td></tr>
+<tr><td class="mono">repoio-catalog</td><td>Iceberg REST catalog, table DDL, index configuration</td></tr>
+<tr><td class="mono">ingestion</td><td>Connectors (C4C, S/4HANA, SQL Server, Excel) and FastAPI push ingest</td></tr>
+<tr><td class="mono">repoio-mcp</td><td>MCP server for AI agents, with per-user policies</td></tr>
+<tr><td class="mono">repoio-ui</td><td>OpenUI5 console; the approved prototype in <code>design-reference/</code></td></tr>
+<tr><td class="mono">repoio-airflow-apis</td><td>Pull-ingest DAGs, DQ runs, housekeeping</td></tr>
+<tr><td class="mono">repoio-k8s-operator, repoio-dist</td><td>CRDs, Helm charts, Docker images</td></tr>
+<tr><td class="mono">bootstrap/sql</td><td>Flyway migrations for the control plane</td></tr>
+</tbody></table>
+<p>The full architecture document is the <a href="{{REPO}}/blob/{{BRANCH}}/README.md">root README</a>.</p>

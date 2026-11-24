@@ -1,0 +1,35 @@
+<!-- title: Technology stack | description: The confirmed reference stack. Every component is open source; changing one needs an approved decision record. -->
+<table class="tbl">
+<thead><tr><th>Layer</th><th>Technology</th></tr></thead>
+<tbody>
+<tr><td>Service</td><td>Dropwizard 4 (Java 17), JDBI3, Jersey</td></tr>
+<tr><td>Push ingest</td><td>FastAPI (Python 3.11)</td></tr>
+<tr><td>Event bus</td><td>Apache Kafka (Redpanda in development)</td></tr>
+<tr><td>Stream processing</td><td>Apache Spark Structured Streaming</td></tr>
+<tr><td>Tables and catalog</td><td>Apache Iceberg v3, REST catalog</td></tr>
+<tr><td>Query engines</td><td>Trino, Spark SQL</td></tr>
+<tr><td>Entity schemas</td><td>JSON Schema (OpenAPI 3.1)</td></tr>
+<tr><td>Matching</td><td>Splink</td></tr>
+<tr><td>Data quality</td><td>Great Expectations</td></tr>
+<tr><td>Decision optimisation</td><td>Google OR-Tools (CP-SAT): suggestions only</td></tr>
+<tr><td>Workflow engine</td><td>Flowable, behind an adapter</td></tr>
+<tr><td>Ontology</td><td>Apache Jena (Fuseki, TDB2, SHACL, bounded reasoning)</td></tr>
+<tr><td>Search</td><td>OpenSearch with an Arabic analyser, discovery only</td></tr>
+<tr><td>Scheduler</td><td>Apache Airflow 3.4</td></tr>
+<tr><td>Metadata store</td><td>Postgres 15</td></tr>
+<tr><td>Frontend</td><td>OpenUI5 (Apache 2.0), theme Morning Horizon (sap_horizon)</td></tr>
+<tr><td>Export rendering</td><td>Node worker: ECharts server-side rendering, headless Chromium, pptxgenjs, exceljs</td></tr>
+<tr><td>AI agents</td><td>MCP server (Java)</td></tr>
+<tr><td>Identity</td><td>Microsoft Entra ID; users from Entra ID, Orgarise or SAP SuccessFactors</td></tr>
+<tr><td>Platform</td><td>Kubernetes and Helm (Azure AKS first), OpenTelemetry</td></tr>
+</tbody></table>
+
+<h2>Choices we hold to</h2>
+<ul>
+  <li><b>Dropwizard, not Spring Boot.</b></li>
+  <li><b>OpenUI5, not SAPUI5 or React.</b> Every control is checked to ship in the OpenUI5 distribution before a screen relies on it.</li>
+  <li><b>Splink owns matching, Great Expectations owns quality.</b> Neither is hand-rolled.</li>
+  <li><b>Iceberg is pinned to spec v3.</b> The point-lookup index is not part of v3 and is benchmarked before anything depends on it.</li>
+  <li><b>Jena reasoning is bounded.</b> No full OWL 2 DL reasoning.</li>
+  <li><b>Dependencies are pinned.</b> No upgrade as a side effect, and no <code>pip install</code> at runtime in production.</li>
+</ul>
