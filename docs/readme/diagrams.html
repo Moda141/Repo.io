@@ -1,11 +1,9 @@
 <!doctype html>
-<!-- Source of the README diagrams (architecture, mastering, governed-change).
-     Fonts: npm i @fontsource/outfit@5.1.0 @fontsource/inter@5.1.0 next to this file.
-     Render each <section> with Playwright at deviceScaleFactor 2 and omitBackground,
-     resize to 2000 px wide and save as WebP (quality 90). -->
+<!-- Source of the README and docs diagrams: architecture, mastering, governed-change.
+     Render with docs/readme/render.js (see the comment at its top). Every box, region
+     and connector is placed by the specs at the bottom of this file. -->
 <html><head><meta charset="utf-8">
 <style>
-@font-face{font-family:Outfit;font-weight:400;src:url(node_modules/@fontsource/outfit/files/outfit-latin-400-normal.woff2)}
 @font-face{font-family:Outfit;font-weight:500;src:url(node_modules/@fontsource/outfit/files/outfit-latin-500-normal.woff2)}
 @font-face{font-family:Outfit;font-weight:600;src:url(node_modules/@fontsource/outfit/files/outfit-latin-600-normal.woff2)}
 @font-face{font-family:Outfit;font-weight:700;src:url(node_modules/@fontsource/outfit/files/outfit-latin-700-normal.woff2)}
@@ -13,116 +11,224 @@
 @font-face{font-family:Inter;font-weight:500;src:url(node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)}
 @font-face{font-family:Inter;font-weight:600;src:url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
 *{box-sizing:border-box;margin:0}
-body{background:transparent;font-family:Inter,sans-serif;padding:20px}
-.board{width:1400px;border-radius:28px;padding:44px 48px;background:radial-gradient(1200px 500px at 85% -10%,#3b1d8f 0%,transparent 60%),linear-gradient(160deg,#061235 0%,#0c1846 100%);color:#e9e6f7;margin-bottom:40px;position:relative;overflow:hidden}
-.h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:28px}
-.h .t{font:700 34px Outfit;color:#fff;letter-spacing:-.01em}
-.h .k{font:600 14px Inter;letter-spacing:.14em;text-transform:uppercase;color:#a78bfa}
-.grid{display:grid;grid-template-columns:1fr 330px;gap:28px}
-.col{display:flex;flex-direction:column;gap:0}
-.layer{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px 20px}
-.layer .n{font:700 14px Inter;letter-spacing:.12em;text-transform:uppercase;color:#c4b5fd}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{font:500 15px Inter;color:#f2f0f8;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 13px;white-space:nowrap}
-.chip.t{background:rgba(46,91,255,.22);border-color:rgba(123,155,255,.5)}
-.core{background:linear-gradient(135deg,#7c3aed,#5b21b6);border:none;box-shadow:0 12px 40px rgba(124,58,237,.45)}
-.core .n{color:#fff}
-.core .chip{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3)}
-.arr{height:26px;display:flex;justify-content:center;align-items:center}
-.arr i{display:block;width:2px;height:16px;background:#a78bfa;position:relative}
-.arr i:after{content:"";position:absolute;left:-5px;bottom:-8px;border:6px solid transparent;border-top:8px solid #a78bfa}
-.side{border-radius:18px;padding:22px 22px;background:rgba(167,139,250,.12);border:1.5px solid rgba(167,139,250,.6);display:flex;flex-direction:column;gap:10px}
-.side .k{font:700 13px Inter;letter-spacing:.14em;text-transform:uppercase;color:#c4b5fd}
-.side .t{font:700 24px Outfit;color:#fff;margin-bottom:4px}
-.side .r{display:flex;gap:10px;align-items:flex-start;font:500 15.5px/1.4 Inter;color:#e9e6f7}
-.side .r b{flex:none;width:8px;height:8px;border-radius:50%;background:#a78bfa;margin-top:7px}
-.side hr{border:none;border-top:1px solid rgba(255,255,255,.15);margin:8px 0}
-.wb{margin-top:auto;border-radius:14px;padding:14px 16px;background:rgba(255,255,255,.07);font:500 15px/1.45 Inter}
-.wb .k{display:block;margin-bottom:4px}
-.foot{display:flex;gap:28px;margin-top:26px;font:500 14px Inter;color:#b9b4d6}
-.foot span b{color:#fff;font-weight:600}
-/* flows */
-.flow{display:flex;align-items:stretch;gap:0}
-.step{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:22px 20px;display:flex;flex-direction:column;gap:8px}
-.step .num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 17px Outfit;background:rgba(167,139,250,.2);color:#c4b5fd;border:1px solid rgba(167,139,250,.5)}
-.step .t{font:700 22px Outfit;color:#fff}
-.step .d{font:400 15px/1.5 Inter;color:#d4d0ea}
-.step .tag{margin-top:auto;font:600 12.5px Inter;color:#c4b5fd;letter-spacing:.04em}
-.step.hl{background:linear-gradient(160deg,#7c3aed,#5b21b6);border:none;box-shadow:0 12px 36px rgba(124,58,237,.45)}
-.step.hl .num{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.4)}
-.step.hl .d,.step.hl .tag{color:#efeaff}
-.link{width:34px;display:flex;align-items:center;justify-content:center}
-.link i{display:block;height:2px;width:20px;background:#a78bfa;position:relative}
-.link i:after{content:"";position:absolute;right:-8px;top:-5px;border:6px solid transparent;border-left:8px solid #a78bfa}
-.note{margin-top:22px;display:flex;gap:12px;align-items:center;font:500 15.5px Inter;color:#e9e6f7;border:1px dashed rgba(167,139,250,.6);border-radius:14px;padding:13px 18px}
-.note b{color:#fff}
+body{background:transparent;padding:0;font-family:Inter,sans-serif;color:#141B3A}
+.board{position:relative;background:#fff;border-radius:28px;overflow:hidden;margin-bottom:40px}
+.board svg.wires{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.hd{position:absolute;left:44px;top:34px;display:flex;gap:20px;align-items:center}
+.hd img{width:62px;height:62px}
+.hd .t{font:700 38px/1.1 Outfit;letter-spacing:-.01em}
+.hd .s{font:400 19px Inter;color:#5A6488;margin-top:6px}
+.by{position:absolute;right:48px;top:40px;text-align:right}
+.by b{display:block;font:600 20px Outfit}
+.by span{font:400 16px Inter;color:#5A6488}
+.region{position:absolute;border:2.5px dashed #8B6CFF;border-radius:22px;background:rgba(139,108,255,.035)}
+.region .rl{position:absolute;left:22px;top:16px;display:flex;align-items:center;gap:10px;font:700 21px Outfit}
+.region .rl svg{width:26px;height:26px}
+.region .rl i{font:400 15px Inter;font-style:normal;color:#5A6488}
+.card{position:absolute;border:2.5px solid;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 14px;gap:4px}
+.card .ic svg{width:36px;height:36px;stroke-width:1.8}
+.card .ti{font:700 21px/1.15 Outfit}
+.card .su{font:400 15.5px/1.3 Inter;color:#5A6488}
+.card.row{flex-direction:row;justify-content:flex-start;text-align:left;gap:14px;padding:8px 16px 8px 44px}
+.card.row .ic svg{width:30px;height:30px}
+.card.row .ti{font-size:18.5px}
+.card.row .su{font-size:14px}
+.badge{position:absolute;left:10px;top:10px;width:27px;height:27px;border-radius:50%;color:#fff;font:700 15px/27px Outfit;text-align:center}
+.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}
+.pill{font:600 14px Inter;border:1.6px solid;border-radius:999px;padding:3px 11px;background:#fff;white-space:nowrap}
+.inner{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #E3DFF3;border-radius:12px;padding:8px 16px;margin:4px 0 2px}
+.inner svg{width:28px;height:28px}
+.inner b{font:700 20px Outfit}
+.note{position:absolute;background:#F7F6FC;border:1.5px solid #ECE9F6;border-radius:16px;padding:18px 20px}
+.note .k{display:inline-block;font:700 14px Inter;color:#fff;border-radius:999px;padding:4px 12px;margin-bottom:10px}
+.note .t{font:700 23px Outfit;margin-bottom:8px}
+.note p{font:400 16px/1.5 Inter;color:#4B5579}
+.lbl{position:absolute;transform:translate(-50%,-50%);font:600 15px Inter;border:1.8px solid;border-radius:999px;padding:3px 12px;background:#fff;white-space:nowrap}
+.legend{position:absolute;left:44px;right:44px;height:72px;border-radius:18px;background:#F5F4FA;display:flex;align-items:center;justify-content:space-around;padding:0 16px}
+.legend span{display:flex;align-items:center;gap:10px;font:500 18px Inter}
+.legend b{width:28px;height:28px;border-radius:50%;color:#fff;font:700 15px/28px Outfit;text-align:center}
 </style></head>
 <body>
+<div id="out"></div>
+<script>
+const MARK = 'logo/mark.svg';
+const C = {1:'#5B3EFC',2:'#3E4C7A',3:'#2563EB',4:'#0F766E',5:'#B45309',6:'#15803D',7:'#A21CAF',8:'#BE123C'};
+const ICON = window.ICONS || {};
+const ico = (n, col) => (ICON[n] || '').replace('<svg', `<svg style="color:${col}"`);
+const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; };
+function h(tag, cls, html, parent, style) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (style) Object.assign(e.style, style); parent.appendChild(e); return e; }
+const px = v => v + 'px';
 
-<section class="board" id="arch">
-  <div class="h"><div class="t">Repo.io architecture</div><div class="k">Six layers · one control plane</div></div>
-  <div class="grid">
-    <div class="col">
-      <div class="layer"><div class="n">Sources</div><div class="chips"><span class="chip">SAP C4C</span><span class="chip">SAP S/4HANA</span><span class="chip">SQL Server</span><span class="chip">REST APIs</span><span class="chip">HR · Orgarise / SuccessFactors</span><span class="chip">Excel · CSV</span></div></div>
-      <div class="arr"><i></i></div>
-      <div class="layer"><div class="n">Ingest</div><div class="chips"><span class="chip">Push API · FastAPI</span><span class="chip">Scheduled pulls · Airflow</span><span class="chip">Change capture · ODP / CDS delta · Change Tracking</span></div></div>
-      <div class="arr"><i></i></div>
-      <div class="layer"><div class="n">Event bus</div><div class="chips"><span class="chip t">raw.&lt;entity&gt;</span><span class="chip t">staged</span><span class="chip t">matched</span><span class="chip t">golden</span><span class="chip t">changes</span><span class="chip">Apache Kafka</span></div></div>
-      <div class="arr"><i></i></div>
-      <div class="layer core"><div class="n">Mastering</div><div class="chips"><span class="chip">Standardise</span><span class="chip">Data quality · Great Expectations</span><span class="chip">Match · Splink</span><span class="chip">Survivorship</span><span class="chip">Optimise · OR-Tools</span><span class="chip">Spark Structured Streaming</span></div></div>
-      <div class="arr"><i></i></div>
-      <div class="layer"><div class="n">Lakehouse</div><div class="chips"><span class="chip t">raw</span><span class="chip t">staged</span><span class="chip t">matched</span><span class="chip t">golden</span><span class="chip t">change_log</span><span class="chip t">audit</span><span class="chip">Apache Iceberg v3</span></div></div>
-      <div class="arr"><i></i></div>
-      <div class="layer"><div class="n">Serve</div><div class="chips"><span class="chip">REST · GraphQL</span><span class="chip">MCP for AI agents</span><span class="chip">Console · OpenUI5</span><span class="chip">Search · OpenSearch</span><span class="chip">Trino · BI</span><span class="chip">Databricks · Snowflake</span></div></div>
-    </div>
-    <div class="side">
-      <div class="k">Control plane</div>
-      <div class="t">Governance</div>
-      <div class="r"><b></b>Models, match and survivorship rules</div>
-      <div class="r"><b></b>Request templates and reference data</div>
-      <div class="r"><b></b>Workflows and approvals · Flowable</div>
-      <div class="r"><b></b>Users, roles and domain access · Entra ID</div>
-      <div class="r"><b></b>Connections · secrets in a vault</div>
-      <div class="r"><b></b>Ontology · Apache Jena</div>
-      <div class="r"><b></b>Audit of every change</div>
-      <div class="r"><b></b>Postgres 15</div>
-      <div class="wb"><span class="k">Write-back</span>Approved changes return to C4C and S/4HANA only through a workflow step.</div>
-    </div>
-  </div>
-  <div class="foot"><span><b>Data plane</b> Iceberg holds every record</span><span><b>Control plane</b> Postgres holds metadata, never golden records</span><span><b>Open</b> any Iceberg engine can read the golden tables</span></div>
-</section>
+function board(spec) {
+  const b = h('section', 'board', null, document.getElementById('out'), {width: px(spec.w), height: px(spec.h)});
+  b.id = spec.id;
+  h('div', 'hd', `<img src="${MARK}" alt=""><div><div class="t">${spec.title}</div><div class="s">${spec.sub}</div></div>`, b);
+  h('div', 'by', `<b>repo.io</b><span>${spec.by}</span>`, b);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'wires'); svg.setAttribute('width', spec.w); svg.setAttribute('height', spec.h);
+  const defs = document.createElementNS(svg.namespaceURI, 'defs'); svg.appendChild(defs);
+  Object.entries(C).forEach(([k, col]) => {
+    defs.insertAdjacentHTML('beforeend', `<marker id="${spec.id}-a${k}" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L11,6 L1,11 z" fill="${col}"/></marker>`);
+  });
+  (spec.regions || []).forEach(r => {
+    const e = h('div', 'region', null, b, {left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h)});
+    const rl = h('div', 'rl', `${r.icon ? ico(r.icon, r.col || '#5B3EFC') : ''}<span>${r.label}</span>${r.hint ? `<i>${r.hint}</i>` : ''}`, e);
+    if (r.bottom) { rl.style.top = 'auto'; rl.style.bottom = '14px'; }
+    if (r.tag) { const t = h('div', 'lbl', r.tag, b, {left: px(r.x + r.w / 2), top: px(r.y), color: r.tagCol || C[8], borderColor: r.tagCol || C[8]}); }
+  });
+  b.appendChild(svg);
+  (spec.links || []).forEach(l => {
+    const col = C[l.s]; const d = 'M' + l.p.map(p => p.join(',')).join(' L');
+    svg.insertAdjacentHTML('beforeend',
+      `<path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="12 20" stroke-linecap="round" stroke-linejoin="round"${l.end === false ? '' : ` marker-end="url(#${spec.id}-a${l.s})"`}/>` +
+      `<path d="${d}" fill="none" stroke="${col}" stroke-width="8" stroke-dasharray="0 32" stroke-dashoffset="-22" stroke-linecap="round"/>`);
+    if (l.label) h('div', 'lbl', l.label, b, {left: px(l.at[0]), top: px(l.at[1]), color: col, borderColor: col});
+  });
+  (spec.cards || []).forEach(c => {
+    const col = C[c.s];
+    const e = h('div', 'card' + (c.row ? ' row' : ''), null, b, {left: px(c.x), top: px(c.y), width: px(c.w), height: px(c.h), borderColor: col, background: tint(col, .07)});
+    h('div', 'badge', c.n || c.s, e, {background: col});
+    let html = '';
+    if (c.inner) html += `<div class="ti">${c.title}</div><div class="inner">${ico(c.icon, col)}<b>${c.inner}</b></div>`;
+    else if (c.row) html += `<div class="ic">${ico(c.icon, col)}</div><div><div class="ti">${c.title}</div>${c.sub ? `<div class="su">${c.sub}</div>` : ''}</div>`;
+    else html += `<div class="ic">${ico(c.icon, col)}</div><div class="ti">${c.title}</div>`;
+    if (!c.row && c.sub) html += `<div class="su">(${c.sub})</div>`;
+    if (c.pills) html += `<div class="pills"${c.compact ? ' style="flex-wrap:nowrap;gap:5px"' : ''}>${c.pills.map(p => `<span class="pill" style="${c.compact ? 'font-size:13px;padding:3px 9px;' : ''}color:${col};border-color:${tint(col, .6)}">${p}</span>`).join('')}</div>`;
+    e.insertAdjacentHTML('beforeend', html);
+  });
+  (spec.notes || []).forEach(n => {
+    h('div', 'note', `<span class="k" style="background:${C[n.s]}">${n.k}</span><div class="t" style="color:${C[n.s]}">${n.title}</div><p>${n.text}</p>`, b, {left: px(n.x), top: px(n.y), width: px(n.w), height: px(n.h)});
+  });
+  if (spec.legend) h('div', 'legend', spec.legend.map((t, i) => `<span><b style="background:${C[spec.legendSteps ? spec.legendSteps[i] : i + 1]}">${i + 1}</b>${t}</span>`).join(''), b, {top: px(spec.h - 104)});
+}
 
-<section class="board" id="master">
-  <div class="h"><div class="t">How a golden record is made</div><div class="k">Mastering engine</div></div>
-  <div class="flow">
-    <div class="step"><div class="num">1</div><div class="t">Standardise</div><div class="d">Clean names, phones and addresses; derive matching keys.</div><div class="tag">Spark</div></div>
-    <div class="link"><i></i></div>
-    <div class="step"><div class="num">2</div><div class="t">Check</div><div class="d">Quality rules on every record; failures wait in quarantine.</div><div class="tag">Great Expectations</div></div>
-    <div class="link"><i></i></div>
-    <div class="step hl"><div class="num">3</div><div class="t">Match</div><div class="d">Probabilistic, Arabic-aware scoring of candidate pairs.</div><div class="tag">Splink · OR-Tools clusters</div></div>
-    <div class="link"><i></i></div>
-    <div class="step"><div class="num">4</div><div class="t">Review</div><div class="d">Stewards decide doubtful pairs; decisions train the next model.</div><div class="tag">Match detection</div></div>
-    <div class="link"><i></i></div>
-    <div class="step"><div class="num">5</div><div class="t">Survive</div><div class="d">Rules pick each golden value, with source and reason.</div><div class="tag">Golden record · change log</div></div>
-  </div>
-  <div class="note"><b>People decide.</b> The optimiser suggests thresholds, blocking rules, cluster splits and who reviews what; nothing merges on its own below the auto-merge band.</div>
-</section>
+/* ---------- 1. Architecture ---------- */
+board({
+  id: 'arch', w: 1600, h: 1430,
+  title: 'Repo.io architecture', sub: 'From source systems to trusted golden records, in 8 steps', by: 'Master data platform',
+  regions: [
+    {x: 370, y: 285, w: 790, h: 250, label: 'Ingest', icon: 'cloud-upload', col: C[2]},
+    {x: 1190, y: 140, w: 370, h: 395, label: 'Control plane', hint: '(Postgres 15)', icon: 'shield-check', col: C[7]},
+    {x: 370, y: 600, w: 1190, h: 440, label: 'Lakehouse', hint: '(Apache Iceberg v3)', icon: 'layers', col: C[6]},
+    {x: 395, y: 665, w: 1140, h: 345, label: 'Mastering engine', hint: '(Spark Structured Streaming)', icon: 'sparkles', col: C[4], bottom: true},
+  ],
+  links: [
+    // sources -> ingest
+    {s: 2, p: [[320, 200], [345, 200], [345, 384], [398, 384]]},
+    {s: 2, p: [[320, 320], [345, 320]], end: false},
+    {s: 2, p: [[320, 440], [345, 440], [345, 474], [398, 474]]},
+    {s: 2, p: [[320, 560], [345, 560], [345, 474]], end: false},
+    // airflow -> pulls
+    {s: 2, p: [[520, 235], [520, 338]]},
+    // ingest -> kafka
+    {s: 3, p: [[690, 384], [736, 384]]},
+    {s: 3, p: [[690, 474], [736, 474]]},
+    // kafka -> mastering
+    {s: 4, p: [[935, 512], [935, 562], [720, 562], [720, 733]], label: 'raw.&lt;entity&gt;', at: [830, 562]},
+    // control plane -> mastering
+    {s: 7, p: [[1375, 535], [1375, 733]], label: 'models · rules', at: [1375, 600]},
+    // mastering chain
+    {s: 5, p: [[745, 815], [811, 815]]},
+    {s: 6, p: [[1115, 815], [1181, 815]]},
+    // lakehouse -> serve
+    {s: 8, p: [[965, 1040], [965, 1104]], end: false},
+    {s: 8, p: [[535, 1104], [1405, 1104]], end: false, label: 'per-user grants', at: [965, 1104]},
+    {s: 8, p: [[535, 1104], [535, 1148]]}, {s: 8, p: [[825, 1104], [825, 1148]]},
+    {s: 8, p: [[1115, 1104], [1115, 1148]]}, {s: 8, p: [[1405, 1104], [1405, 1148]]},
+    // write-back
+    {s: 7, p: [[1250, 535], [1250, 586], [335, 586], [335, 820], [322, 820]]},
+    {s: 7, p: [[180, 762], [180, 614]], label: 'approved only', at: [180, 690]},
+  ],
+  cards: [
+    {s: 1, x: 40, y: 150, w: 280, h: 100, icon: 'cloud', title: 'SAP C4C', sub: 'Customers · CRM'},
+    {s: 1, x: 40, y: 270, w: 280, h: 100, icon: 'server', title: 'SAP S/4HANA', sub: 'Vendors · products · ERP'},
+    {s: 1, x: 40, y: 390, w: 280, h: 100, icon: 'database', title: 'SQL Server · REST', sub: 'Databases · HR · APIs'},
+    {s: 1, x: 40, y: 510, w: 280, h: 100, icon: 'file-spreadsheet', title: 'Excel · CSV', sub: 'File uploads'},
+    {s: 2, x: 400, y: 150, w: 240, h: 85, row: true, icon: 'calendar-clock', title: 'Airflow', sub: 'Schedules'},
+    {s: 2, x: 400, y: 340, w: 290, h: 88, row: true, icon: 'git-compare', title: 'Scheduled pulls', sub: 'ODP / CDS · Change Tracking'},
+    {s: 2, x: 400, y: 432, w: 290, h: 88, row: true, icon: 'file-input', title: 'Push API', sub: 'FastAPI · file upload'},
+    {s: 3, x: 738, y: 335, w: 400, h: 177, compact: true, icon: 'radio-tower', title: 'Event bus', inner: 'Apache Kafka', sub: 'one topic set per entity', pills: ['raw', 'staged', 'matched', 'golden', 'changes']},
+    {s: 7, x: 1215, y: 192, w: 320, h: 62, row: true, icon: 'list-tree', title: 'Templates', sub: 'request forms · reference data'},
+    {s: 7, x: 1215, y: 262, w: 320, h: 62, row: true, icon: 'workflow', title: 'Workflows', sub: 'Flowable · approvals · SLAs'},
+    {s: 7, x: 1215, y: 332, w: 320, h: 62, row: true, icon: 'user-check', title: 'Roles', sub: 'Entra ID · domain grants'},
+    {s: 7, x: 1215, y: 402, w: 320, h: 62, row: true, icon: 'key-round', title: 'Connections', sub: 'tokens in a vault'},
+    {s: 7, x: 1215, y: 472, w: 320, h: 52, row: true, icon: 'network', title: 'Ontology', sub: 'Apache Jena'},
+    {s: 4, x: 445, y: 735, w: 300, h: 160, icon: 'shield-check', title: 'Standardise · check', sub: 'clean, derive keys, test', pills: ['Great Expectations']},
+    {s: 5, x: 815, y: 735, w: 300, h: 160, icon: 'git-compare', title: 'Match', sub: 'Arabic-aware scoring', pills: ['Splink', 'OR-Tools']},
+    {s: 6, x: 1185, y: 735, w: 300, h: 160, icon: 'gem', title: 'Survive', sub: 'one golden value per field', pills: ['golden record']},
+    {s: 7, x: 40, y: 765, w: 280, h: 110, icon: 'reply', title: 'Write-back', sub: 'C4C · S/4HANA, by workflow'},
+    {s: 8, x: 400, y: 1150, w: 270, h: 115, icon: 'braces', title: 'Applications', sub: 'REST · GraphQL'},
+    {s: 8, x: 690, y: 1150, w: 270, h: 115, icon: 'bot', title: 'AI agents', sub: 'MCP server'},
+    {s: 8, x: 980, y: 1150, w: 270, h: 115, icon: 'monitor', title: 'Stewards', sub: 'Console · search'},
+    {s: 8, x: 1270, y: 1150, w: 270, h: 115, icon: 'chart-column', title: 'BI · platforms', sub: 'Trino · Databricks · Snowflake'},
+  ],
+  notes: [
+    {s: 6, x: 40, y: 900, w: 280, h: 365, k: 'Two planes', title: 'Data vs control', text: 'Iceberg holds every record: raw, staged, matched, golden, change log and audit.<br><br>Postgres holds metadata and workflow state, never golden records.<br><br>OpenSearch holds display fields only, to find a record.'},
+  ],
+  legend: ['Connect', 'Ingest', 'Stream', 'Check', 'Match', 'Master', 'Govern', 'Serve'],
+});
 
-<section class="board" id="change">
-  <div class="h"><div class="t">Every change follows one governed path</div><div class="k">Requests · workflows · write-back</div></div>
-  <div class="flow">
-    <div class="step"><div class="num">1</div><div class="t">Template</div><div class="d">One domain, one target system; built in a no-code studio.</div></div>
-    <div class="link"><i></i></div>
-    <div class="step"><div class="num">2</div><div class="t">Request</div><div class="d">Only the fields that matter; lists from reference data.</div></div>
-    <div class="link"><i></i></div>
-    <div class="step"><div class="num">3</div><div class="t">Duplicate check</div><div class="d">Similar records shown before submit.</div></div>
-    <div class="link"><i></i></div>
-    <div class="step hl"><div class="num">4</div><div class="t">Workflow</div><div class="d">Validations and approvals with SLAs, run by Flowable.</div></div>
-    <div class="link"><i></i></div>
-    <div class="step"><div class="num">5</div><div class="t">Golden record</div><div class="d">Updated with full history and lineage.</div></div>
-    <div class="link"><i></i></div>
-    <div class="step"><div class="num">6</div><div class="t">Write-back</div><div class="d">To C4C or S/4HANA, only if the workflow says so.</div></div>
-  </div>
-  <div class="note"><b>Accountability stays put.</b> Delegating or reassigning a task never moves its SLA owner; every step is audited.</div>
-</section>
+/* tables strip inside the lakehouse */
+(() => {
+  const b = document.getElementById('arch');
+  const row = h('div', null, ['raw', 'staged', 'matched', 'golden', 'change_log', 'audit'].map(t => `<span class="pill" style="color:${C[6]};border-color:${tint(C[6], .6)}">${t}</span>`).join('<span style="color:#9AA2BF;font:600 16px Inter">→</span>'), b,
+    {position: 'absolute', left: '445px', top: '935px', width: '1040px', display: 'flex', gap: '10px', alignItems: 'center', justifyContent: 'center'});
+  h('div', null, 'Iceberg tables', b, {position: 'absolute', left: '445px', top: '910px', width: '1040px', textAlign: 'center', font: '500 14px Inter', color: '#5A6488'});
+})();
+
+/* ---------- 2. Mastering ---------- */
+board({
+  id: 'master', w: 1600, h: 760,
+  title: 'How a golden record is made', sub: 'From staged records to one trusted golden record, in 5 steps', by: 'Mastering engine',
+  regions: [{x: 20, y: 130, w: 1560, h: 250, label: 'Spark Structured Streaming', icon: 'sparkles', col: C[4]}],
+  links: [
+    {s: 4, p: [[300, 270], [351, 270]]},
+    {s: 5, p: [[615, 270], [666, 270]]},
+    {s: 6, p: [[930, 270], [981, 270]]},
+    {s: 8, p: [[1245, 270], [1296, 270]]},
+    {s: 4, p: [[487, 350], [487, 443]], label: 'fails a check', at: [487, 410]},
+    {s: 5, p: [[810, 518], [810, 352]], label: 'thresholds · blocking', at: [810, 410]},
+    {s: 6, p: [[1105, 518], [1105, 352]], label: 'who reviews', at: [1105, 410]},
+  ],
+  cards: [
+    {s: 1, x: 40, y: 190, w: 260, h: 160, icon: 'scan-search', n: 1, title: 'Standardise', sub: 'names, phones, keys', pills: ['Spark']},
+    {s: 4, x: 355, y: 190, w: 260, h: 160, icon: 'shield-check', n: 2, title: 'Check', sub: 'rules on every record', pills: ['Great Expectations']},
+    {s: 5, x: 670, y: 190, w: 260, h: 160, icon: 'git-compare', n: 3, title: 'Match', sub: 'Arabic-aware scoring', pills: ['Splink']},
+    {s: 6, x: 985, y: 190, w: 260, h: 160, icon: 'user-check', n: 4, title: 'Review', sub: 'stewards decide', pills: ['Match detection']},
+    {s: 8, x: 1300, y: 190, w: 260, h: 160, icon: 'gem', n: 5, title: 'Survive', sub: 'value, source, reason', pills: ['golden record']},
+    {s: 4, x: 355, y: 445, w: 260, h: 110, icon: 'filter', n: 2, title: 'Quarantine', sub: 'fix or release'},
+    {s: 5, x: 670, y: 520, w: 575, h: 75, row: true, icon: 'target', n: 3, title: 'Optimiser · OR-Tools', sub: 'suggests thresholds, blocking rules, cluster splits and assignments'},
+  ],
+  notes: [{s: 1, x: 40, y: 445, w: 260, h: 150, k: 'Rule', title: 'People decide', text: 'Nothing merges on its own below the auto-merge band.'}],
+  legend: ['Standardise', 'Check', 'Match', 'Review', 'Survive'], legendSteps: [1, 4, 5, 6, 8],
+});
+
+/* ---------- 3. Governed change ---------- */
+board({
+  id: 'change', w: 1600, h: 760,
+  title: 'Every change follows one governed path', sub: 'From a request template to the golden record and back to the source, in 6 steps', by: 'Requests · workflows',
+  regions: [{x: 805, y: 130, w: 775, h: 250, label: 'Workflow', hint: '(Flowable)', icon: 'workflow', col: C[7]}],
+  links: [
+    {s: 2, p: [[270, 270], [298, 270]]},
+    {s: 3, p: [[530, 270], [558, 270]]},
+    {s: 7, p: [[790, 270], [838, 270]]},
+    {s: 6, p: [[1070, 270], [1098, 270]]},
+    {s: 8, p: [[1330, 270], [1358, 270]]},
+    {s: 7, p: [[955, 352], [955, 488]], end: false},
+    {s: 6, p: [[1215, 352], [1215, 488]], end: false},
+  ],
+  cards: [
+    {s: 1, x: 40, y: 190, w: 230, h: 160, icon: 'list-tree', n: 1, title: 'Template', sub: 'one domain, one target', pills: ['studio']},
+    {s: 2, x: 300, y: 190, w: 230, h: 160, icon: 'file-input', n: 2, title: 'Request', sub: 'lists from reference data'},
+    {s: 3, x: 560, y: 190, w: 230, h: 160, icon: 'search', n: 3, title: 'Duplicate check', sub: 'similar records first'},
+    {s: 7, x: 840, y: 190, w: 230, h: 160, icon: 'user-check', n: 4, title: 'Approvals', sub: 'validations · SLAs', pills: ['team routing']},
+    {s: 6, x: 1100, y: 190, w: 230, h: 160, icon: 'gem', n: 5, title: 'Golden record', sub: 'history · lineage'},
+    {s: 8, x: 1360, y: 190, w: 200, h: 160, icon: 'reply', n: 6, title: 'Write-back', sub: 'C4C · S/4HANA'},
+    {s: 7, x: 805, y: 490, w: 300, h: 100, row: true, icon: 'key-round', n: 4, title: 'SLA owner stays', sub: 'delegate or reassign: the owner keeps the clock'},
+    {s: 6, x: 1125, y: 490, w: 300, h: 100, row: true, icon: 'history', n: 5, title: 'Audit', sub: 'every step, who and when'},
+  ],
+  notes: [{s: 2, x: 40, y: 445, w: 740, h: 150, k: 'Rule', title: 'No direct edits', text: 'Golden records change only through a request and its workflow. Write-back to the source runs only when the workflow has a Write-back step.'}],
+  legend: ['Template', 'Request', 'Duplicate check', 'Approvals', 'Golden record', 'Write-back'], legendSteps: [1, 2, 3, 7, 6, 8],
+});
+</script>
 </body></html>

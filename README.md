@@ -54,7 +54,7 @@ workflows.
 
 ## Architecture
 
-<p align="center"><img src="docs/readme/architecture.webp" alt="Repo.io architecture: sources, ingest, Kafka event bus, mastering engine, Iceberg lakehouse and serve layers, with the governance control plane" width="100%"></p>
+<p align="center"><img src="docs/readme/architecture.webp" alt="Repo.io architecture in 8 steps: connect sources, ingest, stream through Kafka, check, match, master into Iceberg, govern from the control plane, and serve applications, AI agents, stewards and BI" width="100%"></p>
 
 - **Two planes.** Iceberg is the data plane (raw, staged, matched and golden
   records, change log, audit). Postgres is the control plane (models, rules,
@@ -67,11 +67,11 @@ workflows.
 
 ### How a golden record is made
 
-<p align="center"><img src="docs/readme/mastering.webp" alt="Mastering pipeline: standardise, check, match, review, survive" width="100%"></p>
+<p align="center"><img src="docs/readme/mastering.webp" alt="How a golden record is made: standardise, check, match, review and survive, with quarantine and the OR-Tools optimiser" width="100%"></p>
 
 ### Every change follows one governed path
 
-<p align="center"><img src="docs/readme/governed-change.webp" alt="Governed change: template, request, duplicate check, workflow, golden record, write-back" width="100%"></p>
+<p align="center"><img src="docs/readme/governed-change.webp" alt="Every change follows one governed path: template, request, duplicate check, approvals, golden record and write-back" width="100%"></p>
 
 Read the full design in [ARCHITECTURE.md](ARCHITECTURE.md) and the
 [architecture pages](https://moda141.github.io/Repo.io/architecture/overview/) of the docs.
