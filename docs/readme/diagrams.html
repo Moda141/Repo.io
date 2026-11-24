@@ -235,66 +235,53 @@ board({
   legend: ['Template', 'Request', 'Duplicate check', 'Approvals', 'Golden record', 'Write-back'], legendSteps: [1, 2, 3, 7, 6, 8],
 });
 
-/* ---------- 4. Collaboration (16:9, dark) ---------- */
+/* ---------- 4. Collaboration (16:9, dark, orbit) ---------- */
 (() => {
   const CO = '#F2708A', PK = '#E0559E', MUT = '#B9BEDF';
-  const sec = h('section', 'board', null, document.getElementById('out'), {width: '1920px', height: '1080px', background: 'radial-gradient(1200px 700px at 75% 40%, #2A1F6E 0%, transparent 60%), linear-gradient(160deg,#141844 0%,#1B1F52 55%,#221A55 100%)', borderRadius: '0'});
+  const sec = h('section', 'board', null, document.getElementById('out'), {width: '1920px', height: '1080px', background: 'radial-gradient(900px 700px at 72% 55%, #33207A 0%, transparent 62%), linear-gradient(160deg,#141844 0%,#1B1F52 55%,#221A55 100%)', borderRadius: '0'});
   sec.id = 'collab';
   const ic = (n, col, sz) => ico(n, col).replace('<svg', `<svg width="${sz}" height="${sz}" style="color:${col};stroke-width:1.6"`);
-  const R = 40, NX = 880, HX = 1190, HY = 528, RX = 1560, RY = 528;
-  const nodes = [
-    {y: 360, icon: 'file-input', t: 'Requesters'}, {y: 444, icon: 'users', t: 'Approvers'}, {y: 528, icon: 'user-check', t: 'Stewards'},
-    {y: 612, icon: 'shield-check', t: 'Data owners'}, {y: 696, icon: 'megaphone', t: 'Administrators'}];
-  let lines = '';
-  const mx = (NX + HX) / 2;
-  nodes.forEach(n => { const d = HY - n.y; lines += Math.abs(d) < 1 ? `<path d="M${NX + R + 6} ${n.y} H${HX - 96}" fill="none" stroke="#7C83C2" stroke-width="2.2"/>` :
-    `<path d="M${NX + R + 6} ${n.y} H${mx - 30} Q${mx} ${n.y} ${mx} ${n.y + d * 0.25} V${HY - d * 0.25} Q${mx} ${HY} ${mx + 30} ${HY} H${HX - 96}" fill="none" stroke="#7C83C2" stroke-width="2.2"/>`; });
-  lines += `<path d="M${HX + 96} ${HY} H${RX - 160}" stroke="${CO}" stroke-width="3" fill="none" marker-end="url(#coA)"/>`;
-  lines += `<path d="M${HX} ${HY + 44} V${HY + 200} Q${HX} ${HY + 232} ${HX - 32} ${HY + 232} H${NX + 32} Q${NX} ${HY + 232} ${NX} ${HY + 200} V${696 + R + 6}" stroke="${PK}" stroke-width="2.6" fill="none" stroke-dasharray="9 8" marker-end="url(#coB)"/>`;
+  const CX = 1400, CY = 585, OR = 315, NR = 50;
+  const roles = [['file-input', 'Requesters'], ['users', 'Approvers'], ['user-check', 'Stewards'], ['shield-check', 'Data owners'], ['megaphone', 'Administrators']];
+  const pos = roles.map((r, k) => { const a = (-90 + k * 72) * Math.PI / 180; return {x: CX + OR * Math.cos(a), y: CY + OR * Math.sin(a), a, icon: r[0], t: r[1]}; });
+  let svg = '';
+  pos.forEach(p => { svg += `<line x1="${CX + 160 * Math.cos(p.a)}" y1="${CY + 160 * Math.sin(p.a)}" x2="${p.x - (NR + 6) * Math.cos(p.a)}" y2="${p.y - (NR + 6) * Math.sin(p.a)}" stroke="#8C93D6" stroke-width="2" stroke-dasharray="2 9" stroke-linecap="round"/>`; });
   sec.innerHTML = `
   <img src="logo/logo-on-dark.svg" style="position:absolute;left:72px;top:52px;height:54px" alt="">
   <div style="position:absolute;right:72px;top:54px;display:flex;gap:6px;padding:7px;border-radius:999px;background:linear-gradient(90deg,#8F4BD9,${PK},${CO})">
     ${['Domain-scoped', 'Text only', 'Moderated', 'Audited'].map(t => `<span style="display:flex;align-items:center;gap:8px;font:600 17px Inter;color:#fff;padding:5px 14px">${ic('shield-check', '#fff', 18)}${t}</span>`).join('')}
   </div>
-  <div style="position:absolute;left:0;top:150px;width:1920px;text-align:center">
-    <div style="font:600 46px Outfit;background:linear-gradient(90deg,${CO},${PK},#C24EFB);-webkit-background-clip:text;color:transparent">Connected. Accountable. Aware.</div>
-    <div style="font:700 64px/1.1 Outfit;color:#fff;margin-top:8px">People work together around the data</div>
+  <div style="position:absolute;left:100px;top:190px;width:800px">
+    <div style="font:600 40px Outfit;background:linear-gradient(90deg,${CO},${PK},#C24EFB);-webkit-background-clip:text;color:transparent">Connected. Accountable. Aware.</div>
+    <div style="font:700 64px/1.08 Outfit;color:#fff;margin-top:10px">People work together around the data</div>
+    <p style="font:400 23px/1.5 Inter;color:${MUT};margin-top:22px;width:720px">Requests, approvals and reviews change data, each with an owner and a trail. Conversation sits next to the data, and never changes it.</p>
   </div>
-  <div style="position:absolute;left:100px;top:350px;width:520px">
-    <div style="display:inline-flex;align-items:center;gap:14px;padding:12px 22px;border-radius:16px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.18);font:700 26px Outfit;color:#fff">${ic('messages-square', '#FFB3D4', 30)}One console, every role</div>
-    <p style="font:400 25px/1.5 Inter;color:${MUT};margin-top:30px">Requests, approvals and reviews change data, each with an owner and a trail.</p>
-    <p style="font:400 25px/1.5 Inter;color:${MUT};margin-top:22px">Conversation sits next to the data in each domain's channel, and never changes it.</p>
+  <div style="position:absolute;left:100px;top:612px;width:720px;display:flex;flex-direction:column;gap:18px">
+    ${[['messages-square', 'Talk in context', 'Posts, comments and @mentions next to the merges, changes and requests of each domain.'],
+       ['bell', 'See what needs you', 'Approvals, assigned pairs and conflicts first, then replies and mentions.'],
+       ['users', 'Share the work', 'Tasks routed to team members and delegates; the SLA owner never changes.']].map(([i, t, d], k) =>
+      `<div style="background:#fff;border-radius:18px;padding:18px 24px;display:flex;gap:20px;align-items:center;box-shadow:0 18px 50px rgba(0,0,0,.35)"><div style="flex:none;width:64px;height:64px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#FDE3EF,#EDE3FF)">${ic(i, PK, 34)}</div><div><div style="font:700 23px Outfit;color:#14103A">${t}</div><div style="font:400 17px/1.45 Inter;color:#4B5579;margin-top:4px">${d}</div></div></div>`).join('')}
   </div>
   <svg width="1920" height="1080" style="position:absolute;inset:0;overflow:visible">
     <defs>
-      <marker id="coA" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="${CO}" stroke-width="2.5"/></marker>
-      <marker id="coB" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="${PK}" stroke-width="2.5"/></marker>
-      <linearGradient id="ring2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${CO}"/><stop offset=".5" stop-color="${PK}"/><stop offset="1" stop-color="#8F4BD9"/></linearGradient>
-      <radialGradient id="glow2"><stop offset="0" stop-color="#E0559E" stop-opacity=".35"/><stop offset="1" stop-color="#E0559E" stop-opacity="0"/></radialGradient>
+      <linearGradient id="ring3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${CO}"/><stop offset=".5" stop-color="${PK}"/><stop offset="1" stop-color="#8F4BD9"/></linearGradient>
+      <radialGradient id="glow3"><stop offset="0" stop-color="#E0559E" stop-opacity=".45"/><stop offset="1" stop-color="#E0559E" stop-opacity="0"/></radialGradient>
     </defs>
-    ${lines}
-    <circle cx="${RX}" cy="${RY}" r="230" fill="url(#glow2)"/>
-    <circle cx="${RX}" cy="${RY}" r="150" fill="#1A1C4C" stroke="url(#ring2)" stroke-width="7"/>
-    <circle cx="${RX}" cy="${RY}" r="122" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2"/>
+    <circle cx="${CX}" cy="${CY}" r="${OR}" fill="none" stroke="url(#ring3)" stroke-opacity=".55" stroke-width="2.5" stroke-dasharray="10 10"/>
+    <circle cx="${CX}" cy="${CY}" r="${OR + 70}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="2"/>
+    ${svg}
+    <circle cx="${CX}" cy="${CY}" r="240" fill="url(#glow3)"/>
+    <circle cx="${CX}" cy="${CY}" r="150" fill="#1A1C4C" stroke="url(#ring3)" stroke-width="7"/>
+    <circle cx="${CX}" cy="${CY}" r="122" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2"/>
   </svg>
-  ${nodes.map(n => `<div style="position:absolute;left:${NX - R}px;top:${n.y - R}px;width:${2 * R}px;height:${2 * R}px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:#1B1F52;display:grid;place-items:center">${ic(n.icon, '#fff', 32)}</div>
-    <div style="position:absolute;left:${NX - 230}px;top:${n.y - 13}px;width:170px;text-align:right;font:600 19px Inter;color:#fff">${n.t}</div>`).join('')}
-  <div style="position:absolute;left:${HX - 96}px;top:${HY - 44}px;width:192px;height:88px;border-radius:44px;background:#24285F;border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;gap:16px">
-    <img src="logo/app-icon.svg" style="width:56px;height:56px" alt=""><span style="width:2px;height:40px;background:rgba(255,255,255,.25)"></span>${ic('at-sign', CO, 40)}
-  </div>
-  <div style="position:absolute;left:${HX - 150}px;top:${HY - 100}px;width:300px;text-align:center;font:600 18px Inter;color:${MUT}">Post · comment · mention</div>
-  <div style="position:absolute;left:${RX - 120}px;top:${RY - 76}px;width:240px;text-align:center">${ic('messages-square', '#fff', 64)}<div style="font:700 26px Outfit;color:#fff;margin-top:10px">Domain channel</div><div style="font:500 17px Inter;color:${MUT};margin-top:4px">activity + conversation</div></div>
-  <div style="position:absolute;left:${NX + 70}px;top:${HY + 216}px;padding:6px 16px;border-radius:999px;background:#1B1F52;border:1.8px solid ${PK};font:600 18px Inter;color:#FFC2DD">Replies, mentions and what needs you · in your tray</div>
-  <div style="position:absolute;left:0;top:800px;width:1920px;text-align:center;font:500 18px Inter;color:${MUT};letter-spacing:.08em;text-transform:uppercase">Where people meet</div>
-  <div style="position:absolute;left:0;top:832px;width:1920px;display:flex;justify-content:center;gap:16px">
-    ${['Feeds', 'Notification tray', 'Announcements', 'Approvals', 'Match review', 'Quarantine'].map(t => `<span style="font:600 20px Inter;color:#fff;padding:10px 22px;border-radius:14px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.2)">${t}</span>`).join('')}
-  </div>
-  <div style="position:absolute;left:100px;top:910px;width:1720px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
-    ${[['messages-square', 'Talk in context', 'Posts, comments and @mentions next to the merges, changes and requests of each domain.'],
-       ['bell', 'See what needs you', 'Approvals, assigned pairs and conflicts first, then replies and mentions.'],
-       ['users', 'Share the work', 'Tasks routed to team members and delegates; the SLA owner never changes.']].map(([i, t, d]) =>
-      `<div style="background:#fff;border-radius:20px;padding:20px 28px;display:flex;gap:20px;align-items:flex-start;box-shadow:0 18px 50px rgba(0,0,0,.35)">${ic(i, PK, 44)}<div><div style="font:700 24px Outfit;color:#14103A">${t}</div><div style="font:400 18px/1.45 Inter;color:#4B5579;margin-top:6px">${d}</div></div></div>`).join('')}
-  </div>`;
+  <div style="position:absolute;left:${CX - 120}px;top:${CY - 80}px;width:240px;text-align:center">${ic('messages-square', '#fff', 60)}<div style="font:700 26px Outfit;color:#fff;margin-top:8px">Domain channel</div><div style="font:500 17px Inter;color:${MUT};margin-top:4px">activity + conversation</div></div>
+  ${pos.map(p => {
+    const lx = Math.cos(p.a), ly = Math.sin(p.a), right = lx > 0.3, left = lx < -0.3;
+    const lab = right ? `left:${p.x + NR + 14}px;top:${p.y - 13}px;text-align:left` : left ? `left:${p.x - NR - 214}px;top:${p.y - 13}px;width:200px;text-align:right` : `left:${p.x - 100}px;top:${p.y - NR - 36}px;width:200px;text-align:center`;
+    return `<div style="position:absolute;left:${p.x - NR}px;top:${p.y - NR}px;width:${2 * NR}px;height:${2 * NR}px;border-radius:50%;background:linear-gradient(145deg,#2C2F72,#1B1F52);border:2px solid rgba(255,255,255,.6);box-shadow:0 0 30px rgba(224,85,158,.25);display:grid;place-items:center">${ic(p.icon, '#fff', 38)}</div>
+      <div style="position:absolute;${lab};font:600 20px Inter;color:#fff">${p.t}</div>`; }).join('')}
+  <div style="position:absolute;left:1650px;top:205px;display:flex;align-items:center;gap:10px;padding:9px 18px;border-radius:999px;background:#1B1F52;border:1.8px solid ${CO};font:600 18px Inter;color:#FFD0DC">${ic('megaphone', CO, 22)}Announcements</div>
+  <div style="position:absolute;left:1390px;top:955px;white-space:nowrap;display:flex;align-items:center;gap:10px;padding:9px 18px;border-radius:999px;background:#1B1F52;border:1.8px solid ${PK};font:600 18px Inter;color:#FFC2DD">${ic('bell', PK, 22)}Your tray: replies · mentions · needs you</div>`;
 })();
 
 /* ---------- 5. Repo.io with SAP (16:9, dark) ---------- */
