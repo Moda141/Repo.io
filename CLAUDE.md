@@ -313,7 +313,9 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   system, and for C4C templates the account type; ADR-0016: custom REST
   API connections — configuration only, resources as source tables;
   ADR-0017: reference data hierarchies — parent lists and in-list
-  levels, codes per system, second-steward approval).
+  levels, codes per system, approval by the list's owner;
+  ADR-0018: employee master data from Orgarise over a REST API
+  connection).
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
   config or commands.
