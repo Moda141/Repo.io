@@ -1,0 +1,128 @@
+<!doctype html>
+<!-- Source of the README diagrams (architecture, mastering, governed-change).
+     Fonts: npm i @fontsource/outfit@5.1.0 @fontsource/inter@5.1.0 next to this file.
+     Render each <section> with Playwright at deviceScaleFactor 2 and omitBackground,
+     resize to 2000 px wide and save as WebP (quality 90). -->
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Outfit;font-weight:400;src:url(node_modules/@fontsource/outfit/files/outfit-latin-400-normal.woff2)}
+@font-face{font-family:Outfit;font-weight:500;src:url(node_modules/@fontsource/outfit/files/outfit-latin-500-normal.woff2)}
+@font-face{font-family:Outfit;font-weight:600;src:url(node_modules/@fontsource/outfit/files/outfit-latin-600-normal.woff2)}
+@font-face{font-family:Outfit;font-weight:700;src:url(node_modules/@fontsource/outfit/files/outfit-latin-700-normal.woff2)}
+@font-face{font-family:Inter;font-weight:400;src:url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2)}
+@font-face{font-family:Inter;font-weight:500;src:url(node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
+*{box-sizing:border-box;margin:0}
+body{background:transparent;font-family:Inter,sans-serif;padding:20px}
+.board{width:1400px;border-radius:28px;padding:44px 48px;background:radial-gradient(1200px 500px at 85% -10%,#3b1d8f 0%,transparent 60%),linear-gradient(160deg,#061235 0%,#0c1846 100%);color:#e9e6f7;margin-bottom:40px;position:relative;overflow:hidden}
+.h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:28px}
+.h .t{font:700 34px Outfit;color:#fff;letter-spacing:-.01em}
+.h .k{font:600 14px Inter;letter-spacing:.14em;text-transform:uppercase;color:#a78bfa}
+.grid{display:grid;grid-template-columns:1fr 330px;gap:28px}
+.col{display:flex;flex-direction:column;gap:0}
+.layer{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px 20px}
+.layer .n{font:700 14px Inter;letter-spacing:.12em;text-transform:uppercase;color:#c4b5fd}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 15px Inter;color:#f2f0f8;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 13px;white-space:nowrap}
+.chip.t{background:rgba(46,91,255,.22);border-color:rgba(123,155,255,.5)}
+.core{background:linear-gradient(135deg,#7c3aed,#5b21b6);border:none;box-shadow:0 12px 40px rgba(124,58,237,.45)}
+.core .n{color:#fff}
+.core .chip{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3)}
+.arr{height:26px;display:flex;justify-content:center;align-items:center}
+.arr i{display:block;width:2px;height:16px;background:#a78bfa;position:relative}
+.arr i:after{content:"";position:absolute;left:-5px;bottom:-8px;border:6px solid transparent;border-top:8px solid #a78bfa}
+.side{border-radius:18px;padding:22px 22px;background:rgba(167,139,250,.12);border:1.5px solid rgba(167,139,250,.6);display:flex;flex-direction:column;gap:10px}
+.side .k{font:700 13px Inter;letter-spacing:.14em;text-transform:uppercase;color:#c4b5fd}
+.side .t{font:700 24px Outfit;color:#fff;margin-bottom:4px}
+.side .r{display:flex;gap:10px;align-items:flex-start;font:500 15.5px/1.4 Inter;color:#e9e6f7}
+.side .r b{flex:none;width:8px;height:8px;border-radius:50%;background:#a78bfa;margin-top:7px}
+.side hr{border:none;border-top:1px solid rgba(255,255,255,.15);margin:8px 0}
+.wb{margin-top:auto;border-radius:14px;padding:14px 16px;background:rgba(255,255,255,.07);font:500 15px/1.45 Inter}
+.wb .k{display:block;margin-bottom:4px}
+.foot{display:flex;gap:28px;margin-top:26px;font:500 14px Inter;color:#b9b4d6}
+.foot span b{color:#fff;font-weight:600}
+/* flows */
+.flow{display:flex;align-items:stretch;gap:0}
+.step{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:22px 20px;display:flex;flex-direction:column;gap:8px}
+.step .num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 17px Outfit;background:rgba(167,139,250,.2);color:#c4b5fd;border:1px solid rgba(167,139,250,.5)}
+.step .t{font:700 22px Outfit;color:#fff}
+.step .d{font:400 15px/1.5 Inter;color:#d4d0ea}
+.step .tag{margin-top:auto;font:600 12.5px Inter;color:#c4b5fd;letter-spacing:.04em}
+.step.hl{background:linear-gradient(160deg,#7c3aed,#5b21b6);border:none;box-shadow:0 12px 36px rgba(124,58,237,.45)}
+.step.hl .num{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.4)}
+.step.hl .d,.step.hl .tag{color:#efeaff}
+.link{width:34px;display:flex;align-items:center;justify-content:center}
+.link i{display:block;height:2px;width:20px;background:#a78bfa;position:relative}
+.link i:after{content:"";position:absolute;right:-8px;top:-5px;border:6px solid transparent;border-left:8px solid #a78bfa}
+.note{margin-top:22px;display:flex;gap:12px;align-items:center;font:500 15.5px Inter;color:#e9e6f7;border:1px dashed rgba(167,139,250,.6);border-radius:14px;padding:13px 18px}
+.note b{color:#fff}
+</style></head>
+<body>
+
+<section class="board" id="arch">
+  <div class="h"><div class="t">Repo.io architecture</div><div class="k">Six layers · one control plane</div></div>
+  <div class="grid">
+    <div class="col">
+      <div class="layer"><div class="n">Sources</div><div class="chips"><span class="chip">SAP C4C</span><span class="chip">SAP S/4HANA</span><span class="chip">SQL Server</span><span class="chip">REST APIs</span><span class="chip">HR · Orgarise / SuccessFactors</span><span class="chip">Excel · CSV</span></div></div>
+      <div class="arr"><i></i></div>
+      <div class="layer"><div class="n">Ingest</div><div class="chips"><span class="chip">Push API · FastAPI</span><span class="chip">Scheduled pulls · Airflow</span><span class="chip">Change capture · ODP / CDS delta · Change Tracking</span></div></div>
+      <div class="arr"><i></i></div>
+      <div class="layer"><div class="n">Event bus</div><div class="chips"><span class="chip t">raw.&lt;entity&gt;</span><span class="chip t">staged</span><span class="chip t">matched</span><span class="chip t">golden</span><span class="chip t">changes</span><span class="chip">Apache Kafka</span></div></div>
+      <div class="arr"><i></i></div>
+      <div class="layer core"><div class="n">Mastering</div><div class="chips"><span class="chip">Standardise</span><span class="chip">Data quality · Great Expectations</span><span class="chip">Match · Splink</span><span class="chip">Survivorship</span><span class="chip">Optimise · OR-Tools</span><span class="chip">Spark Structured Streaming</span></div></div>
+      <div class="arr"><i></i></div>
+      <div class="layer"><div class="n">Lakehouse</div><div class="chips"><span class="chip t">raw</span><span class="chip t">staged</span><span class="chip t">matched</span><span class="chip t">golden</span><span class="chip t">change_log</span><span class="chip t">audit</span><span class="chip">Apache Iceberg v3</span></div></div>
+      <div class="arr"><i></i></div>
+      <div class="layer"><div class="n">Serve</div><div class="chips"><span class="chip">REST · GraphQL</span><span class="chip">MCP for AI agents</span><span class="chip">Console · OpenUI5</span><span class="chip">Search · OpenSearch</span><span class="chip">Trino · BI</span><span class="chip">Databricks · Snowflake</span></div></div>
+    </div>
+    <div class="side">
+      <div class="k">Control plane</div>
+      <div class="t">Governance</div>
+      <div class="r"><b></b>Models, match and survivorship rules</div>
+      <div class="r"><b></b>Request templates and reference data</div>
+      <div class="r"><b></b>Workflows and approvals · Flowable</div>
+      <div class="r"><b></b>Users, roles and domain access · Entra ID</div>
+      <div class="r"><b></b>Connections · secrets in a vault</div>
+      <div class="r"><b></b>Ontology · Apache Jena</div>
+      <div class="r"><b></b>Audit of every change</div>
+      <div class="r"><b></b>Postgres 15</div>
+      <div class="wb"><span class="k">Write-back</span>Approved changes return to C4C and S/4HANA only through a workflow step.</div>
+    </div>
+  </div>
+  <div class="foot"><span><b>Data plane</b> Iceberg holds every record</span><span><b>Control plane</b> Postgres holds metadata, never golden records</span><span><b>Open</b> any Iceberg engine can read the golden tables</span></div>
+</section>
+
+<section class="board" id="master">
+  <div class="h"><div class="t">How a golden record is made</div><div class="k">Mastering engine</div></div>
+  <div class="flow">
+    <div class="step"><div class="num">1</div><div class="t">Standardise</div><div class="d">Clean names, phones and addresses; derive matching keys.</div><div class="tag">Spark</div></div>
+    <div class="link"><i></i></div>
+    <div class="step"><div class="num">2</div><div class="t">Check</div><div class="d">Quality rules on every record; failures wait in quarantine.</div><div class="tag">Great Expectations</div></div>
+    <div class="link"><i></i></div>
+    <div class="step hl"><div class="num">3</div><div class="t">Match</div><div class="d">Probabilistic, Arabic-aware scoring of candidate pairs.</div><div class="tag">Splink · OR-Tools clusters</div></div>
+    <div class="link"><i></i></div>
+    <div class="step"><div class="num">4</div><div class="t">Review</div><div class="d">Stewards decide doubtful pairs; decisions train the next model.</div><div class="tag">Match detection</div></div>
+    <div class="link"><i></i></div>
+    <div class="step"><div class="num">5</div><div class="t">Survive</div><div class="d">Rules pick each golden value, with source and reason.</div><div class="tag">Golden record · change log</div></div>
+  </div>
+  <div class="note"><b>People decide.</b> The optimiser suggests thresholds, blocking rules, cluster splits and who reviews what; nothing merges on its own below the auto-merge band.</div>
+</section>
+
+<section class="board" id="change">
+  <div class="h"><div class="t">Every change follows one governed path</div><div class="k">Requests · workflows · write-back</div></div>
+  <div class="flow">
+    <div class="step"><div class="num">1</div><div class="t">Template</div><div class="d">One domain, one target system; built in a no-code studio.</div></div>
+    <div class="link"><i></i></div>
+    <div class="step"><div class="num">2</div><div class="t">Request</div><div class="d">Only the fields that matter; lists from reference data.</div></div>
+    <div class="link"><i></i></div>
+    <div class="step"><div class="num">3</div><div class="t">Duplicate check</div><div class="d">Similar records shown before submit.</div></div>
+    <div class="link"><i></i></div>
+    <div class="step hl"><div class="num">4</div><div class="t">Workflow</div><div class="d">Validations and approvals with SLAs, run by Flowable.</div></div>
+    <div class="link"><i></i></div>
+    <div class="step"><div class="num">5</div><div class="t">Golden record</div><div class="d">Updated with full history and lineage.</div></div>
+    <div class="link"><i></i></div>
+    <div class="step"><div class="num">6</div><div class="t">Write-back</div><div class="d">To C4C or S/4HANA, only if the workflow says so.</div></div>
+  </div>
+  <div class="note"><b>Accountability stays put.</b> Delegating or reassigning a task never moves its SLA owner; every step is audited.</div>
+</section>
+</body></html>
