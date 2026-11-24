@@ -14,6 +14,8 @@ fs.mkdirSync(path.join(work, 'logo'), {recursive: true});
 for (const f of ['mark.svg', 'app-icon.svg', 'logo-on-dark.svg']) fs.copyFileSync(path.join(repo, 'docs/brand/logo', f), path.join(work, 'logo', f));
 const html = fs.readFileSync(path.join(repo, 'docs/readme/diagrams.html'), 'utf8')
   .replace('<script>', `<script>window.ICONS=${JSON.stringify(icons)};</script><script>`);
+fs.mkdirSync(path.join(work, 'assets'), {recursive: true});
+for (const f of fs.readdirSync(path.join(repo, 'docs/readme/assets'))) fs.copyFileSync(path.join(repo, 'docs/readme/assets', f), path.join(work, 'assets', f));
 fs.writeFileSync(path.join(work, 'diagrams.html'), html);
 (async () => {
   const b = await chromium.launch();
