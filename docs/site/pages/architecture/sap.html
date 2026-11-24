@@ -1,0 +1,52 @@
+<!-- title: Repo.io with SAP | description: Repo.io reads changes from SAP C4C, SAP S/4HANA and SAP SuccessFactors through standard interfaces, masters them into golden records, and writes approved changes back to C4C and S/4HANA through governed workflows. -->
+
+<figure><img src="img/sap.webp" alt="Repo.io with SAP: changes come in from SAP C4C, S/4HANA and SuccessFactors, are matched into golden records, and approved changes go back to C4C and S/4HANA through a workflow" loading="lazy"></figure>
+
+<h2>The SAP systems</h2>
+<table class="tbl">
+<thead><tr><th>System</th><th>What Repo.io reads</th><th>How</th><th>Write-back</th></tr></thead>
+<tbody>
+<tr><td>SAP C4C</td><td>Customer accounts, with their account type (school, teacher, bookshop, distributor…)</td><td>C4C pushes changes to the push API</td><td>Approved changes through the C4C OData API</td></tr>
+<tr><td>SAP S/4HANA</td><td>Customers and vendors as Business Partners, and products</td><td>Delta-enabled CDS views, pulled through ODP over OData on a schedule</td><td>Approved changes through OData or RFC</td></tr>
+<tr><td>SAP SuccessFactors</td><td>Employees (Employee Central), and users and teams for the console</td><td>A source connection, as an option next to Orgarise</td><td>None</td></tr>
+</tbody></table>
+
+<h2>Only what changed, through standard interfaces</h2>
+<ul>
+  <li><b>No direct database access.</b> S/4HANA is read through delta-enabled CDS views exposed by ODP over OData, never from its tables or logs.</li>
+  <li><b>Deltas, not full extracts.</b> Each CDS view keeps a delta token. A lost token starts a governed re-initialisation, never a silent full reload.</li>
+  <li><b>A read-only user.</b> Repo.io reads with a read-only communication user. Its credentials live in your vault (Azure Key Vault or HashiCorp Vault); the connection holds a reference only.</li>
+  <li><b>Raw first.</b> Everything lands as received, with its SAP IDs, so every golden value traces back to the SAP record it came from.</li>
+</ul>
+<figure><img src="img/screens/connections.webp" alt="The connections hub with SAP C4C and SAP S/4HANA connections" loading="lazy"><figcaption>Connections: each SAP system is one connection, used for both reading and write-back.</figcaption></figure>
+
+<h2>Requests shaped for SAP</h2>
+<ul>
+  <li><b>A target system per template.</b> The template's author sets it to SAP C4C or SAP S/4HANA; the requester never chooses it.</li>
+  <li><b>One account type per C4C template.</b> C4C validates by account type, so a teacher template shows only a teacher's fields. In an S/4HANA template the account type is a field of the form.</li>
+  <li><b>Sales areas as a table.</b> A customer extended to several divisions has one row per sales area, each with its own terms.</li>
+  <li><b>Codes per system.</b> Reference lists hold one master code with the C4C and S/4HANA code of each value. A request shows only the codes valid in its target system; a C4C code never reaches an S/4HANA request.</li>
+</ul>
+<figure><img src="img/template-studio.webp" alt="Template studio for a C4C template" loading="lazy"><figcaption>The template studio: target system, account type, fields from the SAP source tables and a duplicate check.</figcaption></figure>
+<figure><img src="img/reflist.webp" alt="A reference list with a master code and a code per system" loading="lazy"><figcaption>A reference list: the master code and the code in each system.</figcaption></figure>
+
+<h2>Write-back to SAP</h2>
+<p>An approved change goes back to C4C or S/4HANA <b>only</b> when its workflow has a Write-back step. Nothing writes to SAP on its own.</p>
+<ul>
+  <li><b>Field mapping and allowlist:</b> the step maps golden fields to SAP fields, and only allowlisted fields can be written.</li>
+  <li><b>Conflict check:</b> before writing, Repo.io compares the current SAP value with the value it last read. If SAP changed in the meantime, the change goes to review instead of overwriting it, and the requester sees the conflict in the notification tray.</li>
+  <li><b>Safe retries:</b> each write is keyed by the change request and its version, so a retry never writes twice.</li>
+  <li><b>Audited:</b> every attempt, result and conflict is in the audit log.</li>
+</ul>
+
+<h2>Familiar to SAP users</h2>
+<p>The console is built with OpenUI5, the open-source edition of SAP's UI5 framework, in the Morning Horizon theme. Its controls look and behave like the SAP Fiori apps your users already know, in Arabic and English.</p>
+
+<h2>What your SAP team provides</h2>
+<table class="tbl">
+<thead><tr><th>System</th><th>Needed</th></tr></thead>
+<tbody>
+<tr><td>SAP S/4HANA</td><td>The delta-enabled CDS views for Business Partner and Product; ODP over OData enabled for them; a read-only communication user; a user for write-back</td></tr>
+<tr><td>SAP C4C</td><td>Change notifications sent to the push API; an API user for write-back</td></tr>
+<tr><td>SAP SuccessFactors</td><td>API access to Employee Central, when it is the employee source</td></tr>
+</tbody></table>

@@ -15,7 +15,8 @@
     {"slug": "architecture/overview", "title": "Overview"},
     {"slug": "architecture/technology", "title": "Technology stack"},
     {"slug": "architecture/operations-research", "title": "Operations research"},
-    {"slug": "architecture/security", "title": "Security and governance"}
+    {"slug": "architecture/security", "title": "Security and governance"},
+    {"slug": "architecture/sap", "title": "Repo.io with SAP"}
   ]},
   {"title": "Console · Discover", "screens": "Discover", "pages": [{"slug": "console/index", "title": "Console overview"}]},
   {"title": "Console · Stewardship", "screens": "Stewardship", "pages": []},

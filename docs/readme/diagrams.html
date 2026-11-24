@@ -87,7 +87,8 @@ function board(spec) {
   (spec.cards || []).forEach(c => {
     const col = C[c.s];
     const e = h('div', 'card' + (c.row ? ' row' : ''), null, b, {left: px(c.x), top: px(c.y), width: px(c.w), height: px(c.h), borderColor: col, background: tint(col, .07)});
-    h('div', 'badge', c.n || c.s, e, {background: col});
+    if (c.n !== 0) h('div', 'badge', c.n || c.s, e, {background: col});
+    if (c.n === 0 && c.row) e.style.paddingLeft = '18px';
     let html = '';
     if (c.inner) html += `<div class="ti">${c.title}</div><div class="inner">${ico(c.icon, col)}<b>${c.inner}</b></div>`;
     else if (c.row) html += `<div class="ic">${ico(c.icon, col)}</div><div><div class="ti">${c.title}</div>${c.sub ? `<div class="su">${c.sub}</div>` : ''}</div>`;
@@ -258,6 +259,39 @@ board({
     {s: 7, n: 8, x: 1300, y: 450, w: 260, h: 200, icon: 'megaphone', title: 'Announcements', sub: 'audience · publish window', pills: ['pinned on Home']},
   ],
   notes: [{s: 8, x: 40, y: 715, w: 1520, h: 120, k: 'Rule', title: 'Awareness, never authority', text: 'Nothing posted changes data. Decisions happen on the record, pair or request, and the audit trail stays the record.'}],
+});
+/* ---------- 5. Repo.io with SAP ---------- */
+board({
+  id: 'sap', w: 1600, h: 880,
+  title: 'Repo.io with SAP', sub: 'Read changes from SAP, master them, and write approved changes back', by: 'SAP C4C · SAP S/4HANA',
+  regions: [
+    {x: 40, y: 160, w: 340, h: 490, label: 'SAP systems', icon: 'server', col: C[1]},
+    {x: 440, y: 160, w: 1120, h: 490, label: 'Repo.io', icon: 'layers', col: C[6]},
+  ],
+  links: [
+    {s: 2, p: [[380, 300], [466, 300]]},
+    {s: 5, p: [[770, 300], [818, 300]]},
+    {s: 6, p: [[1125, 300], [1173, 300]]},
+    {s: 3, p: [[1325, 375], [1325, 453]]},
+    {s: 7, p: [[1173, 530], [1125, 530]]},
+    {s: 8, p: [[818, 530], [770, 530]]},
+    {s: 8, p: [[466, 530], [382, 530]]},
+  ],
+  cards: [
+    {s: 1, n: 0, x: 60, y: 355, w: 300, h: 110, row: true, icon: 'cloud', title: 'SAP C4C', sub: 'customers · account types'},
+    {s: 1, n: 0, x: 60, y: 480, w: 300, h: 110, row: true, icon: 'server', title: 'SAP S/4HANA', sub: 'business partners · products'},
+    {s: 1, n: 0, x: 60, y: 230, w: 300, h: 110, row: true, icon: 'users', title: 'SAP SuccessFactors', sub: 'employees · users'},
+    {s: 2, n: 1, x: 470, y: 225, w: 300, h: 150, icon: 'cloud-upload', title: 'Ingest', sub: 'C4C push · ODP / CDS delta'},
+    {s: 5, n: 2, x: 822, y: 225, w: 303, h: 150, icon: 'git-compare', title: 'Match · survive', sub: 'one record across systems'},
+    {s: 6, n: 3, x: 1177, y: 225, w: 300, h: 150, icon: 'gem', title: 'Golden record', sub: 'with SAP IDs and lineage'},
+    {s: 8, n: 6, x: 470, y: 455, w: 300, h: 150, icon: 'reply', title: 'Write-back', sub: 'to C4C · S/4HANA, checked first'},
+    {s: 7, n: 5, x: 822, y: 455, w: 303, h: 150, icon: 'workflow', title: 'Workflow', sub: 'approvals · SLAs'},
+    {s: 3, n: 4, x: 1177, y: 455, w: 300, h: 150, icon: 'list-tree', title: 'Request', sub: 'template per target system'},
+  ],
+  notes: [
+    {s: 3, x: 40, y: 690, w: 750, h: 150, k: 'Standard interfaces', title: 'No direct database access', text: 'A read-only communication user, delta-enabled CDS views over ODP and OData, and the C4C OData API.'},
+    {s: 8, x: 810, y: 690, w: 750, h: 150, k: 'Conflict check', title: 'SAP changed? Review first', text: 'If the value in SAP changed since it was read, the change goes to review instead of overwriting it.'},
+  ],
 });
 </script>
 </body></html>

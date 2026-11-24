@@ -80,6 +80,22 @@ workflows.
 Read the full design in [ARCHITECTURE.md](ARCHITECTURE.md) and the
 [architecture pages](https://moda141.github.io/Repo.io/architecture/overview/) of the docs.
 
+## Repo.io with SAP
+
+<p align="center"><img src="docs/readme/sap.webp" alt="Repo.io with SAP: changes come in from SAP C4C, S/4HANA and SuccessFactors, are matched into golden records, and approved changes go back to C4C and S/4HANA through a workflow" width="100%"></p>
+
+- **Standard interfaces only.** C4C pushes its changes; S/4HANA is read through
+  delta-enabled CDS views over ODP and OData, with a read-only user and no
+  database access.
+- **Requests shaped for SAP.** Each template has one target system, a C4C
+  template has one account type, and reference lists hold the C4C and
+  S/4HANA code of every value.
+- **Checked write-back.** Approved changes return through a workflow step; if
+  SAP changed in the meantime, the change goes to review instead of
+  overwriting it.
+
+See [Repo.io with SAP](https://moda141.github.io/Repo.io/architecture/sap/) in the docs.
+
 ## Core capabilities
 
 | Capability | What it gives you |
