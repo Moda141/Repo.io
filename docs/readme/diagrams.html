@@ -308,6 +308,43 @@ function dpill(sec, ic, x, y, icon, text, col, anchor) {
   </div>`;
 })();
 
+/* ---------- 7. Iceberg v2 vs v3: where the speed comes from ---------- */
+(() => {
+  const {sec, ic} = dark('icev3', ['Fewer files', 'Less rewriting', 'Only what changed'], 'Fewer files. Less rewriting. Only what changed.', 'How Iceberg v3 speeds up mastering');
+  const GR = '#7C83C2', V3 = 'linear-gradient(135deg,#3F8CFF,#8F4BD9,#E0559E)';
+  const file = (w, h, label, col, sub) => `<div style="width:${w}px;height:${h}px;border-radius:10px;background:${col};display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 16px Inter;color:#fff;flex:none">${label}${sub ? `<span style="font:500 12px Inter;opacity:.85">${sub}</span>` : ''}</div>`;
+  const chip = (t, col) => `<div style="width:62px;height:40px;border-radius:8px;background:${col};font:600 12px Inter;color:#fff;display:grid;place-items:center;flex:none">${t}</div>`;
+  const bitmap = () => `<div style="display:grid;grid-template-columns:repeat(6,12px);gap:3px;padding:8px;border-radius:10px;background:rgba(255,255,255,.1);border:1.5px solid #9B6BFF">${Array.from({length: 24}, (_, k) => `<i style="width:12px;height:12px;border-radius:3px;background:${[3, 10, 17].includes(k) ? '#E0559E' : 'rgba(255,255,255,.35)'}"></i>`).join('')}</div>`;
+  const rows = (hl, col) => `<div style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;width:300px">${Array.from({length: 24}, (_, k) => `<i style="height:14px;border-radius:3px;background:${hl(k) ? col : 'rgba(255,255,255,.14)'}"></i>`).join('')}</div>`;
+  const feats = [
+    ['scissors', 'Deletion vectors', 'Survivorship replaces golden values all the time',
+      `<div style="display:flex;gap:10px;align-items:center">${file(120, 96, 'data file', '#3A3F7A')}<span style="font:700 26px Inter;color:${GR}">+</span>${['del 1', 'del 2', 'del 3', 'del 4', 'del 5'].map(t => chip(t, '#565C99')).join('')}</div>`,
+      'Each MERGE adds a delete file; a reader merges them all',
+      `<div style="display:flex;gap:16px;align-items:center">${file(120, 96, 'data file', '#3A3F7A')}<span style="font:700 26px Inter;color:#C9B5FF">+</span>${bitmap()}</div>`,
+      'One small bitmap per data file, applied in one pass'],
+    ['history', 'Row lineage', 'The change log, search and data platforms read changes',
+      `<div style="display:flex;gap:14px;align-items:center">${rows(k => k < 16, '#565C99')}</div>`,
+      'Changes found per file: a whole file is re-read for one changed row',
+      `<div style="display:flex;gap:14px;align-items:center">${rows(k => [5, 13, 20].includes(k), '#E0559E')}</div>`,
+      'Each row keeps an ID and its last commit: read only changed rows'],
+    ['braces', 'Variant', 'C4C extensions and REST payloads have no fixed shape',
+      `<div style="font:500 15px/1.4 'JetBrains Mono',monospace;color:#C9CCFF;background:rgba(255,255,255,.07);border:1.5px solid ${GR};border-radius:10px;padding:10px 14px;width:330px">"{&quot;zz_segment&quot;: &quot;school&quot;, &quot;zz_region&quot;: &quot;Giza&quot;}"</div>`,
+      'JSON kept as text, parsed again on every query',
+      `<div style="display:flex;gap:8px">${['zz_segment = school', 'zz_region = Giza'].map(t => `<span style="font:600 15px Inter;color:#fff;padding:8px 12px;border-radius:10px;background:${V3}">${t}</span>`).join('')}</div>`,
+      'Binary variant: engines read the fields they need'],
+  ];
+  sec.insertAdjacentHTML('beforeend', `
+    <div style="position:absolute;left:470px;top:300px;width:640px;text-align:center;font:700 26px Outfit;color:${DK.MUT}">Iceberg v2</div>
+    <div style="position:absolute;left:1160px;top:300px;width:660px;text-align:center"><span style="font:800 26px Outfit;color:#fff;padding:4px 22px;border-radius:999px;background:${V3}">Iceberg v3</span></div>
+    ${feats.map(([icon, t, why, v2, v2t, v3, v3t], k) => { const y = 360 + k * 200; return `
+      <div style="position:absolute;left:100px;top:${y}px;width:340px;height:180px;display:flex;flex-direction:column;justify-content:center">
+        <div style="display:flex;align-items:center;gap:14px"><div style="width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#FDE3EF,#EDE3FF)">${ic(icon, DK.PK, 30)}</div><div style="font:700 28px Outfit;color:#fff">${t}</div></div>
+        <div style="font:400 18px/1.4 Inter;color:${DK.MUT};margin-top:10px">${why}</div></div>
+      <div style="position:absolute;left:470px;top:${y}px;width:640px;height:180px;border-radius:20px;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px">${v2}<div style="font:500 18px Inter;color:${DK.MUT}">${v2t}</div></div>
+      <div style="position:absolute;left:1160px;top:${y}px;width:660px;height:180px;border-radius:20px;background:rgba(155,107,255,.1);border:2px solid #9B6BFF;box-shadow:0 0 40px rgba(155,107,255,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px">${v3}<div style="font:600 18px Inter;color:#fff">${v3t}</div></div>`; }).join('')}
+    <div style="position:absolute;left:0;top:${360 + 3 * 200 + 8}px;width:1920px;display:flex;justify-content:center"><span style="display:flex;align-items:center;gap:10px;font:500 18px Inter;color:${DK.MUT}">${ic('info', '#7FD3FF', 22)}Fast lookup of one record by master ID needs the Iceberg Index, a separate upcoming feature, not part of v3.</span></div>`);
+})();
+
 /* ---------- 4. Collaboration (16:9, dark, orbit) ---------- */
 (() => {
   const CO = '#F2708A', PK = '#E0559E', MUT = '#B9BEDF';

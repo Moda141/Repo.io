@@ -15,6 +15,7 @@
 </tbody></table>
 
 <h2>Where performance comes from</h2>
+<figure><img src="img/iceberg-v2-vs-v3.webp" alt="How Iceberg v3 speeds up mastering: in v2 each MERGE adds a delete file, changes are found per file and JSON is parsed as text; in v3 one bitmap per data file, only changed rows are read, and the variant type lets engines read the fields they need" loading="lazy"></figure>
 <ul>
   <li><b>Fewer files to read.</b> A golden table that changes every few minutes does not accumulate delete files; a reader opens a data file and its one bitmap.</li>
   <li><b>Less to rewrite.</b> Replacing one value of one record touches a bitmap and a new row, not the whole data file it lived in.</li>
