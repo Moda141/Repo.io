@@ -239,6 +239,7 @@
 									<core:Item key="{view>key}" text="{view>text}"/>
 								</Select>
 								<Text text="{i18n>fd.slaHint}" class="repoioHint"/>
+								<Text text="{i18n>fd.slaOwnerHint}" class="repoioHint"/>
 							</Panel>
 							<Panel headerText="{i18n>fd.ap.controls}" visible="{= ${view>/wf/sel/type} === 'approval' }" class="repoioWfPanel">
 								<CheckBox text="{i18n>fd.ap.allowReturn}" selected="{path: 'view>/wf/sel/allowReturn', mode: 'OneWay'}" select=".onProp" app:prop="allowReturn"
@@ -495,10 +496,23 @@
 										<StandardListItem title="{view>title}" description="{view>text}" icon="{view>icon}" wrapping="true"/>
 									</List>
 								</Panel>
-								<Panel headerText="{i18n>fd.runs.waitingList}" visible="{view>/wf/runs/hasWaiting}" class="repoioWfPanel">
-									<List items="{view>/wf/runs/waiting}" showSeparators="Inner">
-										<StandardListItem title="{view>cr}" description="{view>who}" info="{view>age}" infoState="{= ${view>late} ? 'Error' : 'None' }"
-											icon="sap-icon://request"/>
+								<!-- ADR-0019: each waiting task shows its owner (accountable for the SLA) and who handles it. -->
+								<Panel headerText="{view>/wf/runs/waitingTitle}" visible="{view>/wf/runs/hasWaiting}" class="repoioWfPanel">
+									<HBox renderType="Bare" wrap="Wrap" visible="{view>/wf/runs/canOpt}" class="repoioWfOptBtns">
+										<Button id="wfApAssign" text="{i18n>fd.as.btn}" icon="sap-icon://add-employee" press=".onApprAssign"/>
+										<Button id="wfSlaSuggest" text="{i18n>fd.slaS.btn}" icon="sap-icon://time-entry-request" press=".onApprSla"/>
+									</HBox>
+									<List items="{view>/wf/runs/waiting}" showSeparators="Inner" class="repoioWfTasks">
+										<CustomListItem highlight="{view>highlight}">
+											<HBox renderType="Bare" justifyContent="SpaceBetween" alignItems="Start" class="repoioWfTask">
+												<VBox renderType="Bare" class="repoioWfTaskMain">
+													<Text text="{view>cr}" class="repoioWfTaskId repoioMono" textDirection="LTR"/>
+													<Text text="{view>ownerText}" class="repoioWfTaskLine"/>
+													<Text text="{view>handlerText}" class="repoioUmMuted repoioWfTaskLine"/>
+												</VBox>
+												<ObjectStatus text="{view>ageText}" state="{view>ageState}"/>
+											</HBox>
+										</CustomListItem>
 									</List>
 								</Panel>
 								<Text text="{i18n>fd.runs.hint}" class="repoioHint sapUiSmallMargin"/>

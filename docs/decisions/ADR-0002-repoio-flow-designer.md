@@ -130,3 +130,8 @@ no new node types, no change to the engine or to any CLAUDE.md §6 rule.
    of the workflow service; scripts in the isolated workers), version
    compare, Runs overlay from Flowable history, copy of an existing
    workflow, minimap.
+
+Amended by ADR-0019: an approval task has an owner (accountable for the
+SLA) and a handler; delegation and assignment change only the handler.
+Team steps get a routing proposal, and Runs suggests each approval step's
+SLA from engine history.

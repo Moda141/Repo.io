@@ -22,9 +22,11 @@ sap.ui.define([
 	"sap/m/HBox",
 	"sap/ui/core/Item",
 	"sap/ui/layout/form/SimpleForm",
-	"sap/base/i18n/ResourceBundle"
+	"sap/base/i18n/ResourceBundle",
+	"sap/ui/core/Fragment",
+	"repoio/proto/util/optimise"
 ], function (BaseController, Flow, People, MessageToast, MessageBox, Dialog, Button, TextArea, Input, Label, Select, Text, Title,
-	ResponsivePopover, List, StandardListItem, MessagePopover, MessageItem, MessageStrip, VBox, HBox, Item, SimpleForm, ResourceBundle) {
+	ResponsivePopover, List, StandardListItem, MessagePopover, MessageItem, MessageStrip, VBox, HBox, Item, SimpleForm, ResourceBundle, Fragment, Opt) {
 	"use strict";
 
 	/*
@@ -38,7 +40,7 @@ sap.ui.define([
 	 */
 	var ME = "محمد"; // the signed-in designer in the prototype
 	var TEAMS = [
-		{ key: "customer_stewards", en: "Customer data stewards", ar: "أمناء بيانات العملاء", members: ["سارة عادل"] },
+		{ key: "customer_stewards", en: "Customer data stewards", ar: "أمناء بيانات العملاء", members: ["سارة عادل", "منى فاروق", "كريم فؤاد", "حسام الدين"], lead: "سارة عادل" },
 		{ key: "vendor_stewards", en: "Vendor data stewards", ar: "أمناء بيانات الموردين", members: ["هالة سمير", "عمر طارق"] },
 		{ key: "product_stewards", en: "Product data stewards", ar: "أمناء بيانات المنتجات", members: ["كريم فوزي", "نور الدين"] },
 		{ key: "data_management", en: "Data management", ar: "إدارة البيانات", members: ["محمد", "أحمد ناصر"] },
@@ -1192,8 +1194,8 @@ sap.ui.define([
 			switch (n.type) {
 			case "template": return { started: 214, stats: [{ icon: "sap-icon://inbox", text: "214", title: T("fd.runs.started") }] };
 			case "validation": return { failedPct: 9 + seed % 3, stats: [{ icon: "sap-icon://error", text: (9 + seed % 3) + "%", title: T("fd.runs.failed"), bad: true }] };
-			case "approval": return { waiting: 7, avg: "1.8", breaches: 2, stats: [{ icon: "sap-icon://pending", text: "7", title: T("fd.runs.waiting") },
-				{ icon: "sap-icon://time-entry-request", text: T("fd.runs.days", ["1.8"]), title: T("fd.runs.avg") }, { icon: "sap-icon://alert", text: "2", title: T("fd.runs.breaches"), bad: true }] };
+			case "approval": return { waiting: 9, avg: "1.1", breaches: 4, stats: [{ icon: "sap-icon://pending", text: "9", title: T("fd.runs.waiting") },
+				{ icon: "sap-icon://time-entry-request", text: T("fd.runs.days", ["1.1"]), title: T("fd.runs.avg") }, { icon: "sap-icon://alert", text: "4", title: T("fd.runs.breaches"), bad: true }] };
 			case "writeBack": return { waiting: 1, failedPct: 3, avg: "38s", stats: [{ icon: "sap-icon://pending", text: "1", title: T("fd.runs.waiting") }, { icon: "sap-icon://error", text: "3%", title: T("fd.runs.failed"), bad: true }] };
 			case "notification": return { sent: 120 + seed * 9, stats: [{ icon: "sap-icon://email", text: String(120 + seed * 9), title: T("fd.runs.sent") }] };
 			case "end": var c = n.props.outcome === "rejected" ? 11 + seed : 182; return { count: c, stats: [{ text: String(c), title: T("fd.runs.ended"), bad: n.props.outcome === "rejected" }] };
@@ -1212,15 +1214,126 @@ sap.ui.define([
 				var s = that._stat(x, all.indexOf(x));
 				return { id: x.id, title: that._label(x), icon: NODE_ICON[x.type], text: (s.stats || []).map(function (st) { return st.title + ": " + st.text; }).join(" · ") };
 			});
-			var waiting = n && n.type === "approval" ? [
-				{ cr: "CR-2026-0518", who: this._teamText(n.props.approverTeam) || this._approverText(n.props), age: T("fd.runs.days", ["3.4"]), late: true },
-				{ cr: "CR-2026-0521", who: this._personText("سارة عادل"), age: T("fd.runs.days", ["2.1"]), late: true },
-				{ cr: "CR-2026-0530", who: this._personText("سارة عادل"), age: T("fd.runs.days", ["0.6"]), late: false }] : [];
-			m.setProperty("/wf/runs", { version: v, rows: rows, waiting: waiting, hasWaiting: waiting.length > 0 });
+			var team = n && n.type === "approval" && n.props.approverTeam === this._appr().team,
+				waiting = team ? this._waitingRows() : [];
+			m.setProperty("/wf/runs", { version: v, rows: rows, waiting: waiting, hasWaiting: waiting.length > 0, canOpt: team && v === this._appr().version,
+				waitingTitle: T("fd.runs.waitingN", [waiting.length]) });
 			m.setProperty("/wf/sel", { id: id || "", type: "runs", icon: n ? NODE_ICON[n.type] : "sap-icon://line-chart", title: n ? this._label(n) : T("fd.runs.title", [v]),
 				typeText: T("fd.runs.sub", [v]) });
 			var cv = m.getProperty("/wf/canvas"); cv.nodes.forEach(function (x) { x.selected = x.id === id; }); m.setProperty("/wf/canvas", Object.assign({}, cv));
 			m.setProperty("/wf/showProps", true);
+		},
+
+		/* ---------- ADR-0019: waiting approval tasks — owner (accountable for the SLA) and handler; team routing,
+		   delegate suggestion and SLA suggestion. Proposals come from the API (CP-SAT in repoio-service); the lead applies them. ---------- */
+		_appr: function () { return this.getOwnerComponent().getModel("optimise").getProperty("/approvals") || {}; },
+		_apprTasks: function () { if (!this._tasks) { this._tasks = clone(this._appr().tasks || []); } return this._tasks; },
+		_slaDays: function () { return (this._appr().slaHours || 72) / 24; },
+		_waitingRows: function () {
+			var A = this._appr(), T = this.text.bind(this), that = this, sla = this._slaDays();
+			return this._apprTasks().slice().sort(function (a, b) { return b.age - a.age; }).map(function (t) {
+				var late = t.age > sla, due = !late && t.age >= sla - 1, owner = t.owner || A.lead;
+				return { cr: t.cr, ageText: T("fd.runs.days", [t.age.toFixed(1)]), ageState: late ? "Error" : due ? "Warning" : "None", highlight: late ? "Error" : due ? "Warning" : "None",
+					ownerText: T(t.owner ? "fd.task.owner" : "fd.task.ownerLead", [that._personText(owner)]),
+					handlerText: !t.handler ? T("fd.task.unassigned") : t.via ? T("fd.task.via." + t.via, [that._personText(t.handler)]) : T("fd.task.handler", [that._personText(t.handler)]) };
+			});
+		},
+		_wfFrag: function (name) {
+			var that = this;
+			this._wfFrags = this._wfFrags || {};
+			if (!this._wfFrags[name]) {
+				this._wfFrags[name] = Fragment.load({ id: this.getView().getId(), name: "repoio.proto.fragment." + name, controller: this }).then(function (d) {
+					that.getView().addDependent(d); return d;
+				});
+			}
+			return this._wfFrags[name];
+		},
+		onWfOptClose: function (oEvent) { oEvent.getSource().getParent().close(); },
+		onApprAssign: function () { var that = this; this._wfFrag("ApprovalAssign").then(function (d) { that._apprAssignCompute(); d.open(); }); },
+		_apprAssignCompute: function () {
+			var A = this._appr(), T = this.text.bind(this), that = this, sla = this._slaDays(), members = A.members || [], away = {};
+			members.forEach(function (x) { if (x.ooo) { away[x.name] = x; } });
+			var items = this._apprTasks().map(function (t) {
+				var needsDelegate = !!(t.owner && !t.handler && away[t.owner] && !away[t.owner].delegate);
+				return { id: t.cr, t: t, assigned: t.handler || (needsDelegate ? "" : t.owner) || "", age: t.age, requester: t.requester, exclude: t.earlier || [],
+					recordIds: t.records || [], delegateFor: needsDelegate ? t.owner : "" };
+			});
+			var res = Opt.assign(items, members, sla, A.domain), assignable = res.proposals.filter(function (p) { return p.to; }),
+				risk = function (list) { return list.filter(function (x) { return !x.assigned && x.age >= sla - 1; }).length; },
+				after = items.map(function (x) { var p = res.proposals.filter(function (y) { return y.item === x; })[0]; return { assigned: x.assigned || (p && p.to), age: x.age }; });
+			this._apRes = res;
+			this.viewModel().setProperty("/wf/as", {
+				intro: T("fd.as.intro", [this._teamText(A.team), this._personText(A.lead)]),
+				n: String(res.proposals.length), nText: T("fd.as.nText", [items.length - res.proposals.length]),
+				riskBefore: String(risk(items)), riskAfter: String(risk(after)), riskText: T("opt.as.riskText", [sla]),
+				delegates: String(res.proposals.filter(function (p) { return p.item.delegateFor; }).length),
+				assignable: assignable.length, applyText: T("opt.as.apply", [assignable.length]),
+				membersTitle: T("fd.as.members", [this._teamText(A.team)]), rowsTitle: T("opt.as.rows", [res.proposals.length]),
+				members: members.map(function (s) {
+					var b = res.before[s.name] || 0, a = res.after[s.name] || 0;
+					return { name: s.name, pct: s.capacity ? Math.min(100, a / s.capacity * 100) : 0, loadText: T("opt.as.loadText", [a, s.capacity]),
+						addText: a > b ? T("opt.as.add", [a - b]) : "", state: a >= s.capacity ? "Warning" : "None",
+						statusText: s.ooo ? T("fd.as.oooNoDelegate") : a >= s.capacity ? T("opt.as.full") : T("opt.as.available"),
+						statusState: s.ooo ? "None" : a >= s.capacity ? "Warning" : "Success", statusIcon: s.ooo ? "sap-icon://general-leave-request" : "" };
+				}),
+				rows: res.proposals.map(function (p) {
+					var it = p.item, over = it.age > sla, due = it.age >= sla - 1;
+					return { cr: it.id, sub: T("fd.as.requester", [that._personText(it.requester)]), to: p.to,
+						kindText: p.to ? T(it.delegateFor ? "fd.as.kind.delegate" : "fd.as.kind.assign") : "",
+						owner: it.delegateFor || p.to || A.lead,
+						ageText: T("fd.runs.days", [it.age.toFixed(1)]), ageState: over ? "Error" : due ? "Warning" : "None", highlight: over ? "Error" : due ? "Warning" : "None",
+						why: p.reasons.map(function (r) { return T("fd.as.r." + r, [that._personText(it.requester), that._personText(it.delegateFor)]); }).join(" · ") };
+				})
+			});
+		},
+		onApprAssignApply: function () {
+			var n = 0;
+			this._apRes.proposals.forEach(function (p) {
+				if (!p.to) { return; }
+				var t = p.item.t;
+				if (p.item.delegateFor) { t.handler = p.to; t.via = "delegation"; } else { t.owner = p.to; t.handler = p.to; t.via = ""; }
+				n++;
+			});
+			this.byId("apAsDlg").close();
+			this._selectRunStat(this.viewModel().getProperty("/wf/sel/id"));
+			MessageToast.show(this.text("fd.as.applied", [n]));
+		},
+		onApprSla: function () {
+			var that = this;
+			if (this.viewModel().getProperty("/wf/slaS/target") === undefined) { this.viewModel().setProperty("/wf/slaS", { target: this._appr().target || 90 }); }
+			this._wfFrag("SlaSuggest").then(function (d) { that._slaCompute(); d.open(); });
+		},
+		onSlaTarget: function () { this._slaCompute(); },
+		_slaCompute: function () {
+			var A = this._appr(), T = this.text.bind(this), m = this.viewModel(), target = Number(m.getProperty("/wf/slaS/target")) || 90,
+				res = Opt.sla(A.durations || [], A.options || [], target, A.started30 || 0), cur = res.rows.filter(function (r) { return r.hours === A.slaHours; })[0],
+				pct = function (x) { return Math.round(x) + "%"; }, f = this._runsFlow(), node = f.ordered().filter(function (x) { return x.type === "approval" && x.props.approverTeam === A.team; })[0];
+			this._slaBest = res.best;
+			m.setProperty("/wf/slaS", {
+				target: target, title: T("fd.slaS.title", [node ? this._label(node) : ""]),
+				intro: T("fd.slaS.intro", [(A.durations || []).length, A.started30]),
+				currentText: cur ? T("fd.sla." + cur.key) : "—", currentSub: cur ? T("fd.slaS.sub", [pct(cur.onTime), cur.breaches]) : "",
+				bestText: res.best ? T("fd.sla." + res.best.key) : T("fd.slaS.none"), bestSub: res.best ? T("fd.slaS.sub", [pct(res.best.onTime), res.best.breaches]) : T("fd.slaS.noneSub", [target]),
+				rows: res.rows.map(function (r) {
+					var sug = !!(res.best && r.key === res.best.key), isCur = r.hours === A.slaHours;
+					return { label: T("fd.sla." + r.key), onTime: r.onTime, onTimeText: pct(r.onTime), state: r.onTime + 1e-9 >= target ? "Success" : "Warning",
+						breachesText: T("fd.slaS.perMonth", [r.breaches]), suggested: sug,
+						tag: sug && isCur ? T("fd.slaS.tagBoth") : sug ? T("fd.slaS.tagSuggested") : isCur ? T("fd.slaS.tagCurrent") : "" };
+				}),
+				note: T("fd.slaS.note"),
+				canApply: !!res.best && res.best.hours !== A.slaHours
+			});
+		},
+		onSlaApply: function () {
+			var m = this.viewModel(), A = this._appr(), best = this._slaBest, T = this.text.bind(this);
+			if (!best) { return; }
+			if (m.getProperty("/wf/state") !== "draft") { MessageToast.show(T("fd.slaS.notDraft")); return; }
+			var n = this._flow.ordered().filter(function (x) { return x.type === "approval" && x.props.approverTeam === A.team; })[0];
+			if (!n) { MessageToast.show(T("fd.slaS.noStep")); return; }
+			n.props.sla = best.key;
+			m.setProperty("/wf/dirty", true);
+			this.byId("slaDlg").close();
+			MessageToast.show(T("fd.slaS.applied", [this._label(n), T("fd.sla." + best.key), m.getProperty("/wf/version")]));
 		},
 
 		/* ---------- lifecycle: save version, submit for publishing approval, publish, new version ---------- */

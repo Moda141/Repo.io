@@ -2,7 +2,8 @@
  * Decision optimisation (ADR-0013) — PROTOTYPE STAND-IN for the server.
  * In the product these answers come from the API (OR-Tools / CP-SAT, server-side):
  *   POST /models/{id}/segments/{seg}/threshold-suggestion, POST /models/{id}/blocking-suggestion,
- *   POST /stewardship/assignment-proposals, GET /stewardship/clusters?state=conflict.
+ *   POST /stewardship/assignment-proposals, GET /stewardship/clusters?state=conflict,
+ *   POST /workflows/assignment-proposals (ADR-0019: approval tasks of team steps, the same CP-SAT service).
  * The console never decides: it shows a proposal, and a person applies it (to a draft model version,
  * to the queue, or as normal match decisions). The small problems below are solved exactly by
  * enumeration so that the prototype shows real optimal answers on its sample data.
@@ -96,6 +97,7 @@ sap.ui.define([], function () {
 					if (s.domains.indexOf(domain) < 0) { return false; }
 					if (s.ooo) { return false; }
 					if (it.requester && it.requester === s.name) { why.push("sod"); return false; }
+					if ((it.exclude || []).indexOf(s.name) > -1) { why.push("earlier"); return false; }   // ADR-0019: not an earlier approver
 					return load[s.name] < s.capacity;
 				});
 				if (!cands.length) { out.push({ item: it, to: "", reasons: ["capacity"] }); return; }
@@ -107,7 +109,8 @@ sap.ui.define([], function () {
 				var s = cands[0], cont = (it.recordIds || []).some(function (r) { return held[s.name][r]; });
 				load[s.name]++;
 				(it.recordIds || []).forEach(function (r) { held[s.name][r] = 1; });
-				out.push({ item: it, to: s.name, reasons: [it.age >= sla ? "due" : null, cont ? "continuity" : "load"].concat(why).filter(Boolean) });
+				out.push({ item: it, to: s.name, reasons: [it.delegateFor ? "delegate" : null, it.age >= sla ? "due" : null, cont ? "continuity" : "load"]
+					.concat(why).filter(function (r, i, a) { return r && a.indexOf(r) === i; }) });
 			});
 		return { proposals: out, before: before, after: load };
 	}
@@ -139,5 +142,17 @@ sap.ui.define([], function () {
 		return comp.records.map(function (r, k) { return f(k); });
 	}
 
-	return { evaluate: evaluate, thresholds: thresholds, blocking: blocking, coverage: coverage, assign: assign, cluster: cluster, closure: closure };
+	/* ADR-0019 §4: SLA suggestion for an approval step. Not a solver: for each option, the share of past tasks
+	   that finished within it; the suggestion is the shortest option that meets the on-time target. */
+	function sla(durations, options, target, started) {
+		var n = durations.length || 1, best = null;
+		var rows = options.map(function (o) {
+			var ok = durations.filter(function (h) { return h <= o.hours; }).length, pct = ok / n * 100;
+			return { key: o.key, hours: o.hours, onTime: pct, breaches: Math.round(started * (1 - ok / n)) };
+		});
+		rows.forEach(function (r) { if (!best && r.onTime + 1e-9 >= target) { best = r; } });
+		return { rows: rows, best: best };
+	}
+
+	return { sla: sla, evaluate: evaluate, thresholds: thresholds, blocking: blocking, coverage: coverage, assign: assign, cluster: cluster, closure: closure };
 });

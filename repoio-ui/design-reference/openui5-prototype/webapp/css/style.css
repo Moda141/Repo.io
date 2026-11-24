@@ -2023,3 +2023,12 @@ html[dir="rtl"] .repoioFdPost[data-new="yes"] { box-shadow: inset -3px 0 0 var(-
 .repoioRlUpSum { display: block; margin: 0.5rem 0; font-weight: 600; }
 .repoioTsListSrc { margin-top: 0.25rem; font-size: 0.8125rem; }
 .repoioRlSrcRow { border: 1px solid var(--sapGroup_TitleBorderColor, #d9d9d9); border-radius: 0.5rem; padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; }
+
+/* ADR-0019: waiting approval tasks (owner and handler) and the SLA suggestion */
+.repoioWfTasks .sapMLIB { padding: 0.5rem 0; }
+.repoioWfTask { width: 100%; gap: 0.5rem; }
+.repoioWfTaskMain { min-width: 0; gap: 0.125rem; display: flex; flex-direction: column; }
+.repoioWfTaskId { font-weight: 600; }
+.repoioSlaTarget { gap: 0.5rem; }
+.repoioSlaBar { gap: 0.25rem; }
+.repoioWfOptBtns { gap: 0.5rem; margin-bottom: 0.25rem; }

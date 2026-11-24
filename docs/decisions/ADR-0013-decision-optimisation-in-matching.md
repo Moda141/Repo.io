@@ -176,3 +176,7 @@ any suggestion can be explained afterwards.
 2. Stewards' daily review capacity, and the SLA per segment.
 3. The exact-solve limit for clusters (40 records proposed) and the solver
    time limits.
+
+Amended by ADR-0019: the §2 assignment service also routes approval tasks
+of team steps and suggests delegates; a reassigned pair or stopped request
+keeps its first assignee as the SLA owner.

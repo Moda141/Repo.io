@@ -262,5 +262,9 @@ data = {"_comment": "Stewardship queues (J5 Match detection, J10 Quarantine), sa
         "me": "محمد", "slaDays": 3, "batch": {"minProb": 0.93, "max": 50}, "prior": PRIOR, "weights": W,
         "training": {"last": "2026-10-01", "since": 120, "model": "customer-master"},
         "pairs": pairs, "requests": requests, "second": second, "decided": decided, "rules": RULES, "quarantine": quarantine}
+# ADR-0019: MP-40101 was reassigned from its first assignee, who stays the SLA owner (owner defaults to assigned in the console).
+for p in pairs:
+    if p["id"] == "MP-40101":
+        p["owner"] = "سارة عادل"
 json.dump(data, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print(len(pairs), len(requests), len(second), len(quarantine), os.path.getsize(OUT))

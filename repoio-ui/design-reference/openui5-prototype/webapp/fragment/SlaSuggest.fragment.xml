@@ -1,0 +1,54 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+	<!-- ADR-0019 §4: SLA suggestion for an approval step, from the engine history of the published version
+	     (GET .../steps/{step}/durations). A quantile on history, not a solver. Apply changes the draft version only;
+	     publishing goes through the normal workflow approval. -->
+	<Dialog id="slaDlg" title="{view>/wf/slaS/title}" contentWidth="44rem" resizable="true" draggable="true" class="repoioOptDlg">
+		<content>
+			<VBox renderType="Bare" class="repoioOptBody">
+				<MessageStrip text="{view>/wf/slaS/intro}" type="Information" showIcon="true"/>
+				<HBox alignItems="Center" renderType="Bare" wrap="Wrap" class="repoioSlaTarget">
+					<Label text="{i18n>fd.slaS.target}" labelFor="slaTarget" class="sapUiTinyMarginEnd"/>
+					<StepInput id="slaTarget" value="{view>/wf/slaS/target}" min="50" max="99" step="5" width="8rem" description="%" change=".onSlaTarget"/>
+				</HBox>
+				<FlexBox wrap="Wrap" renderType="Bare" class="repoioOptKpis">
+					<VBox renderType="Bare" class="repoioOptKpi">
+						<Text text="{i18n>fd.slaS.current}" class="repoioUmMuted"/>
+						<Text text="{view>/wf/slaS/currentText}" class="repoioOptBig"/>
+						<Text text="{view>/wf/slaS/currentSub}" class="repoioUmMuted"/>
+					</VBox>
+					<VBox renderType="Bare" class="repoioOptKpi">
+						<Text text="{i18n>fd.slaS.suggested}" class="repoioUmMuted"/>
+						<Text text="{view>/wf/slaS/bestText}" class="repoioOptBig"/>
+						<Text text="{view>/wf/slaS/bestSub}" class="repoioUmMuted"/>
+					</VBox>
+				</FlexBox>
+				<Table items="{path: 'view>/wf/slaS/rows', templateShareable: false}" class="repoioDenseTable" fixedLayout="false">
+					<columns>
+						<Column><Text text="{i18n>fd.sla}"/></Column>
+						<Column width="14rem"><Text text="{i18n>fd.slaS.onTime}"/></Column>
+						<Column hAlign="End" width="9rem"><Text text="{i18n>fd.slaS.breaches}"/></Column>
+						<Column width="9rem"><Text text=""/></Column>
+					</columns>
+					<items>
+						<ColumnListItem highlight="{= ${view>suggested} ? 'Success' : 'None' }">
+							<Text text="{view>label}"/>
+							<HBox alignItems="Center" renderType="Bare" class="repoioSlaBar">
+								<ProgressIndicator percentValue="{view>onTime}" state="{view>state}" showValue="false" displayOnly="true" height="0.5rem" width="8rem"/>
+								<Text text="{view>onTimeText}" class="sapUiTinyMarginBegin" textDirection="LTR"/>
+							</HBox>
+							<Text text="{view>breachesText}" textDirection="LTR"/>
+							<ObjectStatus text="{view>tag}" state="{= ${view>suggested} ? 'Success' : 'Information' }"/>
+						</ColumnListItem>
+					</items>
+				</Table>
+				<Text text="{view>/wf/slaS/note}" class="repoioHint"/>
+			</VBox>
+		</content>
+		<beginButton>
+			<Button text="{i18n>opt.applyDraft}" type="Emphasized" enabled="{view>/wf/slaS/canApply}" press=".onSlaApply"/>
+		</beginButton>
+		<endButton>
+			<Button text="{i18n>common.close}" press=".onWfOptClose"/>
+		</endButton>
+	</Dialog>
+</core:FragmentDefinition>

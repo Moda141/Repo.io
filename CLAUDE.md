@@ -93,7 +93,7 @@ introduce a parallel technology without an approved ADR.
 | Console shell | **sap.tnt.ToolPage + sap.tnt.ToolHeader + sap.tnt.SideNavigation (with search)** — theme **sap_horizon** (Morning Horizon, light; ADR-0010) |
 | Entity matching | **Splink** |
 | Data quality | **Great Expectations** |
-| Decision optimisation | **Google OR-Tools** (CP-SAT) — cost-based thresholds, steward assignment, blocking selection, cluster resolution (ADR-0013) |
+| Decision optimisation | **Google OR-Tools** (CP-SAT) — cost-based thresholds, steward assignment, blocking selection, cluster resolution (ADR-0013); approval routing and delegate suggestions (ADR-0019) |
 | Workflow engine | **Flowable** (behind an adapter) |
 | Ontology | **Apache Jena** (Fuseki, TDB2, SHACL, bounded reasoning) |
 | Broadcast export rendering | **Node** worker: ECharts server-side rendering, headless Chromium (PDF), `pptxgenjs`, `exceljs` (ADR-0003); mail via corporate SMTP relay |
@@ -315,7 +315,10 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   ADR-0017: reference data hierarchies — parent lists and in-list
   levels, codes per system, approval by the list's owner;
   ADR-0018: employee master data from Orgarise over a REST API
-  connection, SAP SuccessFactors kept as a second option).
+  connection, SAP SuccessFactors kept as a second option;
+  ADR-0019: operations research in workflows — team routing, delegate
+  and SLA suggestions; the SLA stays with the task owner on delegation,
+  assignment and reassign).
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
   config or commands.

@@ -214,8 +214,17 @@ message to contact the steward, never a silent empty dropdown.
    request; every transition is audited.
 
 *Edge cases:* request modified since it landed in the Inbox → the
-approver sees the new version and old approval is void; delegation is
-a role grant question, not a UI shortcut.
+approver sees the new version and old approval is void.
+
+*Delegation and SLA (ADR-0019):* a task delegated (out of office, or by
+the owner) or assigned to someone else is handled by that person, shown
+"on behalf of {owner}", but its SLA keeps counting against the **owner**
+and the clock never restarts; escalation goes to the owner. The new
+handler must hold the domain grant, must not be the requester or an
+earlier approver of the same request, and must not be out of office.
+For a team step, the team lead owns unassigned tasks and applies the
+routing proposal (Auto-assign); the member a task is first assigned to
+becomes its owner.
 
 ## J5 — Review a potential match
 
@@ -248,7 +257,10 @@ a role grant question, not a UI shortcut.
 5. Every decision is audited with the pair id and score.
 
 *Edge cases:* records merged in error are recoverable via change
-history (unmerge is a governed change, not an undo button).
+history (unmerge is a governed change, not an undo button). A pair or a
+stopped request **reassigned** to another steward keeps its first
+assignee as the SLA owner; the clock continues (ADR-0019). Stewards do
+not delegate.
 
 **Match model, consolidation, request check and survivorship (Models & rules).**
 
@@ -461,7 +473,14 @@ delete.
    publish; "Export BPMN" shows the result.
 9. **Runs** shows the published version on the canvas with per-step
    numbers from the engine history (started, failed, waiting, average
-   time, SLA breaches) and the requests waiting at a selected approval.
+   time, SLA breaches) and the requests waiting at a selected approval,
+   each with its **owner** (accountable for the SLA) and who handles it
+   (ADR-0019). For an approval step: **Auto-assign** proposes a team
+   member for each unassigned task and a delegate for tasks whose owner
+   is away without one (the lead applies it), and **Suggest SLA** shows,
+   for each SLA option, the share of past tasks that would have been on
+   time against a target, and applies the shortest option that meets it
+   to the draft version.
 10. Tag the workflow with entity/domain so request forms (J3) can offer
     it as applicable.
 

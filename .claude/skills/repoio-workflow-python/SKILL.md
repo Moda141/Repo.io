@@ -35,6 +35,15 @@ description: Use when working on Repo.io workflow and governed Python execution 
 3. **Definitions are versioned and reviewed.** Publish flow: author →
    validate → approve → publish. A published version is immutable;
    changes create a new version.
+4. **SLA belongs to the task owner (ADR-0019).** Delegation, assignment
+   to someone else and reassign change only who handles a task; the SLA
+   keeps counting against the owner, the clock never restarts, and
+   escalation goes to the owner. A delegate or new handler passes the
+   same grant and segregation-of-duties checks as the owner.
+5. **Optimisation suggests, people decide (ADR-0013, ADR-0019).** Team
+   routing and delegate suggestions come from the CP-SAT assignment
+   service in `repoio-service`; a lead applies them. The SLA suggestion
+   in Runs is a quantile on engine history and changes the draft only.
 
 ## Part 2 — Python runtime for Script steps (M8)
 

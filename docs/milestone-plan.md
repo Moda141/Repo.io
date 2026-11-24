@@ -308,6 +308,11 @@ pages, Golden Record, Change Requests, Pipeline runs, Templates catalog.
       applied by a steward lead; Clusters tab lists conflicts with the
       suggested split, accepted through normal match decisions
       (ADR-0013).
+- [ ] Workflow Runs (ADR-0019): waiting tasks show Owner and Handled
+      by; Auto-assign proposes team members and delegates under grants,
+      segregation of duties (requester and earlier approvers), out of
+      office and capacity; Suggest SLA applies to the draft only. A
+      reassign in Match detection keeps the SLA owner.
 - [ ] Global search in the shell (ADR-0014): results panel under the
       top-bar field (type chips, best four per type, Show all, recent
       searches, browse by type, `/` and keyboard), on `GET /search`;

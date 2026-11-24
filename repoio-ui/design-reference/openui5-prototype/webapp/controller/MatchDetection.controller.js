@@ -47,6 +47,8 @@ sap.ui.define([
 					var d = JSON.parse(JSON.stringify(oS.getData()));
 					that._cfg = d;
 					that._q = { pairs: d.pairs, requests: d.requests, second: d.second, decided: d.decided };
+					// ADR-0019: the first assignee owns the SLA; a reassign changes only who handles the item.
+					[].concat(d.pairs, d.requests, d.second).forEach(function (it) { if (it && it.assigned && !it.owner) { it.owner = it.assigned; } });
 				}
 				if (q.tab) { that.viewModel().setProperty("/md/tab", q.tab); }
 				that._lists();
@@ -247,9 +249,16 @@ sap.ui.define([
 			this._refresh();
 			MessageToast.show(this.text("md.t.selected", [n]));
 		},
+		/* ADR-0019: hand an item to a steward. The first assignee becomes the SLA owner; a reassign keeps the owner
+		   and the clock (stewards do not delegate). */
+		_handTo: function (it, who) {
+			if (!who) { return; }
+			if (!it.assigned) { it.owner = who; } else if (who !== it.assigned) { it.owner = it.owner || it.assigned; }
+			it.assigned = who;
+		},
 		onAssignMe: function () {
 			var that = this, n = 0;
-			Object.keys(this._checked || {}).forEach(function (id) { if (that._checked[id]) { that._find(id).it.assigned = that._me(); n++; } });
+			Object.keys(this._checked || {}).forEach(function (id) { if (that._checked[id]) { that._handTo(that._find(id).it, that._me()); n++; } });
 			this._refresh();
 			MessageToast.show(this.text("md.t.assigned", [n]));
 		},
@@ -310,7 +319,8 @@ sap.ui.define([
 		},
 		onAssignApply: function () {
 			var n = 0;
-			this._asRes.proposals.forEach(function (p) { if (p.to) { p.item.it.assigned = p.to; n++; } });
+			var that = this;
+			this._asRes.proposals.forEach(function (p) { if (p.to) { that._handTo(p.item.it, p.to); n++; } });
 			this.byId("asDlg").close();
 			this._refresh();
 			MessageToast.show(this.text("opt.as.applied", [n]));
@@ -455,7 +465,8 @@ sap.ui.define([
 				facts: [{ label: T("gr.f.seg"), value: this._segText(it.segment) },
 					{ label: T("md.c.band"), value: T("md.band." + this._band(it)) },
 					{ label: isReq ? T("md.c.requester") : T("md.c.assigned"), value: isReq || it.assigned ? "" : T("md.as.none"), person: isReq ? it.requester : it.assigned || "" },
-					{ label: T("md.c.from"), value: isReq ? T("md.fromCheck") : T("md.fromRun", [it.run]) }],
+					it.owner && it.owner !== it.assigned && !isReq ? { label: T("md.c.slaOwner"), value: "", person: it.owner } : null,
+					{ label: T("md.c.from"), value: isReq ? T("md.fromCheck") : T("md.fromRun", [it.run]) }].filter(Boolean),
 				colA: isReq ? T("md.colRequest") : "A · " + this._srcName(A.source), colB: isReq ? T("md.colGolden", [B.id]) : "B · " + this._srcName(B.source),
 				fields: fields, members: members, canMerge: !isReq, survivors: survivors, survivor: String(it.survivor),
 				strip: strip, stripType: stripType,
@@ -623,11 +634,13 @@ sap.ui.define([
 			var that = this, f = this._find(this._openId), it = f.it,
 				oWho = new Select({ width: "100%", items: [this._me()].concat(STEWARDS).map(function (s) { return new Item({ key: s, text: that.personLabel(s) }); }), selectedKey: it.assigned || this._me() });
 			this._reasonDialog(this.text("md.a.defer"), null, false, function (r, note) {
-				it.assigned = oWho.getSelectedKey();
-				MessageToast.show(that.text("md.t.assigned1", [it.id, it.assigned]));
+				var was = it.assigned;
+				that._handTo(it, oWho.getSelectedKey());
+				MessageToast.show(was && was !== it.assigned ? that.text("md.t.reassigned", [it.id, that.personLabel(it.assigned), that.personLabel(it.owner)])
+					: that.text("md.t.assigned1", [it.id, it.assigned]));
 				that._refresh(); that._show(f);
 			}, new SimpleForm({ editable: true, layout: "ResponsiveGridLayout", labelSpanM: 12, labelSpanL: 12, columnsL: 1, columnsM: 1,
-				content: [new Label({ text: this.text("md.assignTo") }), oWho] }));
+				content: [new Label({ text: this.text("md.assignTo") }), oWho].concat(it.assigned ? [new Text({ text: this.text("md.slaStays", [this.personLabel(it.owner || it.assigned)]) }).addStyleClass("repoioUmMuted")] : []) }));
 		},
 		onRelease: function () {
 			var that = this, f = this._find(this._openId), it = f.it, second = this._needsSecond(it);

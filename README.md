@@ -38,7 +38,7 @@ Migrate screen by screen, but OpenUI5 is the final frontend architecture.
 | Event bus             | **Apache Kafka** (Redpanda in dev)                   | `docker/kafka/`                    |
 | Stream processing     | **Apache Spark** Structured Streaming                | `repoio-stream/` *(new)*           |
 | Catalog + storage     | **Apache Iceberg v3** REST catalog + Index + Table | `repoio-catalog/` *(new)*          |
-| Decision optimisation | **Google OR-Tools** (CP-SAT) — thresholds, steward assignment, blocking selection, cluster resolution (ADR-0013) | `repoio-stream/`, `repoio-service/` |
+| Decision optimisation | **Google OR-Tools** (CP-SAT) — thresholds, steward assignment, blocking selection, cluster resolution (ADR-0013); approval routing for team steps and delegate suggestions (ADR-0019) | `repoio-stream/`, `repoio-service/` |
 | Ontology / semantics  | **Apache Jena** (RDF, OWL/RDFS, SPARQL, SHACL, inference) | `repoio-ontology/` *(new)*       |
 | Query engines         | Trino, Spark SQL (ad-hoc)                            | —                                  |
 | REST / GraphQL app    | **Dropwizard 4** (Java 17), JDBI3, Jersey            | `repoio-service/`                  |
@@ -797,6 +797,18 @@ The Workflow Designer is an authoring experience, not the workflow engine.
   manages task state, retries, approvals and audit history.
 - **Events:** publish relevant workflow events through Kafka where
   asynchronous integration is required.
+- **SLA ownership (ADR-0019):** every task has an **owner**, who is
+  accountable for its SLA, and a **handled by** person. Delegation,
+  assignment to someone else and a steward reassign change the handler
+  only; the SLA keeps counting against the owner and the clock never
+  restarts. Escalation goes to the owner.
+- **Optimisation in workflows (ADR-0019):** approval steps addressed to a
+  team get a routing proposal from the same CP-SAT assignment service as
+  the steward queue (grants, segregation of duties, out of office and
+  capacity as hard constraints; SLA, then load, then continuity), plus a
+  delegate suggestion for owners who are away without one. Runs suggests
+  each approval step's SLA from engine history (a quantile, not a solver).
+  A lead applies proposals; nothing is approved by a solver.
 
 **Decision: integrate a dedicated workflow engine, with Flowable as the
 initial candidate.** The flow designer is the authoring component only; it

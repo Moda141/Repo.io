@@ -63,7 +63,8 @@ matched.<entity> → [survivorship] → golden.<entity> + changes.<entity>
    touched component by correlation clustering with steward must- and
    cannot-links. Never transitive closure alone; a broken chain is a
    *conflict* for review, never an auto-merge. Every solve is time-limited
-   and its inputs/result are audited.
+   and its inputs/result are audited. A reassigned review pair keeps its
+   first assignee as the SLA owner (ADR-0019).
 
 ## Implementation notes
 
