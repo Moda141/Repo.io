@@ -333,8 +333,8 @@ sap.ui.define([
 				iss = this._issues.filter(function (i) { return i.si === si && i.fi === fi; }), err = iss.filter(function (i) { return i.level === "error"; }),
 				badges = [this._badge(this.text("ts.w." + wdg), "None", ic(WIDGET_ICON[wdg] || "text"))];
 			// A dropdown says where its values come from: a reference list (Reference data) or an enum fixed in the model
-			if (d.list && this._T().refLists[d.list]) { badges.push(this._badge(this.text("ts.p.refList") + ": " + (this._ar() ? this._T().refLists[d.list].ar : this._T().refLists[d.list].en), "Information", "sap-icon://database")); }
-			else if (d.enum) { badges.push(this._badge(this.text("ts.p.enumShort"), "Information", "sap-icon://list")); }
+			if (d.enum) { badges.push(this._badge(this.text("ts.p.enumShort"), "Information", "sap-icon://list")); }
+			else if (d.list && this._T().refLists[d.list]) { badges.push(this._badge(this.text("ts.p.refList") + ": " + (this._ar() ? this._T().refLists[d.list].ar : this._T().refLists[d.list].en), "Information", "sap-icon://database")); }
 			if (d.required) { badges.push(this._badge(this.text("ts.b.schemaReq"), "Warning")); } else if (c.required) { badges.push(this._badge(this.text("ts.b.req"), "Warning")); }
 			if (c.path === this._scopeField() && this.S.scoped(this._w) && this._w.accountType) { badges.push(this._badge(this.text("ts.fixedScope", [this._valText(d.list, this._w.accountType)]), "Success", "sap-icon://locked")); }
 			if (!this.S.src(c.path, this._w.target)) { badges.push(this._badge(this.text("ts.b.noColumn", [this._sysName(this._w.target)]), "Error")); }
@@ -427,7 +427,7 @@ sap.ui.define([
 		/* Lists a custom field may bind to: the reference lists with values in the template's source system */
 		_bindableLists: function () {
 			var T = this._T(), sys = this._w.target, ar = this._ar();
-			return Object.keys(T.refLists).filter(function (k) { return T.refLists[k].values.some(function (v) { return v.systems.indexOf(sys) >= 0; }); })
+			return Object.keys(T.refLists).filter(function (k) { return k.indexOf("enum:") !== 0 && T.refLists[k].values.some(function (v) { return v.systems.indexOf(sys) >= 0; }); })
 				.map(function (k) { return { key: k, text: (ar ? T.refLists[k].ar : T.refLists[k].en) + " (" + k + ")" }; })
 				.sort(function (a, b) { return a.text.localeCompare(b.text); });
 		},
@@ -437,7 +437,10 @@ sap.ui.define([
 			var sync = function (keep) { that.S.setCustom(that._w.customFields); that._changed(keep); };
 			rows.push(this._row(this.text("ts.cf.nameAr"), new Input({ value: c.ar, textDirection: "RTL", editable: editable, change: function (e) { c.ar = e.getParameter("value"); sync(true); that._renderCanvas(); that._renderPalette(); } }), "", true));
 			rows.push(this._row(this.text("ts.cf.nameEn"), new Input({ value: c.en, textDirection: "LTR", editable: editable, change: function (e) { c.en = e.getParameter("value"); sync(true); that._renderCanvas(); that._renderPalette(); } }), "", true));
-			if (c.type === "ref" || c.type === "refMulti") {
+			if ((c.type === "ref" || c.type === "refMulti") && c.enum) {
+				rows.push(this._row(this.text("ts.cf.enumValues"), new TextArea({ width: "100%", rows: 5, editable: editable, value: this._enumText(c.enum),
+					change: function (e) { var v = that._parseEnum(e.getParameter("value")); if (v.length >= 2) { c.enum = v; that._pv = null; sync(); that._renderCanvas(); } } }), this.text("ts.cf.enumHint"), true));
+			} else if (c.type === "ref" || c.type === "refMulti") {
 				rows.push(this._row(this.text("ts.cf.list"), new Select({ width: "100%", forceSelection: false, enabled: editable, selectedKey: c.list || "",
 					items: [new Item({ key: "", text: "" })].concat(this._bindableLists().map(function (l) { return new Item({ key: l.key, text: l.text }); })),
 					change: function (e) { c.list = e.getSource().getSelectedKey(); that._pv = null; sync(); } }), this.text("ts.cf.listHint"), true));
@@ -454,25 +457,41 @@ sap.ui.define([
 			return rows;
 		},
 		_domainLabel: function () { return this._m.getProperty("/domainText"); },
+		/* Enum values typed by the author, one per line: "Arabic | English" */
+		_parseEnum: function (t) {
+			var seen = {};
+			return String(t || "").split(/\n/).map(function (l) { return l.split("|").map(function (x) { return x.trim(); }); })
+				.filter(function (p) { return p[0] && p[1]; })
+				.map(function (p, i) { var code = p[1].toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 20) || "V" + (i + 1);
+					while (seen[code]) { code += "_"; } seen[code] = 1; return { code: code, ar: p[0], en: p[1] }; });
+		},
+		_enumText: function (e) { return (e || []).map(function (v) { return v.ar + " | " + v.en; }).join("\n"); },
 		onNewCustom: function () {
-			var that = this, T = this._T(), m = new JSONModel({ en: "", ar: "", type: "text", list: "", match: false, helpEn: "", helpAr: "",
+			var that = this, T = this._T(), m = new JSONModel({ en: "", ar: "", type: "text", list: "", match: false, helpEn: "", helpAr: "", vsrc: "", enumText: "", ok: false,
 				types: (T.customTypes || []).map(function (k) { return { key: k, text: that.text("ts.t." + k) }; }), lists: this._bindableLists() });
 			var dlg = new Dialog({ title: this.text("ts.cf.title"), contentWidth: "30rem", draggable: true, content: [new VBox(bare({ items: [
 				new Text({ text: this.text("ts.cf.intro") }).addStyleClass("repoioMuted"),
 				this._row(this.text("ts.cf.nameAr"), new Input({ value: "{cf>/ar}", textDirection: "RTL", valueLiveUpdate: true }), "", true),
 				this._row(this.text("ts.cf.nameEn"), new Input({ value: "{cf>/en}", textDirection: "LTR", valueLiveUpdate: true }), "", true),
 				this._row(this.text("ts.cf.type"), new Select({ width: "100%", selectedKey: "{cf>/type}", items: { path: "cf>/types", template: new Item({ key: "{cf>key}", text: "{cf>text}" }) } }), "", true),
+				// A dropdown's values: a reference list from Reference data, or an enum the author types here (no default)
 				new VBox(bare({ visible: "{= ${cf>/type} === 'ref' || ${cf>/type} === 'refMulti' }", items: [
-					this._row(this.text("ts.cf.list"), new Select({ width: "100%", forceSelection: false, selectedKey: "{cf>/list}", items: { path: "cf>/lists", template: new Item({ key: "{cf>key}", text: "{cf>text}" }) } }), this.text("ts.cf.listHint"), true)
+					this._row(this.text("ts.cf.vsrc"), new RadioButtonGroup({ selectedIndex: "{= ${cf>/vsrc} === 'ref' ? 0 : ${cf>/vsrc} === 'enum' ? 1 : -1 }", columns: 2,
+						select: function (e) { m.setProperty("/vsrc", e.getParameter("selectedIndex") === 0 ? "ref" : "enum"); check(); },
+						buttons: [new RadioButton({ text: this.text("ts.p.refList") }), new RadioButton({ text: this.text("ts.cf.enumOpt") })] }), "", true),
+					new VBox(bare({ visible: "{= ${cf>/vsrc} === 'ref' }", items: [
+						this._row(this.text("ts.cf.list"), new Select({ width: "100%", forceSelection: false, selectedKey: "{cf>/list}", items: { path: "cf>/lists", template: new Item({ key: "{cf>key}", text: "{cf>text}" }) } }), this.text("ts.cf.listHint"), true)] })),
+					new VBox(bare({ visible: "{= ${cf>/vsrc} === 'enum' }", items: [
+						this._row(this.text("ts.cf.enumValues"), new TextArea({ width: "100%", rows: 5, value: "{cf>/enumText}", valueLiveUpdate: true, placeholder: "نعم | Yes\nلا | No" }), this.text("ts.cf.enumHint"), true)] }))
 				] })),
 				this._row(this.text("ts.cf.helpAr"), new Input({ value: "{cf>/helpAr}", textDirection: "RTL" })),
 				this._row(this.text("ts.cf.helpEn"), new Input({ value: "{cf>/helpEn}", textDirection: "LTR" })),
 				new CheckBox({ text: this.text("ts.cf.matchText"), selected: "{cf>/match}" }),
 				new MessageStrip({ text: this.text("ts.cf.note"), type: "Information", showIcon: true })
 			] })).addStyleClass("sapUiSmallMargin repoioTsCfForm")],
-			beginButton: new Button({ text: this.text("ts.cf.add"), type: "Emphasized", enabled: "{= !!${cf>/en} && !!${cf>/ar} && ((${cf>/type} !== 'ref' && ${cf>/type} !== 'refMulti') || !!${cf>/list}) }", press: function () {
+			beginButton: new Button({ text: this.text("ts.cf.add"), type: "Emphasized", enabled: "{cf>/ok}", press: function () {
 				var d = m.getData(), key = that._keyFrom(d.en), def = { key: key, en: d.en, ar: d.ar, type: d.type, match: !!d.match };
-				if (d.type === "ref" || d.type === "refMulti") { def.list = d.list; }
+				if (d.type === "ref" || d.type === "refMulti") { if (d.vsrc === "enum") { def.enum = that._parseEnum(d.enumText); } else { def.list = d.list; } }
 				if (d.helpEn || d.helpAr) { def.help = { en: d.helpEn, ar: d.helpAr }; }
 				that._w.customFields.push(def);
 				if (def.match) { that._w.settings.matchFields = (that._w.settings.matchFields || []).concat(["c:" + key]); }
@@ -482,6 +501,11 @@ sap.ui.define([
 			} }),
 			endButton: new Button({ text: this.text("common.cancel"), press: function () { dlg.close(); } }),
 			afterClose: function () { dlg.destroy(); } });
+			var check = function () {
+				var d = m.getData(), lst = d.type === "ref" || d.type === "refMulti";
+				m.setProperty("/ok", !!d.en && !!d.ar && (!lst || (d.vsrc === "ref" && !!d.list) || (d.vsrc === "enum" && that._parseEnum(d.enumText).length >= 2)));
+			};
+			m.attachPropertyChange(check);
 			dlg.setModel(m, "cf");
 			this.getView().addDependent(dlg);
 			dlg.open();

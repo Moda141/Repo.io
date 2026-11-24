@@ -26,7 +26,8 @@
 						<VBox class="repoioGrFilter"><Label text="{i18n>rd.code}"/><Text text="{rl>/code}" class="repoioMono repoioTsHeadVal" textDirection="LTR"/></VBox>
 						<VBox class="repoioGrFilter"><Label text="{i18n>tl.vf.domain}"/><Text text="{rl>/domainText}" class="repoioTsHeadVal"/></VBox>
 						<VBox class="repoioGrFilter"><Label text="{i18n>tl.vf.system}"/><Text text="{rl>/systemText}" class="repoioTsHeadVal"/></VBox>
-						<VBox class="repoioGrFilter"><Label text="{i18n>tl.c.owner}"/><rc:PersonLink name="{rl>/owner}" showName="true" class="repoioTsHeadVal"/></VBox>
+						<VBox class="repoioGrFilter"><Label text="{i18n>rd.own.owner}"/><rc:PersonLink name="{rl>/owner}" showName="true" class="repoioTsHeadVal"/></VBox>
+							<VBox class="repoioGrFilter"><Label text="{i18n>rd.own.backup}"/><rc:PersonLink name="{rl>/backup}" showName="true" class="repoioTsHeadVal"/></VBox>
 						<VBox class="repoioGrFilter"><Label text="{i18n>rd.c.origin}"/>
 								<HBox alignItems="Center" renderType="Bare">
 									<core:Icon src="{= ${rl>/origin} === 'source' ? 'sap-icon://connected' : 'sap-icon://excel-attachment' }" class="repoioRlIcon"/>
@@ -47,6 +48,7 @@
 					<IconTabFilter key="values" text="{i18n>rd.tab.values}" count="{rl>/valueCount}">
 						<VBox renderType="Bare">
 							<MessageStrip text="{rl>/treeHint}" type="Information" showIcon="true" class="repoioRlStrip"/>
+								<MessageStrip text="{rl>/approverHint}" type="Warning" showIcon="true" class="repoioRlStrip" visible="{= !!${rl>/approverHint} &amp;&amp; ${rl>/waiting} > 0 }"/>
 							<t:TreeTable id="rlTree" rows="{path: 'rl>/tree', parameters: {arrayNames: ['nodes'], numberOfExpandedLevels: 1}}"
 								selectionMode="MultiToggle" rowSelectionChange=".onRowSelect" visibleRowCountMode="Auto" minAutoRowCount="14"
 								enableColumnReordering="false" class="repoioRlTree">

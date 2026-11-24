@@ -65,10 +65,15 @@ sap.ui.define([], function () {
 		},
 		/* Custom fields of the template (ADR-0015 §1c): addressed as "c:<key>", kept with the request, no source column */
 		setCustom: function (list) {
-			var m = {};
+			var m = {}, self = this;
 			(list || []).forEach(function (c) {
-				var sys = { c4c: "custom", erp: "custom", sf: "custom" };
-				m["c:" + c.key] = { path: "c:" + c.key, en: c.en, ar: c.ar, type: c.type, list: c.list, help: c.help, required: false, custom: true, match: !!c.match, src: sys };
+				var sys = { c4c: "custom", erp: "custom", sf: "custom" }, lst = c.list;
+				// An enum the author typed on the template (ADR-0015 §1d): served like a list, in every system, never written back
+				if (c.enum && c.enum.length) {
+					lst = "enum:" + c.key;
+					self.T.refLists[lst] = { en: c.en, ar: c.ar, enum: true, values: c.enum.map(function (v) { return { code: v.code, en: v.en, ar: v.ar, systems: [] }; }) };
+				}
+				m["c:" + c.key] = { path: "c:" + c.key, en: c.en, ar: c.ar, type: c.type, list: lst, enum: c.enum, help: c.help, required: false, custom: true, match: !!c.match, src: sys };
 			});
 			this._custom = m;
 		},
@@ -86,7 +91,7 @@ sap.ui.define([], function () {
 			if (!L) { return []; }
 			return L.values.filter(function (v) {
 				// A tree list chosen at its leaves offers no category nodes (ADR-0017 §2)
-				return !(L.leafOnly && v.node) && (!system || v.systems.indexOf(system) >= 0) && (parentValue === undefined || !v.parents || v.parents.indexOf(parentValue) >= 0);
+				return !(L.leafOnly && v.node) && (L.enum || !system || v.systems.indexOf(system) >= 0) && (parentValue === undefined || !v.parents || v.parents.indexOf(parentValue) >= 0);
 			});
 		},
 		/* The largest number of values a list has in any one system (radio buttons allow at most five) */
@@ -148,7 +153,7 @@ sap.ui.define([], function () {
 			if ((type.key === "create" || tpl.origin === "custom") && !tpl.settings.matchCheck) { add("error", "ts.chk.matchRequired"); }
 			(tpl.settings.matchFields || []).forEach(function (p) { if (self.isCustom(p) && !onForm[p]) { add("error", "ts.chk.matchFieldOff", [p]); } });
 			(tpl.customFields || []).forEach(function (c) {
-				if ((c.type === "ref" || c.type === "refMulti") && !self.T.refLists[c.list]) { add("error", "ts.chk.customNoList", ["c:" + c.key], onForm["c:" + c.key]); }
+				if ((c.type === "ref" || c.type === "refMulti") && !(c.enum && c.enum.length >= 2) && !self.T.refLists[c.list]) { add("error", "ts.chk.customNoList", ["c:" + c.key], onForm["c:" + c.key]); }
 			});
 			tpl.sections.forEach(function (s, si) {
 				if (!s.fields.length) { add("warning", "ts.chk.emptySection", [s.en || s.ar], { si: si, fi: -1 }); }

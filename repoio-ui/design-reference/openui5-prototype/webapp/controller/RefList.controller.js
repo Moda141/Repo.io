@@ -69,6 +69,11 @@ sap.ui.define([
 			m.setProperty("/domainText", l.domains.map(function (d) { return that._domainText(d); }).join("، ") || "–");
 			m.setProperty("/systemText", l.systems.map(function (s) { return R.systemNames[s]; }).join(" · "));
 			m.setProperty("/owner", l.owner);
+			m.setProperty("/backup", l.backup || "");
+			// Who approves (ADR-0017 §4): the list's owner; the backup approves what the owner proposed
+			var me = R.me;
+			m.setProperty("/approver", me === l.owner || me === l.backup);
+			m.setProperty("/approverHint", me === l.owner || me === l.backup ? "" : this.text("rd.own.notYou", [this.personLabel(l.owner), this.personLabel(l.backup || "")]));
 			m.setProperty("/seedText", seeds.map(function (s) { return (R.systemNames[s] || s) + ": " + l.seed[s].column; }).join("\n"));
 			m.setProperty("/sys", { c4c: l.systems.indexOf("c4c") > -1, erp: l.systems.indexOf("erp") > -1, sf: l.systems.indexOf("sf") > -1 });
 			var kind = this._kind(l);
@@ -182,7 +187,7 @@ sap.ui.define([
 		},
 		onRowSelect: function () {
 			var s = this._selected ? this._selected() : [];
-			this._m.setProperty("/can", { approve: s.some(function (r) { return waits(r.value); }), retire: s.some(function (r) { return r.value.status === "approved" && !r.value.pending; }) });
+			this._m.setProperty("/can", { approve: !!this._m.getProperty("/approver") && s.some(function (r) { return waits(r.value); }), retire: s.some(function (r) { return r.value.status === "approved" && !r.value.pending; }) });
 		},
 		_now: function () { var n = this.getOwnerComponent().getModel("users").getProperty("/now") || "2026-11-23T16:00"; return n.replace("T", " ").slice(0, 16); },
 		_log: function (en, ar) { this._l.history.unshift({ at: this._now(), who: this._R().me, en: en, ar: ar }); },
@@ -209,7 +214,10 @@ sap.ui.define([
 			var that = this, me = this._R().me, l = this._l, P = l.parent && this._list(l.parent), done = [], skipped = [];
 			this._selected().filter(function (r) { return waits(r.value); }).forEach(function (r) {
 				var v = r.value, nv = v.pending ? v.pending.value : v;
-				if ((v.pending ? v.pending.by : v.by) === me) { skipped.push(that.text("rd.skip.own", [that._nm(v)])); return; }
+				var by = v.pending ? v.pending.by : v.by;
+				if (by === me) { skipped.push(that.text("rd.skip.own", [that._nm(v)])); return; }
+				// The owner approves; the backup approves only what the owner proposed
+				if (me !== l.owner && !(me === l.backup && by === l.owner)) { skipped.push(that.text("rd.skip.owner", [that._nm(v), that.personLabel(l.owner)])); return; }
 				var badParent = (nv.parents || []).filter(function (p) { var pv = P && P.values.filter(function (x) { return x.code === p; })[0]; return !pv || pv.status !== "approved"; });
 				var badUp = nv.up && !l.values.some(function (x) { return x.code === nv.up && x.status === "approved"; });
 				if (badParent.length || badUp) { skipped.push(that.text("rd.skip.parent", [that._nm(v)])); return; }

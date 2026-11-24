@@ -833,6 +833,8 @@ REQUEST_VALUES = {
 # ---------------------------------------------------------------------------------------------------------------------
 # Reference data management (ADR-0017): list metadata, hierarchies, codes per system, proposals, usage.
 OWNERS = {"customers": "سارة عادل", "vendors": "هالة سمير", "products": "كريم فوزي", "employees": "هالة سمير"}
+# Every list has one owner who approves its values, and a backup who approves what the owner proposed (ADR-0017 §4)
+BACKUP = {"سارة عادل": "محمد", "هالة سمير": "كريم فوزي", "كريم فوزي": "هالة سمير", "محمد": "سارة عادل"}
 # Explicit parent lists where no schema cascade says it (EDU_ADMIN is a custom-field list)
 PARENT_LIST = {"EDU_ADMIN": "GOVERNORATE"}
 # Codes that differ in a system (crosswalk): list → system → master code → system code
@@ -938,7 +940,7 @@ def build_refdata():
         updated = "2026-%02d-%02d %02d:%02d" % (rnd.randint(6, 11), rnd.randint(1, 22), rnd.randint(8, 17), rnd.choice([0, 15, 30, 45]))
         lists.append({
             "code": code, "en": L["en"], "ar": L["ar"], "domains": doms, "systems": systems, "parent": parent.get(code, ""),
-            "children": [], "levels": L.get("levels", []), "leafOnly": bool(L.get("leafOnly")), "owner": owner,
+            "children": [], "levels": L.get("levels", []), "leafOnly": bool(L.get("leafOnly")), "owner": owner, "backup": BACKUP.get(owner, "محمد"),
             "version": rnd.randint(1, 9), "updated": updated, "origin": origin,
             "lastSync": updated if origin == "source" else "",
             "lastUpload": ({"file": code.lower().replace("_", "-") + "-2026-11.xlsx", "at": updated, "by": owner, "rows": len(vals), "accepted": len(vals), "rejected": 0}

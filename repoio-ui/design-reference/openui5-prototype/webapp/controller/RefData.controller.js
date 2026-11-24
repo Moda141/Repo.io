@@ -144,7 +144,10 @@ sap.ui.define([
 				TM = this.getOwnerComponent().getModel("templates").getData(),
 				doms = (this.data().getProperty("/domains") || []).filter(function (d) { return (TM.grants || []).indexOf(d.id) > -1; }),
 				C = RS.catalog(this);
-			var m = new JSONModel({ origin: -1, sources: [RS.blank()], ar: "", en: "", domains: [],
+			var stewards = {};
+			R.lists.forEach(function (l) { stewards[l.owner] = 1; if (l.backup) { stewards[l.backup] = 1; } });
+			delete stewards[R.me];
+			var m = new JSONModel({ origin: -1, sources: [RS.blank()], ar: "", en: "", domains: [], backup: "",
 				kind: "flat", parent: "", levelsEn: "", levelsAr: "", leafOnly: true, ok: false, hint: "", srcDone: false });
 			/* The list code is made from the English name; the steward never types it */
 			var codeOf = function (en) {
@@ -158,7 +161,7 @@ sap.ui.define([
 					pr = d.origin === 0 ? RS.problem(C, d.sources, T) : "";
 				m.setProperty("/hint", pr.trim());
 				m.setProperty("/srcDone", d.origin === 1 || (d.origin === 0 && !pr));
-				m.setProperty("/ok", m.getProperty("/srcDone") && !!d.ar.trim() && !!d.en.trim() && d.domains.length > 0 &&
+				m.setProperty("/ok", m.getProperty("/srcDone") && !!d.ar.trim() && !!d.en.trim() && d.domains.length > 0 && !!d.backup &&
 					(d.kind !== "parent" || !!d.parent) && (d.kind !== "levels" || (lv.length >= 2 && lv.length <= 5 && lva.length === lv.length)));
 			};
 			var srcBox = new VBox();
@@ -187,6 +190,10 @@ sap.ui.define([
 				f(T("ts.cf.nameAr"), new Input({ value: "{nl>/ar}", textDirection: "RTL", valueLiveUpdate: true }), true, "{= " + chosen + " }"),
 				f(T("ts.cf.nameEn"), new Input({ value: "{nl>/en}", textDirection: "LTR", valueLiveUpdate: true }), true, "{= " + chosen + " }"),
 				f(T("tl.vf.domain"), new MultiComboBox({ width: "100%", selectedKeys: "{nl>/domains}", items: doms.map(function (d) { return new Item({ key: d.id, text: that.domainName(d) }); }) }), true, "{= " + chosen + " }"),
+				// The creator owns the list and approves its values; the backup approves what the owner proposes
+				f(T("rd.own.backup"), new Select({ width: "100%", forceSelection: false, selectedKey: "{nl>/backup}",
+					items: [new Item({ key: "", text: "" })].concat(Object.keys(stewards).map(function (k) { return new Item({ key: k, text: that.personLabel(k) }); })) }), true, "{= " + chosen + " }"),
+				new Text({ text: T("rd.own.note"), visible: "{= " + chosen + " }" }).addStyleClass("repoioUmMuted repoioDqTh sapUiSmallMarginBottom"),
 				f(T("rd.c.hier"), new SegmentedButton({ selectedKey: "{nl>/kind}", items: ["flat", "parent", "levels"].map(function (k) {
 					return new SegmentedButtonItem({ key: k, text: T(k === "flat" ? "rd.flat" : k === "parent" ? "rd.nl.underParent" : "rd.kind.levels") }); }) }), false, "{= " + chosen + " }"),
 				f(T("rd.nl.parent"), new Select({ width: "100%", forceSelection: false, selectedKey: "{nl>/parent}",
@@ -202,7 +209,7 @@ sap.ui.define([
 						systems = d.origin === 0 ? srcs.map(function (x) { return x.c.sys; }) : Object.keys(R.systemNames).filter(function (s) { return d.domains.some(function (dm) { return (TM.systems[dm] || []).indexOf(s) > -1; }); }),
 						lv = d.kind === "levels" ? d.levelsEn.split(",").map(function (x, i) { return { en: x.trim(), ar: d.levelsAr.split(/[,،]/)[i].trim() }; }) : [],
 						l = { code: code, en: d.en.trim(), ar: d.ar.trim(), domains: d.domains, systems: systems, parent: d.kind === "parent" ? d.parent : "", children: [],
-							levels: lv, leafOnly: d.kind === "levels" && d.leafOnly, owner: R.me, version: 1, updated: now, origin: d.origin === 0 ? "source" : "upload",
+							levels: lv, leafOnly: d.kind === "levels" && d.leafOnly, owner: R.me, backup: d.backup, version: 1, updated: now, origin: d.origin === 0 ? "source" : "upload",
 							lastSync: "", lastUpload: null, syncNew: [], seed: {}, values: [], usedBy: [],
 							history: [{ at: now, who: R.me, en: "List created", ar: "أُنشئت القائمة" }] };
 					srcs.forEach(function (x, i) {
