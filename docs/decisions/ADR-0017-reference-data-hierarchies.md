@@ -145,6 +145,12 @@ system's code. A value is offered only for the systems it is valid in.
   Values that are only found in the source and never approved (typos,
   retired codes) never become choices. Their rows are reported for
   cleansing.
+- **Approval by the list's owner.** Every list has an **owner**, who
+  approves or rejects its proposed values and changes, and a **backup
+  approver**, who approves what the owner proposed (nobody approves their
+  own proposal). The steward who creates a list owns it and names the
+  backup. Other stewards can see the list and propose through its origin,
+  but cannot approve.
 - Each approval publishes a new list version, and every change is audited.
 - **Deleting a list** is allowed only when nothing depends on it: no
   template field or custom field uses it and no child list sits under it.

@@ -114,9 +114,16 @@ management: coded source columns, custom list fields, the values offered in
 conditions and defaults, and the document types of required attachments. A
 template never holds its own list of values, and the studio never reads raw
 column values as choices. A dropdown therefore always says where its values
-come from: a **reference list** (named, linking to Reference data) or an
-**enum** fixed in the model schema (a small closed set that changes only with
-a model version, not through Reference data). A missing list or value is requested from
+come from, and the author chooses it (no default):
+- a **reference list** from Reference data (named, linking to the list); or
+- an **enum the author types on the template**: a small closed set (for
+  example *Preferred visit time*: morning, noon, evening), one value per
+  line in Arabic and English, at least two. It is kept with the template
+  version and never written back.
+
+A field mapped to a source column always uses a reference list, because its
+codes must match the source system. An enum is for custom and request-only
+fields; a set shared by several templates belongs in Reference data. A missing list or value is requested from
 Reference data management and appears after a steward approves it.
 
 ### 1e. Workflows depend on templates, not the reverse
