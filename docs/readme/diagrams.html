@@ -230,5 +230,34 @@ board({
   notes: [{s: 2, x: 40, y: 445, w: 740, h: 150, k: 'Rule', title: 'No direct edits', text: 'Golden records change only through a request and its workflow. Write-back to the source runs only when the workflow has a Write-back step.'}],
   legend: ['Template', 'Request', 'Duplicate check', 'Approvals', 'Golden record', 'Write-back'], legendSteps: [1, 2, 3, 7, 6, 8],
 });
+
+/* ---------- 4. Collaboration ---------- */
+board({
+  id: 'collab', w: 1600, h: 850,
+  title: 'People work together around the data', sub: 'Requesters, approvers, stewards, data owners and administrators, in one console', by: 'Collaboration',
+  regions: [{x: 40, y: 400, w: 960, h: 290, label: 'Domain channel', hint: '(Feeds)', icon: 'messages-square', col: C[3], bottom: true}],
+  links: [
+    {s: 3, p: [[170, 320], [170, 428]]},
+    {s: 3, p: [[485, 320], [485, 428]]},
+    {s: 3, p: [[800, 320], [800, 428]]},
+    {s: 3, p: [[1115, 320], [1115, 360], [960, 360], [960, 400]], end: false},
+    {s: 7, p: [[1430, 320], [1430, 448]]},
+    {s: 5, p: [[1000, 545], [1048, 545]]},
+  ],
+  cards: [
+    {s: 1, n: 1, x: 40, y: 175, w: 260, h: 145, icon: 'file-input', title: 'Requesters', sub: 'submit and follow requests'},
+    {s: 2, n: 2, x: 355, y: 175, w: 260, h: 145, icon: 'users', title: 'Approvers', sub: 'team steps, routed'},
+    {s: 4, n: 3, x: 670, y: 175, w: 260, h: 145, icon: 'user-check', title: 'Stewards', sub: 'review pairs, fix records'},
+    {s: 6, n: 4, x: 985, y: 175, w: 260, h: 145, icon: 'shield-check', title: 'Data owners', sub: 'own domains and lists'},
+    {s: 7, n: 5, x: 1300, y: 175, w: 260, h: 145, icon: 'megaphone', title: 'Administrators', sub: 'access, announcements'},
+    {s: 3, n: 6, x: 70, y: 430, w: 210, h: 160, icon: 'message-square', title: 'Posts', sub: 'updates to a domain'},
+    {s: 3, n: 6, x: 300, y: 430, w: 210, h: 160, icon: 'messages-square', title: 'Comments', sub: 'on posts and events'},
+    {s: 3, n: 6, x: 530, y: 430, w: 210, h: 160, icon: 'at-sign', title: 'Mentions', sub: 'ask a colleague'},
+    {s: 3, n: 6, x: 760, y: 430, w: 210, h: 160, icon: 'activity', title: 'Activity', sub: 'merges, requests, changes'},
+    {s: 5, n: 7, x: 1050, y: 450, w: 230, h: 200, icon: 'bell', title: 'Notification tray', sub: 'personal', pills: ['Needs you', 'Conversations']},
+    {s: 7, n: 8, x: 1300, y: 450, w: 260, h: 200, icon: 'megaphone', title: 'Announcements', sub: 'audience · publish window', pills: ['pinned on Home']},
+  ],
+  notes: [{s: 8, x: 40, y: 715, w: 1520, h: 120, k: 'Rule', title: 'Awareness, never authority', text: 'Nothing posted changes data. Decisions happen on the record, pair or request, and the audit trail stays the record.'}],
+});
 </script>
 </body></html>

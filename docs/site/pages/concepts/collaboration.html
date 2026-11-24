@@ -1,0 +1,63 @@
+<!-- title: Collaboration | description: Requesters, approvers, stewards, data owners and administrators work together in the console: governed work through requests and assignments, conversation in domain channels, and a personal tray of what needs you. -->
+
+<figure><img src="img/collaboration.webp" alt="People work together around the data: requesters, approvers, stewards, data owners and administrators meet in domain channels, a personal notification tray and announcements" loading="lazy"></figure>
+
+<h2>Two kinds of collaboration</h2>
+<p>Repo.io separates the work that changes data from the conversation around it.</p>
+<table class="tbl">
+<thead><tr><th></th><th>Governed work</th><th>Conversation</th></tr></thead>
+<tbody>
+<tr><td>Where</td><td>Requests, approvals, match review, quarantine, reference lists</td><td>Feeds, comments, mentions, announcements</td></tr>
+<tr><td>Changes data</td><td>Yes, through the request, its workflow and the audit trail</td><td>Never</td></tr>
+<tr><td>Who sees it</td><td>The people the step is assigned to, within their grants</td><td>Users with a grant on the domain</td></tr>
+<tr><td>Record of truth</td><td>The change request and the audit log</td><td>Awareness only</td></tr>
+</tbody></table>
+
+<h2>Who works with whom</h2>
+<table class="tbl">
+<thead><tr><th>Role</th><th>Works with others by</th></tr></thead>
+<tbody>
+<tr><td>Requester</td><td>Submits a request from a template, sees similar records before submitting, and follows the request through its approvals.</td></tr>
+<tr><td>Approver</td><td>Approves or returns a request at a workflow step. A team step routes each task to one member; an absent approver gets a delegate.</td></tr>
+<tr><td>Steward</td><td>Reviews match pairs assigned to them, resolves clusters and fixes quarantined records. Sensitive decisions need a second steward.</td></tr>
+<tr><td>Data owner</td><td>Owns a domain: approves workflow versions, model changes and the values of their reference lists.</td></tr>
+<tr><td>Team lead</td><td>Applies the proposed assignment of a team's tasks and owns tasks that are not assigned yet.</td></tr>
+<tr><td>Administrator</td><td>Manages users, teams and roles, publishes announcements and moderates discussions.</td></tr>
+</tbody></table>
+
+<h2>Shared work, clear accountability</h2>
+<ul>
+  <li><b>Assignment.</b> Match pairs and team approval tasks are assigned by deadline, load and domain access, never to the requester. A lead or steward applies the proposal; see <a href="/architecture/operations-research/">Operations research</a>.</li>
+  <li><b>Delegation.</b> Work can be delegated or reassigned, but the SLA stays with its owner and the clock never restarts; see <a href="/concepts/workflows/">Workflows, approvals and SLAs</a>.</li>
+  <li><b>Four eyes.</b> Authors cannot approve their own changes, and accepting or discarding a quarantined record needs a reason and a second steward.</li>
+</ul>
+<figure><img src="img/wf-assign.webp" alt="Auto-assign proposal for the tasks of a team approval step" loading="lazy"><figcaption>Auto-assign for a team approval step: one member per task, and a delegate for an owner who is away.</figcaption></figure>
+
+<h2>Domain channels</h2>
+<p>Every domain has a channel in <a href="/console/feeds/">Feeds</a>. It shows what happened in the domain (merges, changes, requests, quality results) next to what people say about it.</p>
+<ul>
+  <li><b>Posts:</b> share an update with the domain channel, optionally about a record, pair, request or workflow.</li>
+  <li><b>Comments and replies:</b> on a post or on an activity event, for example "why was this merged?".</li>
+  <li><b>Mentions:</b> type <code>@</code> to ask a colleague. Only people with a grant on the domain are notified.</li>
+  <li><b>Likes and saves:</b> react to a post or comment, and save it to read later.</li>
+  <li><b>Follow:</b> follow a domain or a single record. Tabs show Latest, Important, Following and Saved.</li>
+</ul>
+<figure><img src="img/collab-feeds.webp" alt="A post in the Customer channel with comments and a mention" loading="lazy"><figcaption>A conversation in the Customer channel: a post, a reply, and a mention asking for a data quality test.</figcaption></figure>
+<p>Discussions are text only, with links to console objects; files belong in requests and records. Authors can edit or delete their own posts, and administrators can hide any post. The audit log records who posted, edited or hid something, but not the text.</p>
+
+<h2>Notification tray</h2>
+<p>The bell in the top bar is personal. It has two groups:</p>
+<ul>
+  <li><b>Needs you:</b> an approval waiting for you, a pair assigned to you, a write-back conflict on your request.</li>
+  <li><b>Conversations:</b> a reply to you, a mention, likes on your post or comment.</li>
+</ul>
+<p>Each item opens its target: the request, the pair, or the post with its thread open. Mark all as read clears the count.</p>
+<figure><img src="img/collab-tray.webp" alt="The notification tray with Needs you and Conversations" loading="lazy"><figcaption>The notification tray, over Feeds.</figcaption></figure>
+
+<h2>Announcements</h2>
+<p>Administrators write announcements for an audience (all users, a role or a domain) with a publish window. An announcement moves from draft to scheduled, live and ended, and can be pinned on Home. See <a href="/console/announcements/">Announcements</a>.</p>
+
+<h2>Reports by email</h2>
+<p>A report can be sent on a schedule as a broadcast, by email with the report attached or as a link, so people outside the console stay informed. See <a href="/console/broadcasts/">Broadcasts</a>.</p>
+
+<div class="callout tip"><b>Rule</b><p>Awareness, never authority. Nothing posted in Feeds changes master data, requests, relationships or workflows. To act, open the record, pair or request and use its governed action.</p></div>

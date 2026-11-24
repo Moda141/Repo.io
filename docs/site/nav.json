@@ -8,7 +8,8 @@
     {"slug": "concepts/golden-records", "title": "Golden records and matching"},
     {"slug": "concepts/data-quality", "title": "Data quality"},
     {"slug": "concepts/templates", "title": "Requests, templates and reference data"},
-    {"slug": "concepts/workflows", "title": "Workflows, approvals and SLAs"}
+    {"slug": "concepts/workflows", "title": "Workflows, approvals and SLAs"},
+    {"slug": "concepts/collaboration", "title": "Collaboration"}
   ]},
   {"title": "Architecture", "pages": [
     {"slug": "architecture/overview", "title": "Overview"},

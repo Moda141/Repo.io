@@ -73,6 +73,10 @@ workflows.
 
 <p align="center"><img src="docs/readme/governed-change.webp" alt="Every change follows one governed path: template, request, duplicate check, approvals, golden record and write-back" width="100%"></p>
 
+### People work together around the data
+
+<p align="center"><img src="docs/readme/collaboration.webp" alt="Requesters, approvers, stewards, data owners and administrators work together through domain channels, a personal notification tray and announcements" width="100%"></p>
+
 Read the full design in [ARCHITECTURE.md](ARCHITECTURE.md) and the
 [architecture pages](https://moda141.github.io/Repo.io/architecture/overview/) of the docs.
 
@@ -98,7 +102,7 @@ Read the full design in [ARCHITECTURE.md](ARCHITECTURE.md) and the
 | **Search** | Global, Arabic-aware search across records, tables, tests and templates; values are always read from the lakehouse. |
 | **Analytics** | Analytical list reports, stories in a studio, and scheduled broadcasts to PDF, PowerPoint and Excel, rendered for each recipient's access. |
 | **APIs and AI agents** | REST and GraphQL, tokens and webhooks, and an MCP server where every agent acts with its user's own permissions. |
-| **Feeds and notifications** | Activity feeds, discussions and announcements, and a personal tray of what needs you. Awareness only; the audit trail stays the record. |
+| **Collaboration** | Domain channels with posts, comments and @mentions, a personal tray of what needs you, announcements, and assignments with clear SLA owners. Conversation never changes data; the audit trail stays the record. |
 | **Security and audit** | Entra ID sign-in, roles by department, team or user, server-side domain filtering, segregation of duties and an audit of every change. |
 | **Arabic and English** | Every screen works right to left and left to right with the same features. |
 
