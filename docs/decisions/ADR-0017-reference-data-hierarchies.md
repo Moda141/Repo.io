@@ -52,7 +52,7 @@ origin, which has **no default**, and the rest of the form follows from it:
   the English name starts from the column label. A source outside SAP
   becomes a system of the list, with its own code column in the template.
   A list can have **several sources, one column per system** (governorate
-  is held by C4C, S/4HANA and Orgarise, each with its own codes):
+  is held by C4C, S/4HANA, Orgarise and SuccessFactors, each with its own codes):
   more are added when the list is created or later with *Add source*. The
   list keeps one master code per value, and each system's code is matched
   to it through the template's `code_<system>` column (crosswalk, §3);

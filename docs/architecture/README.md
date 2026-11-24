@@ -145,7 +145,7 @@ Kafka topics (one subject per entity):
 | **Vendor**          | Procurement         | SAP ERP, payments                      |
 | **Product**         | Publishing / Supply | Books, e-books, educational kits, stationery and other sold items: ISBN registry (books), warehouse, bookshops |
 | **Author**          | Publishing          | Contracts, royalties                   |
-| **Employee**        | HR                  | Orgarise (HR and payroll) sync — ADR-0018 |
+| **Employee**        | HR                  | Orgarise (default) or SAP SuccessFactors sync — ADR-0018 |
 | **Store / Outlet**  | Retail              | POS, inventory                         |
 
 `repoio-spec/src/main/resources/json/schema/entity/` holds the JSON
