@@ -70,14 +70,14 @@ workflows.
 
 ### People work together around the data
 
-<p align="center"><img src="docs/readme/collaboration.webp" alt="Connected, accountable, aware: requesters, approvers, stewards, data owners and administrators meet in each domain channel; replies, mentions and what needs you reach the notification tray" width="100%"></p>
+<p align="center"><img src="docs/readme/collaboration-orbit.webp" alt="Connected, accountable, aware: requesters, approvers, stewards, data owners and administrators meet in each domain channel; replies, mentions and what needs you reach the notification tray" width="100%"></p>
 
 Read the full design in [ARCHITECTURE.md](ARCHITECTURE.md) and the
 [architecture pages](https://moda141.github.io/Repo.io/architecture/overview/) of the docs.
 
 ## Repo.io with SAP
 
-<p align="center"><img src="docs/readme/sap.webp" alt="Governed, connected, two-way: SAP C4C, S/4HANA, SuccessFactors and non-SAP sources flow into Repo.io and become golden records served to Databricks, Snowflake, BI, APIs, AI agents and the console; approved changes go back to C4C and S/4HANA after a check" width="100%"></p>
+<p align="center"><img src="docs/readme/sap-two-way.webp" alt="Governed, connected, two-way: SAP C4C, S/4HANA, SuccessFactors and non-SAP sources flow into Repo.io and become golden records served to Databricks, Snowflake, BI, APIs, AI agents and the console; approved changes go back to C4C and S/4HANA after a check" width="100%"></p>
 
 - **Standard interfaces only.** C4C pushes its changes; S/4HANA is read through
   delta-enabled CDS views over ODP and OData, with a read-only user and no
