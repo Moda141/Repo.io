@@ -77,7 +77,7 @@ Read the full design in [ARCHITECTURE.md](ARCHITECTURE.md) and the
 
 ## Built on Apache Iceberg v3
 
-<p align="center"><img src="docs/readme/iceberg-v3.webp" alt="Built on Apache Iceberg v3: deletion vectors for faster merges, row lineage for incremental reads, variant for flexible source fields, and an open format any engine can read" width="100%"></p>
+<p align="center"><img src="docs/readme/built-on-iceberg-v3.webp" alt="Built on Apache Iceberg v3: deletion vectors for faster merges, row lineage for incremental reads, variant for flexible source fields, and an open format any engine can read" width="100%"></p>
 
 - **Deletion vectors: faster merges.** Survivorship updates golden records
   all the time. In v3 a MERGE marks replaced rows in one small bitmap per data

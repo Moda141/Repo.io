@@ -23,7 +23,7 @@ fs.writeFileSync(path.join(work, 'diagrams.html'), html);
   await p.goto('file://' + path.join(work, 'diagrams.html'));
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(400);
-  for (const [id, name] of [['arch', 'architecture'], ['master', 'mastering-funnel'], ['change', 'governed-path'], ['collab', 'collaboration-orbit'], ['sap', 'sap-two-way'], ['iceberg', 'iceberg-v3']]) {
+  for (const [id, name] of [['arch', 'architecture'], ['master', 'mastering-funnel'], ['change', 'governed-path'], ['collab', 'collaboration-orbit'], ['sap', 'sap-two-way'], ['iceberg', 'built-on-iceberg-v3']]) {
     const png = path.join(work, name + '.png');
     await p.locator('#' + id).screenshot({path: png, omitBackground: true});
     const out = path.join(repo, 'docs/readme', name + '.webp');

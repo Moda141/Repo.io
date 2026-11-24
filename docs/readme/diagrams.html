@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- Source of the README and docs diagrams: architecture, mastering, governed-change,
-     collaboration and sap. assets/sap-logo.png is SAP's logo, a trademark of SAP SE,
-     supplied by the project owner for the Repo.io with SAP section.
+     collaboration, sap and iceberg. assets/sap-logo.png is SAP's logo, a trademark of SAP SE,
+     supplied by the project owner. assets/apache-iceberg-logo.svg is the Apache Iceberg logo from
+     the apache/iceberg repository; Apache Iceberg and its logo are trademarks of the Apache Software Foundation.
      Render with docs/readme/render.js (see the comment at its top). Every box, region
      and connector is placed by the specs at the bottom of this file. -->
 <html><head><meta charset="utf-8">
@@ -284,8 +285,7 @@ function dpill(sec, ic, x, y, icon, text, col, anchor) {
     <radialGradient id="ibg"><stop offset="0" stop-color="#7FD3FF" stop-opacity=".28"/><stop offset="1" stop-color="#7FD3FF" stop-opacity="0"/></radialGradient></defs>
     ${[560, 450, 340].map(rr => `<circle cx="${CX}" cy="${CY}" r="${rr}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="2"/>`).join('')}
     <circle cx="${CX}" cy="${CY}" r="300" fill="url(#ibg)"/>
-    <circle cx="${CX}" cy="${CY}" r="200" fill="#1A1C4C" stroke="url(#ib)" stroke-width="8"/>
-    <circle cx="${CX}" cy="${CY}" r="170" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2"/>
+    <circle cx="${CX}" cy="${CY}" r="250" fill="none" stroke="url(#ib)" stroke-width="5" stroke-opacity=".8"/>
     ${conf}
   </svg>
   <img src="logo/logo-on-dark.svg" style="position:absolute;left:100px;top:56px;height:54px" alt="">
@@ -296,10 +296,9 @@ function dpill(sec, ic, x, y, icon, text, col, anchor) {
     <div style="font:800 112px/1 Outfit;color:#fff;margin-top:6px">Apache Iceberg <span style="background:linear-gradient(90deg,#7FD3FF,#9B6BFF,${DK.PK});-webkit-background-clip:text;color:transparent">v3</span></div>
     <p style="font:500 30px/1.4 Outfit;color:#fff;margin-top:30px">Every record Repo.io keeps lives in an <span style="color:#7FD3FF">open table format</span> on your storage, and three v3 features make mastering <span style="color:#F5C451">faster and incremental</span>.</p>
   </div>
-  <div style="position:absolute;left:${CX - 170}px;top:${CY - 110}px;width:340px;text-align:center">
-    ${ic('layers', '#fff', 64)}
-    <div style="font:800 96px/1 Outfit;margin-top:8px;background:linear-gradient(90deg,#7FD3FF,#C9B5FF);-webkit-background-clip:text;color:transparent">v3</div>
-    <div style="font:600 20px Inter;color:${DK.MUT};margin-top:8px;letter-spacing:.12em">TABLE SPEC</div></div>
+  <div style="position:absolute;left:${CX - 300}px;top:${CY - 115}px;width:600px;height:200px;border-radius:28px;background:#fff;box-shadow:0 24px 70px rgba(0,0,0,.45),0 0 60px rgba(127,211,255,.25);display:grid;place-items:center">
+    <img src="assets/apache-iceberg-logo.svg" style="width:500px;height:136px;display:block" alt="Apache Iceberg"></div>
+  <div style="position:absolute;left:${CX - 150}px;top:${CY + 112}px;width:300px;display:flex;justify-content:center"><span style="font:800 40px Outfit;color:#fff;padding:6px 30px;border-radius:999px;background:linear-gradient(90deg,#3F8CFF,#8F4BD9,${DK.PK})">v3 table spec</span></div>
   <div style="position:absolute;left:100px;top:790px;width:1720px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
     ${[['scissors', 'Deletion vectors', 'Faster merges', 'Survivorship marks replaced rows in one small bitmap per file, instead of rewriting files or piling up delete files.'],
        ['history', 'Row lineage', 'Incremental by design', 'Each row keeps an ID and the commit that last changed it, so consumers read only what changed.'],
