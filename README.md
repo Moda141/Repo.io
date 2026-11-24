@@ -91,7 +91,7 @@ Read the full design in [ARCHITECTURE.md](ARCHITECTURE.md) and the
 - **Open: no lock-in.** Spark, Trino, Databricks and Snowflake read the same
   tables in place.
 
-<p align="center"><img src="docs/readme/iceberg-v2-vs-v3.webp" alt="How Iceberg v3 speeds up mastering: in v2 each MERGE adds a delete file, changes are found per file and JSON is parsed as text; in v3 one bitmap per data file, only changed rows are read, and the variant type lets engines read the fields they need" width="100%"></p>
+<p align="center"><img src="docs/readme/iceberg-v3-speed.webp" alt="How Iceberg v3 speeds up mastering: in v2 each MERGE adds a delete file, changes are found per file and JSON is parsed as text; in v3 one bitmap per data file, only changed rows are read, and the variant type lets engines read the fields they need" width="100%"></p>
 
 See [Built on Apache Iceberg v3](https://moda141.github.io/Repo.io/architecture/iceberg/) in the docs.
 
