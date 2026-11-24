@@ -87,7 +87,7 @@
 									<t:Column width="7rem"><Label text="{i18n>rd.c.master}"/><t:template><Text text="{rl>code}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
 									<t:Column width="6.5rem" visible="{rl>/sys/c4c}"><Label text="SAP C4C"/><t:template><Text text="{rl>c4c}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
 									<t:Column width="6.5rem" visible="{rl>/sys/erp}"><Label text="SAP ERP"/><t:template><Text text="{rl>erp}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
-									<t:Column width="7.5rem" visible="{rl>/sys/sf}"><Label text="SuccessFactors"/><t:template><Text text="{rl>sf}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
+									<t:Column width="7.5rem" visible="{rl>/sys/org}"><Label text="Orgarise"/><t:template><Text text="{rl>org}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
 									<t:Column width="11rem"><Label text="{i18n>tl.c.status}"/><t:template><ObjectStatus text="{rl>statusText}" state="{rl>statusState}" icon="{rl>statusIcon}"/></t:template></t:Column>
 									<t:Column width="8rem" hAlign="End"><Label text="{i18n>rd.c.found}"/><t:template><Text text="{rl>found}" wrapping="false"/></t:template></t:Column>
 									<t:Column width="10rem"><Label text="{i18n>rd.c.children}"/><t:template><Text text="{rl>childText}" wrapping="false"/></t:template></t:Column>

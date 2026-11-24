@@ -522,7 +522,7 @@ RECORDS = {
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Products (every sold item: books, e-books, educational kits, stationery…; ERP material master) and Employees (SAP SuccessFactors Employee Central)
+# Products (every sold item: books, e-books, educational kits, stationery…; ERP material master) and Employees (Orgarise HR)
 SCHEMA["products"] = [
     grp("identity", "Product", "المنتج", [
         f("name", "Product name (Arabic)", "اسم المنتج (عربي)", "text", True),
@@ -597,14 +597,15 @@ SRC["products"] = {
     "blockStatus": {"erp": "mm.mvke.VMSTA"}, "blockReason": {"erp": REQ}, "effectiveDate": {"erp": REQ}, "comment": {"erp": REQ}, "attachments": {"erp": REQ},
 }
 SRC["employees"] = {
-    "name": {"sf": "PerPersonal.displayName_ar"}, "nameEn": {"sf": "PerPersonal.displayName"}, "nationalId": {"sf": "PerNationalId.nationalId"},
-    "birthDate": {"sf": "PerPerson.dateOfBirth"}, "mobile": {"sf": "PerPhone.phoneNumber"}, "email": {"sf": "PerEmail.emailAddress"},
-    "state": {"sf": "PerAddressDEFLT.province"}, "employeeClass": {"sf": "EmpJob.employeeClass"}, "department": {"sf": "EmpJob.department"},
-    "jobTitle": {"sf": "EmpJob.jobCode"}, "location": {"sf": "EmpJob.location"}, "manager": {"sf": "EmpJob.managerId"},
-    "hireDate": {"sf": "EmpEmployment.startDate"},
-    "bankAccounts": {"sf": "PaymentInformationDetailV3", "cols": {"bank": {"sf": "bank"}, "iban": {"sf": "iban"}, "holder": {"sf": "accountOwner"}}},
-    "blockStatus": {"sf": "EmpJob.emplStatus"}, "blockReason": {"sf": "EmpJob.eventReason"}, "effectiveDate": {"sf": "EmpEmploymentTermination.endDate"},
-    "comment": {"sf": REQ}, "attachments": {"sf": REQ},
+    # Orgarise (HR/payroll). Its API or export is not known yet: the tables below are placeholders to replace with the real ones.
+    "name": {"org": "employee.name_ar"}, "nameEn": {"org": "employee.name_en"}, "nationalId": {"org": "employee.national_id"},
+    "birthDate": {"org": "employee.birth_date"}, "mobile": {"org": "employee.mobile"}, "email": {"org": "employee.email"},
+    "state": {"org": "employee.governorate"}, "employeeClass": {"org": "employee_job.contract_type"}, "department": {"org": "employee_job.department"},
+    "jobTitle": {"org": "employee_job.job_title"}, "location": {"org": "employee_job.location"}, "manager": {"org": "employee_job.manager_id"},
+    "hireDate": {"org": "employee.hire_date"},
+    "bankAccounts": {"org": "employee_bank", "cols": {"bank": {"org": "bank"}, "iban": {"org": "iban"}, "holder": {"org": "account_holder"}}},
+    "blockStatus": {"org": "employee.status"}, "blockReason": {"org": "employee.status_reason"}, "effectiveDate": {"org": "employee.end_date"},
+    "comment": {"org": REQ}, "attachments": {"org": REQ},
 }
 REF.update({
     "MATERIAL_TYPE": {"en": "Material type", "ar": "نوع المادة", "values": [
@@ -635,27 +636,27 @@ REF.update({
         v("CUR", "Curriculum changed", "تغيّر المنهج", ("erp",)), v("ERR", "Defect or printing error", "عيب أو خطأ طباعة", ("erp",)), v("RIG", "Rights expired", "انتهاء حقوق النشر", ("erp",)),
         v("OTH", "Other", "أخرى", ("erp",))]},
     "EMP_CLASS": {"en": "Employee class", "ar": "فئة الموظف", "values": [
-        v("P", "Permanent", "دائم", ("sf",)), v("C", "Fixed-term contract", "عقد محدد المدة", ("sf",)), v("I", "Intern", "متدرب", ("sf",)),
-        v("S", "Seasonal (book fair)", "موسمي (معرض الكتاب)", ("sf",))]},
+        v("P", "Permanent", "دائم", ("org",)), v("C", "Fixed-term contract", "عقد محدد المدة", ("org",)), v("I", "Intern", "متدرب", ("org",)),
+        v("S", "Seasonal (book fair)", "موسمي (معرض الكتاب)", ("org",))]},
     "DEPARTMENT": {"en": "Department", "ar": "الإدارة", "values": [
-        v("PUB", "Publishing", "النشر", ("sf",)), v("SAL", "Sales", "المبيعات", ("sf",)), v("EDU", "Education services", "الخدمات التعليمية", ("sf",)),
-        v("FIN", "Finance", "المالية", ("sf",)), v("IT", "IT and data", "تقنية المعلومات والبيانات", ("sf",))]},
+        v("PUB", "Publishing", "النشر", ("org",)), v("SAL", "Sales", "المبيعات", ("org",)), v("EDU", "Education services", "الخدمات التعليمية", ("org",)),
+        v("FIN", "Finance", "المالية", ("org",)), v("IT", "IT and data", "تقنية المعلومات والبيانات", ("org",))]},
     "JOB_TITLE": {"en": "Job title", "ar": "المسمى الوظيفي", "values": [
-        v("EDT", "Editor", "محرر", ("sf",), ["PUB"]), v("DSG", "Designer", "مصمم", ("sf",), ["PUB"]), v("REP", "Sales representative", "مندوب مبيعات", ("sf",), ["SAL"]),
-        v("KAM", "Key account manager", "مدير حسابات رئيسية", ("sf",), ["SAL"]), v("TRN", "Trainer", "مدرب", ("sf",), ["EDU"]),
-        v("ACC", "Accountant", "محاسب", ("sf",), ["FIN"]), v("DST", "Data steward", "مسؤول بيانات", ("sf",), ["IT"]), v("DEV", "Developer", "مطوّر", ("sf",), ["IT"])]},
+        v("EDT", "Editor", "محرر", ("org",), ["PUB"]), v("DSG", "Designer", "مصمم", ("org",), ["PUB"]), v("REP", "Sales representative", "مندوب مبيعات", ("org",), ["SAL"]),
+        v("KAM", "Key account manager", "مدير حسابات رئيسية", ("org",), ["SAL"]), v("TRN", "Trainer", "مدرب", ("org",), ["EDU"]),
+        v("ACC", "Accountant", "محاسب", ("org",), ["FIN"]), v("DST", "Data steward", "مسؤول بيانات", ("org",), ["IT"]), v("DEV", "Developer", "مطوّر", ("org",), ["IT"])]},
     "LOCATION": {"en": "Location", "ar": "مقر العمل", "values": [
-        v("HQ", "Head office – 6th of October", "المقر الرئيسي – السادس من أكتوبر", ("sf",)), v("CAI", "Cairo branch", "فرع القاهرة", ("sf",)),
-        v("ALX", "Alexandria branch", "فرع الإسكندرية", ("sf",)), v("PLT", "Printing plant", "المطبعة", ("sf",))]},
+        v("HQ", "Head office – 6th of October", "المقر الرئيسي – السادس من أكتوبر", ("org",)), v("CAI", "Cairo branch", "فرع القاهرة", ("org",)),
+        v("ALX", "Alexandria branch", "فرع الإسكندرية", ("org",)), v("PLT", "Printing plant", "المطبعة", ("org",))]},
     "EMP_STATUS": {"en": "Employment status", "ar": "حالة التوظيف", "values": [
-        v("A", "Active", "على رأس العمل", ("sf",)), v("T", "Terminated", "انتهت الخدمة", ("sf",)), v("U", "Unpaid leave", "إجازة بدون أجر", ("sf",))]},
+        v("A", "Active", "على رأس العمل", ("org",)), v("T", "Terminated", "انتهت الخدمة", ("org",)), v("U", "Unpaid leave", "إجازة بدون أجر", ("org",))]},
     "EXIT_REASON": {"en": "Reason for leaving", "ar": "سبب انتهاء الخدمة", "values": [
-        v("RES", "Resignation", "استقالة", ("sf",)), v("END", "End of contract", "انتهاء العقد", ("sf",)), v("RET", "Retirement", "تقاعد", ("sf",)),
-        v("DIS", "Dismissal", "فصل", ("sf",))]},
+        v("RES", "Resignation", "استقالة", ("org",)), v("END", "End of contract", "انتهاء العقد", ("org",)), v("RET", "Retirement", "تقاعد", ("org",)),
+        v("DIS", "Dismissal", "فصل", ("org",))]},
 })
-REF["BANK"]["values"] = [dict(x, systems=x["systems"] + ["sf"]) for x in REF["BANK"]["values"]]
-REF["GOVERNORATE"]["values"] = [dict(x, systems=x["systems"] + ["sf"]) for x in REF["GOVERNORATE"]["values"]]
-UNAPPROVED.update({("MATERIAL_GROUP", "erp"): 3, ("DEPARTMENT", "sf"): 1})
+REF["BANK"]["values"] = [dict(x, systems=x["systems"] + ["org"]) for x in REF["BANK"]["values"]]
+REF["GOVERNORATE"]["values"] = [dict(x, systems=x["systems"] + ["org"]) for x in REF["GOVERNORATE"]["values"]]
+UNAPPROVED.update({("MATERIAL_GROUP", "erp"): 3, ("DEPARTMENT", "org"): 1})
 WIDGETS["isbn"] = ["isbn"]
 
 STARTERS["products"] = {
@@ -679,10 +680,10 @@ WORKFLOWS.extend([
     {"id": "WF_BOOK_CREATE", "domain": "products", "en": "New product with ERP material creation", "ar": "منتج جديد مع إنشاء المادة في ERP", "secondApproval": False, "writeback": "erp"},
     {"id": "WF_BOOK_PRICE", "domain": "products", "en": "Price change (finance approval)", "ar": "تعديل السعر (موافقة المالية)", "secondApproval": True, "writeback": "erp"},
     {"id": "WF_BOOK_ISBN", "domain": "products", "en": "ISBN and catalogue review", "ar": "مراجعة الرقم الدولي والكتالوج", "secondApproval": False, "writeback": ""},
-    {"id": "WF_EMPLOYEE_HIRE", "domain": "employees", "en": "New hire in SuccessFactors", "ar": "تعيين جديد في SuccessFactors", "secondApproval": False, "writeback": "sf"},
-    {"id": "WF_EMPLOYEE_JOB", "domain": "employees", "en": "Job change with HR approval", "ar": "تغيير الوظيفة بموافقة الموارد البشرية", "secondApproval": False, "writeback": "sf"},
-    {"id": "WF_EMPLOYEE_BANK", "domain": "employees", "en": "Payroll bank account change (two approvals)", "ar": "تعديل حساب الراتب (موافقتان)", "secondApproval": True, "writeback": "sf"},
-    {"id": "WF_EMPLOYEE_EXIT", "domain": "employees", "en": "Employee exit", "ar": "انتهاء خدمة موظف", "secondApproval": True, "writeback": "sf"},
+    {"id": "WF_EMPLOYEE_HIRE", "domain": "employees", "en": "New hire in Orgarise", "ar": "تعيين جديد في Orgarise", "secondApproval": False, "writeback": "org"},
+    {"id": "WF_EMPLOYEE_JOB", "domain": "employees", "en": "Job change with HR approval", "ar": "تغيير الوظيفة بموافقة الموارد البشرية", "secondApproval": False, "writeback": "org"},
+    {"id": "WF_EMPLOYEE_BANK", "domain": "employees", "en": "Payroll bank account change (two approvals)", "ar": "تعديل حساب الراتب (موافقتان)", "secondApproval": True, "writeback": "org"},
+    {"id": "WF_EMPLOYEE_EXIT", "domain": "employees", "en": "Employee exit", "ar": "انتهاء خدمة موظف", "secondApproval": True, "writeback": "org"},
 ])
 ATTACH_KINDS.extend([
     {"key": "rights", "en": "Publishing rights contract", "ar": "عقد حقوق النشر"},
@@ -715,26 +716,26 @@ TEMPLATES.extend([
                                          fl("effectiveDate", required=True), fl("comment", cond={"field": "blockReason", "op": "eq", "value": "OTH", "effect": "require"})])],
         st(False, [], [], []),
         desc_en="Block a product for sale (curriculum change, defect, rights) or make it available again.", desc_ar="حظر بيع منتج (تغيّر المنهج أو عيب أو الحقوق) أو إتاحته من جديد."),
-    tpl("TPL_EMPLOYEE_HIRE", "employees", "create", "sf", "", "Employee – hire", "تعيين موظف", "published", 2, "هالة سمير", "2026-10-05 10:30",
+    tpl("TPL_EMPLOYEE_HIRE", "employees", "create", "org", "", "Employee – hire", "تعيين موظف", "published", 2, "هالة سمير", "2026-10-05 10:30",
         [sec("s1", "Person", "الشخص", [fl("name"), fl("nameEn"), fl("nationalId"), fl("birthDate"), fl("mobile"), fl("email"), fl("state")]),
          sec("s2", "Job", "الوظيفة", [fl("employeeClass", widget="radio"), fl("department"), fl("jobTitle", cascade=True), fl("location"), fl("manager"), fl("hireDate")]),
          sec("s3", "Payroll", "الرواتب", [fl("bankAccounts", minRows=1, maxRows=1, widget="cards")]),
          sec("s4", "Documents", "المستندات", [fl("attachments", required=True)])],
         st(True, ["name", "nationalId", "mobile"], ["offer"], ["WF_EMPLOYEE_HIRE"]),
         {"requests": 87, "rejected": 4, "corrected": [{"path": "jobTitle", "n": 5}]}, approver="محمد",
-        desc_en="A new employee in SuccessFactors, with job, manager and payroll account.", desc_ar="موظف جديد في SuccessFactors مع الوظيفة والمدير وحساب الراتب."),
-    tpl("TPL_EMPLOYEE_JOB", "employees", "change", "sf", "", "Employee – change job", "تغيير وظيفة موظف", "published", 1, "هالة سمير", "2026-10-20 15:00",
+        desc_en="A new employee in Orgarise, with job, manager and payroll account.", desc_ar="موظف جديد في Orgarise مع الوظيفة والمدير وحساب الراتب."),
+    tpl("TPL_EMPLOYEE_JOB", "employees", "change", "org", "", "Employee – change job", "تغيير وظيفة موظف", "published", 1, "هالة سمير", "2026-10-20 15:00",
         [sec("s1", "Job", "الوظيفة", [fl("department", prefill=True), fl("jobTitle", prefill=True, cascade=True), fl("location", prefill=True), fl("manager", prefill=True)]),
          sec("s2", "When", "متى", [fl("effectiveDate", required=True), fl("comment")])],
         st(False, [], [], ["WF_EMPLOYEE_JOB"]),
         {"requests": 63, "rejected": 2, "corrected": []}, approver="محمد",
         desc_en="Move an employee to another department, job, location or manager.", desc_ar="نقل موظف إلى إدارة أو وظيفة أو مقر أو مدير آخر."),
-    tpl("TPL_EMPLOYEE_BANK", "employees", "sensitive", "sf", "", "Employee – change payroll bank account", "تعديل الحساب البنكي لراتب الموظف", "inReview", 1, "هالة سمير", "2026-11-19 12:20",
+    tpl("TPL_EMPLOYEE_BANK", "employees", "sensitive", "org", "", "Employee – change payroll bank account", "تعديل الحساب البنكي لراتب الموظف", "inReview", 1, "هالة سمير", "2026-11-19 12:20",
         [sec("s1", "Payroll bank account", "الحساب البنكي للراتب", [fl("bankAccounts", prefill=True, minRows=1, maxRows=1)]),
          sec("s2", "Evidence", "المستندات المؤيدة", [fl("attachments", required=True)])],
         st(False, [], ["bank"], ["WF_EMPLOYEE_BANK"]),
         desc_en="Replace the payroll account, with the bank letter and two approvals.", desc_ar="استبدال حساب الراتب مع خطاب البنك وموافقتين."),
-    tpl("TPL_EMPLOYEE_EXIT", "employees", "status", "sf", "", "Employee – leave the company", "انتهاء خدمة موظف", "published", 1, "هالة سمير", "2026-08-12 13:45",
+    tpl("TPL_EMPLOYEE_EXIT", "employees", "status", "org", "", "Employee – leave the company", "انتهاء خدمة موظف", "published", 1, "هالة سمير", "2026-08-12 13:45",
         [sec("s1", "Leaving", "انتهاء الخدمة", [fl("blockStatus", required=True, prefill=True), fl("blockReason", required=True), fl("effectiveDate", required=True),
                                                 fl("attachments", cond={"field": "blockReason", "op": "eq", "value": "RES", "effect": "require"}), fl("comment")])],
         st(False, [], ["resign"], ["WF_EMPLOYEE_EXIT"]),
@@ -839,8 +840,7 @@ BACKUP = {"سارة عادل": "محمد", "هالة سمير": "كريم فوز
 PARENT_LIST = {"EDU_ADMIN": "GOVERNORATE"}
 # Codes that differ in a system (crosswalk): list → system → master code → system code
 SYS_CODES = {
-    "GOVERNORATE": {"erp": {"01": "C", "02": "GZ", "03": "ALX", "04": "DK", "05": "SHR", "06": "KB", "07": "GH", "08": "AST", "09": "SHG", "10": "ASN"},
-                    "sf": {"01": "EG-C", "02": "EG-GZ", "03": "EG-ALX", "04": "EG-DK", "05": "EG-SHR", "06": "EG-KB", "07": "EG-GH", "08": "EG-AST", "09": "EG-SHG", "10": "EG-ASN"}},
+    "GOVERNORATE": {"erp": {"01": "C", "02": "GZ", "03": "ALX", "04": "DK", "05": "SHR", "06": "KB", "07": "GH", "08": "AST", "09": "SHG", "10": "ASN"},},
     "PAYMENT_TERMS": {"c4c": {"NT30": "Z030", "NT60": "Z060"}},
     "BLOCK_STATUS": {"erp": {"ACT": "", "BLK": "01", "OBS": "X"}},
     "CURRENCY": {},
@@ -850,8 +850,8 @@ PROPOSED = {
     "ACCOUNT_TYPE": [{"code": "01b", "en": "Retailr", "ar": "Retailr", "systems": ["c4c"], "source": "seed", "found": {"c4c": 37}, "by": "", "note": "Typo of Retailer (bookshop)"},
                      {"code": "06", "en": "Book club", "ar": "نادي كتاب", "systems": ["c4c"], "source": "seed", "found": {"c4c": 112}, "by": "", "note": ""}],
     "ACCOUNT_GROUP": [{"code": "Z099", "en": "Old domestic group", "ar": "مجموعة محلية قديمة", "systems": ["erp"], "source": "seed", "found": {"erp": 9}, "by": "", "note": "Retired in ERP 2024"}],
-    "GOVERNORATE": [{"code": "11", "en": "Red Sea", "ar": "البحر الأحمر", "systems": ["c4c", "erp", "sf"], "source": "seed", "found": {"c4c": 212, "erp": 64, "sf": 9}, "by": "", "note": ""},
-                    {"code": "12", "en": "Luxor", "ar": "الأقصر", "systems": ["c4c", "erp", "sf"], "source": "seed", "found": {"c4c": 87, "erp": 21}, "by": "", "note": ""}],
+    "GOVERNORATE": [{"code": "11", "en": "Red Sea", "ar": "البحر الأحمر", "systems": ["c4c", "erp", "org"], "source": "seed", "found": {"c4c": 212, "erp": 64, "org": 9}, "by": "", "note": ""},
+                    {"code": "12", "en": "Luxor", "ar": "الأقصر", "systems": ["c4c", "erp", "org"], "source": "seed", "found": {"c4c": 87, "erp": 21}, "by": "", "note": ""}],
     "TERRITORY": [{"code": "UPE-4", "en": "Upper Egypt – Luxor", "ar": "الصعيد – الأقصر", "systems": ["c4c", "erp"], "parents": ["12"], "source": "seed", "found": {"c4c": 87}, "by": "",
                    "note": "Waits for its parent governorate"}],
     # Upload lists (ADR-0017 §1a): proposals come from an Excel upload, one batch per file
@@ -860,13 +860,13 @@ PROPOSED = {
     "DOC_TYPE": [{"code": "LEASE", "en": "Lease contract", "ar": "عقد إيجار", "systems": ["c4c", "erp"], "source": "upload", "found": {}, "by": "سارة عادل", "file": "doc-type-2026-11.xlsx", "row": 10, "note": ""}],
     "MATERIAL_GROUP": [{"code": "MAPS", "en": "Maps and atlases", "ar": "الخرائط والأطالس", "systems": ["erp"], "up": "BOOK", "source": "seed", "found": {"erp": 64}, "by": "", "note": ""},
                        {"code": "SCH", "en": "School bks", "ar": "School bks", "systems": ["erp"], "up": "BOOK", "source": "seed", "found": {"erp": 18}, "by": "", "note": "Same as School books"}],
-    "DEPARTMENT": [{"code": "LOG", "en": "Logistics", "ar": "الخدمات اللوجستية", "systems": ["sf"], "source": "seed", "found": {"sf": 41}, "by": "", "note": ""}],
+    "DEPARTMENT": [{"code": "LOG", "en": "Logistics", "ar": "الخدمات اللوجستية", "systems": ["org"], "source": "seed", "found": {"org": 41}, "by": "", "note": ""}],
 }
 
 
 # New codes the next source sync will find (prototype)
 SYNC_NEW = {"ACCOUNT_TYPE": [{"code": "07", "en": "Online marketplace", "ar": "متجر إلكتروني", "systems": ["c4c"], "found": {"c4c": 23}}],
-            "DEPARTMENT": [{"code": "DIG", "en": "Digital", "ar": "الرقمي", "systems": ["sf"], "found": {"sf": 12}}]}
+            "DEPARTMENT": [{"code": "DIG", "en": "Digital", "ar": "الرقمي", "systems": ["org"], "found": {"org": 12}}]}
 # A change waiting for approval, from an upload (name and parents)
 PENDING = {"EDU_ADMIN": {"code": "HEL", "by": "سارة عادل", "file": "edu-admin-2026-11.xlsx", "row": 3, "diff": ["name"], "en": "Heliopolis (Masr El Gedida)", "ar": "مصر الجديدة (هليوبوليس)"}}
 
@@ -954,7 +954,7 @@ def build_refdata():
             by[l_["parent"]]["children"].append(l_["code"])
     with open(os.path.join(ROOT, "refdata.json"), "w", encoding="utf-8") as fh:
         json.dump({"_comment": "Sample for Reference data management (ADR-0017). In the product: the refdata API over ref_list, ref_value, ref_value_code, ref_value_parent and ref_change in the control plane.",
-                   "me": "محمد", "systemNames": {"c4c": "SAP C4C", "erp": "SAP ERP", "sf": "SAP SuccessFactors"}, "lists": lists}, fh, ensure_ascii=False, indent=1)
+                   "me": "محمد", "systemNames": {"c4c": "SAP C4C", "erp": "SAP ERP", "org": "Orgarise"}, "lists": lists}, fh, ensure_ascii=False, indent=1)
     print("refdata.json:", len(lists), "lists,", sum(1 for l_ in lists if l_["parent"] or l_["levels"]), "hierarchies,",
           sum(1 for l_ in lists for x in l_["values"] if x["status"] == "proposed"), "proposed values")
 
@@ -972,7 +972,7 @@ def main():
     invert_workflows()
     # Attachment document types are a reference list too (ADR-0015 §1d)
     REF["DOC_TYPE"] = {"en": "Document type", "ar": "نوع المستند",
-                       "values": [v(a["key"], a["en"], a["ar"], ("c4c", "erp", "sf")) for a in ATTACH_KINDS]}
+                       "values": [v(a["key"], a["en"], a["ar"], ("c4c", "erp", "org")) for a in ATTACH_KINDS]}
     import random
     rnd = random.Random(7)
     for t in TEMPLATES:
@@ -982,12 +982,12 @@ def main():
         t["usage"]["rejWeeks"] = [round(min(30, max(0, t["usage"]["rejected"] / n * 100 * (0.5 + rnd.random()))), 1) for _ in range(12)] if n else []
     out = {"_comment": " ".join(__doc__.strip().split("\n\n")[1].split()),
            "me": "محمد", "grants": ["customers", "vendors", "products", "employees"],
-           "systemNames": {"c4c": "SAP C4C", "erp": "SAP ERP", "sf": "SAP SuccessFactors"},
+           "systemNames": {"c4c": "SAP C4C", "erp": "SAP ERP", "org": "Orgarise"},
            # The field that says what kind of record it is, per domain: a template is made for one value of it (ADR-0015 §1a)
            # Per source system: C4C by account type, ERP by account group
            "scope": {"customers": {"c4c": "accountType", "erp": "accountGroup"}, "vendors": {"erp": "vendorGroup"},
-                     "products": {"erp": "materialType"}, "employees": {"sf": "employeeClass"}},
-           "systems": {"customers": ["c4c", "erp"], "vendors": ["erp"], "products": ["erp"], "employees": ["sf"]},
+                     "products": {"erp": "materialType"}, "employees": {"org": "employeeClass"}},
+           "systems": {"customers": ["c4c", "erp"], "vendors": ["erp"], "products": ["erp"], "employees": ["org"]},
            # Only these target systems fix the account type in the template: C4C validates by account type, ERP in its
            # application layer, so an ERP template keeps the field on the form
            "scopeSystems": ["c4c"],

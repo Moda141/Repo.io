@@ -18,7 +18,7 @@ sap.ui.define([
 			ar = ctrl.lang() === "ar", used = {}, cat = {}, conns = [];
 		R.lists.forEach(function (l) { Object.keys(l.seed || {}).forEach(function (s) { used[s + ":" + l.seed[s].column] = l.code; }); });
 		(ctrl.data().getProperty("/connections") || []).filter(function (c) { return c.type !== "file"; }).forEach(function (c) {
-			var sys = SYS[c.type] || c.id, t = cat[c.id] = {};
+			var sys = c.system || SYS[c.type] || c.id, t = cat[c.id] = {};
 			conns.push({ key: c.id, text: ar ? c.name : c.nameEn, sys: sys });
 			var add = function (table, cols) {
 				t[table] = { cols: {} };

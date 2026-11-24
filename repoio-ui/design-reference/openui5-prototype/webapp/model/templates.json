@@ -10,7 +10,7 @@
  "systemNames": {
   "c4c": "SAP C4C",
   "erp": "SAP ERP",
-  "sf": "SAP SuccessFactors"
+  "org": "Orgarise"
  },
  "scope": {
   "customers": {
@@ -24,7 +24,7 @@
    "erp": "materialType"
   },
   "employees": {
-   "sf": "employeeClass"
+   "org": "employeeClass"
   }
  },
  "systems": {
@@ -39,7 +39,7 @@
    "erp"
   ],
   "employees": [
-   "sf"
+   "org"
   ]
  },
  "scopeSystems": [
@@ -1119,7 +1119,7 @@
       "type": "text",
       "required": true,
       "src": {
-       "sf": "PerPersonal.displayName_ar"
+       "org": "employee.name_ar"
       }
      },
      {
@@ -1129,7 +1129,7 @@
       "type": "text",
       "required": true,
       "src": {
-       "sf": "PerPersonal.displayName"
+       "org": "employee.name_en"
       }
      },
      {
@@ -1139,7 +1139,7 @@
       "type": "nid",
       "required": true,
       "src": {
-       "sf": "PerNationalId.nationalId"
+       "org": "employee.national_id"
       }
      },
      {
@@ -1149,7 +1149,7 @@
       "type": "date",
       "required": false,
       "src": {
-       "sf": "PerPerson.dateOfBirth"
+       "org": "employee.birth_date"
       }
      },
      {
@@ -1159,7 +1159,7 @@
       "type": "phone",
       "required": true,
       "src": {
-       "sf": "PerPhone.phoneNumber"
+       "org": "employee.mobile"
       }
      },
      {
@@ -1169,7 +1169,7 @@
       "type": "email",
       "required": false,
       "src": {
-       "sf": "PerEmail.emailAddress"
+       "org": "employee.email"
       }
      },
      {
@@ -1180,7 +1180,7 @@
       "required": false,
       "list": "GOVERNORATE",
       "src": {
-       "sf": "PerAddressDEFLT.province"
+       "org": "employee.governorate"
       }
      }
     ]
@@ -1198,7 +1198,7 @@
       "required": true,
       "list": "EMP_CLASS",
       "src": {
-       "sf": "EmpJob.employeeClass"
+       "org": "employee_job.contract_type"
       }
      },
      {
@@ -1209,7 +1209,7 @@
       "required": true,
       "list": "DEPARTMENT",
       "src": {
-       "sf": "EmpJob.department"
+       "org": "employee_job.department"
       }
      },
      {
@@ -1221,7 +1221,7 @@
       "list": "JOB_TITLE",
       "parent": "department",
       "src": {
-       "sf": "EmpJob.jobCode"
+       "org": "employee_job.job_title"
       }
      },
      {
@@ -1232,7 +1232,7 @@
       "required": true,
       "list": "LOCATION",
       "src": {
-       "sf": "EmpJob.location"
+       "org": "employee_job.location"
       }
      },
      {
@@ -1242,7 +1242,7 @@
       "type": "record",
       "required": false,
       "src": {
-       "sf": "EmpJob.managerId"
+       "org": "employee_job.manager_id"
       }
      },
      {
@@ -1252,7 +1252,7 @@
       "type": "date",
       "required": true,
       "src": {
-       "sf": "EmpEmployment.startDate"
+       "org": "employee.hire_date"
       }
      }
     ]
@@ -1277,7 +1277,7 @@
         "required": true,
         "list": "BANK",
         "src": {
-         "sf": "bank"
+         "org": "bank"
         }
        },
        {
@@ -1287,7 +1287,7 @@
         "type": "iban",
         "required": true,
         "src": {
-         "sf": "iban"
+         "org": "iban"
         }
        },
        {
@@ -1297,12 +1297,12 @@
         "type": "text",
         "required": true,
         "src": {
-         "sf": "accountOwner"
+         "org": "account_holder"
         }
        }
       ],
       "src": {
-       "sf": "PaymentInformationDetailV3"
+       "org": "employee_bank"
       }
      }
     ]
@@ -1320,7 +1320,7 @@
       "required": false,
       "list": "EMP_STATUS",
       "src": {
-       "sf": "EmpJob.emplStatus"
+       "org": "employee.status"
       }
      },
      {
@@ -1331,7 +1331,7 @@
       "required": false,
       "list": "EXIT_REASON",
       "src": {
-       "sf": "EmpJob.eventReason"
+       "org": "employee.status_reason"
       }
      },
      {
@@ -1341,7 +1341,7 @@
       "type": "date",
       "required": false,
       "src": {
-       "sf": "EmpEmploymentTermination.endDate"
+       "org": "employee.end_date"
       }
      },
      {
@@ -1351,7 +1351,7 @@
       "type": "longtext",
       "required": false,
       "src": {
-       "sf": "request"
+       "org": "request"
       }
      }
     ]
@@ -1368,7 +1368,7 @@
       "type": "attachment",
       "required": false,
       "src": {
-       "sf": "request"
+       "org": "request"
       }
      }
     ]
@@ -1547,7 +1547,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -1557,7 +1557,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -1567,7 +1567,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -1577,7 +1577,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -1587,7 +1587,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -1597,7 +1597,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -1607,7 +1607,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -1617,7 +1617,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -1627,7 +1627,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -1637,7 +1637,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     }
    ],
@@ -1652,8 +1652,8 @@
      "distinct": 13,
      "approved": 10
     },
-    "sf": {
-     "column": "PerAddressDEFLT.province",
+    "org": {
+     "column": "employee.governorate",
      "distinct": 10,
      "approved": 10
     }
@@ -2501,7 +2501,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -2511,7 +2511,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -2521,7 +2521,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -2531,7 +2531,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -2541,7 +2541,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -2551,7 +2551,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -2561,7 +2561,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -2571,7 +2571,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     }
    ],
@@ -2581,8 +2581,8 @@
      "distinct": 8,
      "approved": 8
     },
-    "sf": {
-     "column": "PaymentInformationDetailV3.bank",
+    "org": {
+     "column": "employee_bank.bank",
      "distinct": 8,
      "approved": 8
     }
@@ -3071,7 +3071,7 @@
      "en": "Permanent",
      "ar": "دائم",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3079,7 +3079,7 @@
      "en": "Fixed-term contract",
      "ar": "عقد محدد المدة",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3087,7 +3087,7 @@
      "en": "Intern",
      "ar": "متدرب",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3095,13 +3095,13 @@
      "en": "Seasonal (book fair)",
      "ar": "موسمي (معرض الكتاب)",
      "systems": [
-      "sf"
+      "org"
      ]
     }
    ],
    "seed": {
-    "sf": {
-     "column": "EmpJob.employeeClass",
+    "org": {
+     "column": "employee_job.contract_type",
      "distinct": 4,
      "approved": 4
     }
@@ -3116,7 +3116,7 @@
      "en": "Publishing",
      "ar": "النشر",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3124,7 +3124,7 @@
      "en": "Sales",
      "ar": "المبيعات",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3132,7 +3132,7 @@
      "en": "Education services",
      "ar": "الخدمات التعليمية",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3140,7 +3140,7 @@
      "en": "Finance",
      "ar": "المالية",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3148,13 +3148,13 @@
      "en": "IT and data",
      "ar": "تقنية المعلومات والبيانات",
      "systems": [
-      "sf"
+      "org"
      ]
     }
    ],
    "seed": {
-    "sf": {
-     "column": "EmpJob.department",
+    "org": {
+     "column": "employee_job.department",
      "distinct": 6,
      "approved": 5
     }
@@ -3169,7 +3169,7 @@
      "en": "Editor",
      "ar": "محرر",
      "systems": [
-      "sf"
+      "org"
      ],
      "parents": [
       "PUB"
@@ -3180,7 +3180,7 @@
      "en": "Designer",
      "ar": "مصمم",
      "systems": [
-      "sf"
+      "org"
      ],
      "parents": [
       "PUB"
@@ -3191,7 +3191,7 @@
      "en": "Sales representative",
      "ar": "مندوب مبيعات",
      "systems": [
-      "sf"
+      "org"
      ],
      "parents": [
       "SAL"
@@ -3202,7 +3202,7 @@
      "en": "Key account manager",
      "ar": "مدير حسابات رئيسية",
      "systems": [
-      "sf"
+      "org"
      ],
      "parents": [
       "SAL"
@@ -3213,7 +3213,7 @@
      "en": "Trainer",
      "ar": "مدرب",
      "systems": [
-      "sf"
+      "org"
      ],
      "parents": [
       "EDU"
@@ -3224,7 +3224,7 @@
      "en": "Accountant",
      "ar": "محاسب",
      "systems": [
-      "sf"
+      "org"
      ],
      "parents": [
       "FIN"
@@ -3235,7 +3235,7 @@
      "en": "Data steward",
      "ar": "مسؤول بيانات",
      "systems": [
-      "sf"
+      "org"
      ],
      "parents": [
       "IT"
@@ -3246,7 +3246,7 @@
      "en": "Developer",
      "ar": "مطوّر",
      "systems": [
-      "sf"
+      "org"
      ],
      "parents": [
       "IT"
@@ -3254,8 +3254,8 @@
     }
    ],
    "seed": {
-    "sf": {
-     "column": "EmpJob.jobCode",
+    "org": {
+     "column": "employee_job.job_title",
      "distinct": 8,
      "approved": 8
     }
@@ -3270,7 +3270,7 @@
      "en": "Head office – 6th of October",
      "ar": "المقر الرئيسي – السادس من أكتوبر",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3278,7 +3278,7 @@
      "en": "Cairo branch",
      "ar": "فرع القاهرة",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3286,7 +3286,7 @@
      "en": "Alexandria branch",
      "ar": "فرع الإسكندرية",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3294,13 +3294,13 @@
      "en": "Printing plant",
      "ar": "المطبعة",
      "systems": [
-      "sf"
+      "org"
      ]
     }
    ],
    "seed": {
-    "sf": {
-     "column": "EmpJob.location",
+    "org": {
+     "column": "employee_job.location",
      "distinct": 4,
      "approved": 4
     }
@@ -3315,7 +3315,7 @@
      "en": "Active",
      "ar": "على رأس العمل",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3323,7 +3323,7 @@
      "en": "Terminated",
      "ar": "انتهت الخدمة",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3331,13 +3331,13 @@
      "en": "Unpaid leave",
      "ar": "إجازة بدون أجر",
      "systems": [
-      "sf"
+      "org"
      ]
     }
    ],
    "seed": {
-    "sf": {
-     "column": "EmpJob.emplStatus",
+    "org": {
+     "column": "employee.status",
      "distinct": 3,
      "approved": 3
     }
@@ -3352,7 +3352,7 @@
      "en": "Resignation",
      "ar": "استقالة",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3360,7 +3360,7 @@
      "en": "End of contract",
      "ar": "انتهاء العقد",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3368,7 +3368,7 @@
      "en": "Retirement",
      "ar": "تقاعد",
      "systems": [
-      "sf"
+      "org"
      ]
     },
     {
@@ -3376,13 +3376,13 @@
      "en": "Dismissal",
      "ar": "فصل",
      "systems": [
-      "sf"
+      "org"
      ]
     }
    ],
    "seed": {
-    "sf": {
-     "column": "EmpJob.eventReason",
+    "org": {
+     "column": "employee.status_reason",
      "distinct": 4,
      "approved": 4
     }
@@ -3561,7 +3561,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -3571,7 +3571,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -3581,7 +3581,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -3591,7 +3591,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -3601,7 +3601,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -3611,7 +3611,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -3621,7 +3621,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     },
     {
@@ -3631,7 +3631,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ]
     }
    ]
@@ -4413,10 +4413,10 @@
   {
    "id": "WF_EMPLOYEE_HIRE",
    "domain": "employees",
-   "en": "New hire in SuccessFactors",
-   "ar": "تعيين جديد في SuccessFactors",
+   "en": "New hire in Orgarise",
+   "ar": "تعيين جديد في Orgarise",
    "secondApproval": false,
-   "writeback": "sf",
+   "writeback": "org",
    "templates": [
     "TPL_EMPLOYEE_HIRE"
    ]
@@ -4427,7 +4427,7 @@
    "en": "Job change with HR approval",
    "ar": "تغيير الوظيفة بموافقة الموارد البشرية",
    "secondApproval": false,
-   "writeback": "sf",
+   "writeback": "org",
    "templates": [
     "TPL_EMPLOYEE_JOB"
    ]
@@ -4438,7 +4438,7 @@
    "en": "Payroll bank account change (two approvals)",
    "ar": "تعديل حساب الراتب (موافقتان)",
    "secondApproval": true,
-   "writeback": "sf",
+   "writeback": "org",
    "templates": [
     "TPL_EMPLOYEE_BANK"
    ]
@@ -4449,7 +4449,7 @@
    "en": "Employee exit",
    "ar": "انتهاء خدمة موظف",
    "secondApproval": true,
-   "writeback": "sf",
+   "writeback": "org",
    "templates": [
     "TPL_EMPLOYEE_EXIT"
    ]
@@ -6290,12 +6290,12 @@
    "id": "TPL_EMPLOYEE_HIRE",
    "domain": "employees",
    "type": "create",
-   "target": "sf",
+   "target": "org",
    "accountType": "",
    "en": "Employee – hire",
    "ar": "تعيين موظف",
-   "descEn": "A new employee in SuccessFactors, with job, manager and payroll account.",
-   "descAr": "موظف جديد في SuccessFactors مع الوظيفة والمدير وحساب الراتب.",
+   "descEn": "A new employee in Orgarise, with job, manager and payroll account.",
+   "descAr": "موظف جديد في Orgarise مع الوظيفة والمدير وحساب الراتب.",
    "status": "published",
    "version": 2,
    "owner": "هالة سمير",
@@ -6439,7 +6439,7 @@
    "id": "TPL_EMPLOYEE_JOB",
    "domain": "employees",
    "type": "change",
-   "target": "sf",
+   "target": "org",
    "accountType": "",
    "en": "Employee – change job",
    "ar": "تغيير وظيفة موظف",
@@ -6536,7 +6536,7 @@
    "id": "TPL_EMPLOYEE_BANK",
    "domain": "employees",
    "type": "sensitive",
-   "target": "sf",
+   "target": "org",
    "accountType": "",
    "en": "Employee – change payroll bank account",
    "ar": "تعديل الحساب البنكي لراتب الموظف",
@@ -6595,7 +6595,7 @@
    "id": "TPL_EMPLOYEE_EXIT",
    "domain": "employees",
    "type": "status",
-   "target": "sf",
+   "target": "org",
    "accountType": "",
    "en": "Employee – leave the company",
    "ar": "انتهاء خدمة موظف",

@@ -4,7 +4,7 @@
  "systemNames": {
   "c4c": "SAP C4C",
   "erp": "SAP ERP",
-  "sf": "SAP SuccessFactors"
+  "org": "Orgarise"
  },
  "lists": [
   {
@@ -456,7 +456,7 @@
    "systems": [
     "c4c",
     "erp",
-    "sf"
+    "org"
    ],
    "parent": "",
    "children": [
@@ -484,8 +484,8 @@
      "distinct": 13,
      "approved": 10
     },
-    "sf": {
-     "column": "PerAddressDEFLT.province",
+    "org": {
+     "column": "employee.governorate",
      "distinct": 10,
      "approved": 10
     }
@@ -498,17 +498,16 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "codes": {
-      "erp": "C",
-      "sf": "EG-C"
+      "erp": "C"
      },
      "found": {
       "c4c": 60848,
       "erp": 42807,
-      "sf": 57781
+      "org": 57781
      }
     },
     {
@@ -518,17 +517,16 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "codes": {
-      "erp": "GZ",
-      "sf": "EG-GZ"
+      "erp": "GZ"
      },
      "found": {
       "c4c": 77498,
       "erp": 25641,
-      "sf": 68082
+      "org": 68082
      }
     },
     {
@@ -538,17 +536,16 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "codes": {
-      "erp": "ALX",
-      "sf": "EG-ALX"
+      "erp": "ALX"
      },
      "found": {
       "c4c": 30664,
       "erp": 83964,
-      "sf": 38595
+      "org": 38595
      }
     },
     {
@@ -558,17 +555,16 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "codes": {
-      "erp": "DK",
-      "sf": "EG-DK"
+      "erp": "DK"
      },
      "found": {
       "c4c": 65546,
       "erp": 642,
-      "sf": 86868
+      "org": 86868
      }
     },
     {
@@ -578,17 +574,16 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "codes": {
-      "erp": "SHR",
-      "sf": "EG-SHR"
+      "erp": "SHR"
      },
      "found": {
       "c4c": 11179,
       "erp": 59983,
-      "sf": 85866
+      "org": 85866
      }
     },
     {
@@ -598,17 +593,16 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "codes": {
-      "erp": "KB",
-      "sf": "EG-KB"
+      "erp": "KB"
      },
      "found": {
       "c4c": 36499,
       "erp": 53357,
-      "sf": 72295
+      "org": 72295
      }
     },
     {
@@ -618,17 +612,16 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "codes": {
-      "erp": "GH",
-      "sf": "EG-GH"
+      "erp": "GH"
      },
      "found": {
       "c4c": 10945,
       "erp": 33331,
-      "sf": 41364
+      "org": 41364
      }
     },
     {
@@ -638,17 +631,16 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "codes": {
-      "erp": "AST",
-      "sf": "EG-AST"
+      "erp": "AST"
      },
      "found": {
       "c4c": 30142,
       "erp": 67264,
-      "sf": 37925
+      "org": 37925
      }
     },
     {
@@ -658,17 +650,16 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "codes": {
-      "erp": "SHG",
-      "sf": "EG-SHG"
+      "erp": "SHG"
      },
      "found": {
       "c4c": 3939,
       "erp": 9244,
-      "sf": 73852
+      "org": 73852
      }
     },
     {
@@ -678,17 +669,16 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "codes": {
-      "erp": "ASN",
-      "sf": "EG-ASN"
+      "erp": "ASN"
      },
      "found": {
       "c4c": 14186,
       "erp": 52521,
-      "sf": 14169
+      "org": 14169
      }
     },
     {
@@ -698,13 +688,13 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "source": "seed",
      "found": {
       "c4c": 212,
       "erp": 64,
-      "sf": 9
+      "org": 9
      },
      "by": "",
      "note": "",
@@ -717,7 +707,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "source": "seed",
      "found": {
@@ -2731,7 +2721,7 @@
    "systems": [
     "c4c",
     "erp",
-    "sf"
+    "org"
    ],
    "parent": "",
    "children": [],
@@ -2751,8 +2741,8 @@
      "distinct": 8,
      "approved": 8
     },
-    "sf": {
-     "column": "PaymentInformationDetailV3.bank",
+    "org": {
+     "column": "employee_bank.bank",
      "distinct": 8,
      "approved": 8
     }
@@ -2765,12 +2755,12 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
       "erp": 40811,
-      "sf": 41839
+      "org": 41839
      }
     },
     {
@@ -2780,12 +2770,12 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
       "erp": 17945,
-      "sf": 9533
+      "org": 9533
      }
     },
     {
@@ -2795,12 +2785,12 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
       "erp": 9904,
-      "sf": 59427
+      "org": 59427
      }
     },
     {
@@ -2810,12 +2800,12 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
       "erp": 71617,
-      "sf": 48245
+      "org": 48245
      }
     },
     {
@@ -2825,12 +2815,12 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
       "erp": 5868,
-      "sf": 17019
+      "org": 17019
      }
     },
     {
@@ -2840,12 +2830,12 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
       "erp": 44816,
-      "sf": 46155
+      "org": 46155
      }
     },
     {
@@ -2855,12 +2845,12 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
       "erp": 11171,
-      "sf": 89843
+      "org": 89843
      }
     },
     {
@@ -2870,12 +2860,12 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
       "erp": 62073,
-      "sf": 10220
+      "org": 10220
      }
     }
    ],
@@ -3978,7 +3968,7 @@
     "employees"
    ],
    "systems": [
-    "sf"
+    "org"
    ],
    "parent": "",
    "children": [],
@@ -3993,8 +3983,8 @@
    "lastUpload": null,
    "syncNew": [],
    "seed": {
-    "sf": {
-     "column": "EmpJob.employeeClass",
+    "org": {
+     "column": "employee_job.contract_type",
      "distinct": 4,
      "approved": 4
     }
@@ -4005,11 +3995,11 @@
      "en": "Permanent",
      "ar": "دائم",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 4166
+      "org": 4166
      }
     },
     {
@@ -4017,11 +4007,11 @@
      "en": "Fixed-term contract",
      "ar": "عقد محدد المدة",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 36494
+      "org": 36494
      }
     },
     {
@@ -4029,11 +4019,11 @@
      "en": "Intern",
      "ar": "متدرب",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 79673
+      "org": 79673
      }
     },
     {
@@ -4041,11 +4031,11 @@
      "en": "Seasonal (book fair)",
      "ar": "موسمي (معرض الكتاب)",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 5477
+      "org": 5477
      }
     }
    ],
@@ -4076,7 +4066,7 @@
     "employees"
    ],
    "systems": [
-    "sf"
+    "org"
    ],
    "parent": "",
    "children": [
@@ -4097,16 +4087,16 @@
      "en": "Digital",
      "ar": "الرقمي",
      "systems": [
-      "sf"
+      "org"
      ],
      "found": {
-      "sf": 12
+      "org": 12
      }
     }
    ],
    "seed": {
-    "sf": {
-     "column": "EmpJob.department",
+    "org": {
+     "column": "employee_job.department",
      "distinct": 6,
      "approved": 5
     }
@@ -4117,11 +4107,11 @@
      "en": "Publishing",
      "ar": "النشر",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 85143
+      "org": 85143
      }
     },
     {
@@ -4129,11 +4119,11 @@
      "en": "Sales",
      "ar": "المبيعات",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 73969
+      "org": 73969
      }
     },
     {
@@ -4141,11 +4131,11 @@
      "en": "Education services",
      "ar": "الخدمات التعليمية",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 2545
+      "org": 2545
      }
     },
     {
@@ -4153,11 +4143,11 @@
      "en": "Finance",
      "ar": "المالية",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 84055
+      "org": 84055
      }
     },
     {
@@ -4165,11 +4155,11 @@
      "en": "IT and data",
      "ar": "تقنية المعلومات والبيانات",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 17850
+      "org": 17850
      }
     },
     {
@@ -4177,11 +4167,11 @@
      "en": "Logistics",
      "ar": "الخدمات اللوجستية",
      "systems": [
-      "sf"
+      "org"
      ],
      "source": "seed",
      "found": {
-      "sf": 41
+      "org": 41
      },
      "by": "",
      "note": "",
@@ -4223,7 +4213,7 @@
     "employees"
    ],
    "systems": [
-    "sf"
+    "org"
    ],
    "parent": "DEPARTMENT",
    "children": [],
@@ -4238,8 +4228,8 @@
    "lastUpload": null,
    "syncNew": [],
    "seed": {
-    "sf": {
-     "column": "EmpJob.jobCode",
+    "org": {
+     "column": "employee_job.job_title",
      "distinct": 8,
      "approved": 8
     }
@@ -4250,14 +4240,14 @@
      "en": "Editor",
      "ar": "محرر",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "parents": [
       "PUB"
      ],
      "found": {
-      "sf": 31157
+      "org": 31157
      }
     },
     {
@@ -4265,14 +4255,14 @@
      "en": "Designer",
      "ar": "مصمم",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "parents": [
       "PUB"
      ],
      "found": {
-      "sf": 18504
+      "org": 18504
      }
     },
     {
@@ -4280,14 +4270,14 @@
      "en": "Sales representative",
      "ar": "مندوب مبيعات",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "parents": [
       "SAL"
      ],
      "found": {
-      "sf": 6192
+      "org": 6192
      }
     },
     {
@@ -4295,14 +4285,14 @@
      "en": "Key account manager",
      "ar": "مدير حسابات رئيسية",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "parents": [
       "SAL"
      ],
      "found": {
-      "sf": 82507
+      "org": 82507
      }
     },
     {
@@ -4310,14 +4300,14 @@
      "en": "Trainer",
      "ar": "مدرب",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "parents": [
       "EDU"
      ],
      "found": {
-      "sf": 15153
+      "org": 15153
      }
     },
     {
@@ -4325,14 +4315,14 @@
      "en": "Accountant",
      "ar": "محاسب",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "parents": [
       "FIN"
      ],
      "found": {
-      "sf": 58561
+      "org": 58561
      }
     },
     {
@@ -4340,14 +4330,14 @@
      "en": "Data steward",
      "ar": "مسؤول بيانات",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "parents": [
       "IT"
      ],
      "found": {
-      "sf": 14329
+      "org": 14329
      }
     },
     {
@@ -4355,14 +4345,14 @@
      "en": "Developer",
      "ar": "مطوّر",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "parents": [
       "IT"
      ],
      "found": {
-      "sf": 82610
+      "org": 82610
      }
     }
    ],
@@ -4401,7 +4391,7 @@
     "employees"
    ],
    "systems": [
-    "sf"
+    "org"
    ],
    "parent": "",
    "children": [],
@@ -4416,8 +4406,8 @@
    "lastUpload": null,
    "syncNew": [],
    "seed": {
-    "sf": {
-     "column": "EmpJob.location",
+    "org": {
+     "column": "employee_job.location",
      "distinct": 4,
      "approved": 4
     }
@@ -4428,11 +4418,11 @@
      "en": "Head office – 6th of October",
      "ar": "المقر الرئيسي – السادس من أكتوبر",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 26168
+      "org": 26168
      }
     },
     {
@@ -4440,11 +4430,11 @@
      "en": "Cairo branch",
      "ar": "فرع القاهرة",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 62317
+      "org": 62317
      }
     },
     {
@@ -4452,11 +4442,11 @@
      "en": "Alexandria branch",
      "ar": "فرع الإسكندرية",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 33599
+      "org": 33599
      }
     },
     {
@@ -4464,11 +4454,11 @@
      "en": "Printing plant",
      "ar": "المطبعة",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 23460
+      "org": 23460
      }
     }
    ],
@@ -4507,7 +4497,7 @@
     "employees"
    ],
    "systems": [
-    "sf"
+    "org"
    ],
    "parent": "",
    "children": [],
@@ -4522,8 +4512,8 @@
    "lastUpload": null,
    "syncNew": [],
    "seed": {
-    "sf": {
-     "column": "EmpJob.emplStatus",
+    "org": {
+     "column": "employee.status",
      "distinct": 3,
      "approved": 3
     }
@@ -4534,11 +4524,11 @@
      "en": "Active",
      "ar": "على رأس العمل",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 29722
+      "org": 29722
      }
     },
     {
@@ -4546,11 +4536,11 @@
      "en": "Terminated",
      "ar": "انتهت الخدمة",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 35738
+      "org": 35738
      }
     },
     {
@@ -4558,11 +4548,11 @@
      "en": "Unpaid leave",
      "ar": "إجازة بدون أجر",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 45356
+      "org": 45356
      }
     }
    ],
@@ -4593,7 +4583,7 @@
     "employees"
    ],
    "systems": [
-    "sf"
+    "org"
    ],
    "parent": "",
    "children": [],
@@ -4608,8 +4598,8 @@
    "lastUpload": null,
    "syncNew": [],
    "seed": {
-    "sf": {
-     "column": "EmpJob.eventReason",
+    "org": {
+     "column": "employee.status_reason",
      "distinct": 4,
      "approved": 4
     }
@@ -4620,11 +4610,11 @@
      "en": "Resignation",
      "ar": "استقالة",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 29390
+      "org": 29390
      }
     },
     {
@@ -4632,11 +4622,11 @@
      "en": "End of contract",
      "ar": "انتهاء العقد",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 11470
+      "org": 11470
      }
     },
     {
@@ -4644,11 +4634,11 @@
      "en": "Retirement",
      "ar": "تقاعد",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 53842
+      "org": 53842
      }
     },
     {
@@ -4656,11 +4646,11 @@
      "en": "Dismissal",
      "ar": "فصل",
      "systems": [
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {
-      "sf": 50892
+      "org": 50892
      }
     }
    ],
@@ -5082,7 +5072,7 @@
    "systems": [
     "c4c",
     "erp",
-    "sf"
+    "org"
    ],
    "parent": "",
    "children": [],
@@ -5112,7 +5102,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {}
@@ -5124,7 +5114,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {}
@@ -5136,7 +5126,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {}
@@ -5148,7 +5138,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {}
@@ -5160,7 +5150,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {}
@@ -5172,7 +5162,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {}
@@ -5184,7 +5174,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {}
@@ -5196,7 +5186,7 @@
      "systems": [
       "c4c",
       "erp",
-      "sf"
+      "org"
      ],
      "status": "approved",
      "found": {}

@@ -2592,6 +2592,118 @@
      "detail": ""
     }
    ]
+  },
+  {
+   "id": "ORGARISE_HR",
+   "name": "أورجارايز — الموارد البشرية",
+   "nameEn": "Orgarise HR",
+   "type": "rest",
+   "owner": "هالة سمير",
+   "changed": "2026-11-24 10:10",
+   "state": "paused",
+   "lastSync": "",
+   "syncState": "None",
+   "props": {
+    "baseUrl": "${ORGARISE_BASE_URL}",
+    "openapi": "",
+    "timeout": "30",
+    "rateLimit": "120",
+    "verify": true,
+    "mtls": false,
+    "auth": "apikey",
+    "tokenUrl": "",
+    "clientId": "",
+    "clientSecret": "kv://repoio/connections/ORGARISE_HR/apiKey",
+    "scope": "",
+    "healthPath": "/health",
+    "healthStatus": "200",
+    "mode": "pull",
+    "schedule": "daily_0200",
+    "writeback": true,
+    "resources": [
+     {
+      "name": "employee",
+      "path": "/employees",
+      "records": "$.data[*]",
+      "key": "employee_id",
+      "entity": "employees",
+      "paging": "page",
+      "pageParam": "page",
+      "updated": "updated_since",
+      "wbMethod": "PATCH",
+      "wbPath": "/employees/{sourceKey}",
+      "readFirst": true,
+      "columns": [
+       "employee_id",
+       "name_ar",
+       "name_en",
+       "national_id",
+       "birth_date",
+       "mobile",
+       "email",
+       "governorate",
+       "hire_date",
+       "status",
+       "status_reason",
+       "end_date"
+      ]
+     },
+     {
+      "name": "employee_job",
+      "path": "/employees/{id}/job",
+      "records": "$.data[*]",
+      "key": "employee_id",
+      "entity": "employees",
+      "paging": "none",
+      "pageParam": "",
+      "updated": "",
+      "wbMethod": "",
+      "wbPath": "",
+      "columns": [
+       "employee_id",
+       "contract_type",
+       "department",
+       "job_title",
+       "location",
+       "manager_id"
+      ]
+     },
+     {
+      "name": "employee_bank",
+      "path": "/employees/{id}/bank-accounts",
+      "records": "$.data[*]",
+      "key": "employee_id",
+      "entity": "employees",
+      "paging": "none",
+      "pageParam": "",
+      "updated": "",
+      "wbMethod": "",
+      "wbPath": "",
+      "columns": [
+       "employee_id",
+       "bank",
+       "iban",
+       "account_holder"
+      ]
+     }
+    ]
+   },
+   "desc": "Employee master data from Orgarise (HR and payroll). Its API is not confirmed yet: base URL, auth and the resources below are placeholders; the connection stays paused until they are known.",
+   "descAr": "بيانات الموظفين الرئيسية من أورجارايز (الموارد البشرية والرواتب). واجهته البرمجية غير مؤكدة بعد: العنوان والمصادقة والموارد أدناه مؤقتة، ويبقى الاتصال متوقفاً حتى تُعرف.",
+   "health": {
+    "checked": "",
+    "ok": false,
+    "ms": 0
+   },
+   "history": [
+    {
+     "at": "2026-11-24 10:10",
+     "who": "هالة سمير",
+     "what": "created",
+     "detail": ""
+    }
+   ],
+   "system": "org"
   }
  ],
  "ontology": {
