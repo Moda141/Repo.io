@@ -50,4 +50,40 @@
     }, { rootMargin: "-70px 0px -70% 0px" });
     Object.keys(byId).forEach(function (id) { var h = document.getElementById(id); if (h) { io.observe(h); } });
   }
+  // Image viewer: click any figure image to open it full size.
+  var imgs = document.querySelectorAll("figure img");
+  if (imgs.length) {
+    var box = document.createElement("div");
+    box.className = "lightbox";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", "Image viewer");
+    box.hidden = true;
+    box.innerHTML = '<button class="lb-close" type="button" aria-label="Close">&times;</button><img alt=""><p class="lb-cap"></p>';
+    document.body.appendChild(box);
+    var big = box.querySelector("img"), cap = box.querySelector(".lb-cap"), closeBtn = box.querySelector(".lb-close"), last = null;
+    function close() { box.hidden = true; big.removeAttribute("src"); document.documentElement.classList.remove("lb-open"); if (last) { last.focus(); } }
+    function open(img) {
+      last = img;
+      big.src = img.currentSrc || img.src;
+      big.alt = img.alt;
+      var fc = img.closest("figure") && img.closest("figure").querySelector("figcaption");
+      cap.textContent = fc ? fc.textContent : "";
+      cap.hidden = !cap.textContent;
+      box.hidden = false;
+      document.documentElement.classList.add("lb-open");
+      closeBtn.focus();
+    }
+    Array.prototype.forEach.call(imgs, function (img) {
+      img.classList.add("zoomable");
+      img.tabIndex = 0;
+      img.setAttribute("role", "button");
+      img.setAttribute("aria-label", "Open image: " + (img.alt || "image"));
+      img.addEventListener("click", function () { open(img); });
+      img.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(img); } });
+    });
+    box.addEventListener("click", function (e) { if (e.target !== big) { close(); } });
+    big.addEventListener("click", function () { big.classList.toggle("full"); });
+    document.addEventListener("keydown", function (e) { if (!box.hidden && e.key === "Escape") { close(); } });
+  }
 })();
