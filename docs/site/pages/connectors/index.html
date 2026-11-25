@@ -1,0 +1,29 @@
+<!-- title: Connectors | description: Every system Repo.io connects to, what each connection needs and how to create one in the console. -->
+
+<p>A <b>connection</b> tells Repo.io how to reach one system: where it is, how to sign in, and how to read only what changed. Administrators create connections in <a href="/console/connections/">Connections</a>; repositories then use them as sources.</p>
+
+<h2>Connectors</h2>
+<div class="cards">
+  <a class="card" href="/connectors/sap-c4c/"><b>SAP C4C</b><span>Customers by account type. Push and pull; write-back through OData.</span></a>
+  <a class="card" href="/connectors/sap-s4hana/"><b>SAP S/4HANA</b><span>Business partners and products through ODP / CDS delta over OData.</span></a>
+  <a class="card" href="/connectors/sql-server/"><b>SQL Server</b><span>Tables read through Change Tracking.</span></a>
+  <a class="card" href="/connectors/rest-api/"><b>REST API</b><span>Any system with a REST API, such as Orgarise. Configured, not coded.</span></a>
+  <a class="card" href="/connectors/files/"><b>CSV and Excel</b><span>Files uploaded in the console or dropped in a shared folder.</span></a>
+</div>
+
+<h2>Create a connection</h2>
+<ol class="steps">
+<li><b>Choose the connection type</b><p>In <b>Connections</b>, choose <b>Create</b>. Filter the types by feature (scheduled pull, real-time push, file upload, write-back, data profiling), category (cloud, on-premise, file) or source (SAP, non-SAP), and pick one.</p>
+<figure><img src="img/connectors/types.webp" alt="Create Connection, step 1: the connection types with filters" loading="lazy"></figure></li>
+<li><b>Configure the connection properties</b><p>Fill the details, security, credentials and ingestion settings. Each connector page lists every field and what it is used for.</p></li>
+<li><b>Enter a name and description</b><p>A business name, a technical name (capital letters, digits and underscores; it cannot change later), an owner and a description.</p></li>
+<li><b>Validate</b><p>Select the new connection and choose <b>Validate</b> to test access. Validate again after a credential rotation.</p></li>
+</ol>
+
+<h2>Rules for every connection</h2>
+<ul>
+  <li><b>Secrets by reference.</b> Passwords, client secrets, API keys and certificates are stored in your vault. Leaving a secret empty when editing keeps the stored one.</li>
+  <li><b>Read-only accounts</b> for reading; a separate account for write-back.</li>
+  <li><b>Write-back only through workflows</b> that contain a Write-back step.</li>
+  <li><b>Only administrators</b> create or change connections, and a connection in use is deprecated, not deleted.</li>
+</ul>

@@ -20,6 +20,14 @@
     {"slug": "architecture/connections", "title": "Connections"},
     {"slug": "architecture/sap", "title": "Repo.io with SAP"}
   ]},
+  {"title": "Connectors", "pages": [
+    {"slug": "connectors/index", "title": "Overview"},
+    {"slug": "connectors/sap-c4c", "title": "SAP C4C"},
+    {"slug": "connectors/sap-s4hana", "title": "SAP S/4HANA"},
+    {"slug": "connectors/sql-server", "title": "SQL Server"},
+    {"slug": "connectors/rest-api", "title": "REST API"},
+    {"slug": "connectors/files", "title": "CSV and Excel"}
+  ]},
   {"title": "Console · Discover", "screens": "Discover", "pages": [{"slug": "console/index", "title": "Console overview"}]},
   {"title": "Console · Stewardship", "screens": "Stewardship", "pages": []},
   {"title": "Console · Requests", "screens": "Requests", "pages": []},

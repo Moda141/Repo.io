@@ -1,0 +1,42 @@
+<!-- title: SAP S/4HANA | description: Connect SAP S/4HANA: OData host, SAP client, delta-enabled CDS views over ODP, a read-only communication user, scheduled delta pulls and write-back. -->
+
+<p>Use this connector to master <b>customers and vendors</b> (as Business Partners) and <b>products</b> from SAP S/4HANA. Repo.io reads only what changed, through delta-enabled CDS views exposed by ODP over OData. It never reads the database directly.</p>
+
+<h2>Requirements (SAP Basis team)</h2>
+<ul>
+  <li>The list of <b>delta-enabled CDS views</b> for Business Partner (customer, vendor) and Product.</li>
+  <li><b>ODP over OData</b> enabled for those views.</li>
+  <li>A <b>read-only communication user</b>, and a separate user for write-back if you enable it.</li>
+  <li>The password or client certificate saved in your vault.</li>
+</ul>
+
+<h2>Connection details</h2>
+<figure class="shot"><img src="img/connectors/s4hana.webp" alt="Create Connection, step 2 for SAP S/4HANA" loading="lazy"><figcaption>Step 2 of Create Connection for SAP S/4HANA.</figcaption></figure>
+<table class="tbl">
+<thead><tr><th>Field</th><th>Required</th><th>Example</th><th>What it is used for</th></tr></thead>
+<tbody>
+<tr><td colspan="4"><b>Connection Details</b></td></tr>
+<tr><td>Category</td><td>No</td><td class="mono">On-Premise</td><td>On-premise or cloud system.</td></tr>
+<tr><td>OData host URL</td><td>Yes</td><td class="mono">https://s4.example.local:44300</td><td>The S/4HANA host that serves the ODP OData services.</td></tr>
+<tr><td>SAP client</td><td>Yes</td><td class="mono">100</td><td>The SAP client the views and the user belong to.</td></tr>
+<tr><td>CDS views</td><td>Yes</td><td class="mono">Business Partner, Product</td><td>The delta-enabled CDS views to read, as listed by your Basis team.</td></tr>
+<tr><td colspan="4"><b>Security</b></td></tr>
+<tr><td>Enable SSL encryption</td><td>No</td><td class="mono">On</td><td>Encrypts the connection.</td></tr>
+<tr><td>Validate server certificate</td><td>No</td><td class="mono">On</td><td>Checks the server certificate. Keep it on outside test systems.</td></tr>
+<tr><td colspan="4"><b>Credentials</b></td></tr>
+<tr><td>Authentication type</td><td>No</td><td class="mono">User name and password</td><td>A communication user, or an X.509 client certificate.</td></tr>
+<tr><td>User name</td><td>Yes</td><td class="mono">MDM_READER</td><td>The read-only communication user.</td></tr>
+<tr><td>Password</td><td>Yes</td><td class="mono">••••</td><td>Stored in your vault (HashiCorp Vault or Azure Key Vault). Repo.io keeps only a reference.</td></tr>
+<tr><td>Certificate reference</td><td>Yes</td><td class="mono">kv://repoio/s4-client-cert</td><td>Only with X.509: the certificate in your vault.</td></tr>
+<tr><td colspan="4"><b>Ingestion</b></td></tr>
+<tr><td>Ingestion mode</td><td>No</td><td class="mono">Scheduled pull: ODP delta</td><td>Reads only the rows that changed since the last run.</td></tr>
+<tr><td>Schedule</td><td>No</td><td class="mono">Daily at 01:30</td><td>When the pull runs.</td></tr>
+<tr><td>Allow write-back</td><td>No</td><td class="mono">On</td><td>Lets a workflow with a Write-back step send approved changes to this system. Nothing writes back on its own.</td></tr>
+</tbody></table>
+
+<h2>How the delta works</h2>
+<ul>
+  <li>Each CDS view keeps a <b>delta token</b>. The next pull asks only for changes after it.</li>
+  <li>A lost token starts a <b>governed re-initialisation</b>, never a silent full reload.</li>
+  <li>Write-back uses OData or RFC, only from a workflow's Write-back step, after checking that the value in S/4HANA did not change since it was read.</li>
+</ul>

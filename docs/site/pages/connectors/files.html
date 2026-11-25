@@ -1,0 +1,23 @@
+<!-- title: CSV and Excel | description: Load CSV or Excel files: file type, delimiter, encoding, sheet, header row, date format and how files are uploaded. -->
+
+<p>Use this connector for master data that lives in spreadsheets. Files are uploaded in the console or dropped in a shared folder, and each file is checked row by row against its template when it arrives. There is no system to reach, so a file connection has no credentials.</p>
+
+<h2>Connection details</h2>
+<figure class="shot"><img src="img/connectors/file.webp" alt="Create Connection, step 2 for CSV / Excel" loading="lazy"><figcaption>Step 2 of Create Connection for CSV / Excel.</figcaption></figure>
+<table class="tbl">
+<thead><tr><th>Field</th><th>Required</th><th>Example</th><th>What it is used for</th></tr></thead>
+<tbody>
+<tr><td colspan="4"><b>File Settings</b></td></tr>
+<tr><td>File type</td><td>No</td><td class="mono">Excel (.xlsx)</td><td>CSV or Excel.</td></tr>
+<tr><td>Delimiter</td><td>No</td><td class="mono">Comma ( , )</td><td>CSV only: comma, semicolon, tab or pipe.</td></tr>
+<tr><td>Encoding</td><td>No</td><td class="mono">UTF-8</td><td>CSV only: UTF-8, or Windows-1256 for older Arabic files.</td></tr>
+<tr><td>Sheet name</td><td>No</td><td class="mono">Customers</td><td>Excel only: the sheet to read.</td></tr>
+<tr><td>First row has column names</td><td>No</td><td class="mono">On</td><td>Uses the first row as column names.</td></tr>
+<tr><td>Date format</td><td>No</td><td class="mono">YYYY-MM-DD</td><td>How dates are written in the file: YYYY-MM-DD or DD/MM/YYYY.</td></tr>
+<tr><td colspan="4"><b>Upload</b></td></tr>
+<tr><td>Upload method</td><td>No</td><td class="mono">Upload in the console</td><td>In the console, or a shared folder (SFTP).</td></tr>
+<tr><td>Folder path</td><td>Yes</td><td class="mono">/inbound/customers</td><td>SFTP only: the folder Repo.io picks files up from.</td></tr>
+<tr><td>Maximum file size</td><td>No</td><td class="mono">50 MB</td><td>10, 50 or 100 MB.</td></tr>
+</tbody></table>
+
+<p>Validate does not apply to file connections: each file is checked when it is uploaded, and rows that fail are reported with their reason.</p>

@@ -1,0 +1,34 @@
+<!-- title: SAP C4C | description: Connect SAP Cloud for Customer: tenant URL, OData service, OAuth 2.0 or basic credentials, push and pull ingestion and write-back. -->
+
+<p>Use this connector to master <b>customers</b> from SAP Cloud for Customer (C4C), by account type. C4C sends its changes as they happen, a nightly pull catches anything missed, and approved changes can go back through the C4C OData API.</p>
+
+<h2>Requirements</h2>
+<ul>
+  <li>A C4C <b>communication arrangement</b> with a communication user that can read the account objects, and write them if you enable write-back.</li>
+  <li>For OAuth 2.0: an OAuth client registered in C4C for that user (client ID and secret).</li>
+  <li>For real-time push: your C4C administrator sends account changes to the Repo.io push endpoint.</li>
+  <li>The client secret or password saved in your vault.</li>
+</ul>
+
+<h2>Connection details</h2>
+<figure class="shot"><img src="img/connectors/c4c.webp" alt="Create Connection, step 2 for SAP Cloud for Customer" loading="lazy"><figcaption>Step 2 of Create Connection for SAP Cloud for Customer.</figcaption></figure>
+<table class="tbl">
+<thead><tr><th>Field</th><th>Required</th><th>Example</th><th>What it is used for</th></tr></thead>
+<tbody>
+<tr><td colspan="4"><b>Connection Details</b></td></tr>
+<tr><td>Tenant URL</td><td>Yes</td><td class="mono">https://myXXXXXX.crm.ondemand.com</td><td>The C4C tenant. Every read and write-back call goes to this address.</td></tr>
+<tr><td>OData service</td><td>No</td><td class="mono">Standard OData API (c4codataapi)</td><td>The standard C4C OData API, or a custom OData service built in your tenant.</td></tr>
+<tr><td>Service path</td><td>Yes</td><td class="mono">/sap/c4c/odata/cust/v1/…</td><td>Only for a custom OData service: its path on the tenant.</td></tr>
+<tr><td colspan="4"><b>Credentials</b></td></tr>
+<tr><td>Authentication type</td><td>No</td><td class="mono">OAuth 2.0 (communication user)</td><td>OAuth 2.0 for the communication user, or a user name and password.</td></tr>
+<tr><td>Client ID</td><td>Yes</td><td class="mono">repoio-mdm</td><td>The OAuth client registered in C4C.</td></tr>
+<tr><td>Client secret</td><td>Yes</td><td class="mono">••••</td><td>Stored in your vault (HashiCorp Vault or Azure Key Vault). Repo.io keeps only a reference.</td></tr>
+<tr><td>User name / Password</td><td>Yes</td><td class="mono">MDM_COMM_USER</td><td>Only with basic authentication. The password is stored in your vault.</td></tr>
+<tr><td colspan="4"><b>Ingestion</b></td></tr>
+<tr><td>Ingestion mode</td><td>No</td><td class="mono">Real-time push + nightly pull</td><td>Push sends each change as it happens; the nightly pull catches anything missed. Or a scheduled pull only.</td></tr>
+<tr><td>Schedule</td><td>No</td><td class="mono">Daily at 02:00</td><td>When the pull runs.</td></tr>
+<tr><td>Allow write-back</td><td>No</td><td class="mono">On</td><td>Lets a workflow with a Write-back step send approved changes to this system. Nothing writes back on its own.</td></tr>
+</tbody></table>
+
+<h2>Account types</h2>
+<p>C4C validates fields by account type, so each request template for C4C is made for one account type (for example teacher or school), and reference lists show only C4C codes. See <a href="/architecture/sap/">Repo.io with SAP</a>.</p>

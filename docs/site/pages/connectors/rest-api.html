@@ -1,0 +1,49 @@
+<!-- title: REST API | description: Connect any system with a REST API, such as Orgarise: base URL, authentication, health check, resources, paging, changes since the last run and optional write-back. -->
+
+<p>Use this connector for any system with a REST API and no dedicated connector, such as the <b>Orgarise</b> HR system for employees. Everything is configuration: no scripts, no code.</p>
+
+<h2>Requirements</h2>
+<ul>
+  <li>The API's base URL over <b>HTTPS</b>; its host must be on your administrator's allowlist.</li>
+  <li>Credentials for one of: OAuth 2.0 client credentials, an API key in a header, a bearer token or basic authentication, saved in your vault.</li>
+  <li>For each resource to read: its GET path, where the records are in the response, a key field and, ideally, a parameter that returns only records changed since a time.</li>
+</ul>
+
+<h2>Connection details</h2>
+<figure class="shot"><img src="img/connectors/rest.webp" alt="Create Connection, step 2 for a REST API, with an Orgarise employees resource" loading="lazy"><figcaption>Step 2 of Create Connection for a REST API: Orgarise employees.</figcaption></figure>
+<table class="tbl">
+<thead><tr><th>Field</th><th>Required</th><th>Example</th><th>What it is used for</th></tr></thead>
+<tbody>
+<tr><td colspan="4"><b>Endpoint</b></td></tr>
+<tr><td>Base URL</td><td>Yes</td><td class="mono">https://api.orgarise.example/v1</td><td>The root of the API. Resource paths are added to it.</td></tr>
+<tr><td>OpenAPI document URL</td><td>No</td><td class="mono">https://api.example.com/v2/openapi.json</td><td>If the API publishes one, it helps fill the resources.</td></tr>
+<tr><td>Timeout (seconds)</td><td>Yes</td><td class="mono">30</td><td>How long to wait for a response.</td></tr>
+<tr><td>Rate limit (requests per minute)</td><td>Yes</td><td class="mono">120</td><td>Repo.io slows down on HTTP 429 and retries with backoff on 5xx.</td></tr>
+<tr><td colspan="4"><b>Security</b></td></tr>
+<tr><td>Validate server certificate</td><td>No</td><td class="mono">On</td><td>Checks the API’s certificate.</td></tr>
+<tr><td>Client certificate (mTLS)</td><td>No</td><td class="mono">Off</td><td>For APIs that require a client certificate; the certificate is referenced from your vault.</td></tr>
+<tr><td colspan="4"><b>Credentials</b></td></tr>
+<tr><td>Authentication type</td><td>No</td><td class="mono">API key in a header</td><td>OAuth 2.0 client credentials, API key in a header, bearer token or basic.</td></tr>
+<tr><td>Token URL, Client ID, Client secret, Scope</td><td>Yes</td><td class="mono">https://login.example.com/oauth2/token</td><td>Only with OAuth 2.0 client credentials. The secret is stored in your vault.</td></tr>
+<tr><td>Header name</td><td>Yes</td><td class="mono">X-API-Key</td><td>Only with an API key: the header it is sent in.</td></tr>
+<tr><td>API key</td><td>Yes</td><td class="mono">••••</td><td>Stored in your vault (HashiCorp Vault or Azure Key Vault). Repo.io keeps only a reference.</td></tr>
+<tr><td colspan="4"><b>Health check</b></td></tr>
+<tr><td>Health path</td><td>Yes</td><td class="mono">/health</td><td>Called by Validate and the health checks.</td></tr>
+<tr><td>Expected status</td><td>Yes</td><td class="mono">200</td><td>The status that means the API is healthy.</td></tr>
+<tr><td colspan="4"><b>Resources (one block per resource)</b></td></tr>
+<tr><td>Resource name</td><td>Yes</td><td class="mono">employees</td><td>Shown as a source table in the repository.</td></tr>
+<tr><td>GET path</td><td>Yes</td><td class="mono">/v1/employees</td><td>Where the records are read from.</td></tr>
+<tr><td>Feeds the entity</td><td>Yes</td><td class="mono">Employee</td><td>The domain this resource feeds.</td></tr>
+<tr><td>Records path (JSONPath)</td><td>Yes</td><td class="mono">$.data[*]</td><td>Where the records are in the response.</td></tr>
+<tr><td>Key field</td><td>Yes</td><td class="mono">employee_id</td><td>The record’s ID in the source system.</td></tr>
+<tr><td>"Updated since" parameter</td><td>No</td><td class="mono">updated_since</td><td>Returns only records changed since the last run.</td></tr>
+<tr><td>Paging, Paging parameter</td><td>No</td><td class="mono">Cursor · cursor</td><td>How to fetch the next page.</td></tr>
+<tr><td>Write-back method, path, read before write</td><td>No</td><td class="mono">PATCH /v1/employees/{id}</td><td>Optional: how an approved change is sent back, with a conflict check first.</td></tr>
+<tr><td colspan="4"><b>Ingestion</b></td></tr>
+<tr><td>Ingestion mode</td><td>No</td><td class="mono">Scheduled pull</td><td>REST APIs are pulled on a schedule.</td></tr>
+<tr><td>Schedule</td><td>No</td><td class="mono">Daily at 02:00</td><td>When the pull runs.</td></tr>
+<tr><td>Allow write-back</td><td>No</td><td class="mono">On</td><td>Lets a workflow with a Write-back step send approved changes to this system. Nothing writes back on its own.</td></tr>
+</tbody></table>
+
+<h2>Limits</h2>
+<p>HTTPS only, hosts on an allowlist, timeouts, rate limits and caps on response size and pages. Request and response bodies are never logged. Anything a REST connection cannot express needs a dedicated connector.</p>

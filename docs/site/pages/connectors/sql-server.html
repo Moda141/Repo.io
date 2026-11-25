@@ -1,0 +1,42 @@
+<!-- title: SQL Server | description: Connect Microsoft SQL Server: server, database, SQL or Windows authentication, Change Tracking, and a rowversion fallback. -->
+
+<p>Use this connector for master data held in Microsoft SQL Server databases, such as a legacy sales system. Repo.io reads only what changed through SQL Server <b>Change Tracking</b>, including deletes.</p>
+
+<h2>Requirements (DBA)</h2>
+<ul>
+  <li><b>Change Tracking</b> enabled on the database and on each table to read.</li>
+  <li>A retention period longer than any expected outage (7 days is a good start; agree it with your DBA).</li>
+  <li>A <b>read-only login</b> with <code>VIEW CHANGE TRACKING</code> on the tracked tables; its password saved in your vault.</li>
+</ul>
+
+<h2>Connection details</h2>
+<figure class="shot"><img src="img/connectors/sqlserver.webp" alt="Create Connection, step 2 for Microsoft SQL Server" loading="lazy"><figcaption>Step 2 of Create Connection for Microsoft SQL Server.</figcaption></figure>
+<table class="tbl">
+<thead><tr><th>Field</th><th>Required</th><th>Example</th><th>What it is used for</th></tr></thead>
+<tbody>
+<tr><td colspan="4"><b>Connection Details</b></td></tr>
+<tr><td>Server</td><td>Yes</td><td class="mono">sql-host.example.local</td><td>The SQL Server host name.</td></tr>
+<tr><td>Port</td><td>Yes</td><td class="mono">1433</td><td>The SQL Server port.</td></tr>
+<tr><td>Database name</td><td>Yes</td><td class="mono">SalesLegacy</td><td>The database to read.</td></tr>
+<tr><td>Version</td><td>No</td><td class="mono">SQL Server 2019</td><td>The server version: 2016, 2017, 2019 or 2022.</td></tr>
+<tr><td colspan="4"><b>Security</b></td></tr>
+<tr><td>Enable SSL encryption</td><td>No</td><td class="mono">On</td><td>Encrypts the connection.</td></tr>
+<tr><td>Validate server certificate</td><td>No</td><td class="mono">On</td><td>Checks the server certificate.</td></tr>
+<tr><td colspan="4"><b>Credentials</b></td></tr>
+<tr><td>Authentication type</td><td>No</td><td class="mono">SQL Server authentication</td><td>A SQL login, or Windows (Kerberos).</td></tr>
+<tr><td>User name</td><td>Yes</td><td class="mono">mdm_read</td><td>The read-only login.</td></tr>
+<tr><td>Password</td><td>Yes</td><td class="mono">••••</td><td>Stored in your vault (HashiCorp Vault or Azure Key Vault). Repo.io keeps only a reference.</td></tr>
+<tr><td colspan="4"><b>Ingestion</b></td></tr>
+<tr><td>Ingestion mode</td><td>No</td><td class="mono">Scheduled pull</td><td>SQL Server is always pulled on a schedule.</td></tr>
+<tr><td>Change detection</td><td>No</td><td class="mono">Change Tracking</td><td>Change Tracking, or a rowversion column for a table where it cannot be enabled.</td></tr>
+<tr><td>rowversion column</td><td>Yes</td><td class="mono">RowVer</td><td>Only with the fallback: the table’s rowversion column.</td></tr>
+<tr><td>Schedule</td><td>No</td><td class="mono">Daily at 02:00</td><td>When the pull runs.</td></tr>
+</tbody></table>
+
+<h2>How changes are read</h2>
+<ul>
+  <li>Each run reads the keys and operations (insert, update, delete) changed since the last synchronised version, then the current values.</li>
+  <li>Deletes reach Repo.io as delete events, so a record removed at the source does not stay alive in the golden layer.</li>
+  <li>If the stored version has fallen out of retention, the run stops and asks for a <b>governed re-initialisation</b>.</li>
+  <li>For a fallback table on a rowversion column, deletes are found by a periodic key comparison.</li>
+</ul>
