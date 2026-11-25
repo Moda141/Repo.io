@@ -189,3 +189,15 @@ html.lb-open { overflow: hidden; }
 .lightbox .lb-cap { color: #E6E8F5; font-size: 14px; max-width: 900px; text-align: center; margin: 0; }
 .lightbox .lb-close { position: fixed; top: 12px; right: 16px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 26px; line-height: 40px; cursor: pointer; }
 .lightbox .lb-close:hover, .lightbox .lb-close:focus-visible { background: rgba(255,255,255,.28); outline: none; }
+
+/* collapsible sidebar sections */
+.side details.grp { margin: 0 0 2px; }
+.side details.grp.hide { display: none; }
+.side summary.side-h { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 8px 10px; border-radius: 8px; }
+.side summary.side-h::-webkit-details-marker { display: none; }
+.side summary.side-h::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; margin-right: 4px; }
+.side details[open] > summary.side-h::after { transform: rotate(45deg); }
+.side summary.side-h:hover { background: var(--bg-soft); color: var(--text); }
+.side summary.side-h:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.side details.grp > ul { margin: 2px 0 10px; }
+.side details[open] > summary.side-h { color: var(--accent); }

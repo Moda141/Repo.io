@@ -23,6 +23,12 @@
       document.querySelectorAll(".side li").forEach(function (li) {
         li.classList.toggle("hide", !!q && li.textContent.toLowerCase().indexOf(q) < 0);
       });
+      // While filtering, open every section that has a match and hide the rest; when cleared, only the current section stays open.
+      document.querySelectorAll(".side details.grp").forEach(function (d) {
+        var hit = d.querySelectorAll("li:not(.hide)").length > 0;
+        if (q) { d.open = hit; d.classList.toggle("hide", !hit); }
+        else { d.classList.remove("hide"); d.open = !!d.querySelector("a.current"); }
+      });
     });
   }
   document.querySelectorAll("pre").forEach(function (pre) {

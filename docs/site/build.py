@@ -230,12 +230,13 @@ def page(nav, slug, title, desc, body, toc, prev, nxt, group):
     href = lambda s: up + path_of(s)
     side = []
     for g in nav:
-        side.append('<p class="side-h">%s</p><ul>' % html.escape(g["title"]))
+        here = any(p["slug"] == slug for p in g["pages"])
+        side.append('<details class="grp"%s><summary class="side-h">%s</summary><ul>' % (" open" if here else "", html.escape(g["title"])))
         for p in g["pages"]:
             cur = ' class="current" aria-current="page"' if p["slug"] == slug else ""
             tag = ' <span class="tag">%s</span>' % p["tag"] if p.get("tag") else ""
             side.append('<li><a href="%s"%s>%s%s</a></li>' % (href(p["slug"]), cur, html.escape(p["title"]), tag))
-        side.append("</ul>")
+        side.append("</ul></details>")
     toc_html = "".join('<li class="%s"><a href="#%s">%s</a></li>' % (t, i, html.escape(x)) for t, i, x in toc)
     pn = ""
     if prev or nxt:
