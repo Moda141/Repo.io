@@ -2365,8 +2365,8 @@
   },
   {
    "id": "S4_HANA",
-   "name": "SAP S/4HANA (HANA)",
-   "nameEn": "SAP S/4HANA (HANA)",
+   "name": "SAP S/4HANA",
+   "nameEn": "SAP S/4HANA",
    "type": "hana",
    "owner": "كريم فوزي",
    "changed": "2026-10-21 09:05",
@@ -2375,18 +2375,18 @@
    "syncState": "Warning",
    "props": {
     "category": "onprem",
-    "host": "s4prd.nahdetmisr.local",
-    "port": "30015",
-    "tenant": "S4P",
+    "odataUrl": "${S4_ODATA_URL}",
+    "sapClient": "100",
+    "views": "Business Partner, Product",
     "ssl": true,
     "verify": true,
     "auth": "basic",
     "user": "MDM_READER",
-    "mode": "pull",
+    "mode": "odp",
     "schedule": "daily_0130",
     "writeback": true
    },
-   "desc": "Business partners, materials and vendors from S/4HANA CDS views.",
+   "desc": "Business partners and products from S/4HANA delta-enabled CDS views, read through ODP over OData.",
    "descAr": "شركاء الأعمال والمواد والموردون من CDS views في S/4HANA.",
    "health": {
     "checked": "2026-11-14 17:00",
@@ -2440,7 +2440,7 @@
     "auth": "sql",
     "user": "mdm_read",
     "mode": "pull",
-    "cdc": "timestamp",
+    "cdc": "ct",
     "schedule": "weekly"
    },
    "desc": "Historic customer orders before the C4C go-live.",

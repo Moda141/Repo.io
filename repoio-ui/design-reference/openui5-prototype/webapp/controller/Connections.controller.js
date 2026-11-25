@@ -25,7 +25,7 @@ sap.ui.define([
 
 	/* The four agreed source types. Features drive both the filter panel and the ingestion section. */
 	var TYPES = [
-		{ key: "hana", name: "SAP HANA", icon: "sap-icon://it-host", logo: "img/logos/sap.png", logoH: "2.5rem", source: "sap", categories: ["onprem", "cloud"], features: ["pull", "writeback", "profiling"] },
+		{ key: "hana", name: "SAP S/4HANA", icon: "sap-icon://it-host", logo: "img/logos/sap.png", logoH: "2.5rem", source: "sap", categories: ["onprem", "cloud"], features: ["pull", "writeback", "profiling"] },
 		{ key: "c4c", name: "SAP Cloud for Customer", icon: "sap-icon://cloud", logo: "img/logos/sap.png", logoH: "2.5rem", source: "sap", categories: ["cloud"], features: ["push", "pull", "writeback", "profiling"] },
 		{ key: "mssql", name: "Microsoft SQL Server", icon: "sap-icon://database", logo: "img/logos/sqlserver.png", logoH: "4rem", source: "nonsap", categories: ["onprem"], features: ["pull", "profiling"] },
 		{ key: "rest", name: "REST API (custom)", icon: "sap-icon://internet-browser", logo: "img/logos/rest-api.png", logoH: "3.75rem", source: "nonsap", categories: ["cloud", "onprem"], features: ["pull", "writeback", "profiling"] },
@@ -42,22 +42,24 @@ sap.ui.define([
 	var opts = function (prefix, keys) { return keys.map(function (k) { return { k: k, t: prefix + k }; }); };
 	var CREDENTIAL_HINT = "cp.secretHint";
 	var PROPS = {
+		/* ADR-0007: S/4HANA is read through delta-enabled CDS views exposed by ODP over OData, with a read-only
+		   communication user. No direct database access. */
 		hana: [
 			{ t: "cp.sec.details", f: [
 				{ k: "category", kind: "select", o: opts("conn.cat.", ["onprem", "cloud"]), d: "onprem" },
-				{ k: "host", kind: "text", req: true, ph: "hana-host.example.local" },
-				{ k: "port", kind: "number", req: true, d: "30015" },
-				{ k: "tenant", kind: "text", ph: "S4P" } ] },
+				{ k: "odataUrl", kind: "text", req: true, ph: "https://s4.example.local:44300" },
+				{ k: "sapClient", kind: "text", req: true, ph: "100" },
+				{ k: "views", kind: "text", req: true, ph: "Business Partner, Product", hint: "cp.viewsHint" } ] },
 			{ t: "cp.sec.security", f: [
 				{ k: "ssl", kind: "switch", d: true },
 				{ k: "verify", kind: "switch", d: true, when: function (v) { return v.ssl; } } ] },
 			{ t: "cp.sec.credentials", f: [
 				{ k: "auth", kind: "select", o: opts("cp.auth.", ["basic", "x509"]), d: "basic" },
-				{ k: "user", kind: "text", req: true, when: function (v) { return v.auth === "basic"; } },
+				{ k: "user", kind: "text", req: true, hint: "cp.commUserHint", when: function (v) { return v.auth === "basic"; } },
 				{ k: "password", kind: "password", req: true, hint: CREDENTIAL_HINT, when: function (v) { return v.auth === "basic"; } },
-				{ k: "cert", kind: "text", req: true, ph: "kv://repoio/hana-client-cert", hint: CREDENTIAL_HINT, when: function (v) { return v.auth === "x509"; } } ] },
+				{ k: "cert", kind: "text", req: true, ph: "kv://repoio/s4-client-cert", hint: CREDENTIAL_HINT, when: function (v) { return v.auth === "x509"; } } ] },
 			{ t: "cp.sec.ingestion", f: [
-				{ k: "mode", kind: "select", o: opts("cp.mode.", ["pull"]), d: "pull" },
+				{ k: "mode", kind: "select", o: opts("cp.mode.", ["odp"]), d: "odp" },
 				{ k: "schedule", kind: "select", o: opts("cp.schedule.", SCHEDULES), d: "daily_0130" },
 				{ k: "writeback", kind: "switch", d: false, hint: "cp.writebackHint" } ] }
 		],
@@ -92,8 +94,9 @@ sap.ui.define([
 				{ k: "password", kind: "password", req: true, hint: CREDENTIAL_HINT } ] },
 			{ t: "cp.sec.ingestion", f: [
 				{ k: "mode", kind: "select", o: opts("cp.mode.", ["pull"]), d: "pull" },
-				{ k: "cdc", kind: "select", o: opts("cp.cdc.", ["cdc", "timestamp", "full"]), d: "timestamp" },
-				{ k: "tsColumn", kind: "text", req: true, ph: "ModifiedAt", when: function (v) { return v.cdc === "timestamp"; } },
+				/* ADR-0008: Change Tracking; a rowversion column only for a table where it cannot be enabled. */
+				{ k: "cdc", kind: "select", o: opts("cp.cdc.", ["ct", "rowversion"]), d: "ct", hint: "cp.cdcHint" },
+				{ k: "tsColumn", kind: "text", req: true, ph: "RowVer", when: function (v) { return v.cdc === "rowversion"; } },
 				{ k: "schedule", kind: "select", o: opts("cp.schedule.", SCHEDULES), d: "daily_0200" } ] }
 		],
 		/* ADR-0016: any system with a REST API and no dedicated connector. Configuration only: no scripting. */
@@ -328,7 +331,7 @@ sap.ui.define([
 		_openDetail: function (sId) {
 			var that = this, row = this._rows.filter(function (r) { return r.id === sId; })[0], e = this._entry(sId), p = e.props || {}, h = e.health || {},
 				ar = this.lang() === "ar", used = this._usedBy(row), file = e.type === "file";
-			var endpoint = p.url || p.baseUrl || (p.host ? p.host + ":" + p.port : "") || (p.server ? p.server + ":" + p.port + " / " + p.database : "") || p.folder || this.text("cd.none");
+			var endpoint = p.url || p.baseUrl || p.odataUrl || (p.host ? p.host + ":" + p.port : "") || (p.server ? p.server + ":" + p.port + " / " + p.database : "") || p.folder || this.text("cd.none");
 			var secretKey = { oauth: "clientSecret", oauthcc: "clientSecret", apikey: "apiKey", bearer: "token", basic: "password", x509: "cert", sql: "password", windows: "password" }[p.auth];
 			this.viewModel().setProperty("/cd", {
 				id: e.id, type: e.type, title: row.title, icon: row.icon, typeText: row.typeText, owner: e.owner, featureText: row.featureText,
@@ -525,9 +528,6 @@ sap.ui.define([
 		},
 		_onPropChange: function (e) {
 			var V = this.viewModel(), src = e.getSource();
-			if (src.getMetadata().getName() === "sap.m.Select" && V.getProperty("/wiz/type") === "hana" && src.getSelectedKey && src.getBinding("selectedKey").getPath() === "/wiz/props/category") {
-				V.setProperty("/wiz/props/port", src.getSelectedKey() === "cloud" ? "443" : "30015");
-			}
 			if (V.getProperty("/wiz/type") === "rest" && src.getMetadata().getName() === "sap.m.Switch" && src.getBinding("state") && src.getBinding("state").getPath() === "/wiz/props/writeback") { this._buildProps(); return; }
 			this._checkProps();
 		},
