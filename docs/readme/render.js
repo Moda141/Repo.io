@@ -15,7 +15,7 @@ for (const f of ['mark.svg', 'app-icon.svg', 'logo-on-dark.svg']) fs.copyFileSyn
 const html = fs.readFileSync(path.join(repo, 'docs/readme/diagrams.html'), 'utf8')
   .replace('<script>', `<script>window.ICONS=${JSON.stringify(icons)};</script><script>`);
 fs.mkdirSync(path.join(work, 'assets'), {recursive: true});
-for (const f of fs.readdirSync(path.join(repo, 'docs/readme/assets'))) fs.copyFileSync(path.join(repo, 'docs/readme/assets', f), path.join(work, 'assets', f));
+fs.cpSync(path.join(repo, 'docs/readme/assets'), path.join(work, 'assets'), {recursive: true});
 fs.writeFileSync(path.join(work, 'diagrams.html'), html);
 (async () => {
   const b = await chromium.launch();
@@ -23,7 +23,7 @@ fs.writeFileSync(path.join(work, 'diagrams.html'), html);
   await p.goto('file://' + path.join(work, 'diagrams.html'));
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(400);
-  for (const [id, name] of [['arch', 'architecture'], ['master', 'mastering-funnel'], ['change', 'governed-path'], ['collab', 'collaboration-orbit'], ['sap', 'sap-two-way'], ['iceberg', 'built-on-iceberg-v3'], ['icev3', 'iceberg-v3-speed']]) {
+  for (const [id, name] of [['arch', 'architecture'], ['master', 'mastering-funnel'], ['change', 'governed-path'], ['collab', 'collaboration-orbit'], ['sap', 'sap-two-way'], ['iceberg', 'built-on-iceberg-v3'], ['icev3', 'iceberg-v3-speed'], ['conn', 'connections']]) {
     const png = path.join(work, name + '.png');
     await p.locator('#' + id).screenshot({path: png, omitBackground: true});
     const out = path.join(repo, 'docs/readme', name + '.webp');

@@ -3,7 +3,8 @@
      collaboration, sap and iceberg. assets/sap-logo.png is SAP's logo, a trademark of SAP SE,
      supplied by the project owner. assets/apache-iceberg-logo.svg is the Apache Iceberg logo from
      the apache/iceberg repository, and assets/apache-iceberg-icon.svg the icon from homarr-labs/dashboard-icons;
-     Apache Iceberg and its logo are trademarks of the Apache Software Foundation.
+     Apache Iceberg and its logo are trademarks of the Apache Software Foundation. assets/logos/ holds
+     the connector logos (homarr-labs/dashboard-icons, simple-icons); each is a trademark of its owner.
      Render with docs/readme/render.js (see the comment at its top). Every box, region
      and connector is placed by the specs at the bottom of this file. -->
 <html><head><meta charset="utf-8">
@@ -344,6 +345,47 @@ function dpill(sec, ic, x, y, icon, text, col, anchor) {
       <div style="position:absolute;left:470px;top:${y}px;width:640px;height:180px;border-radius:20px;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px">${v2}<div style="font:500 18px Inter;color:${DK.MUT}">${v2t}</div></div>
       <div style="position:absolute;left:1160px;top:${y}px;width:660px;height:180px;border-radius:20px;background:rgba(155,107,255,.1);border:2px solid #9B6BFF;box-shadow:0 0 40px rgba(155,107,255,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px">${v3}<div style="font:600 18px Inter;color:#fff">${v3t}</div></div>`; }).join('')}
     <div style="position:absolute;left:0;top:${360 + 3 * 200 + 8}px;width:1920px;display:flex;justify-content:center"><span style="display:flex;align-items:center;gap:10px;font:500 18px Inter;color:${DK.MUT}">${ic('info', '#7FD3FF', 22)}Fast lookup of one record by master ID needs the Iceberg Index, a separate upcoming feature, not part of v3.</span></div>`);
+})();
+
+/* ---------- 8. Connections, with the systems' logos ---------- */
+(() => {
+  const {sec, ic} = dark('conn', ['Secrets in your vault', 'Health checks', 'Change capture', 'Write-back by workflow'], 'Plug in. Stay governed.', 'Connect every system, the governed way');
+  const LG = n => `assets/logos/${n}`;
+  const logo = (src, w, h) => src.startsWith('icon:') ? `<div style="width:${w}px;height:${h}px;display:grid;place-items:center">${ic(src.slice(5), '#5B3EFC', h)}</div>` : `<img src="${LG(src)}" style="width:${w}px;height:${h}px;object-fit:contain" alt="">`;
+  const srcs = [
+    ['sap.png', 'SAP C4C', 'Pushes its changes · write-back via OData', true],
+    ['sap.png', 'SAP S/4HANA', 'ODP / CDS delta over OData · write-back via OData or RFC', true],
+    ['sap.png', 'SAP SuccessFactors', 'Employee Central API, as the employee source'],
+    ['microsoft-sql-server.svg', 'SQL Server', 'Change Tracking, scheduled pulls'],
+    ['icon:users', 'Orgarise', 'REST API connection for employees'],
+    ['icon:braces', 'Any REST API', 'Configured, not coded: OAuth 2.0, API key, bearer, basic'],
+    ['microsoft-excel.svg', 'Excel · CSV', 'File upload, checked row by row']];
+  const RX = 90, RW = 700, RH = 68, RY0 = 350, GAP = 10, HX = 1010, HY = 622;
+  let lines = '';
+  srcs.forEach((s, k) => { const y = RY0 + k * (RH + GAP) + RH / 2; const mx = 860;
+    lines += `<path d="M${RX + RW} ${y} H${mx - 24} Q${mx} ${y} ${mx} ${y + (HY - y) * .2} V${HY - (HY - y) * .2} Q${mx} ${HY} ${mx + 24} ${HY} H${HX - 110}" fill="none" stroke="#7C83C2" stroke-width="2"/>`; });
+  const outs = [[1180, 426], [1180, 512], [1180, 598]];
+  outs.forEach(([x, y]) => { lines += `<path d="M${HX + 110} ${HY} H${x - 70} Q${x - 46} ${HY} ${x - 46} ${HY + (y - HY) * .3} V${y + (HY - y) * .3} Q${x - 46} ${y} ${x - 22} ${y} H${x - 6}" fill="none" stroke="${DK.CO}" stroke-width="2.4" marker-end="url(#cA)"/>`; });
+  sec.insertAdjacentHTML('beforeend', `<svg width="1920" height="1080" style="position:absolute;inset:0;overflow:visible"><defs>
+    <marker id="cA" markerWidth="14" markerHeight="14" refX="11" refY="7" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L13,7 L1,13" fill="none" stroke="${DK.CO}" stroke-width="2.5"/></marker>
+    <linearGradient id="ringC" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${DK.CO}"/><stop offset=".5" stop-color="${DK.PK}"/><stop offset="1" stop-color="#8F4BD9"/></linearGradient>
+    <radialGradient id="glowC"><stop offset="0" stop-color="#E0559E" stop-opacity=".4"/><stop offset="1" stop-color="#E0559E" stop-opacity="0"/></radialGradient></defs>
+    ${lines}
+    <circle cx="${HX}" cy="${HY}" r="190" fill="url(#glowC)"/>
+    <circle cx="${HX}" cy="${HY}" r="110" fill="#1A1C4C" stroke="url(#ringC)" stroke-width="6"/></svg>
+    <div style="position:absolute;left:${HX - 90}px;top:${HY - 62}px;width:180px;text-align:center"><img src="logo/app-icon.svg" style="width:64px;height:64px" alt=""><div style="font:700 24px Outfit;color:#fff;margin-top:6px">Repo.io</div><div style="font:500 15px Inter;color:${DK.MUT}">golden records</div></div>
+    <div style="position:absolute;left:${RX}px;top:${RY0 - 44}px;font:600 17px Inter;letter-spacing:.1em;text-transform:uppercase;color:${DK.MUT}">Sources · read and write back</div>
+    ${srcs.map(([l, n, d, two], k) => `<div style="position:absolute;left:${RX}px;top:${RY0 + k * (RH + GAP)}px;width:${RW}px;height:${RH}px;border-radius:16px;background:#fff;display:flex;align-items:center;gap:18px;padding:0 18px;box-shadow:0 12px 34px rgba(0,0,0,.3)">
+      <div style="flex:none;width:96px;height:52px;display:grid;place-items:center">${logo(l, l === 'sap.png' ? 92 : l === 'microsoft-sql-server.svg' ? 92 : 50, 46)}</div>
+      <div style="flex:1;min-width:0"><div style="font:700 21px Outfit;color:#14103A">${n}</div><div style="font:400 15px Inter;color:#4B5579;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d}</div></div>
+      ${two ? `<span style="flex:none;font:600 13px Inter;color:#fff;padding:5px 12px;border-radius:999px;background:linear-gradient(90deg,#B0229B,#6A2BE0)">two-way</span>` : ''}</div>`).join('')}
+    <div style="position:absolute;left:1180px;top:352px;font:600 17px Inter;letter-spacing:.1em;text-transform:uppercase;color:${DK.MUT}">Read golden records in place</div>
+    ${[['databricks.svg', 'Databricks'], ['snowflake.svg', 'Snowflake'], ['trino.svg', 'Trino · BI']].map(([l, n], k) => `<div style="position:absolute;left:1180px;top:${392 + k * 86}px;width:640px;height:68px;border-radius:16px;background:#fff;display:flex;align-items:center;gap:18px;padding:0 18px;box-shadow:0 12px 34px rgba(0,0,0,.3)">${logo(l, 46, 46)}<div style="font:700 21px Outfit;color:#14103A">${n}</div><div style="margin-left:auto;font:500 15px Inter;color:#4B5579">Iceberg REST catalog · no copy</div></div>`).join('')}
+    <div style="position:absolute;left:1180px;top:686px;font:600 17px Inter;letter-spacing:.1em;text-transform:uppercase;color:${DK.MUT}">Identity, secrets and agents</div>
+    <div style="position:absolute;left:1180px;top:726px;width:640px;display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      ${[['entra-id.svg', 'Microsoft Entra ID', 'sign-in, users, groups'], ['hashicorp-vault.svg', 'HashiCorp Vault', 'tokens by reference'], ['microsoft-azure.svg', 'Azure Key Vault', 'tokens by reference'], ['icon:bot', 'AI agents · MCP', 'per-user scopes']].map(([l, n, d]) => `<div style="height:72px;border-radius:16px;background:#fff;display:flex;align-items:center;gap:14px;padding:0 16px;box-shadow:0 12px 34px rgba(0,0,0,.3)">${logo(l, 40, 40)}<div><div style="font:700 18px Outfit;color:#14103A">${n}</div><div style="font:400 14px Inter;color:#4B5579">${d}</div></div></div>`).join('')}
+    </div>
+    <div style="position:absolute;left:0;top:990px;width:1920px;display:flex;justify-content:center"><span style="display:flex;align-items:center;gap:10px;font:500 18px Inter;color:${DK.MUT}">${ic('lock', '#7FD3FF', 22)}Tokens live in your vault; the connection keeps a reference. Write-back happens only as a workflow step.</span></div>`);
 })();
 
 /* ---------- 4. Collaboration (16:9, dark, orbit) ---------- */

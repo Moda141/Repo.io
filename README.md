@@ -111,6 +111,24 @@ See [Built on Apache Iceberg v3](https://moda141.github.io/Repo.io/architecture/
 
 See [Repo.io with SAP](https://moda141.github.io/Repo.io/architecture/sap/) in the docs.
 
+## Connections
+
+<p align="center"><img src="docs/readme/connections.webp" alt="Connect every system, the governed way: SAP C4C, SAP S/4HANA, SAP SuccessFactors, SQL Server, Orgarise, any REST API and Excel or CSV feed Repo.io; Databricks, Snowflake and Trino read golden records in place; Microsoft Entra ID, HashiCorp Vault, Azure Key Vault and AI agents over MCP" width="100%"></p>
+
+| System | How Repo.io connects |
+|--------|----------------------|
+| SAP C4C | C4C pushes its changes; approved changes go back through OData |
+| SAP S/4HANA | Delta-enabled CDS views over ODP and OData; write-back through OData or RFC |
+| SAP SuccessFactors | Employee Central API, as the employee source |
+| SQL Server | Change Tracking, pulled on a schedule |
+| Orgarise and any REST API | Configured, not coded: OAuth 2.0, API key, bearer or basic |
+| Excel · CSV | File upload, checked row by row |
+| Databricks · Snowflake · Trino | Read the golden tables in place through the Iceberg REST catalog |
+| Microsoft Entra ID | Sign-in, users and groups |
+| HashiCorp Vault · Azure Key Vault | Tokens stay in your vault; connections keep a reference |
+
+See [Connections](https://moda141.github.io/Repo.io/architecture/connections/) in the docs. Product names and logos belong to their owners.
+
 ## Core capabilities
 
 | Capability | What it gives you |

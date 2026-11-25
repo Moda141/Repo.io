@@ -1,0 +1,41 @@
+<!-- title: Connections | description: The systems Repo.io connects to, and how: SAP C4C, SAP S/4HANA, SAP SuccessFactors, SQL Server, HR systems, any REST API and files as sources; Databricks, Snowflake and Trino reading golden records in place; Entra ID and your vault for identity and secrets. -->
+
+<figure><img src="img/connections.webp" alt="Connect every system, the governed way: SAP C4C, SAP S/4HANA, SAP SuccessFactors, SQL Server, Orgarise, any REST API and Excel or CSV feed Repo.io; Databricks, Snowflake and Trino read golden records in place; Microsoft Entra ID, HashiCorp Vault, Azure Key Vault and AI agents over MCP" loading="lazy"></figure>
+
+<h2>Sources</h2>
+<p>A source is a <b>connection</b>: an administrator creates it once in the <a href="/console/connections/">Connections</a> hub, with its endpoint, authentication and a reference to the secret in your vault.</p>
+<table class="tbl">
+<thead><tr><th>System</th><th>How Repo.io reads</th><th>Write-back</th></tr></thead>
+<tbody>
+<tr><td>SAP C4C</td><td>C4C pushes its changes to the push API</td><td>Through the C4C OData API</td></tr>
+<tr><td>SAP S/4HANA</td><td>Delta-enabled CDS views through ODP over OData, on a schedule</td><td>Through OData or RFC</td></tr>
+<tr><td>SAP SuccessFactors</td><td>Employee Central API, when it is the employee source</td><td>None</td></tr>
+<tr><td>Microsoft SQL Server</td><td>Change Tracking, pulled on a schedule</td><td>None</td></tr>
+<tr><td>Orgarise (HR)</td><td>A REST API connection for employees, users and teams</td><td>Optional, per resource</td></tr>
+<tr><td>Any REST API</td><td>Configured, not coded: base URL, authentication (OAuth 2.0 client credentials, API key, bearer or basic), resources with a records path, key, paging and an <i>updated since</i> filter</td><td>Optional, per resource, with read before write</td></tr>
+<tr><td>Excel and CSV</td><td>File upload, checked row by row</td><td>None</td></tr>
+</tbody></table>
+<p>See <a href="/architecture/sap/">Repo.io with SAP</a> for the SAP details.</p>
+
+<h2>What every connection has</h2>
+<ul>
+  <li><b>Secrets by reference.</b> Tokens and passwords live in HashiCorp Vault or Azure Key Vault. The connection stores only a reference, so a leaked connection list never leaks a credential.</li>
+  <li><b>Separate accounts</b> for reading and for write-back.</li>
+  <li><b>Health checks.</b> Validate a connection after a credential rotation; pause or resume its loads.</li>
+  <li><b>Safety limits</b> for REST APIs: HTTPS only, hosts on an allowlist, timeouts, rate limits and page caps; request bodies are never logged.</li>
+  <li><b>No deletion while in use.</b> A connection that feeds a repository is deprecated, not deleted.</li>
+</ul>
+
+<h2>Write-back</h2>
+<p>Repo.io writes to a source system only when an approved request's workflow has a <b>Write-back</b> step. Nothing writes back on its own when a golden record changes. Before writing, the step checks that the value in the source did not change since it was read; if it did, the change goes to review.</p>
+
+<h2>Data platforms</h2>
+<p>Databricks, Snowflake and Trino (and the BI tools on top of it) are not connections: they <b>read the golden tables in place</b> through the Iceberg REST catalog, with a token issued in <a href="/console/api-management/">API management</a>. There is no export pipeline and no second copy. Each repository shows its connection details for these platforms.</p>
+
+<h2>Identity and AI agents</h2>
+<ul>
+  <li><b>Microsoft Entra ID</b> signs users in; users, groups and teams sync from it (or from SAP SuccessFactors).</li>
+  <li><b>AI agents</b> connect over MCP and act with the scopes of the user who started them.</li>
+</ul>
+
+<p class="note">Product names and logos belong to their owners and are used only to show which systems Repo.io connects to.</p>
