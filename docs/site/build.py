@@ -19,6 +19,19 @@ import shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(HERE, "_site")
+
+
+def _asset_version():
+    """Short hash of docs.css and docs.js, added to their URLs so browsers load the new files after a change."""
+    import hashlib
+    h = hashlib.sha256()
+    for f in ("docs.css", "docs.js"):
+        with open(os.path.join(HERE, "assets", f), "rb") as fh:
+            h.update(fh.read())
+    return h.hexdigest()[:10]
+
+
+ASSET_V = _asset_version()
 REPO = "https://github.com/Moda141/Repo.io"
 BRANCH = "main"
 
@@ -246,7 +259,7 @@ def page(nav, slug, title, desc, body, toc, prev, nxt, group):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{up}assets/docs.css">
+<link rel="stylesheet" href="{up}assets/docs.css?v={ASSET_V}">
 <script>try{{var t=localStorage.getItem('repoio-docs-theme');if(t)document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 </head>
 <body>
@@ -270,10 +283,10 @@ def page(nav, slug, title, desc, body, toc, prev, nxt, group):
   </main>
   <aside class="toc" aria-label="On this page">{toc_block}</aside>
 </div>
-<script src="{up}assets/docs.js"></script>
+<script src="{up}assets/docs.js?v={ASSET_V}"></script>
 </body>
 </html>
-""".format(title=html.escape(title), desc=html.escape(desc), up=up, home=href("index"), repo=REPO, side="".join(side),
+""".format(title=html.escape(title), desc=html.escape(desc), up=up, home=href("index"), repo=REPO, side="".join(side), ASSET_V=ASSET_V,
            group=html.escape(group), lead='<p class="lead">%s</p>' % desc if desc else "", body=body, pn=pn, src=src,
            toc_block=('<p class="side-h">On this page</p><ul>%s</ul>' % toc_html) if toc else "")
 
