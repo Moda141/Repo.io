@@ -1,0 +1,83 @@
+<!-- title: Platform KPIs | description: The numbers Repo.io is measured against: speed, data quality, process, write-back reliability, security and operations. Every KPI is computed by the platform from its own telemetry, tables and audit trail. -->
+<div class="cards">
+<div class="card"><b>6 areas · 33 KPIs</b><span>Speed, quality, process, write-back, security and operations, each with a target and a measurement source.</span></div>
+<div class="card"><b>Measured, not reported</b><span>Every value comes from OpenTelemetry traces, the control plane, the Iceberg tables or the audit trail.</span></div>
+<div class="card"><b>Before → after</b><span>The current process is measured once before go-live, so every KPI shows its baseline next to its target.</span></div>
+</div>
+<h2>1. Speed</h2>
+<p>How fast records, checks and changes move through the platform.</p>
+<table class="tbl">
+<thead><tr><th>#</th><th>KPI</th><th>Target</th><th>How it is measured</th></tr></thead>
+<tbody>
+<tr><td class="mono" style="white-space:nowrap">S1</td><td>Golden record lookup by <code>master_id</code></td><td><b>≤ 100 ms p95 <b>(M2 benchmark)</b></b></td><td>API traces, <code>GET /v1/&lt;entities&gt;/{id}</code></td></tr>
+<tr><td class="mono" style="white-space:nowrap">S2</td><td>Duplicate check in a request form</td><td><b>≤ 1 s p95 <b>(ADR-0011)</b></b></td><td>API traces</td></tr>
+<tr><td class="mono" style="white-space:nowrap">S3</td><td>New source record → candidate pair visible to stewards</td><td><b>≤ 2 min p95 <b>(ADR-0011)</b></b></td><td><code>raw</code> ingest time → pair creation time</td></tr>
+<tr><td class="mono" style="white-space:nowrap">S4</td><td>Match micro-batch (up to 5 000 records)</td><td><b>≤ 30 s p95 <b>(ADR-0011)</b></b></td><td>Streaming job metrics</td></tr>
+<tr><td class="mono" style="white-space:nowrap">S5</td><td>Source change → golden record updated (auto-applied changes)</td><td><b>≤ 5 min p95</b></td><td><code>raw</code> ingest time → <code>changes.&lt;entity&gt;</code> event time</td></tr>
+<tr><td class="mono" style="white-space:nowrap">S6</td><td>Approved change → <b>Applied</b></td><td><b>≤ 2 min p95</b></td><td>Approval time → Applied time (ADR-0020 §6)</td></tr>
+<tr><td class="mono" style="white-space:nowrap">S7</td><td>Full re-match, 1 M records</td><td><b>≤ 1 h <b>(ADR-0011)</b></b></td><td>Batch job duration</td></tr>
+<tr><td class="mono" style="white-space:nowrap">S8</td><td>Global search</td><td><b>≤ 500 ms p95</b></td><td>API traces</td></tr>
+</tbody></table>
+<h2>2. Data quality and matching</h2>
+<p>How good the golden records are.</p>
+<table class="tbl">
+<thead><tr><th>#</th><th>KPI</th><th>Target</th><th>How it is measured</th></tr></thead>
+<tbody>
+<tr><td class="mono" style="white-space:nowrap">Q1</td><td>Match precision on the labelled pair set</td><td><b>≥ 95 %</b></td><td>M3 match quality report, re-run on every model version</td></tr>
+<tr><td class="mono" style="white-space:nowrap">Q2</td><td>Match recall on the labelled pair set</td><td><b>≥ 90 %</b></td><td>Same report</td></tr>
+<tr><td class="mono" style="white-space:nowrap">Q3</td><td>Duplicate rate in golden records</td><td><b>&lt; 1 %</b></td><td>Sampled review + duplicates found later (merges of golden records)</td></tr>
+<tr><td class="mono" style="white-space:nowrap">Q4</td><td>Critical data quality rules passed</td><td><b>≥ 98 % of records</b></td><td>Great Expectations results per domain</td></tr>
+<tr><td class="mono" style="white-space:nowrap">Q5</td><td>Mandatory fields complete in golden records</td><td><b>≥ 98 %</b></td><td>Completeness rule per domain</td></tr>
+<tr><td class="mono" style="white-space:nowrap">Q6</td><td>Golden records with full lineage (source, rule version, decision)</td><td><b>100 %</b></td><td><code>change_log</code> provenance check</td></tr>
+</tbody></table>
+<h2>3. Process</h2>
+<p>How the request and approval process performs for the business.</p>
+<table class="tbl">
+<thead><tr><th>#</th><th>KPI</th><th>Target</th><th>How it is measured</th></tr></thead>
+<tbody>
+<tr><td class="mono" style="white-space:nowrap">P1</td><td>Request lead time: submitted → applied in the target system</td><td><b>≤ 1 working day median, ≤ 2 days p90</b></td><td>Change request timestamps</td></tr>
+<tr><td class="mono" style="white-space:nowrap">P2</td><td>Tasks completed within SLA</td><td><b>≥ 95 %</b></td><td>Task SLA records (owner keeps the SLA, ADR-0019)</td></tr>
+<tr><td class="mono" style="white-space:nowrap">P3</td><td>Requests right the first time (not sent back)</td><td><b>≥ 85 %</b></td><td>Workflow transitions</td></tr>
+<tr><td class="mono" style="white-space:nowrap">P4</td><td>Requests stopped by the duplicate check that were real duplicates</td><td><b>≥ 80 %</b></td><td>Steward outcome of stopped requests</td></tr>
+<tr><td class="mono" style="white-space:nowrap">P5</td><td>Master data changes made through Repo.io, per domain, 3 months after go-live</td><td><b>≥ 90 %</b></td><td>Changes in sources with no Repo.io command / all changes</td></tr>
+</tbody></table>
+<h2>4. Write-back reliability</h2>
+<p>How safely approved changes reach SAP.</p>
+<table class="tbl">
+<thead><tr><th>#</th><th>KPI</th><th>Target</th><th>How it is measured</th></tr></thead>
+<tbody>
+<tr><td class="mono" style="white-space:nowrap">W1</td><td>Write-backs completed with no manual action</td><td><b>≥ 99 %</b></td><td><code>write_back_command</code> outcomes</td></tr>
+<tr><td class="mono" style="white-space:nowrap">W2</td><td>Duplicate writes to SAP</td><td><b>0</b></td><td>Idempotency key audit + reconciliation job</td></tr>
+<tr><td class="mono" style="white-space:nowrap">W3</td><td>Silent overwrites (lost updates) in Repo.io or SAP</td><td><b>0</b></td><td>Conflict checks (ADR-0020 §5, ADR-0021 §4) and reconciliation</td></tr>
+<tr><td class="mono" style="white-space:nowrap">W4</td><td>Golden record and SAP in agreement, for written-back fields</td><td><b>≥ 99.5 %</b></td><td>Daily reconciliation sample</td></tr>
+<tr><td class="mono" style="white-space:nowrap">W5</td><td>Oldest pending write-back command</td><td><b>≤ 15 min (outside Waiting for system)</b></td><td>Dispatcher metrics</td></tr>
+</tbody></table>
+<h2>5. Security and trust</h2>
+<p>Whether data stays within each user's grants and the audit can be trusted.</p>
+<table class="tbl">
+<thead><tr><th>#</th><th>KPI</th><th>Target</th><th>How it is measured</th></tr></thead>
+<tbody>
+<tr><td class="mono" style="white-space:nowrap">T1</td><td>Data returned outside a user&#x27;s grant</td><td><b>0</b></td><td>Permission test suite on every release + audit sampling</td></tr>
+<tr><td class="mono" style="white-space:nowrap">T2</td><td>Restricted fields shown unmasked without a recorded reason</td><td><b>0</b></td><td>Audit of unmask events</td></tr>
+<tr><td class="mono" style="white-space:nowrap">T3</td><td>Audit chain verified intact</td><td><b>100 % of days</b></td><td>Daily verification job (ADR-0022 §7)</td></tr>
+<tr><td class="mono" style="white-space:nowrap">T4</td><td>Secrets or certificates expired while in use</td><td><b>0</b></td><td>Key Vault expiry tracking</td></tr>
+<tr><td class="mono" style="white-space:nowrap">T5</td><td>AI agent tool calls traced to a named user</td><td><b>100 %</b></td><td>MCP audit</td></tr>
+</tbody></table>
+<h2>6. Operations</h2>
+<p>Whether the platform stays up and recovers.</p>
+<table class="tbl">
+<thead><tr><th>#</th><th>KPI</th><th>Target</th><th>How it is measured</th></tr></thead>
+<tbody>
+<tr><td class="mono" style="white-space:nowrap">O1</td><td>Console and API availability</td><td><b>≥ 99.5 % per month</b></td><td>Synthetic checks</td></tr>
+<tr><td class="mono" style="white-space:nowrap">O2</td><td>Recovery point objective (RPO)</td><td><b>≤ 15 min</b></td><td>Restore test, every quarter</td></tr>
+<tr><td class="mono" style="white-space:nowrap">O3</td><td>Recovery time objective (RTO)</td><td><b>≤ 4 h</b></td><td>Restore test, every quarter</td></tr>
+<tr><td class="mono" style="white-space:nowrap">O4</td><td>Outbox and streaming lag</td><td><b>≤ 60 s p95</b></td><td>Debezium slot lag, Kafka consumer lag</td></tr>
+</tbody></table>
+<h2>How targets are set and reported</h2>
+<ul>
+<li>Targets for lookup speed, duplicate checks and matching come from earlier decisions (ADR-0011 and the Iceberg Index benchmark); the others were set on 26 November 2026 by the platform owner.</li>
+<li>A planned <b>Analytics → Platform KPIs</b> screen will show every KPI with its target, current value, trend and baseline. A KPI out of target for two periods raises an announcement to the platform owner.</li>
+<li>Each milestone report records the KPIs of its area: M2 lookup benchmark; M3 speed and quality; M5 security; M6 operations; M7 process; M9 write-back.</li>
+<li>Only the platform owner changes a target, and the reason is recorded with it.</li>
+</ul>
+<p>Source: <a href="{{REPO}}/blob/{{BRANCH}}/docs/architecture/kpis.md">docs/architecture/kpis.md</a>.</p>

@@ -22,6 +22,13 @@
 <tr><td>AI agents</td><td>MCP server (Java)</td></tr>
 <tr><td>Identity</td><td>Microsoft Entra ID; users from Entra ID, Orgarise or SAP SuccessFactors</td></tr>
 <tr><td>Platform</td><td>Kubernetes and Helm (Azure AKS first), OpenTelemetry</td></tr>
+<tr><td>Outbox relay</td><td>Debezium Outbox Event Router on Kafka Connect</td></tr>
+<tr><td>Iceberg REST catalog</td><td>Apache Polaris (Lakekeeper as fallback, chosen by the M2 engine tests)</td></tr>
+<tr><td>Retries and circuit breakers</td><td>Resilience4j</td></tr>
+<tr><td>Access policies</td><td>Open Policy Agent, shared with Trino (row filters, column masks)</td></tr>
+<tr><td>Secrets</td><td>Azure Key Vault with Entra workload identity</td></tr>
+<tr><td>Service-to-service encryption</td><td>Istio ambient mode (mTLS)</td></tr>
+<tr><td>Business glossary</td><td>OpenMetadata</td></tr>
 </tbody></table>
 
 <h2>Choices we hold to</h2>

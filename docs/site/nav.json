@@ -17,6 +17,8 @@
     {"slug": "architecture/technology", "title": "Technology stack"},
     {"slug": "architecture/operations-research", "title": "Operations research"},
     {"slug": "architecture/security", "title": "Security and governance"},
+    {"slug": "architecture/production", "title": "Built for production"},
+    {"slug": "architecture/kpis", "title": "Platform KPIs"},
     {"slug": "architecture/connections", "title": "Connections"},
     {"slug": "architecture/sap", "title": "Repo.io with SAP"}
   ]},

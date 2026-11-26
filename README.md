@@ -155,12 +155,38 @@ See [Connections](https://moda141.github.io/Repo.io/architecture/connections/) i
 | **Security and audit** | Entra ID sign-in, roles by department, team or user, server-side domain filtering, segregation of duties and an audit of every change. |
 | **Arabic and English** | Every screen works right to left and left to right with the same features. |
 
+## Built for production
+
+Every change lands once, in order, or not at all. Decisions are database
+transactions whose events reach Kafka through Debezium; one job writes each
+golden table; a request based on an old version comes back as a conflict
+instead of overwriting; write-back to SAP is idempotent, retries through
+outages and never writes over a newer SAP value. Access is decided by one
+Open Policy Agent policy for the API and SQL, with row filters and masks;
+secrets stay in Azure Key Vault and the audit trail is tamper-evident.
+See [Built for production](https://moda141.github.io/Repo.io/architecture/production/).
+
+## Measured against clear KPIs
+
+| Area | Headline targets |
+|------|------------------|
+| Speed | Golden record lookup ≤ 100 ms p95 · approved change applied ≤ 2 min p95 |
+| Quality | Match precision ≥ 95 % · recall ≥ 90 % · duplicates in golden records < 1 % |
+| Process | Request lead time ≤ 1 working day (median) · ≥ 95 % of tasks within SLA |
+| Write-back | ≥ 99 % with no manual action · 0 duplicate writes · 0 silent overwrites |
+| Security | 0 data returned outside a grant · audit chain verified every day |
+| Operations | ≥ 99.5 % availability · RPO ≤ 15 min · RTO ≤ 4 h |
+
+33 KPIs in total, each with a measurement source: [Platform KPIs](https://moda141.github.io/Repo.io/architecture/kpis/).
+
 ## Technology
 
 Dropwizard 4 (Java 17) · FastAPI · Apache Kafka · Apache Spark Structured Streaming ·
 Apache Iceberg v3 · Trino · Splink · Great Expectations · Google OR-Tools ·
 Flowable · Apache Jena · OpenSearch · Apache Airflow 3.4 · Postgres 15 ·
-OpenUI5 (Morning Horizon) · MCP · Kubernetes and Helm.
+OpenUI5 (Morning Horizon) · MCP · Kubernetes and Helm ·
+Debezium · Apache Polaris · Open Policy Agent · Resilience4j · Azure Key Vault ·
+Istio (ambient).
 
 ## Documentation and community
 

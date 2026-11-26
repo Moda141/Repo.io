@@ -1,0 +1,58 @@
+<!-- title: Built for production | description: How Repo.io keeps transactions, write-back to SAP, security and meaning reliable: the design decisions from the November 2026 architecture review and the open-source components that carry them. -->
+<p>An architecture review in November 2026 asked four questions before production: how transactions work when the data lives in Apache Iceberg, how write-back to SAP stays safe, how access is secured, and how the ontology connects to everything else. The answers are accepted decisions (ADR-0020 to ADR-0024). None of them changes the two planes, the Kafka topics, the workflow engine or any API.</p>
+
+<h2>What was added</h2>
+<table class="tbl">
+<thead><tr><th>Need</th><th>Component</th><th>Why it helps</th></tr></thead>
+<tbody>
+<tr><td>Move committed changes from Postgres to Kafka</td><td><b>Debezium</b> Outbox Event Router on Kafka Connect</td><td>Reads the Postgres write-ahead log in commit order: no polling, sub-second delivery, nothing lost after a crash.</td></tr>
+<tr><td>Iceberg REST catalog</td><td><b>Apache Polaris</b> (Lakekeeper as fallback)</td><td>Standard REST spec and vended credentials: engines read storage directly, and the catalog can be swapped without code changes.</td></tr>
+<tr><td>Retries and circuit breakers for SAP calls</td><td><b>Resilience4j</b></td><td>A library inside the Java service, no extra system to run.</td></tr>
+<tr><td>One access policy for the API and SQL</td><td><b>Open Policy Agent</b> + Trino OPA plugin</td><td>Row filters and column masks written once; lists turn a policy into one query filter.</td></tr>
+<tr><td>Secrets</td><td><b>Azure Key Vault</b> with Entra workload identity</td><td>No secret stored in a pod or a table.</td></tr>
+<tr><td>Encryption between services</td><td><b>Istio</b> ambient mode</td><td>Automatic mTLS without sidecars and without changing any service.</td></tr>
+<tr><td>Tamper-evident audit</td><td>Hash chain anchored in <b>Azure Blob immutable storage</b></td><td>Any altered audit entry is detected by a daily check.</td></tr>
+<tr><td>Business glossary</td><td><b>OpenMetadata</b> (already in use)</td><td>One glossary; the ontology links to it.</td></tr>
+</tbody></table>
+
+<h2>Transactions across the two planes</h2>
+<div class="cards">
+<div class="card"><b>Postgres owns the business transaction</b><span>Submitting, approving, merging and unmerging are Postgres transactions. The same transaction writes an outbox row, so a change is never lost or published half-done.</span></div>
+<div class="card"><b>One writer per golden table</b><span>Only the entity's survivorship job writes golden records, in order per master ID. Concurrent business writes to Iceberg cannot happen.</span></div>
+<div class="card"><b>No lost updates</b><span>Every request remembers the version it was based on. If someone changed the same field since, the request comes back as Conflict instead of overwriting.</span></div>
+<div class="card"><b>Steward edits stay</b><span>A steward's correction locks the field. A later source value raises a review task rather than replacing it silently.</span></div>
+<div class="card"><b>Exactly once in effect</b><span>Each Iceberg commit carries its batch id, so a restarted job skips what it already wrote.</span></div>
+<div class="card"><b>Undo is governed</b><span>A wrong change is reverted, and a wrong merge unmerged, by a new approved request. Snapshot rollback is an audited admin runbook.</span></div>
+</div>
+
+<h2>Write-back to SAP</h2>
+<div class="cards">
+<div class="card"><b>Asynchronous</b><span>The workflow records a command and waits for the result; it never holds a call to SAP open.</span></div>
+<div class="card"><b>Never twice</b><span>An idempotency key per request version, one command at a time per SAP record, ETag checks where SAP supports them and read-before-write elsewhere.</span></div>
+<div class="card"><b>Waits out outages</b><span>Temporary errors are retried; if SAP stays down the command waits and resumes when the connection is healthy again.</span></div>
+<div class="card"><b>People decide conflicts</b><span>If SAP changed since Repo.io read it, nothing is written: a task shows the three values and the reviewer decides.</span></div>
+</div>
+
+<h2>Security</h2>
+<div class="cards">
+<div class="card"><b>RBAC + ABAC</b><span>Roles grant actions on domains; attributes such as business line, company code and field classification narrow them.</span></div>
+<div class="card"><b>Rows, columns, masks</b><span>The same rules filter the API, Trino, exports, search and AI agent answers. Restricted values are masked before they leave the server.</span></div>
+<div class="card"><b>Service identity</b><span>Each service has its own workload identity, least privilege, and passes the user's identity on instead of replacing it.</span></div>
+<div class="card"><b>Rotation</b><span>Secrets rotate with an overlap, connections are re-validated automatically, and expiry raises alerts in advance.</span></div>
+</div>
+
+<h2>Meaning</h2>
+<p>The ontology binds each business concept, from its OpenMetadata glossary term, to the model attribute, column, API field and reference list that implement it, and to the golden records that are instances of it. Structure is projected from the model, so the graph never drifts from what is built.</p>
+
+<h2>Measured</h2>
+<p>The platform is held to the <a href="/architecture/kpis/">platform KPIs</a>: speed, quality, process, write-back reliability, security and operations.</p>
+
+<h2>Decision records</h2>
+<ul>
+<li><a href="{{REPO}}/blob/{{BRANCH}}/docs/decisions/ADR-0020-transaction-boundary-between-planes.md">ADR-0020</a> — transactions, concurrency and rollback across the planes</li>
+<li><a href="{{REPO}}/blob/{{BRANCH}}/docs/decisions/ADR-0021-write-back-reliability.md">ADR-0021</a> — write-back reliability</li>
+<li><a href="{{REPO}}/blob/{{BRANCH}}/docs/decisions/ADR-0022-security-architecture.md">ADR-0022</a> — security architecture</li>
+<li><a href="{{REPO}}/blob/{{BRANCH}}/docs/decisions/ADR-0023-ontology-as-semantic-binding-layer.md">ADR-0023</a> — the ontology as the binding layer</li>
+<li><a href="{{REPO}}/blob/{{BRANCH}}/docs/decisions/ADR-0024-production-stack-additions.md">ADR-0024</a> — production stack additions</li>
+<li><a href="{{REPO}}/blob/{{BRANCH}}/docs/architecture/review-2026-11-response.md">Review response</a> — every question and its answer</li>
+</ul>
