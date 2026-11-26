@@ -112,7 +112,14 @@ the API supports it.
 
 1. User opens **Discover** and browses or searches entities (Customer,
    Vendor, Product, Author, Employee, Store) within their granted
-   domains.
+   domains. **Golden records** has one page per entity in the
+   navigation (Customers, Vendors, Products, …), shown only for the
+   domains the user's role grants. Each page picks one of the domain's
+   repositories (ADR-0001) and takes its columns, filters, saved views
+   and KPIs from that repository's model: a vendor shows its tax number
+   and bank accounts, a book its ISBN, grade and price. A domain with no
+   repository yet, or a draft repository, says so instead of showing an
+   empty table.
 2. Results list shows canonical name/code, source count, last change
    timestamp.
 3. Opening a record shows the **golden record view**: attributes,
@@ -197,19 +204,27 @@ message to contact the steward, never a silent empty dropdown.
 
 ## J4 — Approve or reject a request
 
-1. The approver opens their **Inbox** and sees requests awaiting them,
-   with requester, domain, entity and age.
+1. The approver opens their **Inbox** (or **Open change requests ›
+   Waiting for me**) and sees requests awaiting them, with requester,
+   domain, template, current step and the SLA of their task. A request
+   they submitted themselves is flagged: another approver must act.
 2. Opening a request shows the requested change as a **diff against
    the current golden values**, plus the requester's justification.
-3. Approve or **Reject with a comment** (comment mandatory on
-   rejection).
+3. Approve, **Send back** to the requester, or **Reject** (a comment is
+   mandatory to send back or reject). A request sent back returns to
+   the requester, who corrects and resubmits it, or withdraws it.
 4. The next step follows the request's workflow: next approver, or
    execution.
 5. On final approval: the change flows through the governed MDM path
    into the golden record — and, **only when the workflow contains a
    Write-back Task** (§2.4), back to SAP C4C / SAP ERP. Write-back
-   conflicts (source changed since match) route to review, never a
-   silent overwrite.
+   conflicts (source changed since Repo.io read it) route to review,
+   never a silent overwrite: the reviewer sees three values per field
+   (last read, now in the source, approved) and chooses write anyway
+   (audited override), keep the source value, or send back (ADR-0021).
+   A business error from the target system is not retried and becomes
+   a task; a temporary outage waits as *Waiting for system* and resumes
+   on its own.
 6. The requester sees the outcome in their own Inbox view of the
    request; every transition is audited.
 

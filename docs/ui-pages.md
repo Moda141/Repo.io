@@ -26,10 +26,12 @@
    lineage, relationship links, field-level change history; explicit
    "Request a change" and "Add relationship" entries.
    Golden records are never edited inline. [J2]
-   Prototype: **Golden records management** — a List Report (variant,
-   filter bar, Adapt Filters, Go), the record as an Object Page (anchor
-   bar with sub-sections, provenance on every value) and a column-level
-   lineage page for one customer.
+   Prototype: **Golden records management** — one page per entity in
+   the navigation (only granted domains), each a List Report (repository
+   choice, the repository's KPIs, variant, filter bar, Adapt Filters,
+   Go) whose columns and filters follow the repository's model; the
+   record as an Object Page (anchor bar with sub-sections, provenance
+   on every value) and a column-level lineage page for one customer.
 
 3. **Feeds** — the awareness surface; one page, two tabs:
    **Activity** — an event-driven stream for the domains the user can
@@ -126,10 +128,21 @@
        (steward / manager view); write-back conflict reviews surface
        here (conflicts route to review, never a silent overwrite),
        with the affected system named. [J4]
+       Prototype: tabs All open · Waiting for me · My requests · Needs
+       attention · Applying · Closed (7 days); per row the current step,
+       who holds it (SLA owner kept on delegation) and the SLA. A request
+       opens on its own page: progress per step, changes against the
+       golden values, duplicate check outcome, write-back with the
+       three-value conflict review, approve / send back / reject, and
+       the audit with template and workflow versions.
      - **Change requests templates**
        - **(→) Templates catalog** — what requesters pick from:
          role-filtered, grouped by domain; opens the request form with
          reference lists and duplicate check. [J3]
+         Prototype: cards per template (target system, account type,
+         checks, attachments, the workflow steps, or why it is not
+         available yet); the form reuses the studio's renderer with the
+         duplicate check and the workflow steps beside it.
        - **(+) Template authoring** — steward side: a list of templates
          (domain, request type, status, version, usage) and the
          **template studio** (ADR-0015): fields from the schema ·

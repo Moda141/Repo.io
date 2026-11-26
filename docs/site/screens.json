@@ -186,24 +186,25 @@
   "slug": "golden-records",
   "title": "Golden records",
   "guide": "goldenRecords",
-  "route": "#/golden-records/customer-master",
-  "intro": "The trusted, merged records of a repository, with filters, saved views and the actions that start a governed change.",
+  "route": "#/golden/customers",
+  "intro": "One page per entity your role grants (Customers, Vendors, Products, …): the repository’s headline numbers, its trusted merged records with columns from its model, and the actions that start a governed change.",
   "highlights": [
    {
-    "t": "Customer Master · Customer Customer Mast",
+    "t": "Customer Master",
     "c": "slt",
+    "p": true,
     "n": "Repository",
-    "d": "Choose the repository to browse."
+    "d": "A domain can hold several repositories; choose the one to browse."
    },
    {
     "t": "Adapt Filters",
     "n": "Adapt filters",
-    "d": "Add or remove filter fields; Go applies them."
+    "d": "Add or remove filter fields; Go applies them. The filters follow the repository’s model."
    },
    {
-    "t": "Request new customer",
-    "n": "Request new customer",
-    "d": "Start a create request from a template; the duplicate check runs before submit."
+    "t": "New request",
+    "n": "New request",
+    "d": "Open the Templates catalog for this domain."
    },
    {
     "t": "Copy into a request",
@@ -216,20 +217,34 @@
     "d": "Open the lineage of the selected record."
    },
    {
-    "t": "Export to Excel",
-    "n": "Export",
-    "d": "Export the filtered list, within your grants."
-   },
-   {
     "t": "How the rating is calculated",
     "n": "Rating",
-    "d": "See how the record's quality rating is calculated."
+    "d": "See how the record’s quality rating is calculated."
    }
   ],
   "features": [
-   "Search by ID, phone or national ID.",
-   "Saved views per user.",
+   "One page per entity in the navigation, only for the domains your role grants.",
+   "Columns, filters, saved views and KPIs follow the repository’s model: a vendor shows its tax number and bank accounts, a book its ISBN, grade and price.",
+   "An entity with no repository yet, or a draft repository, says so instead of showing an empty table.",
    "Columns you may not read are never returned."
+  ]
+ },
+ {
+  "section": "Discover",
+  "slug": "golden-products",
+  "title": "Golden records: products",
+  "route": "#/golden/products",
+  "intro": "The same page for another entity: the book catalogue’s columns, filters and KPIs come from its own model.",
+  "highlights": [
+   {
+    "t": "Adapt Filters",
+    "n": "Filters",
+    "d": "Grade, series and ISBN filters, from the book model."
+   }
+  ],
+  "features": [
+   "KPIs of the catalogue: records, average quality, titles with an ISBN, titles out of print.",
+   "Prices and sales status as the ERP holds them; changes go through a request."
   ]
  },
  {
@@ -634,6 +649,135 @@
   "features": [
    "Each alert links to the failing tests and open requests.",
    "Owners are notified in the tray and by email."
+  ]
+ },
+ {
+  "section": "Requests",
+  "slug": "templates-catalog",
+  "title": "Templates catalog",
+  "route": "#/requests/new",
+  "intro": "Where every request starts: the published templates of your domains, grouped by domain, each showing the steps its requests go through.",
+  "highlights": [
+   {
+    "t": "My requests (2)",
+    "n": "My requests",
+    "d": "Your open requests, in Open change requests."
+   },
+   {
+    "t": "Start request",
+    "n": "Start request",
+    "d": "Open the request form of a template that has a published workflow."
+   },
+   {
+    "t": "Open change requests",
+    "n": "Open change requests",
+    "d": "The domain-wide queue of requests in flight."
+   }
+  ],
+  "features": [
+   "Filtered on the server by your role’s domain grants: other domains never reach the browser.",
+   "Each template shows its target system, account type, duplicate check, required attachments and the workflow steps.",
+   "Favourites and recently used templates, kept in your browser.",
+   "Opened from a golden record, it shows only the templates that change an existing record."
+  ]
+ },
+ {
+  "section": "Requests",
+  "slug": "new-request",
+  "title": "Request form",
+  "route": "#/requests/new/TPL_CUSTOMER_CREATE",
+  "intro": "The form a template defines, with the duplicate check and the workflow the request will run beside it.",
+  "highlights": [
+   {
+    "t": "Check now",
+    "n": "Duplicate check",
+    "d": "Similar names within the account type; the same phone, tax number or national ID anywhere in the domain."
+   },
+   {
+    "t": "Submit",
+    "n": "Submit",
+    "d": "Validates the form, runs the duplicate check and creates the change request."
+   },
+   {
+    "t": "Save draft",
+    "n": "Save draft",
+    "d": "Keep the request as a draft in My requests."
+   }
+  ],
+  "features": [
+   "The target system and, for C4C, the account type come from the template; lists show only the values approved for that system.",
+   "A potential duplicate must be decided before submitting: not a duplicate (with a reason the steward sees) or a change to the existing record.",
+   "The request records the template and workflow versions it used."
+  ]
+ },
+ {
+  "section": "Requests",
+  "slug": "open-requests",
+  "title": "Open change requests",
+  "route": "#/requests/open",
+  "intro": "The domain-wide queue of requests in flight: where each one is, who holds it and the SLA of the current task.",
+  "highlights": [
+   {
+    "t": "Waiting for me",
+    "c": "tab",
+    "p": true,
+    "n": "Waiting for me",
+    "d": "Approvals, reviews and write-back decisions you hold."
+   },
+   {
+    "t": "Needs attention (7)",
+    "c": "tab",
+    "n": "Needs attention",
+    "d": "Write-back conflicts and failures, and tasks past their SLA."
+   },
+   {
+    "t": "Applying (3)",
+    "c": "tab",
+    "n": "Applying",
+    "d": "Approved requests being applied and written back, or waiting for a system that is down."
+   },
+   {
+    "t": "New request",
+    "n": "New request",
+    "d": "Open the Templates catalog."
+   }
+  ],
+  "features": [
+   "Delegated tasks show their SLA owner: the SLA stays with the step’s owner.",
+   "A request you submitted is flagged when it reaches you: another approver must act.",
+   "Filters by domain, request type, status, SLA, target system and requester."
+  ]
+ },
+ {
+  "section": "Requests",
+  "slug": "change-request",
+  "title": "Change request",
+  "route": "#/requests/cr/CR-2026-10622",
+  "intro": "One request: its progress, what it changes, the duplicate check, the write-back to the target system and the audit.",
+  "highlights": [
+   {
+    "t": "Progress",
+    "n": "Progress",
+    "d": "Each step of the workflow: done, in progress, needing a decision or to come, with who acted and when.",
+    "c": "tab"
+   },
+   {
+    "t": "Write-back to SAP C4C",
+    "n": "Write-back",
+    "d": "The write-back to the target system. On a conflict: write anyway (recorded as an override), keep the system’s value, or send back.",
+    "c": "tab"
+   },
+   {
+    "t": "Golden record",
+    "n": "Golden record",
+    "d": "Open the record the request changes."
+   }
+  ],
+  "features": [
+   "Approve, send back or reject when the step is yours; nobody approves their own request.",
+   "Write-back conflicts show three values per field: what Repo.io read, what the system has now, and what was approved.",
+   "A business error from the target system is not retried; a temporary outage waits and resumes on its own.",
+   "The audit records the template and workflow versions."
   ]
  },
  {
