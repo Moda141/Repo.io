@@ -1,6 +1,8 @@
 # ADR-0006 — Data platforms read golden records through repository connection details, not connection records
 
 - Status: **accepted** (2026-11-14, Mohamed)
+- Amended by: ADR-0022 §3 (2026-11-26) — direct Iceberg reads only for
+  grants that cover a whole table; filtered grants read through Trino.
 - Amends:
   - ARCHITECTURE.md §2.5 (connections hub: data-platform connections);
   - CLAUDE.md §8 decisions list;

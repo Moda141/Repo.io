@@ -76,3 +76,8 @@ description: Use when working on Repo.io production hardening and infrastructure
   production incident.
 - Exposing Trino/Postgres/Kafka "temporarily" for debugging and
   forgetting.
+
+## Architecture review decisions (ADR-0020 to ADR-0024)
+
+- Secrets in **Azure Key Vault** with Entra workload identity; mTLS by **Istio ambient mode**; Kafka Connect (Debezium) deployed and its replication slot lag alerted; audit chain anchored daily to Azure Blob immutability (ADR-0022, ADR-0024).
+- Operations KPIs O1–O4 in `docs/architecture/kpis.md` (availability ≥ 99.5 %, RPO ≤ 15 min, RTO ≤ 4 h, lag ≤ 60 s p95).

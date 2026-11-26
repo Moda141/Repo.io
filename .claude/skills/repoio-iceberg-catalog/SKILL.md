@@ -93,3 +93,8 @@ description: Use when working on the Repo.io lakehouse data plane — the Iceber
 - Skipping the benchmark because "the docs say it's fast".
 - Letting each engine create tables its own way — the catalog is the
   single owner of DDL.
+
+## Architecture review decisions (ADR-0020 to ADR-0024)
+
+- REST catalog: **Apache Polaris**, Lakekeeper as fallback, decided by the M2 engine matrix (v3, Entra sign-in, vended credentials). Multi-table commits are optional; every commit carries `repoio.batch-id` (ADR-0020, ADR-0024).
+- Direct reads by data platforms only for grants covering a whole table; restricted fields live in separate golden tables (ADR-0022 §3).

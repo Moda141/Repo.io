@@ -140,3 +140,8 @@ Non-negotiable details:
   scopes before reusing).
 - Building export pipelines to Databricks/Snowflake before confirming
   federation actually can't work — the default answer is federation.
+
+## Architecture review decisions (ADR-0020 to ADR-0024)
+
+- Write-back is asynchronous: `write_back_command` + outbox, a dispatcher, a Flowable receive task. Idempotency key `(connection, CR id, CR version, record key)`; ETag / If-Match where supported, read-before-write elsewhere; echo suppression (ADR-0021).
+- **Resilience4j** retries and one circuit breaker per connection; exhausted transient retries go to **Waiting for system** (resume on a green health check, Failed after 24 h). Business errors go to requester and stewards, technical errors to the integration team.

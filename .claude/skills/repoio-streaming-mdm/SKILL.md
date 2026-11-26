@@ -96,3 +96,8 @@ matched.<entity> → [survivorship] → golden.<entity> + changes.<entity>
 - Blocking on a name token alone: "محمد" becomes one giant block (skew).
 - `OR` inside one blocking rule, or Levenshtein in a blocking rule: the
   engine compares everything first.
+
+## Architecture review decisions (ADR-0020 to ADR-0024)
+
+- The survivorship job is the **only writer** of `golden_<entity>` and its `change_log`; Kafka partitions by `master_id`; batches are exactly once in effect through `repoio.batch-id` (ADR-0020).
+- Change requests carry a base version: same-field changes since then become **Conflict**. Steward edits win and **lock** the field; a later source value raises a review task.

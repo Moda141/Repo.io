@@ -11,6 +11,13 @@ ARCHITECTURE.md milestone table together, in the same change.
 Prerequisite for every milestone: an approved spec under
 `openspec/changes/<milestone-id>/` **before** implementation begins.
 
+Platform KPIs: `docs/architecture/kpis.md` sets the targets the platform
+is measured against. Each milestone report records the KPIs of its area
+that can already be measured (M2: S1 benchmark; M3: S2–S7, Q1–Q6; M5:
+T1, T2, T5; M6: O1–O4, T3, T4; M7: P1–P4; M9: W1–W5). The acceptance
+tests listed in ADR-0020 to ADR-0024 are part of the milestones they
+name.
+
 ---
 
 ## M0 — Scaffold ✅ (context, already complete)

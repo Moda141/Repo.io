@@ -56,6 +56,13 @@ Migrate screen by screen, but OpenUI5 is the final frontend architecture.
 | Distribution          | Docker images + Helm charts                          | `repoio-dist/`, `docker/`          |
 | Ontology store        | Jena TDB2 RDF dataset                                 | `repoio-ontology/` *(new)*         |
 | Metadata store        | Postgres 15 (control-plane) + Iceberg (data-plane)   | —                                  |
+| Outbox relay          | **Debezium** Outbox Event Router on Kafka Connect (ADR-0020, ADR-0024) | `repoio-dist/`, `docker/kafka/` |
+| Iceberg REST catalog  | **Apache Polaris** (Lakekeeper fallback, M2 engine matrix) (ADR-0024) | `repoio-catalog/` |
+| Resilience            | **Resilience4j** retries and circuit breakers (ADR-0021) | `repoio-clients/`, `repoio-service/` |
+| Policy engine         | **Open Policy Agent** + Trino OPA plugin (ADR-0022)  | `repoio-service/`, Trino           |
+| Secrets               | **Azure Key Vault**, Entra workload identity (ADR-0024) | —                               |
+| Service mesh (mTLS)   | **Istio ambient mode** (ADR-0022, ADR-0024)          | `repoio-dist/` (Helm)              |
+| Business glossary     | **OpenMetadata** (ADR-0023)                          | —                                  |
 
 The existing scaffold remains the baseline. The target additions in this
 revision are `repoio-catalog`, `repoio-stream`, `ingestion/fastapi/`, the
@@ -1003,24 +1010,29 @@ Recommended order:
   system); reference lists in request forms are filtered by the target
   system the template's author set (ADR-0015).
 
-### Proposed decisions from the architecture review (Nov 2026)
+### Decisions from the architecture review (Nov 2026)
 
 Raised by the architecture review and answered in
-`docs/architecture/review-2026-11-response.md`. All four are **proposed**
-and must be accepted before production work on the milestones named:
+`docs/architecture/review-2026-11-response.md`; accepted on 2026-11-26:
 
 - **ADR-0020** — transactions, concurrency and rollback across the two
-  planes: transactional outbox, one writer per golden table, optimistic
-  locking and base versions on change requests (M3, M7).
+  planes: transactional outbox relayed by Debezium, one writer per golden
+  table, optimistic locking, base versions and steward field locks (M3,
+  M7).
 - **ADR-0021** — write-back reliability: asynchronous through the outbox,
-  idempotency keys, ETag / read-before-write, retries, Failed and
-  Conflict tasks (M9).
-- **ADR-0022** — security architecture: RBAC + ABAC policy module, row and
-  column security, masking, workload identity and mTLS, hash-chained
-  audit, secret rotation (M5, M6).
-- **ADR-0023** — the ontology as the binding layer between the glossary,
-  the model, reference data, relationships, golden records and assets
-  (ontology track).
+  idempotency keys, ETag / read-before-write, Resilience4j retries,
+  Waiting for system, Failed and Conflict tasks (M9).
+- **ADR-0022** — security architecture: OPA policies (RBAC + ABAC) for the
+  API and Trino, row and column security, masking, workload identity,
+  Istio ambient mTLS, hash-chained audit anchored in WORM storage, Azure
+  Key Vault rotation (M5, M6).
+- **ADR-0023** — the ontology as the binding layer between the
+  OpenMetadata glossary, the model, reference data, relationships, golden
+  records and assets (ontology track).
+- **ADR-0024** — the components above, pinned in M2, M5 and M6.
+
+The platform is measured against the KPIs in `docs/architecture/kpis.md`
+(speed, quality, process, write-back, security, operations).
 
 ### Remaining implementation details
 
@@ -1028,8 +1040,7 @@ and must be accepted before production work on the milestones named:
   lands: the pinned Spark and Trino versions, and the chosen REST catalog
   implementation, must all support v3 — deletion-vector support in
   particular matured unevenly across engines.
-- Confirm the secret store (Vault vs Azure Key Vault) and the supported
-  auth scheme per connection type (PAT, OAuth2, service principal, key
+- Confirm the supported auth scheme per connection type (PAT, OAuth2, service principal, key
   pair) for the target data platforms.
 
 - OpenUI5 is Apache 2.0 licensed, which resolves the former SAPUI5 runtime

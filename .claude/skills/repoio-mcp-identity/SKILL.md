@@ -68,3 +68,7 @@ description: Use when working on Repo.io AI-agent access — the MCP server, too
 - Skipping audit writes for read operations (reads are auditable events
   too).
 - Hardcoding role names instead of mapping deployment-configured roles.
+
+## Architecture review decisions (ADR-0020 to ADR-0024)
+
+- Policies are **Open Policy Agent** (RBAC + ABAC), shared with Trino (row filters, column masks); lists use partial evaluation. Fields carry `x-classification`; masking before data leaves the service; unmasking restricted fields needs a reason and is audited (ADR-0022, ADR-0024).

@@ -102,3 +102,7 @@ JSONPath, key field, paging (page / offset / cursor / next link) and an
 `raw.<entity>` with the source key; nested objects flatten to dotted
 columns, arrays to child resources. No business logic or matching in the
 connector, and no scripting in its configuration.
+
+## Architecture review decisions (ADR-0020 to ADR-0024)
+
+- The control-plane outbox is relayed to Kafka by **Debezium** (Postgres connector, Outbox Event Router, Kafka Connect); services only insert outbox rows in their own transaction (ADR-0020, ADR-0024). Approved steward edits enter as `raw.<entity>` records of the internal source `repoio`.

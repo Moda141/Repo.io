@@ -1,7 +1,7 @@
 # ADR-0022 — Security architecture: RBAC + ABAC, row and column security, masking, service identity, immutable audit, secret rotation
 
-- Status: **proposed** (2026-11-26) — raised by the architecture review
-  (point D); to be accepted before M5 identity work starts.
+- Status: **accepted** (2026-11-26, Mohamed) — raised by the architecture
+  review (point D). Components chosen in ADR-0024.
 - Amends:
   - ARCHITECTURE.md (a security section; §2.5 federation access);
   - ADR-0006 (which tables data platforms may read directly);
@@ -115,8 +115,8 @@ treats these as hard constraints (ADR-0013, ADR-0019).
   Entra workload identity federation on AKS (no client secrets in pods)
   for calls to Entra-protected APIs and Azure resources.
 - **mTLS inside the cluster** for service-to-service calls, with
-  certificates issued and rotated automatically (cert-manager or a
-  service mesh; chosen in M6).
+  certificates issued and rotated automatically by Istio in ambient mode
+  (ADR-0024).
 - **Least privilege per service:** separate Postgres users per service
   and schema; Kafka ACLs per topic (only survivorship produces
   `golden.` and `changes.<entity>`); the Iceberg catalog grants each job
@@ -144,8 +144,8 @@ treats these as hard constraints (ADR-0013, ADR-0019).
 
 ### 8. Secrets and rotation
 
-- Secrets live in Azure Key Vault or HashiCorp Vault (to be confirmed,
-  ARCHITECTURE.md §9); connections reference them by name, services read
+- Secrets live in Azure Key Vault (ADR-0024); connections reference them
+  by name, services read
   them at use time with a short cache.
 - **Rotation** without downtime: a secret has a current and a next
   version; adapters accept both during the overlap; after rotation,
@@ -179,12 +179,20 @@ default.
   entry altered in storage fails verification; a rotated secret keeps
   every connection healthy.
 
-## Open points
+## Resolved points (2026-11-26)
 
-- Choose the policy engine behind the module: a library inside
-  `repoio-service`, or Open Policy Agent shared with Trino (Trino has an
-  OPA access-control plugin). Either needs its own version pin.
-- Confirm the vault (Azure Key Vault or HashiCorp Vault) and the mTLS
-  option (cert-manager or a service mesh).
-- Agree the classification of every Phase 1 field with the data owners
-  and Legal, and the retention per audit event type.
+- **Policy engine:** Open Policy Agent, shared by `repoio-service` and
+  Trino (OPA access-control plugin for row filters and column masks).
+  Lists and searches use partial evaluation (the policy becomes one query
+  filter, not a call per row); single-record decisions are cached briefly.
+- **Vault:** Azure Key Vault, read with Entra workload identity.
+- **mTLS:** Istio in ambient mode (no sidecars, no code change).
+- **Audit anchoring:** Azure Blob Storage immutability (WORM).
+
+## Still to confirm
+
+- The classification of every Phase 1 field, with the data owners and
+  Legal, from the draft in `docs/architecture/review-2026-11-response.md`.
+- Retention per audit event type, with Legal (proposed: about 7 years for
+  change and approval events, 1–2 years for reads of restricted data;
+  checked against Egypt's Personal Data Protection Law, No. 151 of 2020).

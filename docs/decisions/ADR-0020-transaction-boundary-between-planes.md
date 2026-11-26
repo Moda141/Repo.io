@@ -1,8 +1,7 @@
 # ADR-0020 — Transactions, concurrency and rollback across the two planes
 
-- Status: **proposed** (2026-11-26) — raised by the architecture review
-  (point B); to be accepted before M3 survivorship and M7 workflow
-  persistence are implemented.
+- Status: **accepted** (2026-11-26, Mohamed) — raised by the architecture
+  review (point B). Components chosen in ADR-0024.
 - Amends:
   - ARCHITECTURE.md §2.2 (who writes golden tables) and §2.4 (how an
     approved change reaches the golden record);
@@ -59,8 +58,11 @@ BEGIN
 COMMIT
 ```
 
-An **outbox relay** (in `repoio-service`) publishes outbox rows to Kafka in
-order, at least once, and marks them sent. Consumers are idempotent on
+The outbox is relayed to Kafka by **Debezium** (Postgres connector with
+the Outbox Event Router, on Kafka Connect — ADR-0024): it reads committed
+rows from the Postgres write-ahead log, in commit order, at least once,
+with no polling of the table. Sent rows are removed by a housekeeping
+job. Consumers are idempotent on
 `event_id`. A crash between commit and publish only delays the event; it
 never loses it or publishes an uncommitted change.
 
@@ -182,9 +184,15 @@ the outbox, idempotent consumers and explicit compensation.
   claim the same pair (one wins); outbox relay crash (event delivered
   once in effect); snapshot rollback runbook on a test table.
 
-## Open points
+## Resolved points (2026-11-26)
 
-- Confirm the REST catalog implementation and whether it supports
-  multi-table commits.
-- Agree the survivorship rule for the `repoio` source per domain (does a
-  steward edit always win, or only for listed fields?).
+- **REST catalog:** Apache Polaris first, Lakekeeper as the fallback,
+  decided by the M2 engine matrix (Iceberg v3, Entra sign-in, vended
+  credentials). Multi-table commits are used if available and are **not**
+  a requirement: the batch id in §4 keeps batches exactly once in effect
+  without them.
+- **Steward edits:** a steward edit wins and **locks** the field. A later
+  source value for a locked field does not overwrite it; survivorship
+  raises a review task to the domain's stewards (keep the steward value,
+  or take the source value and unlock). This reuses the Conflict path in
+  §5. Domains may list fields that are never locked.

@@ -1,7 +1,7 @@
 # ADR-0023 — The ontology binds business concepts to the model, reference data, golden records, APIs and data assets
 
-- Status: **proposed** (2026-11-26) — raised by the architecture review
-  (point E); to be accepted before the ontology track starts.
+- Status: **accepted** (2026-11-26, Mohamed) — raised by the architecture
+  review (point E).
 - Amends:
   - ARCHITECTURE.md §2.3 (what the ontology links, and how);
   - `.claude/skills/repoio-ontology/SKILL.md`;
@@ -125,9 +125,11 @@ the API; `rio:memberOf` links a school to its school group.
   values only within the user's grants; a SHACL rule rejects a cycle in
   a parent hierarchy.
 
-## Open points
+## Resolved points (2026-11-26)
 
-- Confirm whether the business glossary lives in OpenMetadata or in
-  Repo.io for this deployment.
-- Decide whether full coverage blocks model publishing for every domain
-  or only some.
+- **Glossary:** OpenMetadata is the business glossary for this
+  deployment; Repo.io does not keep a second one.
+- **Coverage:** full coverage blocks publishing a model version for
+  Customer and Vendor (the domains written back to SAP); for the other
+  domains, unbound attributes are a warning until the domain owner turns
+  blocking on.

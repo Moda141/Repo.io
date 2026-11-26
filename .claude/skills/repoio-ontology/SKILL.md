@@ -86,3 +86,7 @@ ontology store.
   cliffs in OWL reasoning are steep and sudden.
 - Exposing Fuseki directly "for internal tools".
 - Unnamespaced ad-hoc properties accumulating in the graph.
+
+## Architecture review decisions (ADR-0020 to ADR-0024)
+
+- The ontology is the **binding layer** (ADR-0023): glossary term (OpenMetadata) → class/property → schema entity/attribute → column, API field, reference list (SKOS) → golden record IRI. Structure is projected from `repoio-spec`; coverage blocks publishing for Customer and Vendor.

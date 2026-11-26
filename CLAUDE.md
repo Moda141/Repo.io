@@ -103,6 +103,13 @@ introduce a parallel technology without an approved ADR.
 | Scheduler | **Apache Airflow 3.4** (patch pinned at M2); DAGs in `dags/<domain>/<repository>/<kind>/` folders (ADR-0005) |
 | Metadata store | Postgres 15 (control plane) + Iceberg (data plane) |
 | Search | **OpenSearch** (pinned, `repoio-shaded-deps`) — metadata + discovery-only golden-record search projection, Arabic analyser (ADR-0014) |
+| Outbox relay | **Debezium** Postgres connector + Outbox Event Router on **Kafka Connect** (ADR-0020, ADR-0024) |
+| Iceberg REST catalog | **Apache Polaris**, Lakekeeper as fallback — decided by the M2 engine matrix (ADR-0024) |
+| Retries / circuit breakers | **Resilience4j** in write-back adapters and the dispatcher (ADR-0021, ADR-0024) |
+| Policy engine | **Open Policy Agent** for `repoio-service` and Trino (OPA plugin: row filters, column masks) (ADR-0022, ADR-0024) |
+| Secrets | **Azure Key Vault** with Entra workload identity (ADR-0024) |
+| Service mesh (mTLS) | **Istio ambient mode** on AKS (ADR-0024) |
+| Business glossary | **OpenMetadata** (ADR-0023) |
 
 Explicit traps to avoid:
 
@@ -320,14 +327,17 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   connection, SAP SuccessFactors kept as a second option;
   ADR-0019: operations research in workflows — team routing, delegate
   and SLA suggestions; the SLA stays with the task owner on delegation,
-  assignment and reassign; proposed after the Nov 2026 architecture
-  review, see `docs/architecture/review-2026-11-response.md`:
+  assignment and reassign; after the Nov 2026 architecture review, see
+  `docs/architecture/review-2026-11-response.md`:
   ADR-0020: transactions across the planes — outbox, one writer per
   golden table, optimistic locking, base versions; ADR-0021: write-back
   asynchronous and idempotent, with retries and Failed/Conflict tasks;
   ADR-0022: security — RBAC + ABAC, row/column security, masking,
   workload identity, immutable audit, secret rotation; ADR-0023: the
-  ontology as the semantic binding layer).
+  ontology as the semantic binding layer; ADR-0024: production stack
+  additions — Debezium outbox, Polaris catalog, Resilience4j, OPA, Azure
+  Key Vault, Istio ambient). Platform KPIs and their targets:
+  `docs/architecture/kpis.md`.
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
   config or commands.

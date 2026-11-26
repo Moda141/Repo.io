@@ -1,7 +1,7 @@
 # ADR-0021 — Write-back reliability: asynchronous, outbox-driven, idempotent
 
-- Status: **proposed** (2026-11-26) — raised by the architecture review
-  (point C); to be accepted before M9 write-back adapters are built.
+- Status: **accepted** (2026-11-26, Mohamed) — raised by the architecture
+  review (point C). Components chosen in ADR-0024.
 - Amends:
   - ARCHITECTURE.md §2.4 (execution model, retries, failures, conflicts);
   - `.claude/skills/repoio-integrations/SKILL.md` (write-back flow);
@@ -78,11 +78,14 @@ offline SAP system delays only that request.
 |---------|----------|-----------|
 | Transient | timeout, connection error, HTTP 429, 502, 503, 504, SAP lock on the object | Retry with exponential backoff and jitter (default: 6 attempts over about one hour, set per connection). The ETag or read-before-write check runs again before each attempt. |
 | Permanent | HTTP 400, 404, 409, 412 (ETag mismatch), SAP business error message (validation, missing mandatory field) | No retry. The command becomes **Failed** (or **Conflict** for 409/412). |
-| Retries exhausted | | The command becomes **Failed**. |
+| Retries exhausted (transient) | | **Waiting for system**; resumes when the health check is green; **Failed** after the maximum wait. |
 
-The connection's health check and a circuit breaker per connection stop
-the dispatcher from hammering a system that is down; commands wait and
-resume when it recovers.
+Retries and the circuit breaker use **Resilience4j** (ADR-0024), one
+breaker per connection. When retries are exhausted on a **transient**
+error, the command does not fail: it moves to **Waiting for system** and
+resumes on its own when the connection's health check (Connections hub)
+is green again. Only permanent errors, or a wait longer than the
+connection's maximum (default 24 hours), end as **Failed**.
 
 ### 4. When SAP refuses, or conflicts
 
@@ -137,9 +140,18 @@ alerts on the age and the failure rate.
   no retry); SAP value changed (Conflict, nothing written); the echo of
   a write-back does not trigger another write-back.
 
-## Open points
+## Resolved points (2026-11-26)
 
-- Confirm with the SAP teams which C4C and S/4HANA services support ETags
-  and `$batch` change sets for the objects in scope.
-- Agree the default retry window per system and who receives Failed
-  tasks (requester, stewards or an integration team).
+- **Guards:** ETag / If-Match is mandatory wherever the target service
+  supports it; read-before-write everywhere else. The first adapter is
+  S/4HANA Business Partner.
+- **Retry defaults:** 6 attempts over about one hour, then Waiting for
+  system, up to 24 hours; both set per connection.
+- **Who receives Failed tasks:** business and validation errors go to the
+  requester and the domain's stewards; technical errors (sign-in,
+  endpoint, mapping) go to the integration team.
+
+## Still to confirm
+
+- With the SAP teams: which C4C and S/4HANA services support ETags and
+  `$batch` change sets for the objects in scope.
