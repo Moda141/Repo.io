@@ -1003,6 +1003,25 @@ Recommended order:
   system); reference lists in request forms are filtered by the target
   system the template's author set (ADR-0015).
 
+### Proposed decisions from the architecture review (Nov 2026)
+
+Raised by the architecture review and answered in
+`docs/architecture/review-2026-11-response.md`. All four are **proposed**
+and must be accepted before production work on the milestones named:
+
+- **ADR-0020** — transactions, concurrency and rollback across the two
+  planes: transactional outbox, one writer per golden table, optimistic
+  locking and base versions on change requests (M3, M7).
+- **ADR-0021** — write-back reliability: asynchronous through the outbox,
+  idempotency keys, ETag / read-before-write, retries, Failed and
+  Conflict tasks (M9).
+- **ADR-0022** — security architecture: RBAC + ABAC policy module, row and
+  column security, masking, workload identity and mTLS, hash-chained
+  audit, secret rotation (M5, M6).
+- **ADR-0023** — the ontology as the binding layer between the glossary,
+  the model, reference data, relationships, golden records and assets
+  (ontology track).
+
 ### Remaining implementation details
 
 - Verify the engine support matrix for Iceberg v3 features before DDL

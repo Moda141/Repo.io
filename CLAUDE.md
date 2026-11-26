@@ -320,7 +320,14 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   connection, SAP SuccessFactors kept as a second option;
   ADR-0019: operations research in workflows — team routing, delegate
   and SLA suggestions; the SLA stays with the task owner on delegation,
-  assignment and reassign).
+  assignment and reassign; proposed after the Nov 2026 architecture
+  review, see `docs/architecture/review-2026-11-response.md`:
+  ADR-0020: transactions across the planes — outbox, one writer per
+  golden table, optimistic locking, base versions; ADR-0021: write-back
+  asynchronous and idempotent, with retries and Failed/Conflict tasks;
+  ADR-0022: security — RBAC + ABAC, row/column security, masking,
+  workload identity, immutable audit, secret rotation; ADR-0023: the
+  ontology as the semantic binding layer).
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
   config or commands.
