@@ -143,6 +143,10 @@
 			"refdata": {
 				"type": "sap.ui.model.json.JSONModel",
 				"uri": "model/refdata.json"
+			},
+			"requests": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/requests.json"
 			}
 		},
 		"resources": {
@@ -307,6 +311,10 @@
 					"target": "goldenRecord"
 				},
 				{
+					"name": "goldenEntity",
+					"pattern": "golden/{domain}:?query:",
+					"target": "goldenRecords"
+				},				{
 					"name": "goldenRecords",
 					"pattern": "golden-records/:repo:",
 					"target": "goldenRecords"
@@ -365,6 +373,26 @@
 					"name": "refList",
 					"pattern": "requests/reference-data/{id}",
 					"target": "refList"
+				},
+				{
+					"name": "newRequest",
+					"pattern": "requests/new/{id}:?query:",
+					"target": "newRequest"
+				},
+				{
+					"name": "catalog",
+					"pattern": "requests/new:?query:",
+					"target": "catalog"
+				},
+				{
+					"name": "openRequests",
+					"pattern": "requests/open:?query:",
+					"target": "openRequests"
+				},
+				{
+					"name": "request",
+					"pattern": "requests/cr/{id}",
+					"target": "request"
 				},
 				{
 					"name": "page",
@@ -576,6 +604,26 @@
 				"refList": {
 					"id": "refList",
 					"name": "RefList",
+					"level": 3
+				},
+				"catalog": {
+					"id": "catalog",
+					"name": "TemplatesCatalog",
+					"level": 2
+				},
+				"newRequest": {
+					"id": "newRequest",
+					"name": "RequestForm",
+					"level": 3
+				},
+				"openRequests": {
+					"id": "openRequests",
+					"name": "OpenRequests",
+					"level": 2
+				},
+				"request": {
+					"id": "request",
+					"name": "Request",
 					"level": 3
 				}
 			}

@@ -106,7 +106,7 @@
 							</FlexBox>
 						</uxap:moreBlocks>
 					</uxap:ObjectPageSubSection>
-					<uxap:ObjectPageSubSection id="ssContact" title="{i18n>go.ss.contact}" titleUppercase="false">
+					<uxap:ObjectPageSubSection id="ssContact" visible="{= ${view>/go/contact}.length > 0 }" title="{i18n>go.ss.contact}" titleUppercase="false">
 						<FlexBox wrap="Wrap" items="{path: 'view>/go/contact', templateShareable: false}" class="repoioGoFields">
 							<VBox class="repoioGoField" renderType="Bare">
 								<Label text="{view>label}"/>
@@ -115,7 +115,7 @@
 							</VBox>
 						</FlexBox>
 					</uxap:ObjectPageSubSection>
-					<uxap:ObjectPageSubSection id="ssAddress" title="{i18n>go.ss.address}" titleUppercase="false">
+					<uxap:ObjectPageSubSection id="ssAddress" visible="{= ${view>/go/address}.length > 0 }" title="{i18n>go.ss.address}" titleUppercase="false">
 						<FlexBox wrap="Wrap" items="{path: 'view>/go/address', templateShareable: false}" class="repoioGoFields">
 							<VBox class="repoioGoField" renderType="Bare">
 								<Label text="{view>label}"/>
@@ -337,7 +337,7 @@
 			</uxap:ObjectPageSection>
 
 			<!-- Lineage: where each column comes from and where it goes -->
-			<uxap:ObjectPageSection id="secLineage" title="{i18n>go.s.lineage}" titleUppercase="false">
+			<uxap:ObjectPageSection id="secLineage" title="{i18n>go.s.lineage}" titleUppercase="false" visible="{= !!${view>/go/hasLineage} }">
 				<uxap:subSections>
 					<uxap:ObjectPageSubSection id="ssLineage" title="{i18n>go.s.lineage}" titleUppercase="false">
 						<VBox renderType="Bare">

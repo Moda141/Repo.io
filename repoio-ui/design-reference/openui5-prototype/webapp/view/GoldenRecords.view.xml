@@ -1,18 +1,24 @@
 <mvc:View controllerName="repoio.proto.controller.GoldenRecords"
 	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.proto.control">
-	<!-- J2: golden records list (SAP Fiori List Report, like Product Master): variant, filter bar with Adapt Filters and Go,
-	     then the records table. Read only: a golden record changes only through a change request (J3). -->
+	<!-- J2: golden records of one entity (SAP Fiori List Report, like Product Master): one page per domain in the navigation,
+	     shown only for the domains the user's role grants. A repository choice (a domain holds one or more, ADR-0001), the
+	     repository's KPIs, a filter bar with Adapt Filters and Go, then the records table whose columns follow the repository's
+	     model. Read only: a golden record changes only through a change request (J3). -->
 	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="true" headerPinned="false" class="repoioEdge repoioGrList">
 		<f:title>
 			<f:DynamicPageTitle>
 				<f:heading>
-					<MenuButton text="{view>/gr/variantText}" type="Transparent" class="repoioGrVariant">
+					<HBox alignItems="Center" renderType="Bare">
+					<core:Icon src="{view>/gr/domainIcon}" class="repoioGrEntIcon"/>
+					<Title text="{view>/gr/domainName}" level="H1" class="repoioGrEntTitle"/>
+					<MenuButton text="{view>/gr/variantText}" type="Transparent" class="repoioGrVariant" visible="{= ${view>/gr/state} === 'ok' }">
 						<menu>
 							<Menu items="{view>/gr/variants}" itemSelected=".onVariant">
 								<MenuItem text="{view>text}" key="{view>key}" icon="{= ${view>current} ? 'sap-icon://accept' : '' }"/>
 							</Menu>
 						</menu>
 					</MenuButton>
+					</HBox>
 				</f:heading>
 				<f:expandedContent>
 					<Text text="{view>/gr/sampleNote}" class="repoioUmMuted"/>
@@ -21,6 +27,7 @@
 					<Text text="{view>/gr/filterSummary}" class="repoioUmMuted"/>
 				</f:snappedContent>
 				<f:actions>
+					<Button text="{i18n>gr.newRequest}" icon="sap-icon://add-document" type="Emphasized" press=".onCreate" visible="{= ${view>/gr/state} === 'ok' }"/>
 					<Button icon="sap-icon://action" type="Transparent" tooltip="{i18n>gr.share}" press=".onShare"/>
 				</f:actions>
 			</f:DynamicPageTitle>
@@ -28,18 +35,26 @@
 		<f:header>
 			<f:DynamicPageHeader pinnable="true">
 				<VBox renderType="Bare" class="repoioGrFilterBar">
+					<!-- The repository's headline numbers (the whole repository, not the sample) -->
+					<FlexBox wrap="Wrap" renderType="Bare" class="repoioOrKpis repoioGrKpis" items="{view>/gr/kpis}" visible="{= ${view>/gr/kpis}.length > 0 }">
+						<VBox renderType="Bare" class="repoioOrKpi">
+							<Text text="{view>label}" class="repoioGrKpiLabel"/>
+							<ObjectNumber number="{view>value}" unit="{view>unit}" state="{view>state}" class="repoioOrKpiNum"/>
+							<Text text="{view>sub}" class="repoioUmMuted"/>
+						</VBox>
+					</FlexBox>
 					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters">
-						<VBox class="repoioGrFilter">
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/repos}.length > 0 }">
 							<Label text="{i18n>gr.f.repo}" labelFor="grRepo"/>
 							<Select id="grRepo" selectedKey="{view>/gr/repo}" items="{view>/gr/repos}" width="100%" change=".onRepo">
 								<core:Item key="{view>key}" text="{view>text}"/>
 							</Select>
 						</VBox>
-						<VBox class="repoioGrFilter">
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/state} === 'ok' }">
 							<Label text="" />
 							<SearchField value="{view>/gr/f/q}" placeholder="{i18n>common.search}" search=".onGo" width="100%"/>
 						</VBox>
-						<VBox class="repoioGrFilter" visible="{view>/gr/show/status}">
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/status} &amp;&amp; ${view>/gr/state} === 'ok' }">
 							<Label text="{i18n>gr.f.status}" labelFor="grStatus"/>
 							<Select id="grStatus" selectedKey="{view>/gr/f/status}" width="100%" change=".onFilterChange">
 								<core:Item key="" text="{i18n>gr.st.all}"/>
@@ -48,37 +63,37 @@
 								<core:Item key="review" text="{i18n>gr.st.review}"/>
 							</Select>
 						</VBox>
-						<VBox class="repoioGrFilter" visible="{view>/gr/show/id}">
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/id} &amp;&amp; ${view>/gr/state} === 'ok' }">
 							<Label text="{i18n>gr.f.id}" labelFor="grId"/>
 							<Input id="grId" value="{view>/gr/f/id}" showValueHelp="true" valueHelpRequest=".onValueHelp" textDirection="LTR" submit=".onGo" liveChange=".onFilterChange"/>
 						</VBox>
-						<VBox class="repoioGrFilter" visible="{view>/gr/show/name}">
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/name} &amp;&amp; ${view>/gr/state} === 'ok' }">
 							<Label text="{i18n>gr.f.name}" labelFor="grName"/>
 							<Input id="grName" value="{view>/gr/f/name}" submit=".onGo" liveChange=".onFilterChange"/>
 						</VBox>
-						<VBox class="repoioGrFilter" visible="{view>/gr/show/mobile}">
-							<Label text="{i18n>gr.f.mobile}" labelFor="grMobile"/>
-							<Input id="grMobile" value="{view>/gr/f/mobile}" textDirection="LTR" submit=".onGo" liveChange=".onFilterChange"/>
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/b} &amp;&amp; ${view>/gr/state} === 'ok' }">
+							<Label text="{view>/gr/h/b}" labelFor="grB"/>
+							<Input id="grB" value="{view>/gr/f/b}" textDirection="LTR" submit=".onGo" liveChange=".onFilterChange"/>
 						</VBox>
-						<VBox class="repoioGrFilter" visible="{view>/gr/show/gov}">
-							<Label text="{i18n>gr.f.gov}" labelFor="grGov"/>
-							<MultiComboBox id="grGov" selectedKeys="{view>/gr/f/gov}" items="{view>/gr/govs}" width="100%" selectionFinish=".onFilterChange">
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/a} &amp;&amp; ${view>/gr/state} === 'ok' }">
+							<Label text="{view>/gr/h/a}" labelFor="grA"/>
+							<MultiComboBox id="grA" selectedKeys="{view>/gr/f/a}" items="{view>/gr/optA}" width="100%" selectionFinish=".onFilterChange">
 								<core:Item key="{view>key}" text="{view>text}"/>
 							</MultiComboBox>
 						</VBox>
-						<VBox class="repoioGrFilter" visible="{view>/gr/show/seg}">
-							<Label text="{i18n>gr.f.seg}" labelFor="grSeg"/>
-							<MultiComboBox id="grSeg" selectedKeys="{view>/gr/f/seg}" items="{view>/gr/segs}" width="100%" selectionFinish=".onFilterChange">
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/c} &amp;&amp; ${view>/gr/state} === 'ok' }">
+							<Label text="{view>/gr/h/c}" labelFor="grC"/>
+							<MultiComboBox id="grC" selectedKeys="{view>/gr/f/c}" items="{view>/gr/optC}" width="100%" selectionFinish=".onFilterChange">
 								<core:Item key="{view>key}" text="{view>text}"/>
 							</MultiComboBox>
 						</VBox>
-						<VBox class="repoioGrFilter" visible="{view>/gr/show/src}">
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/src} &amp;&amp; ${view>/gr/state} === 'ok' }">
 							<Label text="{i18n>gr.f.src}" labelFor="grSrc"/>
 							<MultiComboBox id="grSrc" selectedKeys="{view>/gr/f/src}" items="{view>/gr/srcs}" width="100%" selectionFinish=".onFilterChange">
 								<core:Item key="{view>key}" text="{view>text}"/>
 							</MultiComboBox>
 						</VBox>
-						<VBox class="repoioGrFilter" visible="{view>/gr/show/quality}">
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/quality} &amp;&amp; ${view>/gr/state} === 'ok' }">
 							<Label text="{i18n>gr.f.quality}" labelFor="grQ"/>
 							<Select id="grQ" selectedKey="{view>/gr/f/quality}" width="100%" change=".onFilterChange">
 								<core:Item key="" text="{i18n>gr.st.all}"/>
@@ -87,7 +102,7 @@
 								<core:Item key="high" text="{i18n>gr.q.high}"/>
 							</Select>
 						</VBox>
-						<HBox class="repoioGrFilterBtns" alignItems="Center" renderType="Bare">
+						<HBox class="repoioGrFilterBtns" alignItems="Center" renderType="Bare" visible="{= ${view>/gr/state} === 'ok' }">
 							<Button text="{view>/gr/adaptText}" type="Transparent" press=".onAdapt"/>
 							<Button text="{i18n>gr.go}" type="Emphasized" press=".onGo"/>
 						</HBox>
@@ -97,8 +112,16 @@
 		</f:header>
 		<f:content>
 			<VBox renderType="Bare">
+				<MessageStrip text="{i18n>gr.archivedNote}" type="Warning" showIcon="true" visible="{view>/gr/archived}" class="repoioGrStrip"/>
 				<MessageStrip text="{view>/gr/staleText}" type="Information" showIcon="true" visible="{view>/gr/stale}" class="repoioGrStrip"/>
-				<Table id="grTable" items="{view>/gr/rows}" mode="SingleSelectLeft" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall"
+				<!-- No access, no repository yet, or a draft repository: the page says so instead of showing an empty table -->
+				<IllustratedMessage visible="{= ${view>/gr/state} !== 'ok' }" illustrationType="{= ${view>/gr/state} === 'noAccess' ? 'sapIllus-ErrorScreen' : 'sapIllus-NoData' }"
+					title="{view>/gr/emptyTitle}" description="{view>/gr/emptyText}">
+					<additionalContent>
+						<Button text="{i18n>gr.e.openDomain}" visible="{= ${view>/gr/state} !== 'noAccess' }" press=".onDomain"/>
+					</additionalContent>
+				</IllustratedMessage>
+				<Table id="grTable" visible="{= ${view>/gr/state} === 'ok' }" items="{view>/gr/rows}" mode="SingleSelectLeft" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall"
 					class="repoioDenseTable repoioGrTable" noDataText="{view>/gr/noData}" sticky="ColumnHeaders,HeaderToolbar">
 					<headerToolbar>
 						<OverflowToolbar style="Clear">
@@ -115,9 +138,10 @@
 					<columns>
 						<Column width="4.5rem" visible="{view>/gr/cols/image}"><Text text="{i18n>gr.c.image}"/></Column>
 						<Column><Text text="{i18n>gr.c.name}"/></Column>
-						<Column visible="{view>/gr/cols/seg}" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>gr.c.seg}"/></Column>
-						<Column visible="{view>/gr/cols/mobile}" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>gr.c.mobile}"/></Column>
-						<Column visible="{view>/gr/cols/gov}" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>gr.c.gov}"/></Column>
+						<Column visible="{view>/gr/cols/a}" minScreenWidth="Tablet" demandPopin="true"><Text text="{view>/gr/h/a}"/></Column>
+						<Column visible="{view>/gr/cols/b}" minScreenWidth="Tablet" demandPopin="true"><Text text="{view>/gr/h/b}"/></Column>
+						<Column visible="{view>/gr/cols/c}" minScreenWidth="Desktop" demandPopin="true"><Text text="{view>/gr/h/c}"/></Column>
+						<Column visible="{= ${view>/gr/cols/d} &amp;&amp; ${view>/gr/hasD} }" minScreenWidth="Desktop" demandPopin="true"><Text text="{view>/gr/h/d}"/></Column>
 						<Column visible="{view>/gr/cols/src}" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>gr.c.src}"/></Column>
 						<Column visible="{view>/gr/cols/quality}" hAlign="End" width="7rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>gr.c.quality}"/></Column>
 						<Column visible="{view>/gr/cols/rating}" width="9rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>gr.c.rating}"/></Column>
@@ -132,13 +156,17 @@
 								<Text text="{view>id}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
 							</VBox>
 							<VBox renderType="Bare">
-								<Text text="{view>segText}" wrapping="false"/>
-								<Text text="{view>acctText}" class="repoioUmMuted" wrapping="false"/>
+								<Text text="{view>a}" wrapping="false"/>
+								<Text text="{view>aSub}" class="repoioUmMuted" wrapping="false" visible="{= !!${view>aSub} }"/>
 							</VBox>
-							<Text text="{view>mobile}" class="repoioMono" textDirection="LTR" wrapping="false"/>
+							<ObjectStatus text="{view>b}" state="{view>bState}" class="repoioMono" textDirection="LTR"/>
 							<VBox renderType="Bare">
-								<Text text="{view>stateName}" wrapping="false"/>
-								<Text text="{view>territory}" class="repoioUmMuted repoioMono" textDirection="LTR" wrapping="false"/>
+								<Text text="{view>c}" wrapping="false"/>
+								<Text text="{view>cSub}" class="repoioUmMuted" textDirection="{view>cDir}" wrapping="false" visible="{= !!${view>cSub} }"/>
+							</VBox>
+							<VBox renderType="Bare">
+								<ObjectStatus text="{view>d}" state="{view>dState}" icon="{view>dIcon}"/>
+								<Text text="{view>dSub}" class="repoioUmMuted" wrapping="false" visible="{= !!${view>dSub} }"/>
 							</VBox>
 							<rc:TokenCell values="{view>srcList}" itemsText="{i18n>gr.srcCount}" title="{i18n>gr.c.src}"/>
 							<GenericTag text="{i18n>tag.dq}" status="{view>qualityState}" design="StatusIconHidden" class="repoioKpiTag"><value><ObjectNumber number="{view>qualityText}" unit="%" state="{view>qualityState}" emphasized="false"/></value></GenericTag>
@@ -157,7 +185,7 @@
 						</ColumnListItem>
 					</items>
 				</Table>
-				<rc:Pager total="{view>/gr/count}" page="{view>/gr/page}" pageSize="{view>/gr/size}" change=".onPage"/>
+				<rc:Pager visible="{= ${view>/gr/state} === 'ok' }" total="{view>/gr/count}" page="{view>/gr/page}" pageSize="{view>/gr/size}" change=".onPage"/>
 			</VBox>
 		</f:content>
 	</f:DynamicPage>

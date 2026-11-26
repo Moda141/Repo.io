@@ -1,0 +1,118 @@
+<mvc:View controllerName="repoio.proto.controller.TemplatesCatalog"
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:card="sap.f.cards" xmlns:core="sap.ui.core" height="100%">
+	<!-- J3: Templates catalog, the front door of every request. The list is what the templates API returns for the caller's
+	     role→domain grants (server-side), published versions only, grouped by domain. Each template shows the workflow its
+	     requests run (the published workflow whose Template step names it, ADR-0015 §1e) or why it cannot be used yet. -->
+	<f:DynamicPage id="catPage" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioTc">
+		<f:title>
+			<f:DynamicPageTitle>
+				<f:heading><Title text="{i18n>nav.templatesCatalog}" level="H1"/></f:heading>
+				<f:expandedContent><Text text="{cat>/summary}"/></f:expandedContent>
+				<f:snappedContent><Text text="{cat>/summary}"/></f:snappedContent>
+				<f:actions>
+					<Button text="{cat>/mineText}" icon="sap-icon://request" type="Transparent" press=".onMine"/>
+					<Button text="{i18n>nav.openChangeRequests}" icon="sap-icon://inbox" type="Transparent" press=".onOpenRequests"/>
+				</f:actions>
+			</f:DynamicPageTitle>
+		</f:title>
+		<f:header>
+			<f:DynamicPageHeader pinnable="true">
+				<VBox renderType="Bare">
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters">
+						<VBox class="repoioGrFilter repoioTcSearch">
+							<Label text="{i18n>cat.f.search}" labelFor="catQ"/>
+							<SearchField id="catQ" value="{cat>/q}" liveChange=".onFilter" placeholder="{i18n>cat.searchPh}" width="100%"/>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>tl.vf.domain}" labelFor="catfDomain"/>
+							<MultiComboBox id="catfDomain" selectedKeys="{cat>/f/domains}" items="{cat>/opts/domains}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{cat>key}" text="{cat>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>cat.f.type}" labelFor="catfType"/>
+							<MultiComboBox id="catfType" selectedKeys="{cat>/f/types}" items="{cat>/opts/types}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{cat>key}" text="{cat>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>cat.f.system}" labelFor="catfSystem"/>
+							<MultiComboBox id="catfSystem" selectedKeys="{cat>/f/systems}" items="{cat>/opts/systems}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{cat>key}" text="{cat>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<Button text="{cat>/clearText}" type="Transparent" visible="{= ${cat>/active} > 0 }" press=".onClear" class="repoioTcClear"/>
+					</FlexBox>
+				</VBox>
+			</f:DynamicPageHeader>
+		</f:header>
+		<f:content>
+			<VBox renderType="Bare" class="repoioTcBody">
+				<!-- "Request a change" on a golden record lands here with the record: only templates that change a record show -->
+				<MessageStrip visible="{= !!${cat>/record} }" text="{cat>/recordText}" type="Information" showIcon="true" showCloseButton="false" class="repoioTcStrip">
+					<link><Link text="{i18n>cat.recordClear}" press=".onClearRecord"/></link>
+				</MessageStrip>
+				<MessageStrip text="{i18n>cat.grantsNote}" type="None" showIcon="true" customIcon="sap-icon://locked" class="repoioTcStrip repoioTcGrants"/>
+
+				<!-- Favourites and recently used, kept per browser -->
+				<VBox renderType="Bare" visible="{= ${cat>/quick}.length > 0 }" class="repoioTcGroup">
+					<HBox alignItems="Center" renderType="Bare" class="repoioTcGroupHead">
+						<core:Icon src="sap-icon://favorite" class="repoioTcGroupIcon repoioTcQuickIcon"/>
+						<Title text="{i18n>cat.quick}" level="H2"/>
+						<Text text="{i18n>cat.quickHint}" class="repoioUmMuted repoioTcGroupSub"/>
+					</HBox>
+					<FlexBox items="{path: 'cat>/quick', templateShareable: false}" renderType="Div" class="repoioTcGrid">
+						<f:Card class="repoioTcCard repoioTcCardMini">
+							<f:header>
+								<card:Header title="{cat>name}" subtitle="{cat>where}" iconSrc="{cat>typeIcon}" iconDisplayShape="Square" press=".onStart"/>
+							</f:header>
+						</f:Card>
+					</FlexBox>
+				</VBox>
+
+				<VBox items="{path: 'cat>/groups', templateShareable: false}" renderType="Bare">
+					<VBox renderType="Bare" class="repoioTcGroup">
+						<HBox alignItems="Center" renderType="Bare" class="repoioTcGroupHead">
+							<core:Icon src="{cat>icon}" color="{cat>color}" class="repoioTcGroupIcon"/>
+							<Title text="{cat>title}" level="H2"/>
+							<Text text="{cat>sub}" class="repoioUmMuted repoioTcGroupSub"/>
+						</HBox>
+						<FlexBox items="{path: 'cat>items', templateShareable: false}" renderType="Div" class="repoioTcGrid">
+							<f:Card class="repoioTcCard">
+								<f:header>
+									<card:Header title="{cat>name}" subtitle="{cat>where}" iconSrc="{cat>typeIcon}" iconDisplayShape="Square" press=".onStart"
+										statusText="{cat>version}"/>
+								</f:header>
+								<f:content>
+									<VBox renderType="Bare" class="repoioTcCardBody">
+										<Text text="{cat>desc}" maxLines="2" class="repoioTcDesc"/>
+										<FlexBox wrap="Wrap" renderType="Bare" items="{path: 'cat>chips', templateShareable: false}" class="repoioTcChips">
+											<ObjectStatus text="{cat>text}" icon="{cat>icon}" state="{cat>state}" class="repoioTcChip"/>
+										</FlexBox>
+										<!-- The steps a request from this template goes through, or why the template cannot be used yet -->
+										<VBox renderType="Bare" class="repoioTcFlow" visible="{cat>ok}">
+											<Label text="{i18n>cat.flowLabel}" class="repoioTcFlowLabel"/>
+											<Text text="{cat>flowText}" class="repoioTcFlowText"/>
+										</VBox>
+										<VBox renderType="Bare" class="repoioTcGap" visible="{= !${cat>ok} }">
+											<ObjectStatus text="{i18n>cat.noWorkflow}" icon="sap-icon://message-warning" state="Warning"/>
+											<Text text="{cat>gapText}" class="repoioUmMuted repoioTcGapText"/>
+										</VBox>
+										<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="repoioTcFoot">
+											<Text text="{cat>usedText}" class="repoioUmMuted"/>
+											<HBox alignItems="Center" renderType="Bare">
+												<Button icon="{= ${cat>fav} ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }" type="Transparent" tooltip="{i18n>cat.fav}" press=".onFav"/>
+												<Button text="{i18n>cat.start}" type="{= ${cat>ok} ? 'Emphasized' : 'Default' }" enabled="{cat>ok}" press=".onStart"/>
+											</HBox>
+										</HBox>
+									</VBox>
+								</f:content>
+							</f:Card>
+						</FlexBox>
+					</VBox>
+				</VBox>
+				<IllustratedMessage visible="{= ${cat>/groups}.length === 0 }" illustrationType="sapIllus-NoSearchResults" title="{i18n>cat.none}" description="{i18n>cat.noneSub}"/>
+			</VBox>
+		</f:content>
+	</f:DynamicPage>
+</mvc:View>

@@ -1,0 +1,225 @@
+sap.ui.define([
+	"repoio/proto/controller/BaseController",
+	"repoio/proto/util/templates",
+	"repoio/proto/util/requests",
+	"sap/ui/model/json/JSONModel",
+	"sap/m/MessageToast",
+	"sap/m/Dialog", "sap/m/Button", "sap/m/TextArea", "sap/m/Text", "sap/m/Label", "sap/m/VBox"
+], function (BaseController, Tpl, Req, JSONModel, MessageToast, Dialog, Button, TextArea, Text, Label, VBox) {
+	"use strict";
+
+	var SLA = { onTrack: ["Success", "sap-icon://time-entry-request"], dueSoon: ["Warning", "sap-icon://alarm"], overdue: ["Error", "sap-icon://alert"], none: ["None", ""] },
+		STEP_ICON = { review: "sap-icon://role", approval: "sap-icon://approvals", apply: "sap-icon://badge", writeback: "sap-icon://upload-to-cloud" },
+		EV_ICON = { submitted: "sap-icon://paper-plane", resubmitted: "sap-icon://redo", approved: "sap-icon://accept", rejected: "sap-icon://decline",
+			sentBack: "sap-icon://undo", delegated: "sap-icon://forward", applied: "sap-icon://badge", writing: "sap-icon://upload-to-cloud",
+			written: "sap-icon://sys-enter-2", conflict: "sap-icon://alert", failed: "sap-icon://error", waiting: "sap-icon://past",
+			retry: "sap-icon://refresh", override: "sap-icon://warning", keptSource: "sap-icon://cancel", wbCancelledEv: "sap-icon://cancel", cancelled: "sap-icon://cancel" };
+
+	/* A change request (J4). In the product: the change request API (state, values, audit), the workflow service (steps, holder,
+	   SLA) and the write-back command (ADR-0021). Actions here change the page's model for the session. */
+	return BaseController.extend("repoio.proto.controller.Request", {
+		onInit: function () {
+			this.getView().setModel(new JSONModel({ can: {} }), "rq");
+			this.router().getRoute("request").attachPatternMatched(this._onMatched, this);
+		},
+		_T: function () { return this.getOwnerComponent().getModel("templates").getData(); },
+		_D: function () { return this.getOwnerComponent().getModel("requests").getData(); },
+		_onMatched: function (oEvent) {
+			var that = this, id = oEvent.getParameter("arguments").id, C = this.getOwnerComponent();
+			Promise.all([C.getModel("templates").dataLoaded(), C.getModel("workflows").dataLoaded(), C.getModel("requests").dataLoaded(), this.data().dataLoaded(), C.bundleReady]).then(function () {
+				var r = that._D().requests.filter(function (x) { return x.id === id; })[0], T = that._T(), t = r && Req.template(T, r.template);
+				// The API answers only for granted domains
+				if (!r || !t || T.grants.indexOf(t.domain) < 0) { that.router().navTo("openRequests", {}, true); return; }
+				that._id = id;
+				that._render();
+				that.byId("rqOp").setSelectedSection(null);
+			});
+		},
+		_sysName: function (k) { return (this._T().systemNames || {})[k] || k; },
+		_valText: function (list, code) {
+			var v = ((this._T().refLists[list] || {}).values || []).filter(function (x) { return x.code === String(code); })[0];
+			return v ? (this.lang() === "ar" ? v.ar : v.en) : String(code);
+		},
+		/* A value as a reader sees it: list labels, record names, rows of a table, attachment names */
+		_fmt: function (S, path, v, arrayPath) {
+			var that = this, d = S.def(path, arrayPath) || {}, T = this._T(), ar = this.lang() === "ar";
+			if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) { return "—"; }
+			if (path === "attachments") { return v.map(function (a) { var k = T.attachKinds.filter(function (x) { return x.key === a.kind; })[0]; return (k ? (ar ? k.ar : k.en) + ": " : "") + a.name; }).join("\n"); }
+			if (d.type === "array") {
+				return v.map(function (row, i) {
+					return (i + 1) + ". " + (d.columns || []).filter(function (c) { return row[c.path] !== undefined && row[c.path] !== ""; })
+						.map(function (c) { return that._fmt(S, c.path, row[c.path], path); }).join(" · ");
+				}).join("\n");
+			}
+			if (d.list) { return [].concat(v).map(function (x) { return that._valText(d.list, x); }).join(ar ? "، " : ", "); }
+			if (d.type === "bool") { return this.text(v ? "common.yes" : "common.no"); }
+			if (d.type === "record") {
+				var rec = (T.records[S.domain] || []).filter(function (x) { return x.id === v; })[0];
+				return rec ? (ar ? rec.name : (rec.nameEn || rec.name)) + " · " + v : String(v);
+			}
+			if (d.type === "number" && typeof v === "number") { return v.toLocaleString(ar ? "ar-EG" : "en-US"); }
+			return String(v);
+		},
+		_render: function () {
+			var that = this, T = this._T(), D = this._D(), ar = this.lang() === "ar", me = T.me, r = D.requests.filter(function (x) { return x.id === that._id; })[0],
+				t = Req.template(T, r.template), wf = (T.workflows || []).filter(function (w) { return w.id === r.workflow; })[0] || { id: r.workflow, en: r.workflow, ar: r.workflow, writeback: "" },
+				W = (this.getOwnerComponent().getModel("workflows").getProperty("/workflows") || []).filter(function (w) { return w.id === r.workflow; })[0] || {},
+				steps = Req.steps(D, t, wf), h = Req.holder(r, steps), sla = Req.sla(r, steps, D.now), st = Req.STATUS[r.status], ss = SLA[sla.state],
+				S = new Tpl.Studio(T, t.domain), type = T.types.filter(function (x) { return x.key === t.type; })[0] || {}, d = (this.data().getProperty("/domains") || []).filter(function (x) { return x.id === t.domain; })[0],
+				TT = this.text.bind(this), sys = this._sysName(wf.writeback || t.target), open = Req.isOpen(r);
+			S.setCustom(t.customFields);
+			this._r = r; this._steps = steps;
+			var m = this.getView().getModel("rq"), holderMe = h.person === me, sod = holderMe && r.requester === me && r.status === "inApproval";
+			// Steps: done, current, to come (the request's own history says who did each one and when)
+			var doneBy = {}; (r.history || []).forEach(function (e) { if (e.ev === "approved" && e.step) { doneBy[e.step] = e; } else if (e.ev === "applied") { doneBy.apply = e; } else if (e.ev === "written") { doneBy.writeback = e; } });
+			var stepRows = steps.map(function (s, i) {
+				var state = !open && r.status !== "applied" && r.status !== "wbCancelled" ? (i < r.step ? "done" : i === r.step ? "stopped" : "todo")
+					: r.status === "applied" || i < r.step ? "done" : i === r.step ? (["conflict", "failed"].indexOf(r.status) >= 0 ? "blocked" : r.status === "waiting" ? "paused" : r.status === "sentBack" ? "todo" : "current") : "todo";
+				if (r.status === "wbCancelled") { state = i < r.step ? "done" : i === r.step ? "stopped" : "todo"; }
+				var human = Req.isHuman(s), e = doneBy[s.key], sub = "";
+				if (state === "done" && e) { sub = TT("rq.step.doneAt", [e.at]); }
+				else if (state === "blocked" || (state === "paused" && !human)) { sub = TT("rq.step.since", [r.stepStarted]); }
+				else if (state === "current" && human) { sub = sla.due ? TT("or.due", [sla.due]) : ""; }
+				else if (state === "todo" && human) { sub = TT("rf.flow.sla", [s.slaH]); }
+				return { state: state, stateText: TT("rq.ss." + state), icon: STEP_ICON[s.kind],
+					name: s.kind === "apply" ? TT("cr.step.apply") : s.kind === "writeback" ? TT("cr.step.writeback", [that._sysName(s.system)]) : (ar ? s.ar : s.en),
+					person: human ? (state === "done" && e ? e.who : i === r.step && r.assignee ? r.assignee : s.owner) : "", sub: sub };
+			});
+			if (r.status === "sentBack") { stepRows.unshift({ state: "paused", stateText: TT("rq.ss.paused"), icon: "sap-icon://undo", name: TT("or.step.sentBack"), person: r.requester, sub: sla.due ? TT("or.due", [sla.due]) : "" }); }
+			// Values: what a create request carries, or the fields a change request changes
+			var isChange = !!r.changes, values;
+			if (isChange) {
+				values = r.changes.map(function (c) {
+					var custom = S.isCustom(c.path), to = ar || c.toEn === undefined ? c.to : c.toEn;
+					return { label: S.label(c.path, that.lang()), tag: custom ? TT("rq.tag.custom") : "", from: c.from === null ? "—" : that._fmt(S, c.path, c.from), to: that._fmt(S, c.path, to),
+						highlight: c.from === null ? "Information" : "Warning" };
+				});
+			} else {
+				values = S.fields(t).filter(function (x) { return r.values && r.values[x.cfg.path] !== undefined; }).map(function (x) {
+					return { label: S.label(x.cfg.path, that.lang()), tag: S.isCustom(x.cfg.path) ? TT("rq.tag.custom") : "", from: "", to: that._fmt(S, x.cfg.path, r.values[x.cfg.path]), highlight: "None" };
+				});
+				if (S.scoped(t) && t.accountType && !(r.values || {})[S.scopeField(t.target)]) { values.unshift({ label: S.label(S.scopeField(t.target), this.lang()), tag: TT("rq.tag.fixed"), from: "", to: this._valText((S.def(S.scopeField(t.target)) || {}).list, t.accountType), highlight: "None" }); }
+			}
+			// Duplicate check outcome
+			var mt = r.match || { state: "none" }, dupMap = { clear: ["Success", "sap-icon://sys-enter-2"], notDuplicate: ["Warning", "sap-icon://duplicate"], none: ["None", "sap-icon://hint"] };
+			// Write-back
+			var wb = r.wb || {}, wbOn = !!wf.writeback && (r.step >= steps.length - 1 || ["applying", "waiting", "conflict", "failed", "applied", "wbCancelled"].indexOf(r.status) >= 0) && r.status !== "rejected" && r.status !== "cancelled",
+				wbStatus = { applying: [r.step === steps.length - 1 ? TT("rq.wb.writing", [sys]) : TT("rq.wb.applying"), "Information", "sap-icon://synchronize"],
+					waiting: [TT("rq.wb.waiting", [sys]), "Warning", "sap-icon://past"], conflict: [TT("rq.wb.conflict", [sys]), "Error", "sap-icon://alert"],
+					failed: [TT("rq.wb.failed", [sys]), "Error", "sap-icon://error"], applied: [TT("rq.wb.done", [sys]), "Success", "sap-icon://sys-enter-2"],
+					wbCancelled: [TT("rq.wb.cancelled"), "None", "sap-icon://cancel"] }[r.status] || [TT("rq.wb.later", [sys]), "None", "sap-icon://upload-to-cloud"];
+			var banner = "", bannerType = "Information";
+			if (r.status === "sentBack" && r.requester === me) { banner = TT("rq.b.sentBackMine"); bannerType = "Warning"; }
+			else if (holderMe && r.status === "inApproval" && !sod) { banner = h.delegated ? TT("rq.b.delegated", [this.personLabel(h.slaOwner)]) : TT("rq.b.yours"); }
+			else if (holderMe && (r.status === "conflict" || r.status === "failed")) { banner = TT("rq.b.wbYours"); bannerType = "Warning"; }
+			m.setData({
+				id: r.id, name: ar ? r.name : (r.nameEn || r.name), record: r.record, status: r.status,
+				statusText: TT("cr.st." + r.status), statusState: st[0], statusIcon: st[1], sod: sod, banner: banner, bannerType: bannerType,
+				holder: h.person || "", holderText: open ? TT("or.withSystem") : TT("rq.closed", [r.closed || ""]),
+				holderSub: h.delegated ? TT("or.slaOwner", [this.personLabel(h.slaOwner)]) : h.kind === "requester" ? TT("rq.withRequester") : "",
+				slaText: sla.state === "none" ? (r.status === "waiting" ? TT("or.sla.paused") : open ? TT("or.sla.system") : "—") : sla.state === "overdue" ? TT("or.sla.over", [Req.dur(-sla.left, TT)]) : TT("or.sla.left", [Req.dur(sla.left, TT)]),
+				slaState: ss[0], slaIcon: ss[1], slaSub: sla.due ? TT("rq.slaSub", [sla.due, sla.total]) : "",
+				tplText: (ar ? t.ar : t.en) + " · v" + r.tplVersion, whereText: (d ? this.domainName(d) : t.domain) + " · " + TT("ts.type." + t.type) + " · " + this._sysName(t.target),
+				wfText: (ar ? wf.ar : wf.en) + " · " + (r.wfVersion || W.version || "v1"), wfSub: TT("rq.wfSub", [steps.filter(Req.isHuman).length, wf.writeback ? this._sysName(wf.writeback) : TT("rq.noWb")]),
+				requester: r.requester, submittedText: TT("rq.submitted", [r.submitted]),
+				steps: stepRows,
+				valuesTitle: TT(isChange ? "rq.s.changes" : "rq.s.values"), valuesHint: TT(isChange ? "rq.changesHint" : "rq.valuesHint", [sys]), isChange: isChange,
+				newCol: TT(isChange ? "rq.c.proposed" : "rq.c.value"), values: values,
+				dupOn: !!t.settings.matchCheck, dupText: TT("rq.dup." + mt.state, [mt.by ? this.personLabel(mt.by) : ""]), dupState: dupMap[mt.state][0], dupIcon: dupMap[mt.state][1],
+				dupNote: mt.state === "notDuplicate" ? "“" + (ar ? (mt.noteAr || mt.note) : (mt.noteEn || mt.note)) + "”" : "",
+				dupItems: (mt.candidates || []).map(function (c) { return { id: c.id, name: ar ? c.name : (c.nameEn || c.name), why: (c.why || []).map(function (k) { return S.label(k, that.lang()); }).join(" · ") }; }),
+				wbOn: wbOn, wbTitle: TT("rq.wbTitle", [sys]), wbText: wbStatus[0], wbState: wbStatus[1], wbIcon: wbStatus[2],
+				wbSub: wb.attempts ? TT("rq.wb.attempts", [wb.attempts]) + (wb.override ? " · " + TT("rq.wb.overridden") : "") + (wb.waitingSince ? " · " + TT("rq.wb.since", [wb.waitingSince]) : "") : "",
+				wbMessage: r.status === "conflict" ? TT("rq.wb.conflictMsg", [sys, wb.changedBy || sys, wb.changedAt || ""]) : r.status === "failed" ? (wb.code ? wb.code + " · " : "") + (ar ? wb.messageAr : wb.messageEn) + " " + TT("rq.wb.notRetried")
+					: r.status === "waiting" ? (ar ? wb.messageAr : wb.messageEn) + " " + TT("rq.wb.resumes") : "",
+				nowCol: TT("rq.c.now", [sys]), keepText: TT("rq.wb.keep", [sys]),
+				conflict: (wb.conflict || []).map(function (c) { return { label: S.label(c.path, that.lang()), read: that._fmt(S, c.path, c.read), now: that._fmt(S, c.path, c.now), approved: that._fmt(S, c.path, c.approved) }; }),
+				auditLine: TT("rq.audit", [r.template, r.tplVersion, r.workflow, r.wfVersion || W.version || "v1"]),
+				history: (r.history || []).slice().reverse().map(function (e) {
+					var s = steps.filter(function (x) { return x.key === e.step; })[0], stepName = s ? (s.kind === "apply" ? TT("cr.step.apply") : ar ? s.ar : s.en) : "";
+					return { who: e.who, at: e.at, icon: EV_ICON[e.ev] || "sap-icon://history",
+						text: TT("rq.ev." + e.ev, [stepName, sys, e.to ? that.personLabel(e.to) : ""]), note: ar ? (e.noteAr || e.note || "") : (e.noteEn || e.note || "") };
+				}),
+				can: {
+					approve: holderMe && r.status === "inApproval",
+					resubmit: r.requester === me && r.status === "sentBack",
+					withdraw: r.requester === me && (r.status === "inApproval" || r.status === "sentBack"),
+					conflict: holderMe && r.status === "conflict",
+					failed: holderMe && r.status === "failed"
+				}
+			});
+			void type;
+		},
+		_refresh: function () {
+			var that = this, r = this._r;
+			this.getOwnerComponent().getModel("requests").refresh(true);
+			this._render();
+			Req.play(r, this._steps, this._D().now, function () {
+				that.getOwnerComponent().getModel("requests").refresh(true);
+				if (that._id === r.id) { that._render(); }
+			});
+		},
+		/* A short dialog for the decision; a comment is required to reject, send back or override */
+		_ask: function (title, label, required, btn, fn) {
+			var that = this, ta = new TextArea({ width: "100%", rows: 3, growing: true, liveChange: function () { ok.setEnabled(!required || ta.getValue().trim().length >= 5); } }),
+				ok = new Button({ text: btn, type: "Emphasized", enabled: !required, press: function () { dlg.close(); fn(ta.getValue().trim()); } }),
+				dlg = new Dialog({ title: title, contentWidth: "28rem", content: [new VBox({ renderType: "Bare", items: [new Label({ text: label, required: required, labelFor: ta.getId() }), ta] }).addStyleClass("sapUiSmallMargin")],
+					beginButton: ok, endButton: new Button({ text: this.text("common.cancel"), press: function () { dlg.close(); } }), afterClose: function () { dlg.destroy(); } });
+			this.getView().addDependent(dlg);
+			dlg.open();
+			void that;
+		},
+		onApprove: function () {
+			var that = this, D = this._D(), me = this._T().me;
+			this._ask(this.text("rq.approve"), this.text("rq.q.comment"), false, this.text("rq.approve"), function (note) {
+				Req.approve(that._r, that._steps, me, D.now, note);
+				MessageToast.show(that.text("rq.t.approved", [that._r.id]));
+				that._refresh();
+			});
+		},
+		onReject: function () {
+			var that = this, D = this._D(), me = this._T().me;
+			this._ask(this.text("rq.reject"), this.text("rq.q.reason"), true, this.text("rq.reject"), function (note) {
+				Req.reject(that._r, that._steps, me, D.now, note); MessageToast.show(that.text("rq.t.rejected", [that._r.id])); that._refresh();
+			});
+		},
+		onSendBack: function () {
+			var that = this, D = this._D(), me = this._T().me;
+			this._ask(this.text("rq.sendBack"), this.text("rq.q.what"), true, this.text("rq.sendBack"), function (note) {
+				Req.sendBack(that._r, that._steps, me, D.now, note); MessageToast.show(that.text("rq.t.sentBack", [that._r.id])); that._refresh();
+			});
+		},
+		onResubmit: function () {
+			var that = this, D = this._D(), me = this._T().me;
+			this._ask(this.text("rq.resubmit"), this.text("rq.q.changed"), true, this.text("rq.resubmit"), function (note) {
+				Req.resubmit(that._r, me, D.now, note); MessageToast.show(that.text("rq.t.resubmitted", [that._r.id])); that._refresh();
+			});
+		},
+		onWithdraw: function () {
+			var that = this, D = this._D(), me = this._T().me;
+			this._ask(this.text("rq.withdraw"), this.text("rq.q.comment"), false, this.text("rq.withdraw"), function (note) {
+				Req.cancel(that._r, me, D.now, note); MessageToast.show(that.text("rq.t.withdrawn", [that._r.id])); that._refresh();
+			});
+		},
+		onConflict: function (oEvent) {
+			var that = this, D = this._D(), me = this._T().me, choice = oEvent.getSource().data("choice"), sys = this._sysName((this._r.wb || {}).system);
+			this._ask(oEvent.getSource().getText(), this.text("rq.q.conflict." + choice, [sys]), true, oEvent.getSource().getText(), function (note) {
+				Req.resolveConflict(that._r, me, D.now, choice, note); MessageToast.show(that.text("rq.t.conflict." + choice, [sys])); that._refresh();
+			});
+		},
+		onFailed: function (oEvent) {
+			var that = this, D = this._D(), me = this._T().me, choice = oEvent.getSource().data("choice");
+			this._ask(oEvent.getSource().getText(), this.text("rq.q.failed." + choice), choice === "cancel", oEvent.getSource().getText(), function (note) {
+				Req.resolveFailed(that._r, me, D.now, choice, note); MessageToast.show(that.text("rq.t.failed." + choice)); that._refresh();
+			});
+		},
+		/* The golden record the request changes, in the repository that holds it */
+		onRecord: function () {
+			var id = this._r.record, G = this.getOwnerComponent().getModel("golden").getData() || {}, repos = G.repos || {},
+				repo = Object.keys(repos).filter(function (k) { return (repos[k].rows || []).some(function (x) { return x.id === id; }); })[0];
+			if (repo) { this.router().navTo("goldenRecord", { repo: repo, id: id }); } else { MessageToast.show(this.text("rf.t.recordOpen", [id])); }
+		},
+		onConnections: function () { this.router().navTo("connections"); },
+		onBackToList: function () { this.router().navTo("openRequests"); }
+	});
+});

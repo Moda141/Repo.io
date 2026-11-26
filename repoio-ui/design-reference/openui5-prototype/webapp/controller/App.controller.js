@@ -53,6 +53,8 @@ sap.ui.define([
 			var oNav = this.getOwnerComponent().getModel("nav");
 			Promise.all([oNav.dataLoaded(), this.getOwnerComponent().bundleReady]).then(function () {
 				this._buildNavigation("");
+				// Entity pages follow the user's domain grants: rebuild once they are known
+				this.getOwnerComponent().getModel("templates").dataLoaded().then(function () { this._buildNavigation(""); }.bind(this));
 				// First login: the guided tour opens once the shell is on screen (per-user "seen" flag; replay from the user menu)
 				if (!Tour.seen("platform")) { setTimeout(this.onTour.bind(this), 1500); }
 			}.bind(this));
@@ -99,9 +101,11 @@ sap.ui.define([
 				aItems = this.getOwnerComponent().getModel("nav").getProperty("/items"),
 				q = (sQuery || "").trim().toLowerCase(),
 				fnText = function (k) { return oBundle.getText("nav." + k); },
+				grants = this.getOwnerComponent().getModel("templates").getProperty("/grants"),
+				fnGranted = function (n) { return !n.domain || !grants || grants.indexOf(n.domain) > -1; },
 				fnMatch = function (n) {
-					return !q || fnText(n.key).toLowerCase().indexOf(q) > -1 ||
-						(n.items || []).some(fnMatch);
+					return fnGranted(n) && (!q || fnText(n.key).toLowerCase().indexOf(q) > -1 ||
+						(n.items || []).some(fnMatch));
 				},
 				that = this,
 				fnItem = function (n) {
@@ -393,8 +397,8 @@ sap.ui.define([
 		onNavSelect: function (oEvent) {
 			var sKey = oEvent.getParameter("item").getKey(),
 				oRouter = this.getOwnerComponent().getRouter();
-			var sRoute = BaseController.prototype.NAV_ROUTES[sKey];
-			this._root(function () { if (sRoute) { oRouter.navTo(sRoute); } else { oRouter.navTo("page", { key: sKey }); } });
+			var sRoute = BaseController.prototype.NAV_ROUTES[sKey], oArgs = BaseController.prototype.NAV_ARGS[sKey] || {};
+			this._root(function () { if (sRoute) { oRouter.navTo(sRoute, oArgs); } else { oRouter.navTo("page", { key: sKey }); } });
 			if (this.getOwnerComponent().getModel("device").getProperty("/system/phone")) {
 				this.byId("toolPage").setSideExpanded(false);
 			}
@@ -418,12 +422,19 @@ sap.ui.define([
 					sRoute === "ontology" ? "ontologyExplorer" : sRoute === "workflow" ? "newWorkflow" :
 					sRoute === "jobs" || sRoute === "jobRun" || sRoute === "streams" ? "dataJobs" : sRoute === "workflows" ? "workflowsList" :
 					sRoute === "reports" || sRoute === "report" || sRoute === "studio" ? "reports" : sRoute === "broadcasts" ? "broadcasts" :
-					sRoute === "dataSync" || sRoute === "dataSyncFlow" ? "dataSync" : sRoute === "apiManagement" || sRoute === "apiReference" ? "apiManagement" : sRoute === "users" ? "users" : sRoute === "roles" ? "rolesAccess" : sRoute === "system" ? "systemConfiguration" : sRoute === "announcements" ? "announcements" : sRoute === "audit" ? "auditLog" : sRoute === "models" ? "modelsRules" : /^golden/.test(sRoute) ? "goldenRecords" : sRoute === "matches" ? "matchDetection" : sRoute === "quarantine" ? "quarantine" : /^dq(Tests|Test|Edit)$/.test(sRoute) ? "testCases" : sRoute === "dqAlerts" ? "alerts" : sRoute === "feeds" ? "feeds" : sRoute === "templates" || sRoute === "template" ? "templateAuthoring" : sRoute === "refdata" || sRoute === "refList" ? "referenceData" : "domains";
+					sRoute === "dataSync" || sRoute === "dataSyncFlow" ? "dataSync" : sRoute === "apiManagement" || sRoute === "apiReference" ? "apiManagement" : sRoute === "users" ? "users" : sRoute === "roles" ? "rolesAccess" : sRoute === "system" ? "systemConfiguration" : sRoute === "announcements" ? "announcements" : sRoute === "audit" ? "auditLog" : sRoute === "models" ? "modelsRules" : /^golden/.test(sRoute) ? this._goldenKey(sRoute, oEvent.getParameter("arguments") || {}) : sRoute === "matches" ? "matchDetection" : sRoute === "quarantine" ? "quarantine" : /^dq(Tests|Test|Edit)$/.test(sRoute) ? "testCases" : sRoute === "dqAlerts" ? "alerts" : sRoute === "feeds" ? "feeds" : sRoute === "catalog" || sRoute === "newRequest" ? "templatesCatalog" : sRoute === "openRequests" || sRoute === "request" ? "openChangeRequests" : sRoute === "templates" || sRoute === "template" ? "templateAuthoring" : sRoute === "refdata" || sRoute === "refList" ? "referenceData" : "domains";
 			this._sSelectedKey = sKey;
 			this._trailStep(sRoute, sKey, oEvent.getParameter("arguments") || {});
 			if (this.byId("navList").getItems().length) { this._expandTo(sKey); this.byId("sideNavigation").setSelectedKey(sKey); }
 		},
 
+		/* Golden records pages belong to their entity's item: the domain of the page, or of the repository it shows */
+		_goldenKey: function (sRoute, a) {
+			var d = a.domain, repos = this.getOwnerComponent().getModel("data").getProperty("/repos") || {};
+			if (!d && a.repo && repos[a.repo]) { d = repos[a.repo].domainId; }
+			d = d || "customers";
+			return "golden" + d.charAt(0).toUpperCase() + d.slice(1);
+		},
 		/* A child page (e.g. Data jobs) can only be selected when its parent item is expanded. */
 		_expandTo: function (sKey) {
 			var fnWalk = function (aItems) {
@@ -472,7 +483,8 @@ sap.ui.define([
 				case "domain":
 					var d = (this.getOwnerComponent().getModel("data").getProperty("/domains") || []).filter(function (x) { return x.id === a.domain; })[0];
 					return d ? (sap.ui.getCore().getConfiguration().getLanguage().indexOf("ar") === 0 ? d.name : d.nameEn) : T("shell.pg.domain", [a.domain]);
-				case "goldenRecord": case "goldenLineage": case "template": case "refList": return a.id;
+				case "goldenRecord": case "goldenLineage": case "template": case "refList": case "request": return a.id;
+				case "newRequest": return T("shell.pg.newRequest", [a.id]);
 				case "matches": case "quarantine": return a.id ? a.id : T("nav." + sKey);
 				default: return T("nav." + sKey);
 			}

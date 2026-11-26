@@ -23,7 +23,13 @@ sap.ui.define([
 			dataJobs: "jobs", workflowsList: "workflows", reports: "reports", broadcasts: "broadcasts", dataSync: "dataSync",
 			apiManagement: "apiManagement", users: "users", rolesAccess: "roles", systemConfiguration: "system", announcements: "announcements",
 			auditLog: "audit", modelsRules: "models", goldenRecords: "goldenRecords", matchDetection: "matches", quarantine: "quarantine",
-			testCases: "dqTests", alerts: "dqAlerts", feeds: "feeds", templateAuthoring: "templates", referenceData: "refdata"
+			testCases: "dqTests", alerts: "dqAlerts", feeds: "feeds", templateAuthoring: "templates", referenceData: "refdata", templatesCatalog: "catalog", openChangeRequests: "openRequests",
+			goldenCustomers: "goldenEntity", goldenVendors: "goldenEntity", goldenProducts: "goldenEntity", goldenAuthors: "goldenEntity", goldenEmployees: "goldenEntity", goldenStores: "goldenEntity"
+		},
+		/* Route arguments for navigation keys that open one page with a parameter: Golden records per entity (domain) */
+		NAV_ARGS: {
+			goldenCustomers: { domain: "customers" }, goldenVendors: { domain: "vendors" }, goldenProducts: { domain: "products" },
+			goldenAuthors: { domain: "authors" }, goldenEmployees: { domain: "employees" }, goldenStores: { domain: "stores" }
 		},
 		/* Open a person's business card from a control that is not a PersonLink (a feed sender, a card header). */
 		openPerson: function (sName, oOpener) { PersonLink.openFor(sName, oOpener); },
@@ -31,7 +37,7 @@ sap.ui.define([
 		personLabel: function (sName) { return PersonLink.label(sName); },
 		navKey: function (sKey, oArgs) {
 			var r = this.NAV_ROUTES[sKey];
-			if (r) { this.router().navTo(r, oArgs || {}); } else { this.router().navTo("page", { key: sKey }); }
+			if (r) { this.router().navTo(r, oArgs || this.NAV_ARGS[sKey] || {}); } else { this.router().navTo("page", { key: sKey }); }
 		},
 		onNavKey: function (oEvent) {
 			var oSrc = oEvent.getSource(), sKey = oSrc.data("key");

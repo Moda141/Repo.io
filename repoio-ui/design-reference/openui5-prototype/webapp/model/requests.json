@@ -1,0 +1,1599 @@
+{
+ "_comment": "Sample content for the prototype. In the product, change requests, their workflow state, SLA and write-back commands live in the control plane (ADR-0020, ADR-0021) and are served by the change request API, filtered by the caller's domain grants. The human steps of each workflow are listed here; the console adds the system steps (apply to the golden record, then write-back) as the workflow engine does.",
+ "now": "2026-11-15 09:40",
+ "flows": {
+  "WF_CUSTOMER_CREATE": [
+   {
+    "key": "review",
+    "kind": "review",
+    "en": "Data steward review",
+    "ar": "مراجعة مسؤول البيانات",
+    "owner": "سارة عادل",
+    "slaH": 8,
+    "teamEn": "Customer data stewards",
+    "teamAr": "مسؤولو بيانات العملاء"
+   },
+   {
+    "key": "sales",
+    "kind": "approval",
+    "en": "Sales approval",
+    "ar": "اعتماد المبيعات",
+    "owner": "طارق عبد الله",
+    "slaH": 16,
+    "teamEn": "Key accounts",
+    "teamAr": "الحسابات الرئيسية"
+   }
+  ],
+  "WF_CUSTOMER_CREATE_ERP": [
+   {
+    "key": "review",
+    "kind": "review",
+    "en": "Data steward review",
+    "ar": "مراجعة مسؤول البيانات",
+    "owner": "سارة عادل",
+    "slaH": 8,
+    "teamEn": "Customer data stewards",
+    "teamAr": "مسؤولو بيانات العملاء"
+   },
+   {
+    "key": "credit",
+    "kind": "approval",
+    "en": "Credit limit approval",
+    "ar": "اعتماد حد الائتمان",
+    "owner": "محمد",
+    "slaH": 16,
+    "teamEn": "Master data management",
+    "teamAr": "إدارة البيانات الرئيسية"
+   }
+  ],
+  "WF_CUSTOMER_ADDRESS": [
+   {
+    "key": "review",
+    "kind": "review",
+    "en": "Data steward review",
+    "ar": "مراجعة مسؤول البيانات",
+    "owner": "سارة عادل",
+    "slaH": 8,
+    "teamEn": "Customer data stewards",
+    "teamAr": "مسؤولو بيانات العملاء"
+   }
+  ],
+  "WF_CUSTOMER_BLOCK": [
+   {
+    "key": "review",
+    "kind": "review",
+    "en": "Data steward review",
+    "ar": "مراجعة مسؤول البيانات",
+    "owner": "سارة عادل",
+    "slaH": 8,
+    "teamEn": "Customer data stewards",
+    "teamAr": "مسؤولو بيانات العملاء"
+   },
+   {
+    "key": "finance",
+    "kind": "approval",
+    "en": "Credit and finance approval",
+    "ar": "اعتماد الائتمان والمالية",
+    "owner": "محمد",
+    "slaH": 16,
+    "teamEn": "Master data management",
+    "teamAr": "إدارة البيانات الرئيسية"
+   }
+  ],
+  "WF_CUSTOMER_MERGE": [
+   {
+    "key": "review",
+    "kind": "review",
+    "en": "Data steward review",
+    "ar": "مراجعة مسؤول البيانات",
+    "owner": "سارة عادل",
+    "slaH": 8,
+    "teamEn": "Customer data stewards",
+    "teamAr": "مسؤولو بيانات العملاء"
+   },
+   {
+    "key": "second",
+    "kind": "approval",
+    "en": "Second steward approval",
+    "ar": "اعتماد مسؤول بيانات ثانٍ",
+    "owner": "محمد",
+    "slaH": 8,
+    "teamEn": "Master data management",
+    "teamAr": "إدارة البيانات الرئيسية"
+   }
+  ],
+  "WF_VENDOR_CREATE": [
+   {
+    "key": "review",
+    "kind": "review",
+    "en": "Data steward review",
+    "ar": "مراجعة مسؤول البيانات",
+    "owner": "هالة سمير",
+    "slaH": 8,
+    "teamEn": "Vendor data stewards",
+    "teamAr": "مسؤولو بيانات الموردين"
+   },
+   {
+    "key": "procurement",
+    "kind": "approval",
+    "en": "Procurement approval",
+    "ar": "اعتماد المشتريات",
+    "owner": "عمر طارق",
+    "slaH": 16,
+    "teamEn": "Vendor data stewards",
+    "teamAr": "مسؤولو بيانات الموردين"
+   }
+  ],
+  "WF_VENDOR_BANK": [
+   {
+    "key": "review",
+    "kind": "review",
+    "en": "Data steward review",
+    "ar": "مراجعة مسؤول البيانات",
+    "owner": "هالة سمير",
+    "slaH": 4,
+    "teamEn": "Vendor data stewards",
+    "teamAr": "مسؤولو بيانات الموردين"
+   },
+   {
+    "key": "finance",
+    "kind": "approval",
+    "en": "Finance approval",
+    "ar": "اعتماد المالية",
+    "owner": "محمد",
+    "slaH": 8,
+    "teamEn": "Master data management",
+    "teamAr": "إدارة البيانات الرئيسية"
+   },
+   {
+    "key": "second",
+    "kind": "approval",
+    "en": "Second approval",
+    "ar": "الاعتماد الثاني",
+    "owner": "عمر طارق",
+    "slaH": 8,
+    "teamEn": "Vendor data stewards",
+    "teamAr": "مسؤولو بيانات الموردين"
+   }
+  ],
+  "WF_BOOK_CREATE": [
+   {
+    "key": "review",
+    "kind": "review",
+    "en": "Data steward review",
+    "ar": "مراجعة مسؤول البيانات",
+    "owner": "كريم فوزي",
+    "slaH": 8,
+    "teamEn": "Book metadata team",
+    "teamAr": "فريق بيانات الكتب"
+   },
+   {
+    "key": "rights",
+    "kind": "approval",
+    "en": "Rights check",
+    "ar": "مراجعة الحقوق",
+    "owner": "ليلى منصور",
+    "slaH": 16,
+    "teamEn": "Rights and permissions",
+    "teamAr": "الحقوق والتراخيص"
+   }
+  ],
+  "WF_BOOK_PRICE": [
+   {
+    "key": "review",
+    "kind": "review",
+    "en": "Data steward review",
+    "ar": "مراجعة مسؤول البيانات",
+    "owner": "كريم فوزي",
+    "slaH": 4,
+    "teamEn": "Book metadata team",
+    "teamAr": "فريق بيانات الكتب"
+   },
+   {
+    "key": "pricing",
+    "kind": "approval",
+    "en": "Pricing approval",
+    "ar": "اعتماد التسعير",
+    "owner": "محمد",
+    "slaH": 8,
+    "teamEn": "Master data management",
+    "teamAr": "إدارة البيانات الرئيسية"
+   },
+   {
+    "key": "second",
+    "kind": "approval",
+    "en": "Second approval",
+    "ar": "الاعتماد الثاني",
+    "owner": "رانيا يوسف",
+    "slaH": 8,
+    "teamEn": "Rights and permissions",
+    "teamAr": "الحقوق والتراخيص"
+   }
+  ],
+  "WF_EMPLOYEE_HIRE": [
+   {
+    "key": "review",
+    "kind": "review",
+    "en": "Data steward review",
+    "ar": "مراجعة مسؤول البيانات",
+    "owner": "منى حسن",
+    "slaH": 8,
+    "teamEn": "HR operations",
+    "teamAr": "عمليات الموارد البشرية"
+   }
+  ],
+  "WF_EMPLOYEE_JOB": [
+   {
+    "key": "review",
+    "kind": "review",
+    "en": "Data steward review",
+    "ar": "مراجعة مسؤول البيانات",
+    "owner": "منى حسن",
+    "slaH": 8,
+    "teamEn": "HR operations",
+    "teamAr": "عمليات الموارد البشرية"
+   }
+  ],
+  "WF_EMPLOYEE_BANK": [
+   {
+    "key": "review",
+    "kind": "review",
+    "en": "Data steward review",
+    "ar": "مراجعة مسؤول البيانات",
+    "owner": "منى حسن",
+    "slaH": 4,
+    "teamEn": "HR operations",
+    "teamAr": "عمليات الموارد البشرية"
+   },
+   {
+    "key": "second",
+    "kind": "approval",
+    "en": "Second approval",
+    "ar": "الاعتماد الثاني",
+    "owner": "محمد",
+    "slaH": 8,
+    "teamEn": "Master data management",
+    "teamAr": "إدارة البيانات الرئيسية"
+   }
+  ],
+  "WF_EMPLOYEE_EXIT": [
+   {
+    "key": "review",
+    "kind": "review",
+    "en": "Data steward review",
+    "ar": "مراجعة مسؤول البيانات",
+    "owner": "منى حسن",
+    "slaH": 8,
+    "teamEn": "HR operations",
+    "teamAr": "عمليات الموارد البشرية"
+   }
+  ],
+  "WF_DATA_ISSUE": [
+   {
+    "key": "triage",
+    "kind": "review",
+    "en": "Steward triage",
+    "ar": "فرز مسؤول البيانات",
+    "owner": "سارة عادل",
+    "slaH": 16,
+    "teamEn": "Customer data stewards",
+    "teamAr": "مسؤولو بيانات العملاء"
+   }
+  ]
+ },
+ "requests": [
+  {
+   "id": "CR-2026-10641",
+   "template": "TPL_CUSTOMER_CREATE",
+   "tplVersion": 3,
+   "workflow": "WF_CUSTOMER_CREATE",
+   "record": null,
+   "name": "مكتبة دار الكتب الحديثة",
+   "nameEn": "Modern Books House",
+   "requester": "طارق عبد الله",
+   "submitted": "2026-11-15 08:05",
+   "status": "inApproval",
+   "step": 0,
+   "stepStarted": "2026-11-15 08:05",
+   "priority": "normal",
+   "values": {
+    "accountType": "01",
+    "name": "مكتبة دار الكتب الحديثة",
+    "nameEn": "Modern Books House",
+    "segment": "RET",
+    "commercialRegister": "CR-118204",
+    "taxNumber": "515-220-731",
+    "mobile": "01014455667",
+    "email": "orders@modernbooks.example",
+    "state": "01",
+    "territory": "CAI-E",
+    "city": "القاهرة",
+    "street": "45 شارع عباس العقاد",
+    "salesAreas": [
+     {
+      "salesOrg": "1000",
+      "distChannel": "10",
+      "division": "01",
+      "customerGroup": "B",
+      "paymentTerms": "NT30",
+      "priceList": "PL01"
+     }
+    ],
+    "attachments": [
+     {
+      "kind": "cr",
+      "name": "commercial-register.pdf"
+     }
+    ]
+   },
+   "match": {
+    "state": "clear"
+   },
+   "history": [
+    {
+     "at": "2026-11-15 08:05",
+     "who": "طارق عبد الله",
+     "ev": "submitted"
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10638",
+   "template": "TPL_CUSTOMER_CREATE",
+   "tplVersion": 3,
+   "workflow": "WF_CUSTOMER_CREATE",
+   "record": null,
+   "name": "مكتبة الشروق – فرع المعادي",
+   "nameEn": "Al Shorouk Bookshop – Maadi",
+   "requester": "دينا فاروق",
+   "submitted": "2026-11-14 10:20",
+   "status": "inApproval",
+   "step": 1,
+   "stepStarted": "2026-11-14 15:10",
+   "priority": "high",
+   "values": {
+    "accountType": "01",
+    "name": "مكتبة الشروق – فرع المعادي",
+    "nameEn": "Al Shorouk Bookshop – Maadi",
+    "segment": "RET",
+    "taxNumber": "312-456-790",
+    "mobile": "01001234599",
+    "phone2": "0225256060",
+    "email": "maadi@shorouk-books.example",
+    "state": "01",
+    "territory": "CAI-E",
+    "city": "القاهرة",
+    "street": "شارع 9، المعادي",
+    "salesAreas": [
+     {
+      "salesOrg": "1000",
+      "distChannel": "10",
+      "division": "01",
+      "customerGroup": "A",
+      "paymentTerms": "NT60",
+      "priceList": "PL01"
+     }
+    ],
+    "attachments": [
+     {
+      "kind": "cr",
+      "name": "cr-maadi.pdf"
+     }
+    ]
+   },
+   "match": {
+    "state": "notDuplicate",
+    "candidates": [
+     {
+      "id": "GR-C-000184",
+      "name": "مكتبة الشروق",
+      "nameEn": "Al Shorouk Bookshop",
+      "why": [
+       "name"
+      ]
+     }
+    ],
+    "by": "دينا فاروق",
+    "noteEn": "A new branch with its own tax number and commercial register.",
+    "noteAr": "فرع جديد له رقم ضريبي وسجل تجاري مستقلان."
+   },
+   "history": [
+    {
+     "at": "2026-11-14 10:20",
+     "who": "دينا فاروق",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-14 15:10",
+     "who": "سارة عادل",
+     "ev": "approved",
+     "step": "review",
+     "noteEn": "Checked the tax card; separate legal entity.",
+     "noteAr": "تمت مراجعة البطاقة الضريبية؛ كيان قانوني مستقل."
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10635",
+   "template": "TPL_CUSTOMER_CREATE_SCHOOL",
+   "tplVersion": 2,
+   "workflow": "WF_CUSTOMER_CREATE",
+   "record": null,
+   "name": "مدرسة المستقبل للغات",
+   "nameEn": "Future Language School",
+   "requester": "طارق عبد الله",
+   "submitted": "2026-11-15 07:30",
+   "status": "inApproval",
+   "step": 0,
+   "stepStarted": "2026-11-15 07:30",
+   "priority": "normal",
+   "values": {
+    "accountType": "02",
+    "name": "مدرسة المستقبل للغات",
+    "nameEn": "Future Language School",
+    "segment": "EDU",
+    "mobile": "01155667788",
+    "email": "info@futureschool.example",
+    "state": "02",
+    "territory": "GIZ-1",
+    "street": "شارع التحرير، الدقي",
+    "salesAreas": [
+     {
+      "salesOrg": "2000",
+      "distChannel": "30",
+      "division": "02",
+      "customerGroup": "B",
+      "paymentTerms": "SCH",
+      "priceList": "PL03"
+     }
+    ],
+    "attachments": [
+     {
+      "kind": "school",
+      "name": "school-licence.pdf"
+     }
+    ]
+   },
+   "match": {
+    "state": "clear"
+   },
+   "history": [
+    {
+     "at": "2026-11-15 07:30",
+     "who": "طارق عبد الله",
+     "ev": "submitted"
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10601",
+   "template": "TPL_SCHOOL_TENDER",
+   "tplVersion": 1,
+   "workflow": "WF_CUSTOMER_CREATE",
+   "record": null,
+   "name": "مدرسة الرواد الخاصة",
+   "nameEn": "Al Rowad Private School",
+   "requester": "طارق عبد الله",
+   "submitted": "2026-11-13 12:15",
+   "status": "inApproval",
+   "step": 1,
+   "stepStarted": "2026-11-14 09:00",
+   "priority": "normal",
+   "values": {
+    "accountType": "02",
+    "name": "مدرسة الرواد الخاصة",
+    "mobile": "01066778899",
+    "state": "04",
+    "territory": "DEL-1",
+    "c:tenderNo": "T-2026-0203",
+    "c:students": 1450,
+    "c:deadline": "2026-11-30",
+    "salesAreas": [
+     {
+      "salesOrg": "2000",
+      "distChannel": "30",
+      "division": "02",
+      "customerGroup": "B",
+      "paymentTerms": "SCH",
+      "priceList": "PL03"
+     }
+    ],
+    "attachments": [
+     {
+      "kind": "school",
+      "name": "tender-docs.pdf"
+     }
+    ]
+   },
+   "match": {
+    "state": "clear"
+   },
+   "history": [
+    {
+     "at": "2026-11-13 12:15",
+     "who": "طارق عبد الله",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-14 09:00",
+     "who": "سارة عادل",
+     "ev": "approved",
+     "step": "review"
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10622",
+   "template": "TPL_CUSTOMER_CHANGE",
+   "tplVersion": 2,
+   "workflow": "WF_CUSTOMER_ADDRESS",
+   "record": "GR-C-000184",
+   "name": "مكتبة الشروق",
+   "nameEn": "Al Shorouk Bookshop",
+   "requester": "ياسر جمال",
+   "submitted": "2026-11-14 09:05",
+   "status": "conflict",
+   "step": 2,
+   "stepStarted": "2026-11-15 08:41",
+   "priority": "normal",
+   "assignee": "محمد",
+   "changes": [
+    {
+     "path": "mobile",
+     "from": "01001234567",
+     "to": "01001234570"
+    },
+    {
+     "path": "email",
+     "from": "info@shorouk-books.example",
+     "to": "orders@shorouk-books.example"
+    },
+    {
+     "path": "comment",
+     "from": null,
+     "to": "رقم وبريد جديدان للطلبات بعد نقل خدمة العملاء.",
+     "toEn": "New ordering number and email after customer service moved."
+    }
+   ],
+   "match": {
+    "state": "clear"
+   },
+   "wb": {
+    "system": "c4c",
+    "attempts": 1,
+    "conflict": [
+     {
+      "path": "email",
+      "read": "info@shorouk-books.example",
+      "now": "sales@shorouk-books.example",
+      "approved": "orders@shorouk-books.example"
+     }
+    ],
+    "changedBy": "C4C · Sales rep. (Cairo North)",
+    "changedAt": "2026-11-15 08:12"
+   },
+   "history": [
+    {
+     "at": "2026-11-14 09:05",
+     "who": "ياسر جمال",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-15 08:30",
+     "who": "سارة عادل",
+     "ev": "approved",
+     "step": "review"
+    },
+    {
+     "at": "2026-11-15 08:36",
+     "who": "system",
+     "ev": "applied"
+    },
+    {
+     "at": "2026-11-15 08:41",
+     "who": "system",
+     "ev": "conflict",
+     "noteEn": "C4C changed the email at 08:12, after Repo.io read it. Nothing was written.",
+     "noteAr": "تم تغيير البريد في C4C الساعة 08:12 بعد أن قرأه Repo.io. لم تُكتب أي قيمة."
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10619",
+   "template": "TPL_CUSTOMER_CHANGE",
+   "tplVersion": 2,
+   "workflow": "WF_CUSTOMER_ADDRESS",
+   "record": "GR-C-000377",
+   "name": "دار المعرفة للتوزيع",
+   "nameEn": "Dar Al Maarefa Distribution",
+   "requester": "طارق عبد الله",
+   "submitted": "2026-11-14 08:20",
+   "status": "inApproval",
+   "step": 0,
+   "stepStarted": "2026-11-14 08:20",
+   "priority": "high",
+   "assignee": "محمد",
+   "delegatedBy": "سارة عادل",
+   "changes": [
+    {
+     "path": "territory",
+     "from": "ALX-E",
+     "to": "ALX-W"
+    },
+    {
+     "path": "street",
+     "from": "طريق الحرية",
+     "to": "شارع النصر، العجمي"
+    },
+    {
+     "path": "phone2",
+     "from": null,
+     "to": "034401122"
+    },
+    {
+     "path": "comment",
+     "from": null,
+     "to": "نقل المخزن الرئيسي إلى العجمي.",
+     "toEn": "The main warehouse moved to Agami."
+    }
+   ],
+   "match": {
+    "state": "clear"
+   },
+   "history": [
+    {
+     "at": "2026-11-14 08:20",
+     "who": "طارق عبد الله",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-14 13:05",
+     "who": "سارة عادل",
+     "ev": "delegated",
+     "to": "محمد",
+     "noteEn": "On leave this afternoon; the SLA stays with me.",
+     "noteAr": "في إجازة بعد الظهر؛ تبقى مدة الخدمة مسؤوليتي."
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10626",
+   "template": "TPL_PRODUCT_PRICE",
+   "tplVersion": 2,
+   "workflow": "WF_BOOK_PRICE",
+   "record": "GR-P-003118",
+   "name": "حقيبة الهندسة للمرحلة الابتدائية",
+   "nameEn": "Primary geometry set",
+   "requester": "محمد",
+   "submitted": "2026-11-14 11:40",
+   "status": "inApproval",
+   "step": 1,
+   "stepStarted": "2026-11-14 16:30",
+   "priority": "normal",
+   "changes": [
+    {
+     "path": "price",
+     "from": 95,
+     "to": 99
+    },
+    {
+     "path": "effectiveDate",
+     "from": null,
+     "to": "2026-12-01"
+    },
+    {
+     "path": "comment",
+     "from": null,
+     "to": "تعديل سعر المورد.",
+     "toEn": "Supplier price change."
+    },
+    {
+     "path": "attachments",
+     "from": null,
+     "to": [
+      {
+       "kind": "rights",
+       "name": "supplier-quote.pdf"
+      }
+     ]
+    }
+   ],
+   "match": {
+    "state": "none"
+   },
+   "history": [
+    {
+     "at": "2026-11-14 11:40",
+     "who": "محمد",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-14 16:30",
+     "who": "كريم فوزي",
+     "ev": "approved",
+     "step": "review"
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10611",
+   "template": "TPL_CUSTOMER_CHANGE",
+   "tplVersion": 2,
+   "workflow": "WF_CUSTOMER_ADDRESS",
+   "record": "GR-C-000231",
+   "name": "مدرسة النور الدولية",
+   "nameEn": "Al Nour International School",
+   "requester": "طارق عبد الله",
+   "submitted": "2026-11-14 13:10",
+   "status": "applying",
+   "step": 2,
+   "stepStarted": "2026-11-15 09:31",
+   "priority": "normal",
+   "changes": [
+    {
+     "path": "territory",
+     "from": "GIZ-2",
+     "to": "GIZ-1"
+    },
+    {
+     "path": "street",
+     "from": "المحور المركزي",
+     "to": "ميدان المساحة، الدقي"
+    },
+    {
+     "path": "comment",
+     "from": null,
+     "to": "انتقلت المدرسة إلى المبنى الجديد.",
+     "toEn": "The school moved to its new building."
+    }
+   ],
+   "match": {
+    "state": "clear"
+   },
+   "wb": {
+    "system": "c4c",
+    "attempts": 1
+   },
+   "history": [
+    {
+     "at": "2026-11-14 13:10",
+     "who": "طارق عبد الله",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-15 09:20",
+     "who": "سارة عادل",
+     "ev": "approved",
+     "step": "review"
+    },
+    {
+     "at": "2026-11-15 09:26",
+     "who": "system",
+     "ev": "applied"
+    },
+    {
+     "at": "2026-11-15 09:31",
+     "who": "system",
+     "ev": "writing"
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10607",
+   "template": "TPL_CUSTOMER_CREATE_TEACHER",
+   "tplVersion": 1,
+   "workflow": "WF_CUSTOMER_CREATE",
+   "record": null,
+   "name": "نهى إبراهيم",
+   "nameEn": "Noha Ibrahim",
+   "requester": "دينا فاروق",
+   "submitted": "2026-11-13 16:00",
+   "status": "sentBack",
+   "step": 0,
+   "stepStarted": "2026-11-14 10:45",
+   "priority": "normal",
+   "values": {
+    "accountType": "05",
+    "name": "نهى إبراهيم",
+    "nationalId": "29105150104321",
+    "mobile": "01277889900",
+    "parentAccount": "GR-C-000231",
+    "state": "02",
+    "territory": "GIZ-2",
+    "salesAreas": [
+     {
+      "salesOrg": "2000",
+      "distChannel": "10",
+      "division": "04"
+     }
+    ]
+   },
+   "match": {
+    "state": "clear"
+   },
+   "history": [
+    {
+     "at": "2026-11-13 16:00",
+     "who": "دينا فاروق",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-14 10:45",
+     "who": "سارة عادل",
+     "ev": "sentBack",
+     "step": "review",
+     "noteEn": "The national ID does not match the school's staff list. Please check it.",
+     "noteAr": "الرقم القومي لا يطابق كشف العاملين بالمدرسة. برجاء المراجعة."
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10603",
+   "template": "TPL_VENDOR_CREATE",
+   "tplVersion": 4,
+   "workflow": "WF_VENDOR_CREATE",
+   "record": null,
+   "name": "مطبعة الدلتا الحديثة",
+   "nameEn": "Modern Delta Press",
+   "requester": "عمر طارق",
+   "submitted": "2026-11-15 08:50",
+   "status": "inApproval",
+   "step": 0,
+   "stepStarted": "2026-11-15 08:50",
+   "priority": "normal",
+   "values": {
+    "name": "مطبعة الدلتا الحديثة",
+    "nameEn": "Modern Delta Press",
+    "vendorGroup": "PRN",
+    "taxNumber": "330-118-905",
+    "commercialRegister": "CR-77310",
+    "mobile": "01099887766",
+    "email": "accounts@deltapress.example",
+    "state": "07",
+    "city": "طنطا",
+    "paymentTerms": "NT60",
+    "bankAccounts": [
+     {
+      "bank": "BMI",
+      "iban": "EG120002000123456789012345678",
+      "holder": "مطبعة الدلتا الحديثة",
+      "currency": "EGP"
+     }
+    ],
+    "attachments": [
+     {
+      "kind": "cr",
+      "name": "cr.pdf"
+     },
+     {
+      "kind": "tax",
+      "name": "tax-card.pdf"
+     }
+    ]
+   },
+   "match": {
+    "state": "clear"
+   },
+   "history": [
+    {
+     "at": "2026-11-15 08:50",
+     "who": "عمر طارق",
+     "ev": "submitted"
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10592",
+   "template": "TPL_VENDOR_CREATE",
+   "tplVersion": 4,
+   "workflow": "WF_VENDOR_CREATE",
+   "record": null,
+   "name": "شركة الأمل للنقل",
+   "nameEn": "Al Amal Transport Co.",
+   "requester": "عمر طارق",
+   "submitted": "2026-11-12 10:00",
+   "status": "failed",
+   "step": 3,
+   "stepStarted": "2026-11-14 12:20",
+   "priority": "normal",
+   "assignee": "محمد",
+   "values": {
+    "name": "شركة الأمل للنقل",
+    "nameEn": "Al Amal Transport Co.",
+    "vendorGroup": "LOG",
+    "taxNumber": "210-450-610",
+    "mobile": "01011223344",
+    "state": "03",
+    "city": "الإسكندرية",
+    "paymentTerms": "NT30",
+    "attachments": [
+     {
+      "kind": "cr",
+      "name": "cr.pdf"
+     },
+     {
+      "kind": "tax",
+      "name": "tax.pdf"
+     }
+    ]
+   },
+   "match": {
+    "state": "clear"
+   },
+   "wb": {
+    "system": "erp",
+    "attempts": 1,
+    "kind": "business",
+    "code": "F2 · 045",
+    "messageEn": "Tax number 210-450-610 is already assigned to vendor 0000100088.",
+    "messageAr": "الرقم الضريبي 210-450-610 مسجل بالفعل للمورد 0000100088."
+   },
+   "history": [
+    {
+     "at": "2026-11-12 10:00",
+     "who": "عمر طارق",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-13 11:15",
+     "who": "هالة سمير",
+     "ev": "approved",
+     "step": "review"
+    },
+    {
+     "at": "2026-11-14 12:05",
+     "who": "عمر طارق",
+     "ev": "approved",
+     "step": "procurement"
+    },
+    {
+     "at": "2026-11-14 12:12",
+     "who": "system",
+     "ev": "applied"
+    },
+    {
+     "at": "2026-11-14 12:20",
+     "who": "system",
+     "ev": "failed",
+     "noteEn": "SAP ERP refused the write: business error, not retried.",
+     "noteAr": "رفض SAP ERP الكتابة: خطأ في البيانات، لا تُعاد المحاولة."
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10588",
+   "template": "TPL_PRODUCT_CREATE",
+   "tplVersion": 3,
+   "workflow": "WF_BOOK_CREATE",
+   "record": null,
+   "name": "سلاح التلميذ – اللغة العربية للصف الخامس",
+   "nameEn": "Selah El Telmeez – Arabic Grade 5",
+   "requester": "كريم فوزي",
+   "submitted": "2026-11-14 12:30",
+   "status": "inApproval",
+   "step": 1,
+   "stepStarted": "2026-11-14 19:10",
+   "priority": "normal",
+   "values": {
+    "materialType": "ZBOK",
+    "name": "سلاح التلميذ – اللغة العربية للصف الخامس",
+    "nameEn": "Selah El Telmeez – Arabic Grade 5",
+    "materialGroup": "SCHL",
+    "baseUnit": "EA",
+    "isbn": "9789771456802",
+    "edition": 1,
+    "pages": 224,
+    "gradeLevels": [
+     "PRI"
+    ],
+    "price": 170,
+    "plants": [
+     {
+      "plant": "1100",
+      "plantStatus": "00",
+      "reorderPoint": 3000
+     }
+    ],
+    "attachments": [
+     {
+      "kind": "rights",
+      "name": "author-contract.pdf"
+     }
+    ]
+   },
+   "match": {
+    "state": "clear"
+   },
+   "history": [
+    {
+     "at": "2026-11-14 12:30",
+     "who": "كريم فوزي",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-14 19:10",
+     "who": "كريم فوزي",
+     "ev": "approved",
+     "step": "review"
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10584",
+   "template": "TPL_PRODUCT_PRICE",
+   "tplVersion": 2,
+   "workflow": "WF_BOOK_PRICE",
+   "record": "GR-P-001377",
+   "name": "حكايات جدتي",
+   "nameEn": "My Grandmother's Tales",
+   "requester": "ليلى منصور",
+   "submitted": "2026-11-14 15:00",
+   "status": "inApproval",
+   "step": 1,
+   "stepStarted": "2026-11-15 08:10",
+   "priority": "normal",
+   "changes": [
+    {
+     "path": "price",
+     "from": 85,
+     "to": 95
+    },
+    {
+     "path": "effectiveDate",
+     "from": null,
+     "to": "2026-12-01"
+    },
+    {
+     "path": "comment",
+     "from": null,
+     "to": "زيادة تكلفة الورق في الطبعة الجديدة.",
+     "toEn": "Paper cost increase in the new print run."
+    },
+    {
+     "path": "attachments",
+     "from": null,
+     "to": [
+      {
+       "kind": "rights",
+       "name": "pricing-memo.pdf"
+      }
+     ]
+    }
+   ],
+   "match": {
+    "state": "none"
+   },
+   "history": [
+    {
+     "at": "2026-11-14 15:00",
+     "who": "ليلى منصور",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-15 08:10",
+     "who": "كريم فوزي",
+     "ev": "approved",
+     "step": "review"
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10579",
+   "template": "TPL_PRODUCT_CREATE",
+   "tplVersion": 3,
+   "workflow": "WF_BOOK_CREATE",
+   "record": null,
+   "name": "حقيبة العلوم التفاعلية",
+   "nameEn": "Interactive science kit",
+   "requester": "كريم فوزي",
+   "submitted": "2026-11-12 09:30",
+   "status": "waiting",
+   "step": 3,
+   "stepStarted": "2026-11-15 07:55",
+   "priority": "normal",
+   "values": {
+    "materialType": "ZEDU",
+    "name": "حقيبة العلوم التفاعلية",
+    "nameEn": "Interactive science kit",
+    "materialGroup": "LRNG",
+    "baseUnit": "SET",
+    "ean": "6221234500017",
+    "gradeLevels": [
+     "PRI",
+     "PREP"
+    ],
+    "price": 450,
+    "attachments": [
+     {
+      "kind": "rights",
+      "name": "supplier-agreement.pdf"
+     }
+    ]
+   },
+   "match": {
+    "state": "clear"
+   },
+   "wb": {
+    "system": "erp",
+    "attempts": 6,
+    "waitingSince": "2026-11-15 08:55",
+    "kind": "transient",
+    "messageEn": "Connection to SAP ERP timed out (6 attempts over about an hour).",
+    "messageAr": "انتهت مهلة الاتصال بـ SAP ERP (6 محاولات خلال ساعة تقريبًا)."
+   },
+   "history": [
+    {
+     "at": "2026-11-12 09:30",
+     "who": "كريم فوزي",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-13 10:00",
+     "who": "كريم فوزي",
+     "ev": "approved",
+     "step": "review"
+    },
+    {
+     "at": "2026-11-15 07:40",
+     "who": "ليلى منصور",
+     "ev": "approved",
+     "step": "rights"
+    },
+    {
+     "at": "2026-11-15 07:48",
+     "who": "system",
+     "ev": "applied"
+    },
+    {
+     "at": "2026-11-15 07:55",
+     "who": "system",
+     "ev": "writing"
+    },
+    {
+     "at": "2026-11-15 08:55",
+     "who": "system",
+     "ev": "waiting"
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10571",
+   "template": "TPL_EMPLOYEE_HIRE",
+   "tplVersion": 2,
+   "workflow": "WF_EMPLOYEE_HIRE",
+   "record": null,
+   "name": "يوسف حمدي",
+   "nameEn": "Youssef Hamdy",
+   "requester": "ياسر جمال",
+   "submitted": "2026-11-15 09:10",
+   "status": "inApproval",
+   "step": 0,
+   "stepStarted": "2026-11-15 09:10",
+   "priority": "normal",
+   "values": {
+    "name": "يوسف حمدي",
+    "nameEn": "Youssef Hamdy",
+    "nationalId": "29807150106543",
+    "birthDate": "1998-07-15",
+    "mobile": "01155443322",
+    "state": "01",
+    "employeeClass": "S",
+    "department": "SAL",
+    "jobTitle": "REP",
+    "location": "CAI",
+    "hireDate": "2026-12-01",
+    "attachments": [
+     {
+      "kind": "offer",
+      "name": "offer-letter.pdf"
+     }
+    ]
+   },
+   "match": {
+    "state": "clear"
+   },
+   "history": [
+    {
+     "at": "2026-11-15 09:10",
+     "who": "ياسر جمال",
+     "ev": "submitted"
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10566",
+   "template": "TPL_EMPLOYEE_JOB",
+   "tplVersion": 1,
+   "workflow": "WF_EMPLOYEE_JOB",
+   "record": "GR-E-000519",
+   "name": "هالة سمير",
+   "nameEn": "Hala Samir",
+   "requester": "منى حسن",
+   "submitted": "2026-11-14 10:00",
+   "status": "applying",
+   "step": 1,
+   "stepStarted": "2026-11-15 09:35",
+   "priority": "normal",
+   "changes": [
+    {
+     "path": "jobTitle",
+     "from": "REP",
+     "to": "KAM"
+    },
+    {
+     "path": "effectiveDate",
+     "from": null,
+     "to": "2026-12-01"
+    }
+   ],
+   "match": {
+    "state": "none"
+   },
+   "wb": {
+    "system": "org",
+    "attempts": 1
+   },
+   "history": [
+    {
+     "at": "2026-11-14 10:00",
+     "who": "منى حسن",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-15 09:30",
+     "who": "رانيا يوسف",
+     "ev": "approved",
+     "step": "review",
+     "noteEn": "Reviewed by a second HR member (segregation of duties).",
+     "noteAr": ""
+    },
+    {
+     "at": "2026-11-15 09:35",
+     "who": "system",
+     "ev": "applied"
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10560",
+   "template": "TPL_CUSTOMER_ISSUE",
+   "tplVersion": 1,
+   "workflow": "WF_DATA_ISSUE",
+   "record": "GR-C-000533",
+   "name": "منى عبد الرحمن",
+   "nameEn": "Mona Abdel Rahman",
+   "requester": "دينا فاروق",
+   "submitted": "2026-11-13 09:00",
+   "status": "inApproval",
+   "step": 0,
+   "stepStarted": "2026-11-13 09:00",
+   "priority": "normal",
+   "values": {
+    "c:issueCategory": "DUP",
+    "c:issueField": "mobile",
+    "c:issueText": "الموبايل نفسه مسجل على مكتبة الشروق (GR-C-000184)."
+   },
+   "match": {
+    "state": "clear"
+   },
+   "history": [
+    {
+     "at": "2026-11-13 09:00",
+     "who": "دينا فاروق",
+     "ev": "submitted"
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10655",
+   "template": "TPL_CUSTOMER_CHANGE",
+   "tplVersion": 2,
+   "workflow": "WF_CUSTOMER_ADDRESS",
+   "record": "GR-C-000518",
+   "name": "أحمد محمود السيد",
+   "nameEn": "Ahmed Mahmoud El Sayed",
+   "requester": "محمد",
+   "submitted": "2026-11-15 09:25",
+   "status": "inApproval",
+   "step": 0,
+   "stepStarted": "2026-11-15 09:25",
+   "priority": "normal",
+   "changes": [
+    {
+     "path": "email",
+     "from": null,
+     "to": "a.elsayed@alnour.example"
+    },
+    {
+     "path": "comment",
+     "from": null,
+     "to": "إضافة البريد المدرسي للمعلم.",
+     "toEn": "Adding the teacher's school email."
+    }
+   ],
+   "match": {
+    "state": "clear"
+   },
+   "history": [
+    {
+     "at": "2026-11-15 09:25",
+     "who": "محمد",
+     "ev": "submitted"
+    }
+   ]
+  },
+  {
+   "id": "CR-2026-10580",
+   "template": "TPL_CUSTOMER_CHANGE",
+   "tplVersion": 2,
+   "workflow": "WF_CUSTOMER_ADDRESS",
+   "record": "GR-C-000377",
+   "name": "دار المعرفة للتوزيع",
+   "nameEn": "Dar Al Maarefa Distribution",
+   "requester": "طارق عبد الله",
+   "submitted": "2026-11-12 11:00",
+   "status": "applied",
+   "step": 2,
+   "stepStarted": "2026-11-13 10:05",
+   "closed": "2026-11-13 10:06",
+   "changes": [
+    {
+     "path": "mobile",
+     "from": "01223456780",
+     "to": "01223456789"
+    }
+   ],
+   "match": {
+    "state": "clear"
+   },
+   "wb": {
+    "system": "c4c",
+    "attempts": 1
+   },
+   "history": [
+    {
+     "at": "2026-11-12 11:00",
+     "who": "طارق عبد الله",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-13 09:58",
+     "who": "سارة عادل",
+     "ev": "approved",
+     "step": "review"
+    },
+    {
+     "at": "2026-11-13 10:01",
+     "who": "system",
+     "ev": "applied"
+    },
+    {
+     "at": "2026-11-13 10:06",
+     "who": "system",
+     "ev": "written"
+    }
+   ],
+   "priority": "normal"
+  },
+  {
+   "id": "CR-2026-10575",
+   "template": "TPL_CUSTOMER_CREATE",
+   "tplVersion": 3,
+   "workflow": "WF_CUSTOMER_CREATE",
+   "record": null,
+   "name": "مكتبة الشروق للنشر",
+   "nameEn": "Shorouk Publishing Bookshop",
+   "requester": "ياسر جمال",
+   "submitted": "2026-11-11 13:00",
+   "status": "rejected",
+   "step": 0,
+   "stepStarted": "2026-11-11 13:00",
+   "closed": "2026-11-12 09:10",
+   "values": {
+    "accountType": "01",
+    "name": "مكتبة الشروق للنشر",
+    "mobile": "01001234567",
+    "state": "01"
+   },
+   "match": {
+    "state": "notDuplicate",
+    "candidates": [
+     {
+      "id": "GR-C-000184",
+      "name": "مكتبة الشروق",
+      "nameEn": "Al Shorouk Bookshop",
+      "why": [
+       "mobile"
+      ]
+     }
+    ],
+    "by": "ياسر جمال",
+    "noteEn": "Different shop.",
+    "noteAr": "مكتبة مختلفة."
+   },
+   "history": [
+    {
+     "at": "2026-11-11 13:00",
+     "who": "ياسر جمال",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-12 09:10",
+     "who": "سارة عادل",
+     "ev": "rejected",
+     "step": "review",
+     "noteEn": "Duplicate of GR-C-000184: same mobile and address. Use a change request instead.",
+     "noteAr": "مكرر للسجل GR-C-000184: نفس الموبايل والعنوان. استخدم طلب تعديل بدلًا منه."
+    }
+   ],
+   "priority": "normal"
+  },
+  {
+   "id": "CR-2026-10569",
+   "template": "TPL_VENDOR_CREATE",
+   "tplVersion": 4,
+   "workflow": "WF_VENDOR_CREATE",
+   "record": null,
+   "name": "مؤسسة النور للورق",
+   "nameEn": "Al Nour Paper Est.",
+   "requester": "عمر طارق",
+   "submitted": "2026-11-10 10:00",
+   "status": "applied",
+   "step": 3,
+   "stepStarted": "2026-11-12 14:00",
+   "closed": "2026-11-12 14:02",
+   "values": {
+    "name": "مؤسسة النور للورق",
+    "vendorGroup": "PAP",
+    "taxNumber": "411-205-330"
+   },
+   "match": {
+    "state": "clear"
+   },
+   "wb": {
+    "system": "erp",
+    "attempts": 1
+   },
+   "history": [
+    {
+     "at": "2026-11-10 10:00",
+     "who": "عمر طارق",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-11 09:00",
+     "who": "هالة سمير",
+     "ev": "approved",
+     "step": "review"
+    },
+    {
+     "at": "2026-11-12 13:50",
+     "who": "عمر طارق",
+     "ev": "approved",
+     "step": "procurement"
+    },
+    {
+     "at": "2026-11-12 13:55",
+     "who": "system",
+     "ev": "applied"
+    },
+    {
+     "at": "2026-11-12 14:02",
+     "who": "system",
+     "ev": "written"
+    }
+   ],
+   "priority": "normal"
+  },
+  {
+   "id": "CR-2026-10562",
+   "template": "TPL_PRODUCT_PRICE",
+   "tplVersion": 2,
+   "workflow": "WF_BOOK_PRICE",
+   "record": "GR-P-001204",
+   "name": "سلاح التلميذ – الرياضيات للصف الرابع",
+   "nameEn": "Selah El Telmeez – Maths Grade 4",
+   "requester": "ليلى منصور",
+   "submitted": "2026-11-09 12:00",
+   "status": "applied",
+   "step": 4,
+   "stepStarted": "2026-11-11 11:00",
+   "closed": "2026-11-11 11:01",
+   "changes": [
+    {
+     "path": "price",
+     "from": 155,
+     "to": 165
+    }
+   ],
+   "match": {
+    "state": "none"
+   },
+   "wb": {
+    "system": "erp",
+    "attempts": 2
+   },
+   "history": [
+    {
+     "at": "2026-11-09 12:00",
+     "who": "ليلى منصور",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-09 15:00",
+     "who": "كريم فوزي",
+     "ev": "approved",
+     "step": "review"
+    },
+    {
+     "at": "2026-11-10 10:00",
+     "who": "محمد",
+     "ev": "approved",
+     "step": "pricing"
+    },
+    {
+     "at": "2026-11-11 10:40",
+     "who": "رانيا يوسف",
+     "ev": "approved",
+     "step": "second"
+    },
+    {
+     "at": "2026-11-11 10:45",
+     "who": "system",
+     "ev": "applied"
+    },
+    {
+     "at": "2026-11-11 10:52",
+     "who": "system",
+     "ev": "retry"
+    },
+    {
+     "at": "2026-11-11 11:01",
+     "who": "system",
+     "ev": "written"
+    }
+   ],
+   "priority": "normal"
+  },
+  {
+   "id": "CR-2026-10555",
+   "template": "TPL_EMPLOYEE_JOB",
+   "tplVersion": 1,
+   "workflow": "WF_EMPLOYEE_JOB",
+   "record": "GR-E-000452",
+   "name": "كريم فوزي",
+   "nameEn": "Karim Fawzy",
+   "requester": "منى حسن",
+   "submitted": "2026-11-10 09:00",
+   "status": "cancelled",
+   "step": 0,
+   "stepStarted": "2026-11-10 09:00",
+   "closed": "2026-11-10 12:30",
+   "changes": [
+    {
+     "path": "location",
+     "from": "HQ",
+     "to": "CAI"
+    }
+   ],
+   "match": {
+    "state": "none"
+   },
+   "history": [
+    {
+     "at": "2026-11-10 09:00",
+     "who": "منى حسن",
+     "ev": "submitted"
+    },
+    {
+     "at": "2026-11-10 12:30",
+     "who": "منى حسن",
+     "ev": "cancelled",
+     "noteEn": "Transfer postponed.",
+     "noteAr": "تم تأجيل النقل."
+    }
+   ],
+   "priority": "normal"
+  }
+ ]
+}

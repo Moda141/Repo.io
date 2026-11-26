@@ -1138,6 +1138,24 @@
 		"goldenRecords": [
 			"gr.read"
 		],
+		"goldenCustomers": [
+			"gr.read"
+		],
+		"goldenVendors": [
+			"gr.read"
+		],
+		"goldenProducts": [
+			"gr.read"
+		],
+		"goldenAuthors": [
+			"gr.read"
+		],
+		"goldenEmployees": [
+			"gr.read"
+		],
+		"goldenStores": [
+			"gr.read"
+		],
 		"relationshipsList": [
 			"gr.read"
 		],

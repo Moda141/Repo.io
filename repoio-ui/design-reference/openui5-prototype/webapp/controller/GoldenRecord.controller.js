@@ -9,8 +9,9 @@ sap.ui.define([
 	"sap/m/Text",
 	"repoio/proto/util/imageRequest",
 	"repoio/proto/util/rating",
-	"repoio/proto/util/semantic"
-], function (BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem) {
+	"repoio/proto/util/semantic",
+	"repoio/proto/util/goldenKinds"
+], function (BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds) {
 	"use strict";
 
 	var SEG_ICON = { teacher: "sap-icon://education", retailer: "sap-icon://retail-store", callCenter: "sap-icon://call", student: "sap-icon://family-care",
@@ -36,7 +37,7 @@ sap.ui.define([
 		_onMatched: function (oEvent) {
 			var that = this, a = oEvent.getParameter("arguments"), oG = this.getOwnerComponent().getModel("golden"), oR = this.getOwnerComponent().getModel("rules");
 			this._repo = a.repo; this._id = a.id;
-			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null]).then(function () {
+			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null, this.getOwnerComponent().getModel("templates").dataLoaded()]).then(function () {
 				that._g = oG.getData();
 				that._show();
 				var op = that.byId("op");
@@ -53,8 +54,28 @@ sap.ui.define([
 		_model: function () {
 			return (this.getOwnerComponent().getModel("rules").getProperty("/models") || []).filter(function (m) { return m.repo === this._repo; }, this)[0];
 		},
+		/* Codes as words, the same way the entity's list shows them (util/goldenKinds.js) */
+		_ctx: function () {
+			var that = this, T = this.getOwnerComponent().getModel("templates").getData(), ar = this._ar(), segs = (this._model() || {}).segments || [];
+			return { T: this.text.bind(this), ar: ar,
+				list: function (l, code) { var v = (((T.refLists || {})[l] || {}).values || []).filter(function (x) { return x.code === String(code); })[0]; return v ? (ar ? v.ar : v.en) : (code || "—"); },
+				gov: function (k) { return that.text("gov." + k); },
+				seg: function (k) { var x = segs.filter(function (s) { return s.key === k; })[0]; return x ? that._t(x) : "—"; },
+				n: function (x) { return Number(x).toLocaleString(ar ? "ar-EG" : "en-US"); } };
+		},
 		_display: function (k, v) {
 			if (!v) { return "—"; }
+			if (this._K && this._K.key !== "customer") {
+				var c = this._ctx();
+				if (k === "state_id") { return c.list("GOVERNORATE", v); }
+				if (k === "partner_type") { return this.text("gr.pt." + v); }
+				if (k === "grade") { return c.list("GRADE", v); }
+				if (k === "subject") { return this.text("gr.subj." + v); }
+				if (k === "language") { return this.text("gr.lang." + v); }
+				if (k === "series_code") { return this.text("gr.series." + v) + " (" + v + ")"; }
+				if (k === "country") { return v === "EG" ? this.text("go.egypt") : v; }
+				return v;
+			}
 			if (k === "state_id") { return this.text("gov." + v) + " (" + v + ")"; }
 			if (k === "account_type") {
 				var s = ((this._model() || {}).segments || []).filter(function (x) { return x.values.indexOf(v) > -1; })[0];
@@ -72,33 +93,37 @@ sap.ui.define([
 			var that = this, vm = this.viewModel(), rd = this._g.repos[this._repo], rec = rd && rd.rows.filter(function (r) { return r.id === that._id; })[0];
 			if (!rec) { vm.setProperty("/go", { rec: { id: this._id, name: this.text("go.notFound") }, basic: [], basicMore: [], contact: [], address: [], typeFields: [],
 				sources: [], prov: [], rel: [], history: [], requests: [], dq: [], facet1: [], facet2: [] }); return; }
-			var d = rd.details[rec.id], P = {}, seg = ((this._model() || {}).segments || []).filter(function (s) { return s.key === rec.segment; })[0], repo = (this.data().getProperty("/repos") || {})[this._repo];
+			var d = rd.details[rec.id], P = {}, seg = ((this._model() || {}).segments || []).filter(function (s) { return s.key === rec.segment; })[0], repo = (this.data().getProperty("/repos") || {})[this._repo],
+				K = Kinds.get(this._repo), cust = K.key === "customer", GR = K.record.groups, LTRK = K.record.ltr, ctx, ca, cb, cc, H = function (x) { return that.text("gr.h." + K.key + "." + x); };
+			this._K = K; ctx = this._ctx(); ca = K.a.cell(rec, ctx); cb = K.b.cell(rec, ctx); cc = K.c.cell(rec, ctx);
 			d.prov.forEach(function (p) { P[p.col] = p; });
 			this._d = d; this._rec = rec; this._P = P;
 			var field = function (k) {
 				var p = P[k];
-				return { col: k, label: that._col(k), value: that._display(k, p && p.value), dir: LTR.indexOf(k) > -1 ? "LTR" : "Inherit",
+				return { col: k, label: that._col(k), value: that._display(k, p && p.value), dir: LTRK.indexOf(k) > -1 ? "LTR" : "Inherit",
 					provText: p ? that.text("go.prov", [that._srcName(p.source), that._ruleText(p.rule)]) : "" };
 			};
 			var g = function (keys, keepEmpty) { return keys.filter(function (k) { return keepEmpty || P[k]; }).map(field); };
 			var st = { unchanged: null, openCr: ["Information", "go.banner.openCr"], review: ["Warning", "go.banner.review"] }[rec.status];
 			vm.setProperty("/go", {
-				rec: rec, repoName: repo ? repo.name : this._repo, icon: rec.image || SEG_ICON[rec.segment] || "sap-icon://customer", color: SEG_COLOR[rec.segment] || "Accent6",
-				segIcon: SEG_ICON[rec.segment] || "sap-icon://customer", hasImage: !!rec.image, imgBanner: this._imgBanner(rec.id),
+				rec: Object.assign({}, rec, { name: cust || this._ar() ? rec.name : (rec.nameEn || rec.name) }), repoName: repo ? repo.name : this._repo,
+				icon: rec.image || (cust ? SEG_ICON[rec.segment] : "") || K.icon, color: (cust ? SEG_COLOR[rec.segment] : "") || K.color,
+				segIcon: (cust ? SEG_ICON[rec.segment] : "") || K.icon, hasImage: !!rec.image, imgBanner: this._imgBanner(rec.id), hasLineage: !!rd.lineage,
 				stars: rec.rating ? rec.rating.stars : 0, ratingText: rec.rating ? this.text("rt.tip", [rec.rating.stars, rec.rating.score]) : "",
-				snapped: (seg ? this._t(seg) : "") + " · " + this.text("gov." + rec.state) + " · " + rec.mobile,
-				facet1: [{ label: this.text("go.f.segment"), value: seg ? this._t(seg) : "—" }, { label: this.text("go.f.account"), value: rec.accountType, dir: "LTR" },
-					{ label: this.text("go.f.gov"), value: this.text("gov." + rec.state) + " · " + rec.territory }],
-				facet2: [{ label: this.text("go.f.mobile"), value: rec.mobile, dir: "LTR" }, { label: this.text("go.f.sources"), value: rec.sources.map(this._srcName, this).join(" · ") },
-					{ label: this.text("go.f.since"), value: rec.since, dir: "LTR" }, { label: this.text("go.f.changed"), value: rec.changed + " ·", dir: "Inherit", person: rec.changedBy }],
+				snapped: cust ? (seg ? this._t(seg) : "") + " · " + this.text("gov." + rec.state) + " · " + rec.mobile : [ca.v, cc.v, cb.v].filter(Boolean).join(" · "),
+				facet1: cust ? [{ label: this.text("go.f.segment"), value: seg ? this._t(seg) : "—" }, { label: this.text("go.f.account"), value: rec.accountType, dir: "LTR" },
+					{ label: this.text("go.f.gov"), value: this.text("gov." + rec.state) + " · " + rec.territory }]
+					: [{ label: H("a"), value: ca.v + (ca.sub ? " · " + ca.sub : "") }, { label: H("c"), value: cc.v + (cc.sub ? " · " + cc.sub : "") }].concat(K.d ? [{ label: H("d"), value: K.d.cell(rec, ctx).v + (K.d.cell(rec, ctx).sub ? " · " + K.d.cell(rec, ctx).sub : "") }] : []),
+				facet2: (cust ? [{ label: this.text("go.f.mobile"), value: rec.mobile, dir: "LTR" }] : [{ label: H("b"), value: cb.v, dir: "LTR" }]).concat([{ label: this.text("go.f.sources"), value: rec.sources.map(this._srcName, this).join(" · ") },
+					{ label: this.text("go.f.since"), value: rec.since, dir: "LTR" }, { label: this.text("go.f.changed"), value: rec.changed + " ·", dir: "Inherit", person: rec.changedBy }]),
 				qualityText: rec.quality.toFixed(1), qualityState: Sem.quality(rec.quality),
 				probPct: Math.round(rec.prob * 100), probText: rec.prob.toFixed(3), matchNote: this.text("go.matchNote", [d.sourceRows.length]),
 				banner: st ? this.text(st[1], d.review ? [d.review.pair, d.review.prob.toFixed(2)] : [d.requests[0] ? d.requests[0].id : ""]) : "",
 				bannerType: st ? st[0] : "None", bannerLink: st ? this.text(rec.status === "review" ? "go.a.matchDetection" : "go.a.openRequest") : "",
-				basic: g(GROUPS.basic, true), basicMore: g(GROUPS.basicMore, true), contact: g(GROUPS.contact), address: g(GROUPS.address, true),
-				typeFields: g(GROUPS.type), typeTitle: this.text("go.ss.type", [seg ? this._t(seg) : ""]),
+				basic: g(GR.basic, true), basicMore: g(GR.basicMore || [], true), contact: g(GR.contact), address: g(GR.address, cust),
+				typeFields: g(GR.type), typeTitle: cust ? this.text("go.ss.type", [seg ? this._t(seg) : ""]) : this.text("go.ss.more"),
 				sources: d.sourceRows.map(function (s, i) {
-					return { name: that._srcName(s.source), table: s.table, key: s.key, vName: s.values.name, vPhones: [s.values.mobile_1, s.values.mobile_2].filter(Boolean).join(" · "),
+					return { name: that._srcName(s.source), table: s.table, key: s.key, vName: s.values.name || s.values.title, vPhones: [s.values.mobile_1, s.values.mobile_2].filter(Boolean).join(" · "),
 						pct: Math.round(s.prob * 100), probText: s.prob.toFixed(2), probState: s.prob >= 0.95 ? "Success" : "Warning",
 						role: that.text(i === 0 ? "go.firstSource" : "go.matched"), synced: s.synced };
 				}),
@@ -124,6 +149,7 @@ sap.ui.define([
 			this._provRows();
 			// lineage of this record: its own values on the source, golden and consumer columns
 			var L = rd.lineage, lin = this.byId("goLineage");
+			if (!L) { return; }
 			lin.setNodes(L.nodes); lin.setEdges(L.edges); lin.setTexts(Lin.texts(this));
 			lin.setValues(Lin.values(L, d.prov, d.sourceRows, this.text("gov." + rec.state)));
 			lin.setUpLevels(3); lin.setDownLevels(1);
@@ -133,7 +159,7 @@ sap.ui.define([
 		_provRows: function () {
 			var that = this, vm = this.viewModel(), q = (vm.getProperty("/go/provQ") || "").toLowerCase(), all = vm.getProperty("/go/provAll") || [];
 			var rows = all.map(function (p) {
-				return { col: p.col, label: that._col(p.col), value: that._display(p.col, p.value), dir: LTR.indexOf(p.col) > -1 ? "LTR" : "Inherit",
+				return { col: p.col, label: that._col(p.col), value: that._display(p.col, p.value), dir: (that._K ? that._K.record.ltr : LTR).indexOf(p.col) > -1 ? "LTR" : "Inherit",
 					srcText: that._srcName(p.source), ruleText: that._ruleText(p.rule), candidates: String(p.candidates), verText: "v" + p.version + " · " + p.at, locked: !!p.locked };
 			}).filter(function (r) { return !q || (r.label + " " + r.col + " " + r.value).toLowerCase().indexOf(q) > -1; });
 			vm.setProperty("/go/prov", rows);
@@ -166,7 +192,8 @@ sap.ui.define([
 		},
 		onLinSelect: function () { /* the control keeps the selection; nothing else depends on it here */ },
 		onLinNode: function (oEvent) { MessageToast.show(this.text("go.t.node", [oEvent.getParameter("node")])); },
-		onRequest: function () { MessageToast.show(this.text("go.t.request", [this._id])); },
+		/* "Request a change" opens the Templates catalog with this record: only templates that change a record show (J3) */
+		onRequest: function () { this.router().navTo("catalog", { "?query": { record: this._id } }); },
 		/* Record image: a change request on image_url (util/imageRequest.js); the record changes only after approval. */
 		_imgBanner: function (id) {
 			var p = ImageRequest.pending(id);
@@ -182,7 +209,10 @@ sap.ui.define([
 				} });
 		},
 		onBanner: function () {
-			if (this._rec.status === "review") { this.onMatchDetection(); } else { MessageToast.show(this.text("go.t.openRequest", [this._d.requests[0].id])); }
+			if (this._rec.status === "review") { this.onMatchDetection(); return; }
+			// The open change request on this record, or the queue when the sample has no request for it
+			var id = (this._d.requests[0] || {}).id, R = this.getOwnerComponent().getModel("requests").getProperty("/requests") || [];
+			if (id && R.some(function (r) { return r.id === id; })) { this.router().navTo("request", { id: id }); } else { this.router().navTo("openRequests"); }
 		},
 		onMatchDetection: function () { this.router().navTo("matches"); },
 		onRelBuilder: function () { this.router().navTo("page", { key: "relationshipBuilder" }); },
