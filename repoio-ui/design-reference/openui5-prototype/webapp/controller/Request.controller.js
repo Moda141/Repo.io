@@ -4,8 +4,8 @@ sap.ui.define([
 	"repoio/proto/util/requests",
 	"sap/ui/model/json/JSONModel",
 	"sap/m/MessageToast",
-	"sap/m/Dialog", "sap/m/Button", "sap/m/TextArea", "sap/m/Text", "sap/m/Label", "sap/m/VBox"
-], function (BaseController, Tpl, Req, JSONModel, MessageToast, Dialog, Button, TextArea, Text, Label, VBox) {
+	"sap/m/Dialog", "sap/m/Button", "sap/m/TextArea", "sap/m/Text", "sap/m/Label", "sap/m/VBox", "sap/m/Select", "sap/ui/core/Item"
+], function (BaseController, Tpl, Req, JSONModel, MessageToast, Dialog, Button, TextArea, Text, Label, VBox, Select, Item) {
 	"use strict";
 
 	var SLA = { onTrack: ["Success", "sap-icon://time-entry-request"], dueSoon: ["Warning", "sap-icon://alarm"], overdue: ["Error", "sap-icon://alert"], none: ["None", ""] },
@@ -104,6 +104,14 @@ sap.ui.define([
 				else if (st === "current") { node.status = TT(human ? "rq.pf.inApproval" : "rq.pf.inProcess"); node.statusState = "Information"; node.statusIcon = human ? "sap-icon://pending" : "sap-icon://synchronize"; node.lines = human && sla.due ? [TT("or.due", [sla.due])] : [r.stepStarted]; }
 				else if (st === "stopped") { node.status = TT("rq.ss.stopped"); node.statusState = "None"; node.statusIcon = "sap-icon://cancel"; }
 				else { node.status = TT("rq.pf.planned"); node.statusState = "None"; node.statusIcon = "sap-icon://appointment-2"; node.planned = true; node.lines = human ? [TT("rf.flow.sla", [s.slaH])] : [TT("rf.flow.auto")]; }
+				// Delegation shows on the step it happened in: who handed the task to whom, when, why, and that the SLA stays with the owner
+				var dl = (r.history || []).filter(function (x) { return x.ev === "delegated" && (x.step === s.key || (!x.step && i === r.step)); });
+				node.deleg = dl.map(function (x, j) {
+					var active = st === "current" && j === dl.length - 1 && r.assignee === x.to, back = x.to === s.owner, note = ar ? (x.noteAr || x.note) : (x.noteEn || x.note);
+					return { text: TT(back ? "rq.pf.handedBack" : "rq.pf.delegated", [PS(x.who), PS(x.to)]), icon: back ? "sap-icon://undo" : "sap-icon://forward",
+						past: st === "current" && !active, lines: [x.at, note ? "“" + note + "”" : "", active ? TT("or.slaOwner", [PS(s.owner)]) : ""] };
+				});
+				if (st === "done" && human && e && (e.onBehalf || (e.who !== s.owner && dl.length))) { node.lines.push(TT("rq.pf.onBehalf", [PS(e.onBehalf || s.owner)])); }
 				pfNodes.push(node);
 			});
 			// Values: what a create request carries, or the fields a change request changes
@@ -162,6 +170,7 @@ sap.ui.define([
 				}),
 				can: {
 					approve: holderMe && r.status === "inApproval",
+					delegate: holderMe && r.status === "inApproval" && Req.isHuman(steps[r.step]),
 					resubmit: r.requester === me && r.status === "sentBack",
 					withdraw: r.requester === me && (r.status === "inApproval" || r.status === "sentBack"),
 					conflict: holderMe && r.status === "conflict",
@@ -196,6 +205,26 @@ sap.ui.define([
 				MessageToast.show(that.text("rq.t.approved", [that._r.id]));
 				that._refresh();
 			});
+		},
+		/* Hand the task to a colleague. In the product the delegate must hold the step's role in the domain and the workflow
+		   service suggests one (ADR-0019); the prototype lists the directory minus the holder and the requester (SoD). */
+		onDelegate: function () {
+			var that = this, D = this._D(), me = this._T().me, r = this._r, s = this._steps[r.step],
+				emps = (this.getOwnerComponent().getModel("users").getProperty("/employees") || []).filter(function (x, k, a) { return x.name !== me && x.name !== r.requester && a.findIndex(function (y) { return y.name === x.name; }) === k; }),
+				sel = new Select({ width: "100%", forceSelection: true, items: emps.map(function (x) { return new Item({ key: x.name, text: that.personLabel(x.name) + (x.name === s.owner ? " · " + that.text("rq.dl.owner") : "") }); }) }),
+				ta = new TextArea({ width: "100%", rows: 3, growing: true }),
+				dlg = new Dialog({ title: this.text("rq.delegate"), contentWidth: "28rem",
+					content: [new VBox({ renderType: "Bare", items: [new Label({ text: this.text("rq.dl.to"), required: true, labelFor: sel.getId() }), sel,
+						new Label({ text: this.text("rq.q.comment"), labelFor: ta.getId() }).addStyleClass("sapUiSmallMarginTop"), ta,
+						new Text({ text: this.text("rq.dl.hint", [this.personLabel(s.owner)]) }).addStyleClass("sapUiSmallMarginTop")] }).addStyleClass("sapUiSmallMargin")],
+					beginButton: new Button({ text: this.text("rq.delegate"), type: "Emphasized", press: function () {
+						var to = sel.getSelectedKey(); dlg.close();
+						Req.delegate(r, that._steps, me, to, D.now, ta.getValue().trim());
+						MessageToast.show(that.text("rq.t.delegated", [r.id, that.personLabel(to)])); that._refresh();
+					} }),
+					endButton: new Button({ text: this.text("common.cancel"), press: function () { dlg.close(); } }), afterClose: function () { dlg.destroy(); } });
+			this.getView().addDependent(dlg);
+			dlg.open();
 		},
 		onReject: function () {
 			var that = this, D = this._D(), me = this._T().me;

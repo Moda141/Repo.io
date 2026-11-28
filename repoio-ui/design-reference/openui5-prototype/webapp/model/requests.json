@@ -479,6 +479,8 @@
    "step": 1,
    "stepStarted": "2026-11-14 09:00",
    "priority": "normal",
+   "assignee": "ياسر جمال",
+   "delegatedBy": "طارق عبد الله",
    "values": {
     "accountType": "02",
     "name": "مدرسة الرواد الخاصة",
@@ -519,6 +521,15 @@
      "who": "سارة عادل",
      "ev": "approved",
      "step": "review"
+    },
+    {
+     "at": "2026-11-14 11:30",
+     "who": "طارق عبد الله",
+     "ev": "delegated",
+     "step": "sales",
+     "to": "ياسر جمال",
+     "noteEn": "Out of office until Sunday; Yasser covers school accounts.",
+     "noteAr": "خارج المكتب حتى الأحد؛ ياسر يغطي حسابات المدارس."
     }
    ]
   },
@@ -650,6 +661,7 @@
      "at": "2026-11-14 13:05",
      "who": "سارة عادل",
      "ev": "delegated",
+     "step": "review",
      "to": "محمد",
      "noteEn": "On leave this afternoon; the SLA stays with me.",
      "noteAr": "في إجازة بعد الظهر؛ تبقى مدة الخدمة مسؤوليتي."
@@ -935,8 +947,17 @@
      "ev": "submitted"
     },
     {
-     "at": "2026-11-13 11:15",
+     "at": "2026-11-13 09:40",
      "who": "هالة سمير",
+     "ev": "delegated",
+     "step": "review",
+     "to": "سارة عادل",
+     "noteEn": "Covering the vendor queue today.",
+     "noteAr": "تغطية طابور الموردين اليوم."
+    },
+    {
+     "at": "2026-11-13 11:15",
+     "who": "سارة عادل",
      "ev": "approved",
      "step": "review"
     },

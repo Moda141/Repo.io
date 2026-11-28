@@ -137,7 +137,11 @@
        opens on its own page: a process flow (a lane per workflow step
        with a status ring, a card per step with who acted and when — the
        look of SAP Fiori Process Flow, drawn as a custom control because
-       `sap.suite.ui.commons.ProcessFlow` ships with SAPUI5 only), changes against the
+       `sap.suite.ui.commons.ProcessFlow` ships with SAPUI5 only; a delegation
+       shows inside the card of the step it happened in — from whom, to
+       whom, when, the note, and that the SLA stays with the step owner;
+       an approval by a delegate reads "on behalf of" the owner; the
+       holder can delegate or hand the task back), changes against the
        golden values, duplicate check outcome, write-back with the
        three-value conflict review, approve / send back / reject, and
        the audit with template and workflow versions.

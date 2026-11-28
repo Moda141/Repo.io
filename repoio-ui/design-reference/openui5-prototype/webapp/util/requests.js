@@ -85,7 +85,7 @@ sap.ui.define([], function () {
 		event: function (r, who, now, ev, extra) { r.history = r.history || []; r.history.push(Object.assign({ at: now, who: who, ev: ev }, extra || {})); },
 		approve: function (r, steps, who, now, note) {
 			var s = steps[r.step];
-			this.event(r, who, now, "approved", { step: s.key, note: note || undefined });
+			this.event(r, who, now, "approved", { step: s.key, note: note || undefined, onBehalf: who !== s.owner ? s.owner : undefined });
 			r.assignee = null; r.delegatedBy = null;
 			r.step++;
 			r.stepStarted = now;
@@ -94,6 +94,12 @@ sap.ui.define([], function () {
 				r.status = steps[r.step] ? "applying" : "applied";
 				if (!steps[r.step]) { r.closed = now; }
 			}
+		},
+		/* The holder hands the task to a colleague; the SLA stays with the step's owner (ADR-0019). Handing it back to the owner clears it. */
+		delegate: function (r, steps, who, to, now, note) {
+			var s = steps[r.step];
+			this.event(r, who, now, "delegated", { step: s.key, to: to, note: note || undefined });
+			r.assignee = to === s.owner ? null : to; r.delegatedBy = to === s.owner ? null : who;
 		},
 		reject: function (r, steps, who, now, note) {
 			this.event(r, who, now, "rejected", { step: (steps[r.step] || {}).key, note: note });

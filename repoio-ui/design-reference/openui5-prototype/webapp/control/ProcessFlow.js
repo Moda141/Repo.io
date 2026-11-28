@@ -2,7 +2,7 @@
    the look of SAP Fiori's Process Flow. sap.suite.ui.commons.ProcessFlow ships with SAPUI5 only, not with OpenUI5, so the
    prototype draws it itself (CLAUDE.md: OpenUI5 control coverage); it uses the theme's colours and mirrors for RTL.
    lanes: [{ title, icon, state }]  state: done | current | blocked | paused | todo | stopped
-   nodes: [{ lane, title, sub, status, statusState, statusIcon, lines: [text], planned }]  statusState: Success | Error | Warning | Information | None */
+   nodes: [{ lane, title, sub, status, statusState, statusIcon, lines: [text], planned, deleg: [{ text, lines: [text], icon, past }] }]  statusState: Success | Error | Warning | Information | None */
 sap.ui.define(["sap/ui/core/Control", "sap/ui/core/IconPool"], function (Control, IconPool) {
 	"use strict";
 
@@ -41,7 +41,12 @@ sap.ui.define(["sap/ui/core/Control", "sap/ui/core/IconPool"], function (Control
 							"<div class=\"repoioPfNodeTitle\">" + esc(x.title) + "</div>" +
 							(x.sub ? "<div class=\"repoioPfNodeSub\">" + esc(x.sub) + "</div>" : "") +
 							"<div class=\"repoioPfStatus\">" + icon(x.statusIcon, "repoioPfStatusIcon") + "<span>" + esc(x.status) + "</span></div>" +
-							(x.lines || []).filter(Boolean).map(function (t) { return "<div class=\"repoioPfLine\">" + esc(t) + "</div>"; }).join("") + "</div>");
+							(x.lines || []).filter(Boolean).map(function (t) { return "<div class=\"repoioPfLine\">" + esc(t) + "</div>"; }).join("") +
+							(x.deleg || []).map(function (d) {
+								return "<div class=\"repoioPfDeleg" + (d.past ? " repoioPfDelegPast" : "") + "\">" + icon(d.icon || "sap-icon://forward", "repoioPfDelegIcon") +
+									"<div class=\"repoioPfDelegBody\"><div class=\"repoioPfDelegText\">" + esc(d.text) + "</div>" +
+									(d.lines || []).filter(Boolean).map(function (t) { return "<div class=\"repoioPfDelegSub\">" + esc(t) + "</div>"; }).join("") + "</div></div>";
+							}).join("") + "</div>");
 					});
 					html.push("</div>");
 				});

@@ -31,6 +31,7 @@
 				<uxap:actions>
 					<Button text="{i18n>rq.approve}" type="Emphasized" icon="sap-icon://accept" visible="{rq>/can/approve}" enabled="{= !${rq>/sod} }" press=".onApprove"/>
 					<Button text="{i18n>rq.sendBack}" icon="sap-icon://undo" visible="{rq>/can/approve}" enabled="{= !${rq>/sod} }" press=".onSendBack"/>
+					<Button text="{i18n>rq.delegate}" icon="sap-icon://forward" visible="{rq>/can/delegate}" press=".onDelegate"/>
 					<Button text="{i18n>rq.reject}" type="Reject" icon="sap-icon://decline" visible="{rq>/can/approve}" enabled="{= !${rq>/sod} }" press=".onReject"/>
 					<Button text="{i18n>rq.resubmit}" type="Emphasized" icon="sap-icon://redo" visible="{rq>/can/resubmit}" press=".onResubmit"/>
 					<Button text="{i18n>rq.withdraw}" type="Transparent" visible="{rq>/can/withdraw}" press=".onWithdraw"/>
