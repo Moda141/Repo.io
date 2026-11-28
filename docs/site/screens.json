@@ -190,36 +190,30 @@
   "intro": "One page per entity your role grants (Customers, Vendors, Products, …): the repository’s headline numbers, its trusted merged records with columns from its model, and the actions that start a governed change.",
   "highlights": [
    {
-    "t": "Customer Master",
-    "c": "slt",
+    "t": "Data quality",
+    "n": "Visual filters",
+    "d": "Data quality, the model’s coded attributes and the source system; click to filter.",
+    "c": "vf",
+    "p": true
+   },
+   {
+    "t": "Golden records",
+    "c": "tag",
     "p": true,
-    "n": "Repository",
-    "d": "A domain can hold several repositories; choose the one to browse."
+    "n": "KPIs",
+    "d": "The repository’s headline numbers and the domain’s open change requests."
    },
    {
-    "t": "Adapt Filters",
-    "n": "Adapt filters",
-    "d": "Add or remove filter fields; Go applies them. The filters follow the repository’s model."
+    "t": "Under review",
+    "c": "tab",
+    "p": true,
+    "n": "Editing status",
+    "d": "All, unchanged, with an open change request, under review."
    },
    {
-    "t": "New request",
-    "n": "New request",
+    "t": "Request a new record",
+    "n": "Request a new record",
     "d": "Open the Templates catalog for this domain."
-   },
-   {
-    "t": "Copy into a request",
-    "n": "Copy into a request",
-    "d": "Start a change request pre-filled from the selected record."
-   },
-   {
-    "t": "Show lineage",
-    "n": "Show lineage",
-    "d": "Open the lineage of the selected record."
-   },
-   {
-    "t": "How the rating is calculated",
-    "n": "Rating",
-    "d": "See how the record’s quality rating is calculated."
    }
   ],
   "features": [
@@ -237,9 +231,11 @@
   "intro": "The same page for another entity: the book catalogue’s columns, filters and KPIs come from its own model.",
   "highlights": [
    {
-    "t": "Adapt Filters",
-    "n": "Filters",
-    "d": "Grade, series and ISBN filters, from the book model."
+    "t": "Grade / subject",
+    "n": "Visual filters",
+    "d": "Grade, series, data quality and source; click a bar or a slice to filter.",
+    "c": "vf",
+    "p": true
    }
   ],
   "features": [
@@ -537,9 +533,10 @@
   "highlights": [
    {
     "t": "Visual filters",
-    "c": "seg",
+    "c": "vf",
     "n": "Visual filters",
-    "d": "Charts above the table work as filters."
+    "d": "Charts above the table work as filters.",
+    "p": true
    },
    {
     "t": "Alerts",
@@ -656,17 +653,25 @@
   "slug": "templates-catalog",
   "title": "Templates catalog",
   "route": "#/requests/new",
-  "intro": "Where every request starts: the published templates of your domains, grouped by domain, each showing the steps its requests go through.",
+  "intro": "Where every request starts: the published templates of your domains as an analytical list — visual filters, tabs, then one row per template with the steps its requests go through.",
   "highlights": [
    {
-    "t": "My requests (2)",
-    "n": "My requests",
-    "d": "Your open requests, in Open change requests."
+    "t": "By domain",
+    "n": "Visual filters",
+    "d": "Click a bar or a slice to filter: domain, request type, availability, target system.",
+    "c": "vf",
+    "p": true
+   },
+   {
+    "t": "Not available (4)",
+    "c": "tab",
+    "n": "Not available",
+    "d": "Templates without a published workflow, with the reason."
    },
    {
     "t": "Start request",
     "n": "Start request",
-    "d": "Open the request form of a template that has a published workflow."
+    "d": "Open the request form of a template."
    },
    {
     "t": "Open change requests",
@@ -758,7 +763,7 @@
    {
     "t": "Progress",
     "n": "Progress",
-    "d": "Each step of the workflow: done, in progress, needing a decision or to come, with who acted and when.",
+    "d": "The request as a process flow: a lane per workflow step with a status ring, and a card per step with who acted, when and how it ended.",
     "c": "tab"
    },
    {
@@ -1240,9 +1245,10 @@
   "highlights": [
    {
     "t": "Visual filters",
-    "c": "seg",
+    "c": "vf",
     "n": "Visual filters",
-    "d": "Filter with small charts instead of fields."
+    "d": "Filter with small charts instead of fields.",
+    "p": true
    },
    {
     "t": "Region Region",

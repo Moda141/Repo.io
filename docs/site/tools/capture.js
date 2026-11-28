@@ -17,7 +17,7 @@ const URL = process.argv[2];
 const only = process.argv.slice(3);
 const screens = JSON.parse(fs.readFileSync(path.join(HERE, "screens.json"), "utf8")).filter(s => !only.length || only.includes(s.slug));
 const OUT = path.join(HERE, "assets", "img", "screens");
-const CLS = { btn: ".sapMBtn,.sapMMenuBtn", seg: ".sapMSegBBtn", tab: ".sapMITBFilter", sf: ".sapMSF", slt: ".sapMSlt", sw: ".sapMSwt", lnk: ".sapMLnk", menu: ".sapMMenuBtn" };
+const CLS = { btn: ".sapMBtn,.sapMMenuBtn", seg: ".sapMSegBBtn", tab: ".sapMITBFilter", sf: ".sapMSF", slt: ".sapMSlt", sw: ".sapMSwt", lnk: ".sapMLnk", menu: ".sapMMenuBtn", vf: ".repoioAlpVf", tag: ".sapMGenericTag" };
 
 async function locate(page, hl) {
   return page.evaluate(({ hl, sel }) => {

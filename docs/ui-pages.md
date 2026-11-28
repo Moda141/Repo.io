@@ -27,9 +27,12 @@
    "Request a change" and "Add relationship" entries.
    Golden records are never edited inline. [J2]
    Prototype: **Golden records management** — one page per entity in
-   the navigation (only granted domains), each a List Report (repository
-   choice, the repository's KPIs, variant, filter bar, Adapt Filters,
-   Go) whose columns and filters follow the repository's model; the
+   the navigation (only granted domains), each an analytical list like
+   Reference data (repository choice, the repository's KPIs in the
+   title, visual filters — data quality, the model's two coded
+   attributes, source system — or the compact filter bar, tabs by
+   editing status) whose columns and filters follow the repository's
+   model; the
    record as an Object Page (anchor bar with sub-sections, provenance
    on every value) and a column-level lineage page for one customer.
 
@@ -131,7 +134,10 @@
        Prototype: tabs All open · Waiting for me · My requests · Needs
        attention · Applying · Closed (7 days); per row the current step,
        who holds it (SLA owner kept on delegation) and the SLA. A request
-       opens on its own page: progress per step, changes against the
+       opens on its own page: a process flow (a lane per workflow step
+       with a status ring, a card per step with who acted and when — the
+       look of SAP Fiori Process Flow, drawn as a custom control because
+       `sap.suite.ui.commons.ProcessFlow` ships with SAPUI5 only), changes against the
        golden values, duplicate check outcome, write-back with the
        three-value conflict review, approve / send back / reject, and
        the audit with template and workflow versions.
@@ -139,10 +145,13 @@
        - **(→) Templates catalog** — what requesters pick from:
          role-filtered, grouped by domain; opens the request form with
          reference lists and duplicate check. [J3]
-         Prototype: cards per template (target system, account type,
-         checks, attachments, the workflow steps, or why it is not
-         available yet); the form reuses the studio's renderer with the
-         duplicate check and the workflow steps beside it.
+         Prototype: an analytical list like Reference data — visual
+         filters (domain, request type, availability, target system) or
+         compact filters, tabs (All · Favourites · Recent · Not available),
+         then one row per template grouped by domain (target system,
+         account type, checks, attachments, the workflow steps, or why it
+         is not available yet); the form reuses the studio's renderer
+         with the duplicate check and the workflow steps beside it.
        - **(+) Template authoring** — steward side: a list of templates
          (domain, request type, status, version, usage) and the
          **template studio** (ADR-0015): fields from the schema ·
