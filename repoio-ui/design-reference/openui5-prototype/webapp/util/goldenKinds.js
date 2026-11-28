@@ -26,7 +26,7 @@ sap.ui.define([], function () {
 			icon: "sap-icon://shipping-status", color: "Accent8",
 			a: { cell: function (r, c) { return { v: c.T("gr.pt." + r.partnerType), sub: r.mobile, subLtr: true }; }, key: function (r) { return r.partnerType; }, label: function (k, c) { return c.T("gr.pt." + k); } },
 			b: { cell: function (r, c) { return r.taxNumber ? { v: r.taxNumber } : { v: c.T("gr.missing"), state: "Warning" }; }, text: function (r) { return r.taxNumber; }, ltr: true },
-			c: { cell: function (r, c) { return { v: c.list("GOVERNORATE", r.state), sub: r.city }; }, key: function (r) { return r.state; }, label: function (k, c) { return c.list("GOVERNORATE", k); } },
+			c: { cell: function (r, c) { return { v: c.list("GOVERNORATE", r.state), sub: c.ar ? r.city : (r.cityEn || r.city) }; }, key: function (r) { return r.state; }, label: function (k, c) { return c.list("GOVERNORATE", k); } },
 			variants: { noTax: { flag: true } }, flag: function (r) { return !r.taxNumber; },
 			record: { groups: { basic: ["partner_id", "name", "partner_type"], contact: ["mobile_1", "phone"], address: ["state_id", "city"], type: ["tax_number"] }, ltr: ["partner_id", "mobile_1", "phone", "tax_number"] }
 		},
@@ -34,10 +34,10 @@ sap.ui.define([], function () {
 			icon: "sap-icon://supplier", color: "Accent1",
 			a: { cell: function (r, c) { return { v: c.list("VENDOR_GROUP", r.vendorGroup), sub: c.list("PAYMENT_TERMS", r.paymentTerms) }; }, key: function (r) { return r.vendorGroup; }, label: function (k, c) { return c.list("VENDOR_GROUP", k); } },
 			b: { cell: function (r) { return { v: r.taxNumber }; }, text: function (r) { return r.taxNumber; }, ltr: true },
-			c: { cell: function (r, c) { return { v: c.list("GOVERNORATE", r.state), sub: r.city }; }, key: function (r) { return r.state; }, label: function (k, c) { return c.list("GOVERNORATE", k); } },
+			c: { cell: function (r, c) { return { v: c.list("GOVERNORATE", r.state), sub: c.ar ? r.city : (r.cityEn || r.city) }; }, key: function (r) { return r.state; }, label: function (k, c) { return c.list("GOVERNORATE", k); } },
 			d: { cell: function (r, c) {
 				return r.blocked ? { v: c.T("gr.blocked"), state: "Error", icon: "sap-icon://locked" }
-					: { v: c.T("gr.banks", [r.banks]), sub: c.T(r.bankVerified ? "gr.bankOk" : "gr.bankNot"), state: r.bankVerified ? "Success" : "Warning", icon: r.bankVerified ? "sap-icon://shield" : "sap-icon://alert" };
+					: { v: c.T(r.banks === 1 ? "gr.bank1" : "gr.banks", [r.banks]), sub: c.T(r.bankVerified ? "gr.bankOk" : "gr.bankNot"), state: r.bankVerified ? "Success" : "Warning", icon: r.bankVerified ? "sap-icon://shield" : "sap-icon://alert" };
 			} },
 			variants: { unverified: { flag: true } }, flag: function (r) { return !r.bankVerified; },
 			record: { groups: { basic: ["vendor_id", "name", "tax_number"], contact: ["phone", "email"], address: ["city", "country"], type: [] }, ltr: ["vendor_id", "tax_number", "phone", "email"] }

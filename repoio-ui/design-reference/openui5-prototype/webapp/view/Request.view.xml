@@ -85,20 +85,10 @@
 			<uxap:ObjectPageSection title="{i18n>rq.s.progress}" titleUppercase="false">
 				<uxap:subSections>
 					<uxap:ObjectPageSubSection title="{i18n>rq.s.progress}" titleUppercase="false">
-						<FlexBox wrap="Wrap" renderType="Bare" items="{rq>/steps}" class="repoioRqSteps">
-							<VBox renderType="Bare" class="repoioRqStep">
-								<customData><core:CustomData key="state" value="{rq>state}" writeToDom="true"/></customData>
-								<HBox alignItems="Center" renderType="Bare" class="repoioRqStepHead">
-									<core:Icon src="{rq>icon}" class="repoioRqStepIcon"/>
-									<Text text="{rq>stateText}" class="repoioRqStepState"/>
-								</HBox>
-								<Text text="{rq>name}" class="repoioRqStepName"/>
-								<HBox alignItems="Center" renderType="Bare" visible="{= !!${rq>person} }" class="repoioPersonLine">
-									<rc:PersonLink name="{rq>person}" showName="true"/>
-								</HBox>
-								<Text text="{rq>sub}" class="repoioUmMuted" visible="{= !!${rq>sub} }"/>
-							</VBox>
-						</FlexBox>
+						<!-- The request as a process flow: a lane per workflow step, a card per step with who acted and when -->
+						<ScrollContainer horizontal="true" vertical="false" width="100%">
+							<rc:ProcessFlow lanes="{rq>/pfLanes}" nodes="{rq>/pfNodes}"/>
+						</ScrollContainer>
 					</uxap:ObjectPageSubSection>
 				</uxap:subSections>
 			</uxap:ObjectPageSection>

@@ -85,7 +85,27 @@ sap.ui.define([
 					name: s.kind === "apply" ? TT("cr.step.apply") : s.kind === "writeback" ? TT("cr.step.writeback", [that._sysName(s.system)]) : (ar ? s.ar : s.en),
 					person: human ? (state === "done" && e ? e.who : i === r.step && r.assignee ? r.assignee : s.owner) : "", sub: sub };
 			});
-			if (r.status === "sentBack") { stepRows.unshift({ state: "paused", stateText: TT("rq.ss.paused"), icon: "sap-icon://undo", name: TT("or.step.sentBack"), person: r.requester, sub: sla.due ? TT("or.due", [sla.due]) : "" }); }
+			// Process flow: the request lane, then a lane per step; one card per lane says who acted, when, and how it ended
+			var at = function (ev, step) { var e = (r.history || []).filter(function (x) { return x.ev === ev && (!step || x.step === step); }).pop(); return e; },
+				rej = at("rejected"), sentBack = r.status === "sentBack", sbe = at("sentBack"), PS = function (k) { return that.personLabel(k); },
+				pfLanes = [{ title: TT("rq.pf.request"), icon: "sap-icon://request", state: sentBack ? "paused" : r.status === "cancelled" ? "stopped" : "done" }],
+				pfNodes = [{ lane: 0, title: r.id, sub: ar ? t.ar : t.en, statusState: sentBack ? "Warning" : r.status === "cancelled" ? "None" : "Success",
+					statusIcon: sentBack ? "sap-icon://undo" : r.status === "cancelled" ? "sap-icon://cancel" : "sap-icon://paper-plane",
+					status: sentBack ? TT("rq.pf.sentBack") : r.status === "cancelled" ? TT("cr.st.cancelled") : TT("rq.pf.submitted"),
+					lines: sentBack ? [PS(r.requester) + " · " + TT("or.due", [sla.due || ""]), sbe ? TT("rq.pf.by", [PS(sbe.who), sbe.at]) : ""] : [PS(r.requester), r.submitted] }];
+			steps.forEach(function (s, i) {
+				var row = stepRows[i], human = Req.isHuman(s), e = s.kind === "apply" ? at("applied") : s.kind === "writeback" ? at("written") : doneBy[s.key],
+					st = row.state, node = { lane: i + 1, title: row.name, sub: row.person ? PS(row.person) + (human ? " · " + (ar ? s.teamAr : s.teamEn) : "") : TT("rq.system"), lines: [] };
+				pfLanes.push({ title: row.name, icon: STEP_ICON[s.kind], state: rej && rej.step === s.key ? "blocked" : st });
+				if (rej && rej.step === s.key) { node.status = TT("cr.st.rejected"); node.statusState = "Error"; node.statusIcon = "sap-icon://decline"; node.lines = [TT("rq.pf.by", [PS(rej.who), rej.at])]; }
+				else if (st === "done") { node.status = TT(human ? "rq.pf.approved" : s.kind === "apply" ? "rq.pf.applied" : "rq.pf.written"); node.statusState = "Success"; node.statusIcon = "sap-icon://sys-enter-2"; node.lines = [e ? e.at : ""]; }
+				else if (st === "blocked") { node.status = TT("cr.st." + r.status); node.statusState = "Error"; node.statusIcon = r.status === "conflict" ? "sap-icon://alert" : "sap-icon://error"; node.lines = [TT("rq.step.since", [r.stepStarted])]; }
+				else if (st === "paused") { node.status = TT("cr.st.waiting"); node.statusState = "Warning"; node.statusIcon = "sap-icon://past"; node.lines = [TT("rq.step.since", [(r.wb || {}).waitingSince || r.stepStarted])]; }
+				else if (st === "current") { node.status = TT(human ? "rq.pf.inApproval" : "rq.pf.inProcess"); node.statusState = "Information"; node.statusIcon = human ? "sap-icon://pending" : "sap-icon://synchronize"; node.lines = human && sla.due ? [TT("or.due", [sla.due])] : [r.stepStarted]; }
+				else if (st === "stopped") { node.status = TT("rq.ss.stopped"); node.statusState = "None"; node.statusIcon = "sap-icon://cancel"; }
+				else { node.status = TT("rq.pf.planned"); node.statusState = "None"; node.statusIcon = "sap-icon://appointment-2"; node.planned = true; node.lines = human ? [TT("rf.flow.sla", [s.slaH])] : [TT("rf.flow.auto")]; }
+				pfNodes.push(node);
+			});
 			// Values: what a create request carries, or the fields a change request changes
 			var isChange = !!r.changes, values;
 			if (isChange) {
@@ -122,7 +142,7 @@ sap.ui.define([
 				tplText: (ar ? t.ar : t.en) + " · v" + r.tplVersion, whereText: (d ? this.domainName(d) : t.domain) + " · " + TT("ts.type." + t.type) + " · " + this._sysName(t.target),
 				wfText: (ar ? wf.ar : wf.en) + " · " + (r.wfVersion || W.version || "v1"), wfSub: TT("rq.wfSub", [steps.filter(Req.isHuman).length, wf.writeback ? this._sysName(wf.writeback) : TT("rq.noWb")]),
 				requester: r.requester, submittedText: TT("rq.submitted", [r.submitted]),
-				steps: stepRows,
+				steps: stepRows, pfLanes: pfLanes, pfNodes: pfNodes,
 				valuesTitle: TT(isChange ? "rq.s.changes" : "rq.s.values"), valuesHint: TT(isChange ? "rq.changesHint" : "rq.valuesHint", [sys]), isChange: isChange,
 				newCol: TT(isChange ? "rq.c.proposed" : "rq.c.value"), values: values,
 				dupOn: !!t.settings.matchCheck, dupText: TT("rq.dup." + mt.state, [mt.by ? this.personLabel(mt.by) : ""]), dupState: dupMap[mt.state][0], dupIcon: dupMap[mt.state][1],

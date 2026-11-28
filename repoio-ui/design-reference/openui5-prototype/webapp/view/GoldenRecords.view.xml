@@ -1,10 +1,11 @@
 <mvc:View controllerName="repoio.proto.controller.GoldenRecords"
 	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.proto.control">
-	<!-- J2: golden records of one entity (SAP Fiori List Report, like Product Master): one page per domain in the navigation,
-	     shown only for the domains the user's role grants. A repository choice (a domain holds one or more, ADR-0001), the
-	     repository's KPIs, a filter bar with Adapt Filters and Go, then the records table whose columns follow the repository's
-	     model. Read only: a golden record changes only through a change request (J3). -->
-	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="true" headerPinned="false" class="repoioEdge repoioGrList">
+	<!-- J2: golden records of one entity, in the analytical list layout of Reference data: one page per domain in the
+	     navigation, shown only for the domains the user's role grants. The repository choice (a domain holds one or more,
+	     ADR-0001) and its KPI tags in the title; visual or compact filters (compact: Adapt Filters and Go); tabs by editing
+	     status; then the records table whose columns follow the repository's model. Read only: a golden record changes only
+	     through a change request (J3). -->
+	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="true" headerPinned="false" class="repoioEdge repoioDq repoioGrList">
 		<f:title>
 			<f:DynamicPageTitle>
 				<f:heading>
@@ -23,10 +24,27 @@
 				<f:expandedContent>
 					<Text text="{view>/gr/sampleNote}" class="repoioUmMuted"/>
 				</f:expandedContent>
+				<!-- KPI tags: the repository's headline numbers (the whole repository, not the sample) -->
+				<f:content>
+					<FlexBox wrap="Wrap" renderType="Bare" items="{view>/gr/kpis}" class="repoioGrKpiTags" visible="{= ${view>/gr/state} === 'ok' }">
+						<GenericTag text="{view>label}" status="{view>state}" design="StatusIconHidden" tooltip="{view>sub}" class="repoioGrKpiTag">
+							<value><ObjectNumber number="{view>value}" unit="{view>unit}" state="{view>state}" emphasized="true"/></value>
+						</GenericTag>
+					</FlexBox>
+				</f:content>
 				<f:snappedContent>
 					<Text text="{view>/gr/filterSummary}" class="repoioUmMuted"/>
 				</f:snappedContent>
 				<f:actions>
+					<Select selectedKey="{view>/gr/repo}" items="{view>/gr/repos}" change=".onRepo" visible="{= ${view>/gr/repos}.length > 1 }" tooltip="{i18n>gr.f.repo}" width="15rem">
+						<core:Item key="{view>key}" text="{view>text}"/>
+					</Select>
+					<SegmentedButton selectedKey="{view>/gr/filterMode}" visible="{= ${view>/gr/state} === 'ok' }">
+						<items>
+							<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
+							<SegmentedButtonItem key="visual" icon="sap-icon://filter-analytics" tooltip="{i18n>rp.visual}"/>
+						</items>
+					</SegmentedButton>
 					<Button text="{i18n>gr.newRequest}" icon="sap-icon://add-document" type="Emphasized" press=".onCreate" visible="{= ${view>/gr/state} === 'ok' }"/>
 					<Button icon="sap-icon://action" type="Transparent" tooltip="{i18n>gr.share}" press=".onShare"/>
 				</f:actions>
@@ -35,16 +53,35 @@
 		<f:header>
 			<f:DynamicPageHeader pinnable="true">
 				<VBox renderType="Bare" class="repoioGrFilterBar">
-					<!-- The repository's headline numbers (the whole repository, not the sample) -->
-					<FlexBox wrap="Wrap" renderType="Bare" class="repoioOrKpis repoioGrKpis" items="{view>/gr/kpis}" visible="{= ${view>/gr/kpis}.length > 0 }">
-						<VBox renderType="Bare" class="repoioOrKpi">
-							<Text text="{view>label}" class="repoioGrKpiLabel"/>
-							<ObjectNumber number="{view>value}" unit="{view>unit}" state="{view>state}" class="repoioOrKpiNum"/>
-							<Text text="{view>sub}" class="repoioUmMuted"/>
+					<!-- Visual filters: each chart counts the records the other filters leave; a click toggles a filter at once -->
+					<HBox class="repoioAlpVisual" visible="{= ${view>/gr/filterMode} === 'visual' &amp;&amp; ${view>/gr/state} === 'ok' }" renderType="Bare">
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>gr.f.quality}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfGrQ" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="quality"/></rc:customData>
+							</rc:EChart>
 						</VBox>
-					</FlexBox>
-					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters">
-						<VBox class="repoioGrFilter" visible="{= ${view>/gr/repos}.length > 0 }">
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{view>/gr/h/a}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfGrA" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="a"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{view>/gr/h/c}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfGrC" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="c"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>gr.f.src}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfGrSrc" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="src"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+					</HBox>
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= ${view>/gr/filterMode} === 'compact' || ${view>/gr/state} !== 'ok' }">
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/repos}.length > 0 &amp;&amp; ${view>/gr/state} !== 'ok' }">
 							<Label text="{i18n>gr.f.repo}" labelFor="grRepo"/>
 							<Select id="grRepo" selectedKey="{view>/gr/repo}" items="{view>/gr/repos}" width="100%" change=".onRepo">
 								<core:Item key="{view>key}" text="{view>text}"/>
@@ -113,6 +150,15 @@
 		<f:content>
 			<VBox renderType="Bare">
 				<MessageStrip text="{i18n>gr.archivedNote}" type="Warning" showIcon="true" visible="{view>/gr/archived}" class="repoioGrStrip"/>
+				<IconTabHeader selectedKey="{view>/gr/tab}" select=".onTab" mode="Inline" class="repoioDqTabs" visible="{= ${view>/gr/state} === 'ok' }">
+					<items>
+						<IconTabFilter key="all" text="{view>/gr/tabs/all}"/>
+						<IconTabFilter key="unchanged" text="{view>/gr/tabs/unchanged}"/>
+						<IconTabFilter key="openCr" text="{view>/gr/tabs/openCr}"/>
+						<IconTabFilter key="review" text="{view>/gr/tabs/review}"/>
+					</items>
+				</IconTabHeader>
+				<Text text="{view>/gr/tabHint}" class="repoioUmMuted repoioDqTabHint" visible="{= ${view>/gr/state} === 'ok' }"/>
 				<MessageStrip text="{view>/gr/staleText}" type="Information" showIcon="true" visible="{view>/gr/stale}" class="repoioGrStrip"/>
 				<!-- No access, no repository yet, or a draft repository: the page says so instead of showing an empty table -->
 				<IllustratedMessage visible="{= ${view>/gr/state} !== 'ok' }" illustrationType="{= ${view>/gr/state} === 'noAccess' ? 'sapIllus-ErrorScreen' : 'sapIllus-NoData' }"
@@ -159,7 +205,7 @@
 								<Text text="{view>a}" wrapping="false"/>
 								<Text text="{view>aSub}" class="repoioUmMuted" wrapping="false" visible="{= !!${view>aSub} }"/>
 							</VBox>
-							<ObjectStatus text="{view>b}" state="{view>bState}" class="repoioMono" textDirection="LTR"/>
+							<ObjectStatus text="{view>b}" state="{view>bState}" class="repoioMono repoioNoWrap" textDirection="LTR"/>
 							<VBox renderType="Bare">
 								<Text text="{view>c}" wrapping="false"/>
 								<Text text="{view>cSub}" class="repoioUmMuted" textDirection="{view>cDir}" wrapping="false" visible="{= !!${view>cSub} }"/>
