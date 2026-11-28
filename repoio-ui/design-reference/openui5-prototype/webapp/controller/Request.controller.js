@@ -108,8 +108,9 @@ sap.ui.define([
 				var dl = (r.history || []).filter(function (x) { return x.ev === "delegated" && (x.step === s.key || (!x.step && i === r.step)); });
 				node.deleg = dl.map(function (x, j) {
 					var active = st === "current" && j === dl.length - 1 && r.assignee === x.to, back = x.to === s.owner, note = ar ? (x.noteAr || x.note) : (x.noteEn || x.note);
-					return { title: TT(back ? "rq.pf.dlBack" : active ? "rq.pf.dlActive" : "rq.pf.dlTitle"), text: TT(back ? "rq.pf.handedBack" : "rq.pf.delegated", [PS(x.who), PS(x.to)]), icon: back ? "sap-icon://undo" : "sap-icon://forward",
-						past: st === "current" && !active, lines: [x.at, note ? "“" + note + "”" : "", active ? TT("or.slaOwner", [PS(s.owner)]) : ""] };
+					return { title: TT(back ? "rq.pf.dlBack" : "rq.pf.dlTitle"), sub: TT(back ? "rq.pf.handedBack" : "rq.pf.delegated", [PS(x.who), PS(x.to)]),
+						status: TT(back ? "rq.pf.dlBack" : active ? "rq.pf.dlActive" : "rq.pf.dlDone"), statusState: active ? "Information" : "None",
+						statusIcon: back ? "sap-icon://undo" : "sap-icon://forward", lines: [x.at, note ? "“" + note + "”" : "", active ? TT("or.slaOwner", [PS(s.owner)]) : ""] };
 				});
 				if (st === "done" && human && e && (e.onBehalf || (e.who !== s.owner && dl.length))) { node.lines.push(TT("rq.pf.onBehalf", [PS(e.onBehalf || s.owner)])); }
 				pfNodes.push(node);

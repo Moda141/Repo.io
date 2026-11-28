@@ -138,7 +138,7 @@
        with a status ring, a card per step with who acted and when — the
        look of SAP Fiori Process Flow, drawn as a custom control because
        `sap.suite.ui.commons.ProcessFlow` ships with SAPUI5 only; a delegation
-       shows as its own card under the card of the step it happened in — from whom, to
+       shows as a card of the same kind under the card of the step it happened in — from whom, to
        whom, when, the note, and that the SLA stays with the step owner;
        an approval by a delegate reads "on behalf of" the owner; the
        holder can delegate or hand the task back), changes against the
