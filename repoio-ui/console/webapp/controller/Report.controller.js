@@ -28,6 +28,8 @@ sap.ui.define([
 			oM.dataLoaded().then(function () {
 				var r = oM.getProperty("/reports").filter(function (x) { return x.id === sId; })[0] || oM.getProperty("/reports")[0],
 					ar = that.lang() === "ar", vm = that.viewModel(), alp = oM.getProperty("/alp");
+				// No report published yet (analytics, M10): the page keeps its empty layout
+				if (!r || !alp || !alp.dims) { vm.setProperty("/rp/title", that.text("nav.reports")); return; }
 				that._report = r;
 				that._alp = alp;
 				that._dimText = {};
