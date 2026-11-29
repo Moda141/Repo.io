@@ -136,6 +136,13 @@
 									<t:label><Label text="{i18n>repo.type}"/></t:label>
 									<t:template><Text text="{view>kindText}"/></t:template>
 								</t:Column>
+								<t:Column width="11rem">
+									<t:label><Label text="{i18n>sens.c.cls}"/></t:label>
+									<t:template><VBox renderType="Bare">
+										<ObjectStatus text="{view>clsText}" state="{view>clsState}" icon="{view>clsIcon}"/>
+										<Text text="{view>maskText}" class="repoioUmMuted" visible="{= !!${view>maskText} }"/>
+									</VBox></t:template>
+								</t:Column>
 								<t:Column minWidth="120">
 									<t:label><Label text="{i18n>repo.matchRole}"/></t:label>
 									<t:template><Text text="{view>role}"><customData><core:CustomData key="rc" value="{= ${view>role} === '—' ? 'muted' : 'none' }" writeToDom="true"/></customData></Text></t:template>
@@ -146,6 +153,44 @@
 								</t:Column>
 							</t:columns>
 						</t:Table>
+					</uxap:ObjectPageSubSection>
+				</uxap:subSections>
+			</uxap:ObjectPageSection>
+
+			<!-- Access to sensitive data (ADR-0022 amendment): who sees this repository's sensitive values unmasked -->
+			<uxap:ObjectPageSection id="secAccess" title="{view>/rp/accTab}" titleUppercase="false">
+				<uxap:subSections>
+					<uxap:ObjectPageSubSection title="{view>/rp/accTab}" titleUppercase="false" showTitle="false">
+						<VBox renderType="Bare">
+							<MessageStrip text="{view>/rp/acc/note}" type="Information" showIcon="true" customIcon="sap-icon://locked" class="sapUiTinyMarginBottom"/>
+							<Text text="{view>/rp/acc/mineText}" class="repoioUmMuted sapUiTinyMarginBottom"/>
+							<Table items="{view>/rp/acc/rows}" class="repoioDenseTable" noDataText="{i18n>sens.none}">
+								<headerToolbar>
+									<OverflowToolbar style="Clear">
+										<Title text="{view>/rp/acc/title}" level="H3" titleStyle="H5"/>
+										<ToolbarSpacer/>
+										<Button text="{i18n>sens.add}" icon="sap-icon://add" type="Transparent" enabled="{view>/rp/acc/canEdit}" tooltip="{= ${view>/rp/acc/canEdit} ? '' : ${i18n>sens.ownerOnly} }" press=".onAccessAdd"/>
+									</OverflowToolbar>
+								</headerToolbar>
+								<columns>
+									<Column><Text text="{i18n>sens.c.who}"/></Column>
+									<Column><Text text="{i18n>sens.c.type}"/></Column>
+									<Column width="3rem" hAlign="Center"/>
+								</columns>
+								<ColumnListItem>
+									<HBox alignItems="Center" renderType="Bare">
+										<core:Icon src="{view>icon}" visible="{= ${view>kind} === 'team' }" class="sapUiTinyMarginEnd"/>
+										<rc:PersonLink name="{view>person}" showName="true" visible="{= ${view>kind} === 'user' }"/>
+										<VBox renderType="Bare" visible="{= ${view>kind} === 'team' }">
+											<Text text="{view>name}" class="repoioGrName"/>
+											<Text text="{view>sub}" class="repoioUmMuted"/>
+										</VBox>
+									</HBox>
+									<Text text="{= ${view>kind} === 'team' ? ${i18n>um.type.team} : ${view>sub} }"/>
+									<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>sens.remove}" enabled="{view>/rp/acc/canEdit}" press=".onAccessRemove"/>
+								</ColumnListItem>
+							</Table>
+						</VBox>
 					</uxap:ObjectPageSubSection>
 				</uxap:subSections>
 			</uxap:ObjectPageSection>

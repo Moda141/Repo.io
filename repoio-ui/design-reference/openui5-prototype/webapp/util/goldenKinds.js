@@ -9,12 +9,12 @@ sap.ui.define([], function () {
 
 	var KIND_OF_REPO = { "customer-master": "customer", schools: "customer", distribution: "partner", "vendor-master": "vendor", catalog: "book", digital: "book" };
 
-	/* ctx: { T: text function, ar: bool, list(listCode, code): label, gov(code): name, seg(key): segment label, n(number): text } */
+	/* ctx: { T: text function, ar: bool, mask(col, value): the value as the reader may see it (ADR-0022), list(listCode, code): label, gov(code): name, seg(key): segment label, n(number): text } */
 	var KINDS = {
 		customer: {
 			icon: "sap-icon://customer", color: "Accent6",
 			a: { cell: function (r, c) { return { v: c.seg(r.segment), sub: c.T("gr.acct", [r.accountType]) }; }, key: function (r) { return r.segment; } },
-			b: { cell: function (r) { return { v: r.mobile }; }, text: function (r) { return r.mobile; }, ltr: true },
+			b: { col: "mobile_1", cell: function (r) { return { v: r.mobile }; }, text: function (r) { return r.mobile; }, ltr: true },
 			c: { cell: function (r, c) { return { v: c.gov(r.state), sub: r.territory, subLtr: true }; }, key: function (r) { return r.state; }, label: function (k, c) { return c.gov(k); } },
 			variants: { teachers: { a: ["teacher"] } },
 			record: {
@@ -27,8 +27,8 @@ sap.ui.define([], function () {
 		},
 		partner: {
 			icon: "sap-icon://shipping-status", color: "Accent8",
-			a: { cell: function (r, c) { return { v: c.T("gr.pt." + r.partnerType), sub: r.mobile, subLtr: true }; }, key: function (r) { return r.partnerType; }, label: function (k, c) { return c.T("gr.pt." + k); } },
-			b: { cell: function (r, c) { return r.taxNumber ? { v: r.taxNumber } : { v: c.T("gr.missing"), state: "Warning" }; }, text: function (r) { return r.taxNumber; }, ltr: true },
+			a: { cell: function (r, c) { return { v: c.T("gr.pt." + r.partnerType), sub: c.mask ? c.mask("mobile_1", r.mobile) : r.mobile, subLtr: true }; }, key: function (r) { return r.partnerType; }, label: function (k, c) { return c.T("gr.pt." + k); } },
+			b: { col: "tax_number", cell: function (r, c) { return r.taxNumber ? { v: r.taxNumber } : { v: c.T("gr.missing"), state: "Warning" }; }, text: function (r) { return r.taxNumber; }, ltr: true },
 			c: { cell: function (r, c) { return { v: c.list("GOVERNORATE", r.state), sub: c.ar ? r.city : (r.cityEn || r.city) }; }, key: function (r) { return r.state; }, label: function (k, c) { return c.list("GOVERNORATE", k); } },
 			variants: { noTax: { flag: true } }, flag: function (r) { return !r.taxNumber; },
 			record: { required: ["name", "partner_type", "mobile_1", "state_id", "tax_number"], groups: { basic: ["partner_id", "name", "partner_type"], contact: ["mobile_1", "phone"], address: ["state_id", "city"], type: ["tax_number"] }, ltr: ["partner_id", "mobile_1", "phone", "tax_number"] }
@@ -36,7 +36,7 @@ sap.ui.define([], function () {
 		vendor: {
 			icon: "sap-icon://supplier", color: "Accent1",
 			a: { cell: function (r, c) { return { v: c.list("VENDOR_GROUP", r.vendorGroup), sub: c.list("PAYMENT_TERMS", r.paymentTerms) }; }, key: function (r) { return r.vendorGroup; }, label: function (k, c) { return c.list("VENDOR_GROUP", k); } },
-			b: { cell: function (r) { return { v: r.taxNumber }; }, text: function (r) { return r.taxNumber; }, ltr: true },
+			b: { col: "tax_number", cell: function (r) { return { v: r.taxNumber }; }, text: function (r) { return r.taxNumber; }, ltr: true },
 			c: { cell: function (r, c) { return { v: c.list("GOVERNORATE", r.state), sub: c.ar ? r.city : (r.cityEn || r.city) }; }, key: function (r) { return r.state; }, label: function (k, c) { return c.list("GOVERNORATE", k); } },
 			d: { cell: function (r, c) {
 				return r.blocked ? { v: c.T("gr.blocked"), state: "Error", icon: "sap-icon://locked" }

@@ -1236,5 +1236,50 @@
 			"jobs.monitor",
 			"sync.manage"
 		]
+	},
+	"sensitiveAccess": {
+		"customer-master": {
+			"teams": [
+				"t-mdm",
+				"t-custdata"
+			],
+			"users": []
+		},
+		"schools": {
+			"teams": [
+				"t-custdata"
+			],
+			"users": []
+		},
+		"distribution": {
+			"teams": [],
+			"users": [
+				"سارة عادل"
+			]
+		},
+		"vendor-master": {
+			"teams": [
+				"t-vendordata"
+			],
+			"users": []
+		},
+		"authors": {
+			"teams": [
+				"t-rights"
+			],
+			"users": []
+		},
+		"catalog": {
+			"teams": [
+				"t-bookmeta"
+			],
+			"users": []
+		},
+		"digital": {
+			"teams": [
+				"t-bookmeta"
+			],
+			"users": []
+		}
 	}
 }

@@ -5,7 +5,7 @@
  * the repository (Iceberg), never from the index. Here the index is built in the browser from the sample models so the
  * page can be tried: Arabic-aware normalisation, prefix matching on every word, IDs and phone numbers, facets.
  */
-sap.ui.define(["repoio/proto/util/people"], function (people) {
+sap.ui.define(["repoio/proto/util/people", "repoio/proto/util/sensitive"], function (people, Sens) {
 	"use strict";
 
 	/* Arabic + Latin normalisation, one output character per input character where possible (so matches can be
@@ -92,15 +92,17 @@ sap.ui.define(["repoio/proto/util/people"], function (people) {
 					args: { source: k, schema: t.schema, table: t.id }, keys: t.id + " " + t.schema, sources: [k], metric: t.quality, metricState: t.qualityState });
 			});
 		});
+		// Sensitive values (phones, national IDs) are searchable only by people with access to the repository (ADR-0022)
+		var UU = M("users"), meName = (M("templates") || {}).me;
 		Object.keys((G.repos || {})).forEach(function (rk) {
-			var rows = G.repos[rk].rows || [], details = G.repos[rk].details || {};
+			var rows = G.repos[rk].rows || [], details = G.repos[rk].details || {}, sens = Sens.hasAccess(UU, rk, meName);
 			rows.forEach(function (r) {
 				var det = details[r.id] || {}, a = {};
 				(det.prov || []).forEach(function (p) { a[p.col] = p.value; });
 				add({ type: "golden", raw: { row: r, a: a, rows: det.sourceRows || [], history: det.history || [] }, id: r.id, title: r.name, sub: (dom[(D.repos[rk] || {}).domainId] || "") + " › " + (repoName[rk] || rk), desc: [r.stateName, r.territory].filter(Boolean).join(" · "),
 					domain: (D.repos[rk] || {}).domainId, owner: r.changedBy, updated: r.changed, icon: "sap-icon://employee", route: "goldenRecord",
-					args: { repo: rk, id: r.id }, keys: [r.segment, r.territory, a.national_id].concat((det.sourceRows || []).map(function (x) { return x.key; })).filter(Boolean).join(" "),
-					phones: [r.mobile, a.mobile_1, a.mobile_2, a.phone, a.whatsapp, a.contact_mobile].filter(Boolean),
+					args: { repo: rk, id: r.id }, keys: [r.segment, r.territory, sens ? a.national_id : ""].concat((det.sourceRows || []).map(function (x) { return x.key; })).filter(Boolean).join(" "),
+					phones: sens ? [r.mobile, a.mobile_1, a.mobile_2, a.phone, a.whatsapp, a.contact_mobile].filter(Boolean) : [],
 					sources: r.sources, metric: r.quality, metricState: r.quality >= 90 ? "Success" : r.quality >= 75 ? "Warning" : "Error" });
 			});
 		});

@@ -167,6 +167,7 @@
 						<Button text="{i18n>gr.e.openDomain}" visible="{= ${view>/gr/state} !== 'noAccess' }" press=".onDomain"/>
 					</additionalContent>
 				</IllustratedMessage>
+				<MessageStrip text="{view>/gr/maskText}" type="Information" showIcon="true" customIcon="sap-icon://locked" visible="{= ${view>/gr/state} === 'ok' &amp;&amp; ${view>/gr/masked} }" class="sapUiSmallMarginBeginEnd sapUiTinyMarginBottom"/>
 				<Table id="grTable" visible="{= ${view>/gr/state} === 'ok' }" items="{view>/gr/rows}" mode="MultiSelect" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall"
 					class="repoioDenseTable repoioGrTable" noDataText="{view>/gr/noData}" sticky="ColumnHeaders,HeaderToolbar">
 					<headerToolbar>
@@ -207,7 +208,7 @@
 								<Text text="{view>a}" wrapping="false"/>
 								<Text text="{view>aSub}" class="repoioUmMuted" wrapping="false" visible="{= !!${view>aSub} }"/>
 							</VBox>
-							<ObjectStatus text="{view>b}" state="{view>bState}" class="repoioMono repoioNoWrap" textDirection="LTR"/>
+							<ObjectStatus text="{view>b}" state="{view>bState}" icon="{= ${view>bMasked} ? 'sap-icon://locked' : '' }" tooltip="{= ${view>bMasked} ? ${view>/gr/maskTip} : '' }" class="repoioMono repoioNoWrap" textDirection="LTR"/>
 							<VBox renderType="Bare">
 								<Text text="{view>c}" wrapping="false"/>
 								<Text text="{view>cSub}" class="repoioUmMuted" textDirection="{view>cDir}" wrapping="false" visible="{= !!${view>cSub} }"/>

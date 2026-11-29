@@ -19,8 +19,9 @@ sap.ui.define([
 	"repoio/proto/util/visualFilter",
 	"sap/m/VBox",
 	"sap/m/ObjectStatus",
-	"sap/m/MessageStrip"
-], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip) {
+	"sap/m/MessageStrip",
+	"repoio/proto/util/sensitive"
+], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens) {
 	"use strict";
 
 	var FILTERS = ["status", "id", "name", "b", "a", "c", "src", "quality"],
@@ -50,7 +51,7 @@ sap.ui.define([
 		_onMatched: function (oEvent) {
 			var that = this, a = oEvent.getParameter("arguments") || {}, q = a["?query"] || {}, C = this.getOwnerComponent(), oG = C.getModel("golden"),
 				oR = C.getModel("rules");
-			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded(), C.getModel("templates").dataLoaded(), C.getModel("requests").dataLoaded(), C.bundleReady]).then(function () {
+			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded(), C.getModel("templates").dataLoaded(), C.getModel("requests").dataLoaded(), C.getModel("users").dataLoaded(), C.bundleReady]).then(function () {
 				that._g = oG.getData();
 				var repos = that.data().getProperty("/repos") || {}, vm = that.viewModel(), sRepo = a.repo || q.repo,
 					domain = a.domain || (sRepo && repos[sRepo] ? repos[sRepo].domainId : "customers");
@@ -84,8 +85,17 @@ sap.ui.define([
 				list: function (l, code) { var v = (((T.refLists || {})[l] || {}).values || []).filter(function (x) { return x.code === String(code); })[0]; return v ? (ar ? v.ar : v.en) : (code || "—"); },
 				gov: function (k) { return that.text("gov." + k); },
 				seg: function (k) { var x = segs.filter(function (s) { return s.key === k; })[0]; return x ? that._t(x) : "—"; },
-				n: function (x) { return Number(x).toLocaleString("en-US"); } };
+				n: function (x) { return Number(x).toLocaleString("en-US"); },
+				mask: function (col, v) { return that._maskFn ? that._maskFn(col, v) : v; } };
 		},
+		/* Sensitive values (ADR-0022): unmasked only for people with access to this repository — the API decides; masked values
+		   are not searchable either */
+		_sens: function () {
+			var C = this.getOwnerComponent(), repo = this.viewModel().getProperty("/gr/repo");
+			return Sens.hasAccess(C.getModel("users").getData(), repo, C.getModel("templates").getProperty("/me"));
+		},
+		_maskFn: function (col, v) { return Sens.view(col, v, this._sens()).text; },
+		_bText: function (r) { var K = this._kind(); return !Sens.of(K.b.col) || this._sens() ? K.b.text(r) : ""; },
 		_variants: function () { return Object.assign({}, BASE_VARIANTS, this._kind().variants || {}); },
 
 		/* value lists for the filter bar, column headers, repository choice and the page's state */
@@ -105,6 +115,10 @@ sap.ui.define([
 			vm.setProperty("/gr/archived", !!repo && repo.statusKey === "archived");
 			vm.setProperty("/gr/h", { a: this.text("gr.h." + K.key + ".a"), b: this.text("gr.h." + K.key + ".b"), c: this.text("gr.h." + K.key + ".c"), d: K.d ? this.text("gr.h." + K.key + ".d") : "" });
 			vm.setProperty("/gr/hasD", !!K.d);
+			var masked = !!repo && !!Sens.of(K.b && K.b.col) && !this._sens(), owner = repo && repo.owners && repo.owners[0] ? this.personLabel(repo.owners[0].name) : "";
+			vm.setProperty("/gr/masked", masked);
+			vm.setProperty("/gr/maskTip", repo ? this.text("sens.tip", [repo.name]) : "");
+			vm.setProperty("/gr/maskText", masked ? this.text("sens.list", [repo.name, owner]) : "");
 			var rows = rd ? rd.rows : [], uniq = function (f) { return rows.map(f).filter(function (v, i, a) { return v && a.indexOf(v) === i; }); };
 			vm.setProperty("/gr/optA", K.key === "customer" ? this._segments().map(function (s) { return { key: s.key, text: that._t(s) }; })
 				: uniq(K.a.key).sort().map(function (k) { return { key: k, text: K.a.label(k, ctx) }; }));
@@ -116,12 +130,12 @@ sap.ui.define([
 			var K = this._kind(), ctx = this._ctx(), q = (f.q || "").trim().toLowerCase();
 			if (q) {
 				var a = K.a.cell(r, ctx), c = K.c.cell(r, ctx);
-				if ([r.id, r.name, r.nameEn, K.b.text(r), a.v, a.sub, c.v, c.sub].join(" ").toLowerCase().indexOf(q) < 0) { return false; }
+				if ([r.id, r.name, r.nameEn, this._bText(r), a.v, a.sub, c.v, c.sub].join(" ").toLowerCase().indexOf(q) < 0) { return false; }
 			}
 			if (f.status && r.status !== f.status) { return false; }
 			if (f.id && r.id.toLowerCase().indexOf(f.id.trim().toLowerCase()) < 0) { return false; }
 			if (f.name && (r.name + " " + (r.nameEn || "")).toLowerCase().indexOf(f.name.trim().toLowerCase()) < 0) { return false; }
-			if (f.b && String(K.b.text(r) || "").replace(/\D/g, "").indexOf(f.b.replace(/\D/g, "")) < 0 && String(K.b.text(r) || "").toLowerCase().indexOf(f.b.trim().toLowerCase()) < 0) { return false; }
+			if (f.b && String(this._bText(r) || "").replace(/\D/g, "").indexOf(f.b.replace(/\D/g, "")) < 0 && String(this._bText(r) || "").toLowerCase().indexOf(f.b.trim().toLowerCase()) < 0) { return false; }
 			if (f.a.length && f.a.indexOf(K.a.key(r)) < 0) { return false; }
 			if (f.c.length && f.c.indexOf(K.c.key(r)) < 0) { return false; }
 			if (f.src.length && !f.src.some(function (s) { return r.sources.indexOf(s) > -1; })) { return false; }
@@ -149,10 +163,12 @@ sap.ui.define([
 			this._all = all;
 			vm.setProperty("/gr/page", page);
 			vm.setProperty("/gr/count", all.length);
+			var sens = this._sens();
 			vm.setProperty("/gr/rows", all.slice((page - 1) * size, page * size).map(function (r) {
-				var a = K.a.cell(r, ctx), b = K.b.cell(r, ctx), c = K.c.cell(r, ctx), d = K.d ? K.d.cell(r, ctx) : {};
+				var a = K.a.cell(r, ctx), b = K.b.cell(r, ctx), c = K.c.cell(r, ctx), d = K.d ? K.d.cell(r, ctx) : {},
+					bv = b.state ? null : Sens.view(K.b.col, b.v, sens);
 				return { id: r.id, name: ctx.ar ? r.name : (r.nameEn || r.name), changed: r.changed, changedBy: r.changedBy,
-					a: a.v, aSub: a.sub || "", b: b.v || "—", bState: b.state || "None", c: c.v, cSub: c.sub || "", cDir: c.subLtr ? "LTR" : "Inherit",
+					a: a.v, aSub: a.sub || "", b: (bv ? bv.text : b.v) || "—", bState: b.state || "None", bMasked: !!(bv && bv.masked), c: c.v, cSub: c.sub || "", cDir: c.subLtr ? "LTR" : "Inherit",
 					d: d.v || "", dSub: d.sub || "", dState: d.state || "None", dIcon: d.icon || "",
 					icon: r.image || (K.key === "customer" ? SEG_ICON[r.segment] : "") || K.icon, color: (K.key === "customer" ? SEG_COLOR[r.segment] : "") || K.color,
 					stars: r.rating ? r.rating.stars : 0, rating: r.rating, ratingTip: r.rating ? that.text("rt.tip", [r.rating.stars, r.rating.score]) : "",
@@ -328,7 +344,8 @@ sap.ui.define([
 		onCompare: function () {
 			var that = this, vm = this.viewModel(), rd = this._repoData(), ids = vm.getProperty("/gr/selIds"), K = this._kind(),
 				recs = ids.map(function (id) { return rd.rows.filter(function (r) { return r.id === id; })[0]; }),
-				vals = ids.map(function (id) { var o = {}; ((rd.details[id] || {}).prov || []).forEach(function (p) { o[p.col] = p.value; }); return o; }),
+				sens = this._sens(),
+				vals = ids.map(function (id) { var o = {}; ((rd.details[id] || {}).prov || []).forEach(function (p) { o[p.col] = Sens.view(p.col, p.value, sens).text; }); return o; }),
 				cols = (this.getOwnerComponent().getModel("rules").getProperty("/repoColumns/" + vm.getProperty("/gr/repo")) || []).filter(function (c) { return vals.some(function (v) { return v[c.col]; }); }),
 				tbl = new Table({ fixedLayout: false, columns: [new Column({ header: new Text({ text: this.text("gr.cmp.attr") }) })].concat(recs.map(function (r) {
 					return new Column({ header: new VBox({ renderType: "Bare", items: [new Text({ text: that._ar() ? r.name : (r.nameEn || r.name) }).addStyleClass("repoioGrName"), new Text({ text: r.id, textDirection: "LTR" }).addStyleClass("repoioUmMuted")] }) });

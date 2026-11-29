@@ -68,6 +68,7 @@
 						<Button icon="sap-icon://hint" type="Transparent" tooltip="{i18n>rt.why}" press=".onRating" class="repoioRtBtn"/>
 					</HBox>
 				</VBox>
+				<MessageStrip text="{view>/go/maskText}" type="Information" showIcon="true" customIcon="sap-icon://locked" visible="{= !!${view>/go/maskText} }" class="repoioGoBanner"/>
 				<MessageStrip text="{view>/go/missingText}" type="Warning" showIcon="true" visible="{= !!${view>/go/missingText} }" class="repoioGoBanner"/>
 				<MessageStrip text="{view>/go/imgBanner}" type="Information" showIcon="true" customIcon="sap-icon://picture" visible="{= !!${view>/go/imgBanner} }"
 					class="repoioGoBanner"/>
@@ -86,7 +87,11 @@
 							<FlexBox wrap="Wrap" items="{path: 'view>/go/basic', templateShareable: false}" class="repoioGoFields">
 								<VBox class="repoioGoField" renderType="Bare">
 									<Label text="{view>label}" required="{view>required}"/>
-									<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} }"/>
+									<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} &amp;&amp; !${view>masked} }"/>
+									<HBox alignItems="Center" renderType="Bare" visible="{view>masked}">
+										<ObjectStatus text="{view>value}" icon="sap-icon://locked" tooltip="{view>clsText}" textDirection="LTR" class="repoioGoValue repoioMono"/>
+										<Link text="{i18n>sens.show}" press=".onReveal" visible="{view>canReveal}" class="sapUiTinyMarginBegin"/>
+									</HBox>
 									<ObjectStatus text="{i18n>go.missingValue}" state="Warning" icon="sap-icon://message-warning" visible="{= !!${view>missing} }" class="repoioGoValue"/>
 									<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} &amp;&amp; ${view>/goShowProv} }" class="repoioGoProv"/>
 								</VBox>
@@ -96,7 +101,11 @@
 							<FlexBox wrap="Wrap" items="{path: 'view>/go/basicMore', templateShareable: false}" class="repoioGoFields">
 								<VBox class="repoioGoField" renderType="Bare">
 									<Label text="{view>label}" required="{view>required}"/>
-									<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} }"/>
+									<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} &amp;&amp; !${view>masked} }"/>
+									<HBox alignItems="Center" renderType="Bare" visible="{view>masked}">
+										<ObjectStatus text="{view>value}" icon="sap-icon://locked" tooltip="{view>clsText}" textDirection="LTR" class="repoioGoValue repoioMono"/>
+										<Link text="{i18n>sens.show}" press=".onReveal" visible="{view>canReveal}" class="sapUiTinyMarginBegin"/>
+									</HBox>
 									<ObjectStatus text="{i18n>go.missingValue}" state="Warning" icon="sap-icon://message-warning" visible="{= !!${view>missing} }" class="repoioGoValue"/>
 									<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} &amp;&amp; ${view>/goShowProv} }" class="repoioGoProv"/>
 								</VBox>
@@ -107,7 +116,11 @@
 						<FlexBox wrap="Wrap" items="{path: 'view>/go/contact', templateShareable: false}" class="repoioGoFields">
 							<VBox class="repoioGoField" renderType="Bare">
 								<Label text="{view>label}" required="{view>required}"/>
-								<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} }"/>
+								<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} &amp;&amp; !${view>masked} }"/>
+								<HBox alignItems="Center" renderType="Bare" visible="{view>masked}">
+									<ObjectStatus text="{view>value}" icon="sap-icon://locked" tooltip="{view>clsText}" textDirection="LTR" class="repoioGoValue repoioMono"/>
+									<Link text="{i18n>sens.show}" press=".onReveal" visible="{view>canReveal}" class="sapUiTinyMarginBegin"/>
+								</HBox>
 								<ObjectStatus text="{i18n>go.missingValue}" state="Warning" icon="sap-icon://message-warning" visible="{= !!${view>missing} }" class="repoioGoValue"/>
 								<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} &amp;&amp; ${view>/goShowProv} }" class="repoioGoProv"/>
 							</VBox>
@@ -117,7 +130,11 @@
 						<FlexBox wrap="Wrap" items="{path: 'view>/go/address', templateShareable: false}" class="repoioGoFields">
 							<VBox class="repoioGoField" renderType="Bare">
 								<Label text="{view>label}" required="{view>required}"/>
-								<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} }"/>
+								<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} &amp;&amp; !${view>masked} }"/>
+								<HBox alignItems="Center" renderType="Bare" visible="{view>masked}">
+									<ObjectStatus text="{view>value}" icon="sap-icon://locked" tooltip="{view>clsText}" textDirection="LTR" class="repoioGoValue repoioMono"/>
+									<Link text="{i18n>sens.show}" press=".onReveal" visible="{view>canReveal}" class="sapUiTinyMarginBegin"/>
+								</HBox>
 								<ObjectStatus text="{i18n>go.missingValue}" state="Warning" icon="sap-icon://message-warning" visible="{= !!${view>missing} }" class="repoioGoValue"/>
 								<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} &amp;&amp; ${view>/goShowProv} }" class="repoioGoProv"/>
 							</VBox>
@@ -127,7 +144,11 @@
 						<FlexBox wrap="Wrap" items="{path: 'view>/go/typeFields', templateShareable: false}" class="repoioGoFields">
 							<VBox class="repoioGoField" renderType="Bare">
 								<Label text="{view>label}" required="{view>required}"/>
-								<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} }"/>
+								<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} &amp;&amp; !${view>masked} }"/>
+								<HBox alignItems="Center" renderType="Bare" visible="{view>masked}">
+									<ObjectStatus text="{view>value}" icon="sap-icon://locked" tooltip="{view>clsText}" textDirection="LTR" class="repoioGoValue repoioMono"/>
+									<Link text="{i18n>sens.show}" press=".onReveal" visible="{view>canReveal}" class="sapUiTinyMarginBegin"/>
+								</HBox>
 								<ObjectStatus text="{i18n>go.missingValue}" state="Warning" icon="sap-icon://message-warning" visible="{= !!${view>missing} }" class="repoioGoValue"/>
 								<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} &amp;&amp; ${view>/goShowProv} }" class="repoioGoProv"/>
 							</VBox>

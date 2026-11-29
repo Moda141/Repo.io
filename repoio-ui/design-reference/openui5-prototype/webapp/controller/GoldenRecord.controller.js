@@ -11,8 +11,11 @@ sap.ui.define([
 	"repoio/proto/util/rating",
 	"repoio/proto/util/semantic",
 	"repoio/proto/util/goldenKinds",
-	"repoio/proto/util/requests"
-], function (BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds, Req) {
+	"repoio/proto/util/requests",
+	"repoio/proto/util/sensitive",
+	"repoio/proto/util/audit",
+	"sap/m/Dialog", "sap/m/Button", "sap/m/TextArea", "sap/m/Label"
+], function (BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds, Req, Sens, Audit, Dialog, Button, TextArea, Label) {
 	"use strict";
 
 	var SEG_ICON = { teacher: "sap-icon://education", retailer: "sap-icon://retail-store", callCenter: "sap-icon://call", student: "sap-icon://family-care",
@@ -39,7 +42,7 @@ sap.ui.define([
 		_onMatched: function (oEvent) {
 			var that = this, a = oEvent.getParameter("arguments"), oG = this.getOwnerComponent().getModel("golden"), oR = this.getOwnerComponent().getModel("rules");
 			this._repo = a.repo; this._id = a.id;
-			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null, this.getOwnerComponent().getModel("templates").dataLoaded(), this.getOwnerComponent().getModel("requests").dataLoaded()]).then(function () {
+			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null, this.getOwnerComponent().getModel("templates").dataLoaded(), this.getOwnerComponent().getModel("requests").dataLoaded(), this.getOwnerComponent().getModel("users").dataLoaded()]).then(function () {
 				that._g = oG.getData();
 				that._show();
 				var op = that.byId("op");
@@ -63,7 +66,8 @@ sap.ui.define([
 				list: function (l, code) { var v = (((T.refLists || {})[l] || {}).values || []).filter(function (x) { return x.code === String(code); })[0]; return v ? (ar ? v.ar : v.en) : (code || "—"); },
 				gov: function (k) { return that.text("gov." + k); },
 				seg: function (k) { var x = segs.filter(function (s) { return s.key === k; })[0]; return x ? that._t(x) : "—"; },
-				n: function (x) { return Number(x).toLocaleString("en-US"); } };
+				n: function (x) { return Number(x).toLocaleString("en-US"); },
+				mask: function (col, v) { return that._maskFn ? that._maskFn(col, v) : v; } };
 		},
 		_display: function (k, v) {
 			if (!v) { return "—"; }
@@ -100,11 +104,21 @@ sap.ui.define([
 			this._K = K; ctx = this._ctx(); ca = K.a.cell(rec, ctx); cb = K.b.cell(rec, ctx); cc = K.c.cell(rec, ctx);
 			d.prov.forEach(function (p) { P[p.col] = p; });
 			this._d = d; this._rec = rec; this._P = P;
+			// Sensitive values (ADR-0022): unmasked for people with access to this repository; restricted ones revealed one at a time
+			var me = this.getOwnerComponent().getModel("templates").getProperty("/me"),
+				access = Sens.hasAccess(this.getOwnerComponent().getModel("users").getData(), this._repo, me),
+				shown = (this._revealed && this._revealed.rec === rec.id) ? this._revealed.cols : [];
+			this._revealed = { rec: rec.id, cols: shown };
+			var sv = function (k, v) { return Sens.view(k, v, access, shown.indexOf(k) > -1); }, mv = function (k, v) { return sv(k, v).text; };
+			// The same rule for every place a value appears on the page: survivorship, source values, history, lineage
+			var dm = this._dm = { prov: d.prov.map(function (p) { return Object.assign({}, p, { value: mv(p.col, p.value) }); }),
+				sourceRows: d.sourceRows.map(function (s) { var o = {}; Object.keys(s.values || {}).forEach(function (k) { o[k] = mv(k, s.values[k]); }); return Object.assign({}, s, { values: o }); }) };
 			// Required attributes always show (an empty one as missing); an empty optional one moves under "Show more"
 			var REQ = K.record.required || [], has = function (k) { return !!(P[k] && P[k].value); }, spare = [];
 			var field = function (k) {
-				var p = P[k], miss = REQ.indexOf(k) > -1 && !has(k);
-				return { col: k, label: that._col(k), value: miss ? "" : that._display(k, p && p.value), dir: LTRK.indexOf(k) > -1 ? "LTR" : "Inherit", missing: miss,
+				var p = P[k], miss = REQ.indexOf(k) > -1 && !has(k), s = sv(k, p && p.value);
+				return { col: k, label: that._col(k), value: miss ? "" : s.masked ? s.text : that._display(k, p && p.value), dir: LTRK.indexOf(k) > -1 || s.masked ? "LTR" : "Inherit", missing: miss,
+					masked: !!s.masked, canReveal: !!s.canReveal, clsText: s.cls ? that.text("sens.cls." + s.cls) : "",
 					required: REQ.indexOf(k) > -1, provText: p && p.value ? that.text("go.prov", [that._srcName(p.source), that._ruleText(p.rule)]) : "" };
 			};
 			var g = function (keys) {
@@ -121,11 +135,11 @@ sap.ui.define([
 				icon: rec.image || (cust ? SEG_ICON[rec.segment] : "") || K.icon, color: (cust ? SEG_COLOR[rec.segment] : "") || K.color,
 				segIcon: (cust ? SEG_ICON[rec.segment] : "") || K.icon, hasImage: !!rec.image, imgBanner: this._imgBanner(rec.id), hasLineage: !!rd.lineage,
 				stars: rec.rating ? rec.rating.stars : 0, ratingText: rec.rating ? this.text("rt.tip", [rec.rating.stars, rec.rating.score]) : "",
-				snapped: cust ? (seg ? this._t(seg) : "") + " · " + this.text("gov." + rec.state) + " · " + rec.mobile : [ca.v, cc.v, cb.v].filter(Boolean).join(" · "),
+				snapped: cust ? (seg ? this._t(seg) : "") + " · " + this.text("gov." + rec.state) + " · " + sv("mobile_1", rec.mobile).text : [ca.v, cc.v, cb.state ? cb.v : sv(K.b.col, cb.v).text].filter(Boolean).join(" · "),
 				facet1: cust ? [{ label: this.text("go.f.segment"), value: seg ? this._t(seg) : "—" }, { label: this.text("go.f.account"), value: rec.accountType, dir: "LTR" },
 					{ label: this.text("go.f.gov"), value: this.text("gov." + rec.state) + " · " + rec.territory }]
 					: [{ label: H("a"), value: ca.v + (ca.sub ? " · " + ca.sub : "") }, { label: H("c"), value: cc.v + (cc.sub ? " · " + cc.sub : "") }].concat(K.d ? [{ label: H("d"), value: K.d.cell(rec, ctx).v + (K.d.cell(rec, ctx).sub ? " · " + K.d.cell(rec, ctx).sub : "") }] : []),
-				facet2: (cust ? [{ label: this.text("go.f.mobile"), value: rec.mobile, dir: "LTR" }] : [{ label: H("b"), value: cb.v, dir: "LTR" }]).concat([{ label: this.text("go.f.sources"), value: rec.sources.map(this._srcName, this).join(" · ") },
+				facet2: (cust ? [{ label: this.text("go.f.mobile"), value: sv("mobile_1", rec.mobile).text, dir: "LTR" }] : [{ label: H("b"), value: cb.state ? cb.v : sv(K.b.col, cb.v).text, dir: "LTR" }]).concat([{ label: this.text("go.f.sources"), value: rec.sources.map(this._srcName, this).join(" · ") },
 					{ label: this.text("go.f.since"), value: rec.since, dir: "LTR" }, { label: this.text("go.f.changed"), value: rec.changed + " ·", dir: "Inherit", person: rec.changedBy }]),
 				qualityText: rec.quality.toFixed(1), qualityState: Sem.quality(rec.quality),
 				probPct: Math.round(rec.prob * 100), probText: rec.prob.toFixed(3), matchNote: this.text("go.matchNote", [d.sourceRows.length]),
@@ -133,20 +147,21 @@ sap.ui.define([
 				bannerType: openCr && ["conflict", "failed"].indexOf(openCr.status) > -1 ? "Warning" : st ? st[0] : "None",
 				scoreTip: this.text("go.scoreTip", [rec.rating ? rec.rating.stars : 0, rec.prob.toFixed(3), d.sourceRows.length]),
 				scoreSub: rec.rating ? this.text("go.scoreSub", [rec.rating.stars, d.sourceRows.length]) : this.text("go.matchNote", [d.sourceRows.length]),
+				maskText: !access && Object.keys(P).some(function (k) { return Sens.of(k) && P[k].value; }) ? this.text("sens.record", [repo ? repo.name : this._repo, repo && repo.owners[0] ? this.personLabel(repo.owners[0].name) : ""]) : "",
 				missingText: missing.length ? this.text("go.missing", [missing.length, missing.map(this._col, this).join("، ")]) : "", bannerLink: st ? this.text(rec.status === "review" ? "go.a.matchDetection" : "go.a.openRequest") : "",
 				basic: g(GR.basic), contact: g(GR.contact), address: g(GR.address), typeFields: g(GR.type), typeTitle: cust ? this.text("go.ss.type", [seg ? this._t(seg) : ""]) : this.text("go.ss.more"),
-				sources: d.sourceRows.map(function (s, i) {
+				sources: dm.sourceRows.map(function (s, i) {
 					return { name: that._srcName(s.source), table: s.table, key: s.key, vName: s.values.name || s.values.title, vPhones: [s.values.mobile_1, s.values.mobile_2].filter(Boolean).join(" · "),
 						pct: Math.round(s.prob * 100), probText: s.prob.toFixed(2), probState: s.prob >= 0.95 ? "Success" : "Warning",
 						role: that.text(i === 0 ? "go.firstSource" : "go.matched"), synced: s.synced };
 				}),
 				sourcesTitle: this.text("go.sourcesTitle", [d.sourceRows.length]),
-				provAll: d.prov, provQ: "",
+				provAll: dm.prov, provQ: "",
 				rel: d.relationships.map(function (r) { return { type: r.type, typeText: that.text("go.rel." + r.type), target: r.target, targetName: r.targetName, since: r.since }; }),
 				relTitle: this.text("go.relTitle", [d.relationships.length]),
 				history: d.history.map(function (h) {
 					return { at: h.at, label: h.col === "*" ? that.text("go.wholeRecord") : that._col(h.col),
-						change: h.col === "*" ? that.text("go.created") : (h.old ? h.old + " → " : "") + h.new + (h.old ? "" : " · " + that.text("go.added")),
+						change: h.col === "*" ? that.text("go.created") : (h.old ? mv(h.col, h.old) + " → " : "") + mv(h.col, h.new) + (h.old ? "" : " · " + that.text("go.added")),
 						why: that.text("go.why", [that._srcName(h.source), that._ruleText(h.rule), h.version]), cr: h.cr || "—" };
 				}),
 				historyTitle: this.text("go.historyTitle", [d.history.length]),
@@ -168,7 +183,7 @@ sap.ui.define([
 			var L = rd.lineage, lin = this.byId("goLineage");
 			if (!L) { return; }
 			lin.setNodes(L.nodes); lin.setEdges(L.edges); lin.setTexts(Lin.texts(this));
-			lin.setValues(Lin.values(L, d.prov, d.sourceRows, this.text("gov." + rec.state)));
+			lin.setValues(Lin.values(L, (this._dm || d).prov, (this._dm || d).sourceRows, this.text("gov." + rec.state)));
 			lin.setUpLevels(3); lin.setDownLevels(1);
 			lin.setSelected({ node: "golden_customer", col: "mobile_1" });
 			lin.resetView();
@@ -188,7 +203,7 @@ sap.ui.define([
 		onProv: function (oEvent) {
 			var o = oEvent.getSource().getBindingContext("view").getObject(), k = o.col, p = this._P[k], that = this;
 			if (!p) { return; }
-			var items = this._d.sourceRows.map(function (s) {
+			var items = (this._dm || this._d).sourceRows.map(function (s) {
 				var v = s.values[k], win = s.source === p.source;
 				return new StandardListItem({ title: that._srcName(s.source), description: v || "—", info: win ? that.text("go.won") : "", infoState: "Success",
 					icon: win ? "sap-icon://accept" : "" });
@@ -215,6 +230,28 @@ sap.ui.define([
 		_imgBanner: function (id) {
 			var p = ImageRequest.pending(id);
 			return p ? this.text(p.action === "remove" ? "img.banner.remove" : "img.banner.set", [p.cr, p.at]) : "";
+		},
+		/* Reveal one restricted value: needs access to the repository and a reason; the reveal is written to the audit log.
+		   In the product the API returns the clear value only after recording the reason (ADR-0022 §4). */
+		_maskFn: function (col, v) {
+			var C = this.getOwnerComponent(), rv = this._revealed && this._rec && this._revealed.rec === this._rec.id ? this._revealed.cols : [];
+			return Sens.view(col, v, Sens.hasAccess(C.getModel("users").getData(), this._repo, C.getModel("templates").getProperty("/me")), rv.indexOf(col) > -1).text;
+		},
+		onReveal: function (oEvent) {
+			var that = this, col = oEvent.getSource().getBindingContext("view").getProperty("col"), label = this._col(col),
+				ta = new TextArea({ width: "100%", rows: 3, growing: true, liveChange: function () { ok.setEnabled(!!ta.getValue().trim()); } }),
+				ok = new Button({ text: this.text("sens.reveal"), type: "Emphasized", enabled: false, press: function () {
+					var why = ta.getValue().trim(); dlg.close();
+					that._revealed.cols.push(col);
+					Audit.log(that, { area: "data", action: "read", type: "record", object: that._rec.id + " · " + label,
+						en: "Revealed " + label + " (restricted). Reason: " + why, ar: "كشف " + label + " (مقيّد). السبب: " + why, ref: { route: "goldenRecord", args: { repo: that._repo, id: that._rec.id } } });
+					that._show(); MessageToast.show(that.text("sens.t.revealed", [label]));
+				} }),
+				dlg = new Dialog({ title: this.text("sens.revealTitle", [label]), contentWidth: "26rem",
+					content: [new VBox({ renderType: "Bare", items: [new Text({ text: this.text("sens.revealHint") }),
+						new Label({ text: this.text("sens.reason"), required: true, labelFor: ta.getId() }).addStyleClass("sapUiSmallMarginTop"), ta] }).addStyleClass("sapUiSmallMargin")],
+					beginButton: ok, endButton: new Button({ text: this.text("common.cancel"), press: function () { dlg.close(); } }), afterClose: function () { dlg.destroy(); } });
+			this.getView().addDependent(dlg); dlg.open();
 		},
 		onShowProv: function (oEvent) { this.viewModel().setProperty("/goShowProv", oEvent.getParameter("pressed")); },
 		onRating: function (oEvent) { if (this._rec && this._rec.rating) { Rating.open(this, this._rec.rating, oEvent.getSource()); } },
