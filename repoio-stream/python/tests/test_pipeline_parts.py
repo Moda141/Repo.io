@@ -74,3 +74,15 @@ def test_first_batch_without_golden_records_dedupes_itself():
     pairs = score(new, pd.DataFrame(), CFG)
     assignment, _ = cluster(list(new["uid"]), pairs, {}, CFG)
     assert assignment["n:c4c:1"] == assignment["n:c4c:2"] != assignment["n:c4c:3"]
+
+
+def test_survivorship_accepts_numpy_arrays_and_nan_from_spark():
+    import numpy as np
+    a = {"source_system": "c4c", "source_key": "c4c:1", "received_at": "2026-11-29", "quality_score": float("nan"),
+         **standardise({"name": "اسم"})}
+    a["final_stages"] = np.array(["P1"])
+    a["sales_areas"] = np.array([{"salesOrg": "1", "distChannel": "1", "division": "1"}], dtype=object)
+    g, _ = survive([a], CFG)
+    assert g["final_stages"] == ["P1"] and len(g["sales_areas"]) == 1 and g["quality_score"] is None
+    prev = dict(g, final_stages=np.array(["P1"]))
+    assert ("final_stages", '["P1"]', '["P1"]') not in changes(prev, g)
