@@ -646,6 +646,9 @@ html[dir="rtl"] .repoioJdArrow { transform: scaleX(-1); }
 .repoioEdge .sapMListHdrTBar.sapMTB, .repoioEdge .sapMList > .sapMListHdr .sapMTB { padding-inline: 1rem; }
 .repoioEdge .repoioJrOverview { padding: 1rem 1rem 1rem; background: var(--sapBackgroundColor, #f7f7f7); border-bottom: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); }
 .repoioEdge .sapFDynamicPageContentFitContainer, .repoioEdge .sapFDynamicPageContent { background: var(--sapGroup_ContentBackground, #fff); }
+/* Every page shows its tab strip on the page background and the table as a separate card, as the prototype does with
+   its sample rows, also when the page holds few rows and its content fits without scrolling. */
+.repoioEdge .sapFDynamicPageContentFitContainer { background: transparent; }
 .repoioEdge .sapMListTblHeader > th:nth-last-child(2), .repoioEdge .sapMListTblRow > td:nth-last-child(2) { padding-inline-end: 1rem; }
 
 /* Explorer layout (Datasphere Repository Explorer): workflows list, and the Domains filter panel. */
