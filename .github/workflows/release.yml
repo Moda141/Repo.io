@@ -1,15 +1,24 @@
 name: release
-# Publishes the Repo.io images to GitHub Container Registry and the one-file quickstart.
-#   v* tag           → images tagged with the version + a GitHub release carrying docker-compose.yml
-#   manual dispatch  → images tagged edge
+# Publishes the Repo.io images to GitHub Container Registry and the one-file quickstart (the OpenMetadata-style setup:
+# download docker-compose.yml, docker compose up -d).
+#   v* tag                         → images tagged with the version, verified, then a GitHub release with docker-compose.yml
+#   manual dispatch with a version → the same; the release creates the tag on the commit it ran on
+#   manual dispatch without one    → images tagged edge, no release
 # Run only on purpose: publishing images and releases is a decision for the repository owner.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, e.g. v0.4.0 (empty: edge images only)"
+        required: false
+        default: ""
 permissions:
   contents: write
   packages: write
+env:
+  VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.version || 'edge' }}
 jobs:
   images:
     runs-on: ubuntu-latest
@@ -18,29 +27,58 @@ jobs:
         image: [service, ingest, stream, airflow, console]
     steps:
       - uses: actions/checkout@v4
+      - name: version is v<major>.<minor>.<patch> or edge
+        run: '[[ "$VERSION" == edge || "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
       - uses: docker/login-action@v3
         with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
       - name: build and push
         run: |
-          TAG=edge; [[ "$GITHUB_REF" == refs/tags/v* ]] && TAG=${GITHUB_REF#refs/tags/}
           case "${{ matrix.image }}" in service) F=docker/Dockerfile;; *) F=docker/${{ matrix.image }}.Dockerfile;; esac
           IMG=ghcr.io/moda141/repoio-${{ matrix.image }}
-          docker build -f "$F" -t "$IMG:$TAG" .
-          docker push "$IMG:$TAG"
+          docker build -f "$F" -t "$IMG:$VERSION" .
+          docker push "$IMG:$VERSION"
   quickstart:
     runs-on: ubuntu-latest
     needs: images
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          TAG=edge; [[ "$GITHUB_REF" == refs/tags/v* ]] && TAG=${GITHUB_REF#refs/tags/}
-          python3 scripts/make-quickstart.py "$TAG"
-          docker compose -f docker/quickstart/docker-compose.yml config -q
+      - run: python3 scripts/make-quickstart.py "$VERSION"
+      # The user's setup, exactly: only the downloaded file, published images, docker compose up
+      - uses: docker/login-action@v3
+        with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
+      - name: the quickstart starts from the published images
+        run: |
+          mkdir -p /tmp/qs && cp docker/quickstart/docker-compose.yml /tmp/qs/ && cd /tmp/qs
+          docker compose up -d
+          for i in $(seq 1 90); do curl -fsS http://localhost:8586/healthcheck >/dev/null 2>&1 && break; sleep 5; done
+          curl -fsS http://localhost:8586/healthcheck
+          curl -fsS -o /dev/null http://localhost:8585/index.html
+          curl -fsS -H 'Content-Type: application/json' -d '{"username":"admin","password":"admin"}' http://localhost:8585/api/v1/auth/signin | grep -q mustChangePassword
+          echo "quickstart OK: console and API on :8585, admin / admin"
+      - if: failure()
+        run: cd /tmp/qs && docker compose ps -a && docker compose logs --no-color --tail 100
+      - if: always()
+        run: cd /tmp/qs && docker compose down -v || true
       - uses: actions/upload-artifact@v4
         with: {name: quickstart, path: docker/quickstart/docker-compose.yml}
-      - if: startsWith(github.ref, 'refs/tags/v')
+      - if: env.VERSION != 'edge'
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          gh release create "${GITHUB_REF#refs/tags/}" docker/quickstart/docker-compose.yml \
-            --title "Repo.io ${GITHUB_REF#refs/tags/}" \
-            --notes "Quickstart: download docker-compose.yml, run docker compose up -d, open http://localhost:8585 (admin / admin)."
+          gh release create "$VERSION" docker/quickstart/docker-compose.yml --target "$GITHUB_SHA" \
+            --title "Repo.io $VERSION" \
+            --notes-file - <<EOF
+          ## Quickstart
+
+          Needs Docker with about 12 GB of memory.
+
+          \`\`\`bash
+          curl -sSLO https://github.com/Moda141/Repo.io/releases/download/$VERSION/docker-compose.yml
+          docker compose up -d
+          \`\`\`
+
+          Open http://localhost:8585 and sign in with **admin / admin** (you are asked for a new password).
+          First start pulls the images; give it a few minutes. Ports are bound to 127.0.0.1 only. For a laptop trial, not production.
+
+          Live SAP C4C pull: set C4C_BASE_URL, C4C_USERNAME and C4C_PASSWORD (a read-only technical user) in a .env file next to
+          docker-compose.yml, then turn on the C4C DAG in Airflow (http://localhost:8081).
+          EOF
