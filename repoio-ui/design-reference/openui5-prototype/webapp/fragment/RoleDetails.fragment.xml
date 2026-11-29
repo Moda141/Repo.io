@@ -88,8 +88,9 @@
 						</Table>
 					</IconTabFilter>
 					<IconTabFilter key="units" text="{i18n>ra.tab.units}" count="{= ${view>/ra/d/units}.length }">
-						<MessageStrip text="{i18n>ra.units.sensitive}" type="Warning" showIcon="true" visible="{view>/ra/d/sensitive}" class="sapUiSmallMargin"/>
-						<Table items="{view>/ra/d/units}" class="repoioDenseTable" noDataText="{i18n>ra.noUnits}" visible="{= !${view>/ra/d/sensitive} }">
+						<MessageStrip text="{i18n>ra.units.sensitive}" type="Warning" showIcon="true" visible="{view>/ra/d/userOnly}" class="sapUiSmallMargin"/>
+						<MessageStrip text="{i18n>ra.assign.teamNote}" type="Information" showIcon="true" visible="{view>/ra/d/teamOnly}" class="sapUiSmallMargin"/>
+						<Table items="{view>/ra/d/units}" class="repoioDenseTable" noDataText="{i18n>ra.noUnits}" visible="{= !${view>/ra/d/userOnly} }">
 							<headerToolbar>
 								<OverflowToolbar>
 									<Text text="{i18n>ra.units.hint}" class="repoioUmMuted"/>
@@ -129,7 +130,8 @@
 	</Dialog>
 
 	<!-- Create role: blank or a copy; permissions come from the fixed catalog the server defines.
-	     A role with any sensitive permission becomes user-only (never on a department or team). -->
+	     A role with any sensitive permission becomes user-only (never on a department or team), except template
+	     authoring, which may also go on a team (never a department) — ADR-0009 amendment. -->
 	<Dialog id="raNewDlg" title="{view>/ra/n/title}" contentWidth="44rem" contentHeight="34rem" class="repoioUmDlg">
 		<content>
 			<VBox renderType="Bare" class="sapUiSmallMargin">

@@ -1,7 +1,7 @@
 <mvc:View controllerName="repoio.proto.controller.RolesAccess"
 	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.proto.control">
 	<!-- J17 / ADR-0009: Roles & access, like SAP IBP Maintain Business Roles. A role carries its domain grants;
-	     it is assigned to users and (unless sensitive) to departments and teams. The server enforces every grant. -->
+	     it is assigned to users and (unless sensitive) to departments and teams; template authoring to users and teams. The server enforces every grant. -->
 	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="false" class="repoioEdge repoioRaPage">
 		<f:title>
 			<f:DynamicPageTitle>

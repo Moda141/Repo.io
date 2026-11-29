@@ -686,10 +686,12 @@ sap.ui.define([
 			} });
 		},
 
-		/* ---------- org unit default roles (departments and teams; sensitive roles are user-only) ---------- */
+		/* ---------- org unit default roles (departments and teams; sensitive roles are user-only, template authoring
+		   may also go on a team) ---------- */
 		onUnitAddRole: function () {
 			var that = this, k = this.viewModel().getProperty("/um/unit"), have = this._d.unitRoles[k] || [];
-			A.pickRoles(this, this._d.roles.filter(function (r) { return !r.sensitive && have.indexOf(r.id) < 0; }), this.text("um.unit.addRoleTo", [this._t(this._idx[k].unit)]), function (aIds) {
+			var ut = this._idx[k].unit.type, d0 = this._d;
+			A.pickRoles(this, this._d.roles.filter(function (r) { return A.fitsUnit(d0, r, ut) && have.indexOf(r.id) < 0; }), this.text("um.unit.addRoleTo", [this._t(this._idx[k].unit)]), function (aIds) {
 				var ids = A.underUnit(that._d, that._idx, k).map(function (e) { return e.id; }), before = that._sodBefore(ids);
 				that._d.unitRoles[k] = have.concat(aIds);
 				aIds.forEach(function (id) { that._audit("", "Role " + A.role(that._d, id).en + " assigned to " + that._idx[k].unit.en, "إسناد دور " + A.role(that._d, id).ar + " إلى " + that._idx[k].unit.ar, id); });

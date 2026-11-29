@@ -3,7 +3,8 @@
  * In the product these answers come from the RBAC API; the console only displays them.
  *  - Org hierarchy: Org › Business unit › Department › Team.
  *  - Roles are assigned on a Department, a Team or a User; Department and Team roles are inherited downward.
- *  - Effective roles = direct ∪ team ∪ department. Sensitive roles are user-only.
+ *  - Effective roles = direct ∪ team ∪ department. Sensitive roles are user-only, except a permission marked
+ *    maxLevel "team" (template authoring): its roles may also go on a team, never on a department (ADR-0009 amendment).
  */
 sap.ui.define(["sap/m/SelectDialog", "sap/m/StandardListItem"], function (SelectDialog, StandardListItem) {
 	"use strict";
@@ -25,6 +26,20 @@ sap.ui.define(["sap/m/SelectDialog", "sap/m/StandardListItem"], function (Select
 		},
 
 		unitText: function (u, bAr) { return u ? (bAr ? u.ar : u.en) : ""; },
+
+		/* Where a role may be assigned: "any" (department, team, user), "team" (team or user) or "user" (named users only).
+		   The most restrictive of its permissions wins. */
+		level: function (d, oRole) {
+			var lv = "any";
+			((oRole && oRole.perms) || []).forEach(function (id) {
+				var p = (d.permissions || []).filter(function (x) { return x.id === id; })[0];
+				if (!p || !p.sensitive) { return; }
+				if (p.maxLevel === "team") { if (lv === "any") { lv = "team"; } } else { lv = "user"; }
+			});
+			return lv;
+		},
+		/* Can this role go on an org unit of this type (department or team)? */
+		fitsUnit: function (d, oRole, sType) { var lv = A.level(d, oRole); return lv === "any" || (lv === "team" && sType === "team"); },
 
 		/* Department and team of an employee (team id is stored; its parent is the department). */
 		placement: function (idx, sTeam) {
@@ -219,9 +234,9 @@ sap.ui.define(["sap/m/SelectDialog", "sap/m/StandardListItem"], function (Select
 		},
 
 		pickRoles: function (c, aRoles, sTitle, fnDone) {
-			var ar = c.lang() === "ar";
+			var ar = c.lang() === "ar", d = c._d || { permissions: [] };
 			A.pick(c, aRoles.map(function (r) {
-				return { id: r.id, title: ar ? r.ar : r.en, description: ar ? r.desc_ar : r.desc_en, icon: r.icon, info: r.sensitive ? c.text("ra.userOnly") : "" };
+				return { id: r.id, title: ar ? r.ar : r.en, description: ar ? r.desc_ar : r.desc_en, icon: r.icon, info: { user: c.text("ra.userOnly"), team: c.text("ra.teamsUsers"), any: "" }[A.level(d, r)] };
 			}), sTitle, fnDone, c.text("ra.noMoreRoles"));
 		},
 

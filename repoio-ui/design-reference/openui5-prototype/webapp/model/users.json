@@ -323,7 +323,8 @@
 			"group": "process",
 			"en": "Author and publish request templates",
 			"ar": "تأليف ونشر قوالب الطلبات",
-			"sensitive": true
+			"sensitive": true,
+			"maxLevel": "team"
 		},
 		{
 			"id": "sync.manage",
@@ -634,7 +635,8 @@
 			"REQUESTER"
 		],
 		"t-custdata": [
-			"STEWARD_CUSTOMER"
+			"STEWARD_CUSTOMER",
+			"TEMPLATE_AUTHOR"
 		],
 		"d-procurement": [
 			"REQUESTER"
