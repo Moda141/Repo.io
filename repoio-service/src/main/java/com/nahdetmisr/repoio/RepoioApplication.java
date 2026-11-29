@@ -75,7 +75,7 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     env.jersey().register(new CustomerResource(customers));
     env.jersey().register(new RepositoryResource(repositories));
     env.jersey().register(new ChangeRequestResource(requests));
-    env.jersey().register(new GoldenRecordResource());
+    env.jersey().register(new GoldenRecordResource(new com.nahdetmisr.repoio.golden.GoldenStore(config.getTrinoUrl())));
 
     env.healthChecks().register("database", new DatabaseHealthCheck(jdbi));
   }

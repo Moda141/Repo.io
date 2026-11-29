@@ -154,9 +154,11 @@ class ChangeRequestFlowTest {
   }
 
   @Test
-  void goldenRecordReadsAreNotImplementedYet() {
+  void goldenReadsNeedTheGoldenStore() {
+    // The tests run without Trino: golden reads say so instead of inventing data.
     Http.Res r = requester.get("/api/v1/goldenRecords/customer/GR-C-000184");
-    assertThat(r.status()).isEqualTo(501);
+    assertThat(r.status()).isEqualTo(503);
+    assertThat(requester.get("/api/v1/goldenRecords/customer/not-an-id").status()).isEqualTo(400);
     assertThat(r.raw().headers().firstValue("Content-Type").orElse("")).startsWith("application/problem+json");
   }
 

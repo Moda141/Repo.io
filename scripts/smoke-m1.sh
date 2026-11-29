@@ -38,7 +38,8 @@ curl -fsS -c "$JAR/stw" -H 'Content-Type: application/json' -d "{\"username\":\"
 curl -fsS -b "$JAR/stw" -H 'If-Match: "2"' -H 'Content-Type: application/json' -d '{"comment":"OK"}' -X POST \
   "$BASE/api/v1/changeRequests/$ID/approve" | j 'd["state"]' | grep -q Approved
 
-echo "6. golden read answers 501"
-test "$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR/req" "$BASE/api/v1/goldenRecords/customer/GR-C-000184")" = 501
+echo "6. golden read answers (503 without Trino, 404 with an empty golden table)"
+code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR/req" "$BASE/api/v1/goldenRecords/customer/GR-C-000184")
+case "$code" in 503|404) ;; *) echo "unexpected $code"; exit 1;; esac
 
 echo "smoke OK"

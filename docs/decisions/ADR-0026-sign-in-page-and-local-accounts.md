@@ -36,7 +36,7 @@ users without a directory sync. Users are kept in Excel today.
      never the password;
    - sessions are server-side, in an `HttpOnly`, `Secure`, `SameSite`
      cookie, ending after 30 minutes idle or 12 hours, and on sign-out.
-3. **First start.** When the user table is empty the service creates one
+3. **First start.** When there is no user yet (besides the platform's own `repoio-system` actor) the service creates one
    account, **`admin`**, with the password from
    `REPOIO_BOOTSTRAP_ADMIN_PASSWORD`. The local Docker files set it to
    **`admin`**, so the first sign-in on Docker is `admin` / `admin`. The

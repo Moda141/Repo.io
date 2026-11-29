@@ -53,6 +53,7 @@
     <bouncycastle.version>1.79</bouncycastle.version>
     <poi.version>5.3.0</poi.version>
     <assertj.version>3.26.3</assertj.version>
+    <trino.version>479</trino.version>
   </properties>
 
   <dependencyManagement>
@@ -94,6 +95,7 @@
       <dependency><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>${bouncycastle.version}</version></dependency>
       <dependency><groupId>org.apache.poi</groupId><artifactId>poi-ooxml</artifactId><version>${poi.version}</version></dependency>
       <dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId><version>${assertj.version}</version></dependency>
+      <dependency><groupId>io.trino</groupId><artifactId>trino-jdbc</artifactId><version>${trino.version}</version></dependency>
     </dependencies>
   </dependencyManagement>
 

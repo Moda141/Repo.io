@@ -22,6 +22,9 @@ environment: ${REPOIO_ENV:-prod}
 # Password of the first account, admin, created only when there is no user yet (ADR-0026).
 bootstrapAdminPassword: ${REPOIO_BOOTSTRAP_ADMIN_PASSWORD:-}
 
+# Golden records are read from Apache Iceberg through Trino (M3). Empty: golden reads answer 503.
+trinoUrl: ${REPOIO_TRINO_URL:-}
+
 session:
   idleMinutes: 30
   absoluteHours: 12

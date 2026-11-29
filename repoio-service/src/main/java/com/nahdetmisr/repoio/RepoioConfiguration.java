@@ -21,6 +21,12 @@ public class RepoioConfiguration extends Configuration {
 
   @Valid @NotNull private SessionSettings session = new SessionSettings();
 
+  /** JDBC URL of Trino's Iceberg catalog, e.g. jdbc:trino://trino:8080/lake. Empty: golden reads answer 503. */
+  private String trinoUrl = "";
+
+  @JsonProperty public String getTrinoUrl() { return trinoUrl; }
+  @JsonProperty public void setTrinoUrl(String u) { this.trinoUrl = u == null ? "" : u.trim(); }
+
   @JsonProperty("database")
   public DataSourceFactory getDataSourceFactory() { return database; }
 

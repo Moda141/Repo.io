@@ -31,7 +31,7 @@ public class UserStore {
   }
 
   public long count() {
-    return jdbi.withHandle(h -> h.createQuery("SELECT count(*) FROM app_user").mapTo(Long.class).one());
+    return jdbi.withHandle(h -> h.createQuery("SELECT count(*) FROM app_user WHERE username <> 'repoio-system'").mapTo(Long.class).one());
   }
 
   public Optional<User> byUsername(String username) {

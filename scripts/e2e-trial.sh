@@ -48,4 +48,31 @@ echo "   ok: idempotent"
 echo "6. engine matrix: table format version"
 sql "SELECT value FROM lake.golden.\"customer\$properties\" WHERE key = 'format-version'" || true
 
+echo "7. golden records through the API (Trino)"
+MID=$(sql "SELECT master_id FROM lake.golden.customer WHERE contains(source_keys, 'c4c:E2E-1001')")
+curl -fsS -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer?q=E2E" >/dev/null
+curl -fsS -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer/$MID" | tee "$JAR/g.json" | head -c 400; echo
+grep -q '"sources"' "$JAR/g.json" && grep -q "$MID" "$JAR/g.json"
+curl -fsS -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer/stats"; echo
+
+echo "8. an approved change request reaches the golden record"
+TAG=$(date +%s)
+printf 'employee_id,name_ar,name_en,email,job_title_en,job_title_ar,team_id,manager_email\nE2E-%s-1,طالب,Requester,req.%s@example.com,,,,\nE2E-%s-2,أمين,Steward,stw.%s@example.com,,,,\n' "$TAG" "$TAG" "$TAG" "$TAG" > "$JAR/u.csv"
+R=$(curl -fsS -b "$JAR/c" -H 'Content-Type: text/csv' --data-binary @"$JAR/u.csv" "$BASE/api/v1/users/import?commit=true")
+py() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1]))" "$1"; }
+RID=$(echo "$R" | py 'd["rows"][0]["userId"]'); RPW=$(echo "$R" | py 'd["rows"][0]["temporaryPassword"]')
+SID=$(echo "$R" | py 'd["rows"][1]["userId"]'); SPW=$(echo "$R" | py 'd["rows"][1]["temporaryPassword"]')
+curl -fsS -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"roles":["REQUESTER"]}' "$BASE/api/v1/users/$RID/roles" >/dev/null
+curl -fsS -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"roles":["STEWARD"]}' "$BASE/api/v1/users/$SID/roles" >/dev/null
+curl -fsS -c "$JAR/r" -H 'Content-Type: application/json' -d "{\"username\":\"req.$TAG@example.com\",\"password\":\"$RPW\"}" "$BASE/api/v1/auth/signin" >/dev/null
+curl -fsS -c "$JAR/s" -H 'Content-Type: application/json' -d "{\"username\":\"stw.$TAG@example.com\",\"password\":\"$SPW\"}" "$BASE/api/v1/auth/signin" >/dev/null
+CR=$(curl -fsS -b "$JAR/r" -H 'Content-Type: application/json' -d "{\"type\":\"Change\",\"repository\":\"customer-master\",\"masterId\":\"$MID\",\"payload\":{\"email\":\"steward@shorouk.example\"}}" "$BASE/api/v1/changeRequests")
+CID=$(echo "$CR" | py 'd["id"]')
+curl -fsS -b "$JAR/r" -H 'If-Match: "1"' -X POST "$BASE/api/v1/changeRequests/$CID/submit" >/dev/null
+curl -fsS -b "$JAR/s" -H 'If-Match: "2"' -H 'Content-Type: application/json' -d '{"comment":"ok"}' -X POST "$BASE/api/v1/changeRequests/$CID/approve" >/dev/null
+deployed() { curl -fsS -b "$JAR/r" "$BASE/api/v1/changeRequests/$CID" | grep -q '"state":"Deployed"'; }
+wait_for "request Deployed" 240 deployed
+[ "$(sql "SELECT email FROM lake.golden.customer WHERE master_id = '$MID'")" = "steward@shorouk.example" ]
+echo "   ok: steward value won"
+
 echo "trial e2e OK"
