@@ -85,7 +85,7 @@ request templates + reference data registry.
       with the hierarchy in the same template, validated per row
       (ADR-0017 §1a); validation rejects cycles, missing or unapproved
       parents and retiring values with active children.
-- [ ] Relationship type catalog schema + registry API: types defined
+- [ ] *(Deferred to a later phase — 2026-11-29)* Relationship type catalog schema + registry API: types defined
       per (from_domain → to_domain) pair with inverse, cardinality and
       attribute definitions — seeded from ARCHITECTURE.md §2.3 catalog;
       relationship instances follow the governed ChangeRequest path
@@ -285,7 +285,7 @@ pages, Golden Record, Change Requests, Pipeline runs, Templates catalog.
       are surfaced — names within the template's account type, phone /
       tax number / national ID across the whole domain; the user confirms "not a duplicate" or links the
       request to the existing record — verified at the API level.
-- [ ] Relationships screens (Relationships list + Relationship builder
+- [ ] *(Deferred to a later phase — 2026-11-29)* Relationships screens (Relationships list + Relationship builder
       per `docs/ui-pages.md`): type dropdown filtered by the from→to
       domain pair, record pickers scoped to granted domains, live
       validation (cycle / duplicate / self-link), submit creates a
