@@ -4,8 +4,9 @@ sap.ui.define([
 	"repoio/proto/util/requests",
 	"sap/ui/model/json/JSONModel",
 	"sap/m/MessageToast", "sap/m/Dialog", "sap/m/Button", "sap/m/Select", "sap/ui/core/Item", "sap/m/TextArea", "sap/m/Label", "sap/m/Text", "sap/m/VBox", "sap/m/Input",
-	"sap/m/Menu", "sap/m/MenuItem"
-], function (BaseController, Tpl, Req, JSONModel, MessageToast, Dialog, Button, Select, Item, TextArea, Label, Text, VBox, Input, Menu, MenuItem) {
+	"sap/m/Menu", "sap/m/MenuItem",
+	"repoio/proto/util/visualFilter"
+], function (BaseController, Tpl, Req, JSONModel, MessageToast, Dialog, Button, Select, Item, TextArea, Label, Text, VBox, Input, Menu, MenuItem, VF) {
 	"use strict";
 
 	var DIMS = ["domains", "types", "status", "sla", "systems", "requesters"],
@@ -17,7 +18,9 @@ sap.ui.define([
 	   with each request's workflow step, holder and SLA computed by the workflow service; the page shows them. */
 	return BaseController.extend("repoio.proto.controller.OpenRequests", {
 		onInit: function () {
-			this.getView().setModel(new JSONModel({ tab: "all", q: "", f: EMPTY(), sort: "sla", rows: [], opts: {}, active: 0, sel: [], view: "" }), "or");
+			this.getView().setModel(new JSONModel({ tab: "all", q: "", f: EMPTY(), sort: "sla", rows: [], opts: {}, active: 0, sel: [], view: "", filterMode: "visual" }), "or");
+			// Charts follow the filter mode: drawn when the visual filters show
+			this.getView().getModel("or").attachPropertyChange(function (e) { if (e.getParameter("path") === "/filterMode") { this._charts(); } }, this);
 			this._views();
 			this.router().getRoute("openRequests").attachPatternMatched(this._onMatched, this);
 		},
@@ -141,7 +144,33 @@ sap.ui.define([
 				};
 			}));
 			m.setProperty("/title", this.text("or.count", [rows.length]));
+			this._charts();
 			m.setProperty("/noData", this.text("or.none." + m.getProperty("/tab")));
+		},
+		/* Visual filters: status, SLA, domain, target system. Each counts what the tab and the other filters leave. */
+		_charts: function () {
+			var m = this.getView().getModel("or");
+			if (!this._all || m.getProperty("/filterMode") !== "visual") { return; }
+			var that = this, C = this.colors, f = m.getProperty("/f"), o = m.getProperty("/opts"),
+				key = { status: function (v) { return v.r.status; }, sla: function (v) { return v.sla.state; }, domains: function (v) { return v.t.domain; }, systems: function (v) { return v.target; } },
+				cnt = function (dim) { var c = {}; that._all.filter(function (v) { return that._match(v, dim); }).forEach(function (v) { var k = key[dim](v); c[k] = (c[k] || 0) + 1; }); return c; },
+				keep = function (dim) { return function (x) { return x.value || f[dim].indexOf(x.key) > -1; }; },
+				byVal = function (a, b) { return b.value - a.value; },
+				stCol = { Success: C.pos, Warning: C.crit, Error: C.neg, Information: C.info, None: C.neutral },
+				slaCol = { onTrack: C.pos, dueSoon: C.crit, overdue: C.neg },
+				st = cnt("status"), sl = cnt("sla"), dm = cnt("domains"), sy = cnt("systems");
+			this.byId("vfOrStatus").setOption(VF.hbar(this, o.status.map(function (x) { return { key: x.key, name: x.text, value: st[x.key] || 0, color: stCol[(Req.STATUS[x.key] || [])[0]] || C.brand }; })
+				.filter(keep("status")).sort(byVal), f.status, { labelWidth: 132, empty: this.text("tl.none") }), true);
+			this.byId("vfOrSla").setOption(VF.donut(this, o.sla.map(function (x) { return { key: x.key, name: x.text, value: sl[x.key] || 0, color: slaCol[x.key] }; }).filter(keep("sla")), f.sla), true);
+			this.byId("vfOrDomain").setOption(VF.hbar(this, o.domains.map(function (x) { return { key: x.key, name: x.text, value: dm[x.key] || 0, color: C.brand }; })
+				.filter(keep("domains")).sort(byVal), f.domains, { labelWidth: 112, empty: this.text("tl.none") }), true);
+			this.byId("vfOrSystem").setOption(VF.donut(this, o.systems.map(function (x, i) { return { key: x.key, name: x.text, value: sy[x.key] || 0, color: [C.brand, C.info, "#7858ff", C.neutral][i % 4] }; }).filter(keep("systems")), f.systems), true);
+		},
+		onVfSelect: function (oEvent) {
+			var d = oEvent.getParameter("data"), dim = oEvent.getSource().data("dim"), m = this.getView().getModel("or");
+			if (!d || !d.key) { return; }
+			m.setProperty("/f/" + dim, VF.toggle(m.getProperty("/f/" + dim), d.key));
+			this._apply();
 		},
 		onTab: function () { this._apply(); },
 		onFilter: function () { this._apply(); },

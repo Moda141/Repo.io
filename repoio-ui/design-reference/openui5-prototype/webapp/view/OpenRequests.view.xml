@@ -16,6 +16,12 @@
 				<f:snappedContent><Text text="{or>/summary}"/></f:snappedContent>
 				<f:actions>
 					<Button text="{or>/clearText}" type="Transparent" visible="{= ${or>/active} > 0 }" press=".onClear"/>
+					<SegmentedButton selectedKey="{or>/filterMode}">
+						<items>
+							<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
+							<SegmentedButtonItem key="visual" icon="sap-icon://filter-analytics" tooltip="{i18n>rp.visual}"/>
+						</items>
+					</SegmentedButton>
 					<Button text="{i18n>or.new}" icon="sap-icon://add" type="Emphasized" press=".onNew"/>
 				</f:actions>
 			</f:DynamicPageTitle>
@@ -23,18 +29,34 @@
 		<f:header>
 			<f:DynamicPageHeader pinnable="true">
 				<VBox renderType="Bare">
-					<!-- Headline numbers; a click opens the matching tab -->
-					<FlexBox wrap="Wrap" renderType="Bare" class="repoioOrKpis" items="{or>/kpis}">
-						<VBox renderType="Bare" class="repoioOrKpi">
-							<customData><core:CustomData key="tab" value="{or>tab}" writeToDom="true"/></customData>
-							<Link text="{or>label}" press=".onKpi" class="repoioOrKpiLabel"/>
-							<HBox alignItems="Baseline" renderType="Bare">
-								<ObjectNumber number="{or>value}" state="{or>state}" class="repoioOrKpiNum"/>
-								<Text text="{or>sub}" class="repoioUmMuted repoioOrKpiSub"/>
-							</HBox>
+					<!-- Visual filters, like the other list pages: each chart counts the requests the other filters leave; a click toggles a filter -->
+					<HBox class="repoioAlpVisual" visible="{= ${or>/filterMode} === 'visual' }" renderType="Bare">
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>or.f.status}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfOrStatus" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="status"/></rc:customData>
+							</rc:EChart>
 						</VBox>
-					</FlexBox>
-					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters">
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>or.f.sla}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfOrSla" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="sla"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>tl.vf.domain}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfOrDomain" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="domains"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>cat.f.system}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfOrSystem" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="systems"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+					</HBox>
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= ${or>/filterMode} === 'compact' }">
 						<VBox class="repoioGrFilter">
 							<Label text="{i18n>tl.vf.domain}" labelFor="orfDomain"/>
 							<MultiComboBox id="orfDomain" selectedKeys="{or>/f/domains}" items="{or>/opts/domains}" width="100%" selectionFinish=".onFilter">

@@ -143,7 +143,9 @@
        Prototype: tabs All open · Waiting for me · My requests · Needs
        attention · Applying · Closed (7 days); per row the current step,
        who holds it (SLA owner kept on delegation), the SLA and the age of
-       the request. Saved views (tab, filters, search, sort) per viewer;
+       the request. The header has visual filters like the other list
+       pages (status, SLA, domain, target system) or the compact filter
+       bar. Saved views (tab, filters, search, sort) per viewer;
        several rows can be selected to delegate the tasks the user holds in
        one go — approving stays one request at a time. A request
        opens on its own page: a process flow (a lane per workflow step
