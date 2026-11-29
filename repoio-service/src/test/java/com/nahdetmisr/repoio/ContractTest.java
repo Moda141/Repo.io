@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.nahdetmisr.repoio.auth.AuthResource;
-import com.nahdetmisr.repoio.customers.CustomerResource;
+import com.nahdetmisr.repoio.entities.EntityResource;
 import com.nahdetmisr.repoio.golden.GoldenRecordResource;
 import com.nahdetmisr.repoio.repositories.RepositoryResource;
 import com.nahdetmisr.repoio.requests.ChangeRequestResource;
@@ -59,7 +59,7 @@ class ContractTest {
       }
     }
     Set<String> served = new TreeSet<>();
-    for (Class<?> c : List.of(AuthResource.class, UserResource.class, CustomerResource.class, RepositoryResource.class,
+    for (Class<?> c : List.of(AuthResource.class, UserResource.class, EntityResource.class, RepositoryResource.class,
         ChangeRequestResource.class, GoldenRecordResource.class)) {
       String base = c.getAnnotation(Path.class).value();
       for (Method m : c.getDeclaredMethods()) {

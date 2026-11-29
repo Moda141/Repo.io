@@ -32,12 +32,12 @@ Status: ⬜ not started · 🟨 in progress · ✅ done (verified) ·
 | 7 | Shell | Global search in the top bar, grouped results, Arabic-aware, IDs and phones in any format | ADR-0014 | M2/M3 (OpenSearch projection) · M4 (`GET /search`) | M4 | ⬜ |
 | 8 | Shell | Side navigation from server-filtered APIs, collapsed rail, RTL / LTR, language switch | ui-pages §Shell | M4 | M4 | ⬜ |
 | 9 | Favorites | Awaiting my approval · My repo · My requests (personal shortcuts) | ui-pages §4 | M1 (the same request filters `mine`, `waiting for me`) | — | ⏸ page deferred 2026-11-29 (Mohamed). The approver inbox stays reachable from the top-bar inbox and the *Waiting for me* tab of Open change requests (row 18). |
-| 10 | Domains | Domain management: domains, repositories (one or more per domain, ADR-0001), ID prefix, owner, status, connection details for data platforms (ADR-0006) | ui-pages §4, ADR-0001, ADR-0006 | M1 (repository registry) · M9 (connection details) | M4 | 🟨 registry + read API done (`customer-master`) |
+| 10 | Domains | Domain management: domains, repositories (one or more per domain, ADR-0001), ID prefix, owner, status, connection details for data platforms (ADR-0006) | ui-pages §4, ADR-0001, ADR-0006 | M1 (repository registry) · M9 (connection details) | M4 | 🟨 registry + read API done: one repository per domain (`customer-master` … `store-master`, Flyway V3) |
 | 11 | Domains | Domain overview (Fiori overview page: KPI cards, DQ vs target, match queue, quarantine, repositories, sources donut) | ui-pages §4 | M3 | M4 | ⬜ |
 | 12 | Domains | Create domain = request to platform admins; Create repository (draft → sources → match model → publish); Add data source | ui-pages §4 | M1 (registry) · M9 (sources) | M4 | ⬜ |
 | 13 | Domains | Repository page (general, attributes with matching role and survivorship, golden records, data sources, tables, **sensitive data access** and classification) | ui-pages §4, ADR-0022 amendment | M1 · M3 · M5 (access) | M4 | ⬜ |
 | 14 | Domains | Source table page (Datasphere pattern: columns, associations, DQ review, dependents, data preview with errors) | ui-pages §4 | M2 | M4 | ⬜ |
-| 15 | Golden records | List per entity: repository choice, KPIs, visual / compact filters, editing-status tabs, compare 2–3 records, open-CR link, "Request a change" | ui-pages §2, J2 | M1 (501 until M3) · M3 (Iceberg reads) | M4 | 🟨 backend done: list, search, stats, record with sources and change log (Trino); console wiring open |
+| 15 | Golden records | List per entity: repository choice, KPIs, visual / compact filters, editing-status tabs, compare 2–3 records, open-CR link, "Request a change" | ui-pages §2, J2 | M1 (501 until M3) · M3 (Iceberg reads) | M4 | 🟨 backend done for all six domains (`/goldenRecords/{domain}`): list, search, stats, record with sources and change log (Trino); console wiring open |
 | 16 | Golden records | Record object page: one DQ score with rating and match confidence, provenance behind "Show sources", missing required values, open-CR banner, history, relationships, masking with audited reveal | ui-pages §2, ADR-0022 | M3 · M5 (masking, reveal audit) | M4 | ⬜ |
 | 17 | Golden records | Column-level lineage page | ui-pages §2 | M3 | M4 | ⬜ |
 | 18 | Requests | Open change requests: tabs, visual / compact filters, saved views, bulk delegation of my tasks, age, SLA | ui-pages §4, J4, ADR-0019 | M1 (states, filters) · M7 (steps, SLA, delegation) | M4 | 🟨 states, filters (mine, waiting for me), optimistic locking done |
@@ -72,7 +72,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done (verified) ·
 
 | # | Feature | Contract | Milestone | Status |
 |---|---------|----------|-----------|--------|
-| 45 | Masking of sensitive values unless the user or team has access to the repository; restricted reveal with a reason, audited; masked values not searchable | ADR-0022 amendment | M1 annotates · M5 enforces | 🟨 M1 annotations |
+| 45 | Masking of sensitive values unless the user or team has access to the repository; restricted reveal with a reason, audited; masked values not searchable | ADR-0022 amendment | M1 annotates · M5 enforces | 🟨 annotations in every domain schema; golden reads mask by classification and role (repository access in M5) |
 | 46 | `prompt_shield` on every MCP response | ADR-0025 | M5 | ⬜ |
 | 47 | Latin digits in both languages, Arabic RTL and English LTR on every screen | ui-pages, CLAUDE.md | M4 | ⬜ |
 | 48 | Compact filter bar first on list pages, visual filters one click away | ui-pages §Layout | M4 | ⬜ |

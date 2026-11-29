@@ -53,13 +53,15 @@ def map_rows(rows: list[list[str]], mapping: dict) -> Mapped:
     if not rows:
         raise MissingColumns("The file has no rows.")
     header, body = rows[0], rows[1:]
+    name_field = mapping.get("name_field", "name")
     src_idx = _index(header, mapping["source_id"], "sourceId")
-    name_idx = _index(header, mapping["fields"]["name"], "name")
-    missing = [n for n, i in (("source ID (e.g. Account ID)", src_idx), ("name", name_idx)) if i is None]
+    name_idx = _index(header, mapping["fields"][name_field], name_field)
+    missing = [n for n, i in (("source ID (e.g. Account ID or sourceId)", src_idx), (name_field, name_idx)) if i is None]
     if missing:
         raise MissingColumns("The file is missing these columns: " + ", ".join(missing) + ".")
     cols = {f: _index(header, a, f) for f, a in mapping["fields"].items()}
-    area_cols = {f: _index(header, a, f) for f, a in mapping["sales_area"].items()}
+    struct = mapping.get("struct") or {}
+    area_cols = {f: _index(header, a, f) for f, a in (struct.get("fields") or {}).items()}
     out = Mapped()
     for n, row in enumerate(body, start=2):
         if not any(c for c in row):
@@ -68,7 +70,7 @@ def map_rows(rows: list[list[str]], mapping: dict) -> Mapped:
         get = lambda i: row[i].strip() if i is not None and i < len(row) and row[i] is not None else ""  # noqa: E731
         sid = get(src_idx)
         if not sid:
-            out.errors.append(RowError(n, None, "sourceId", "The row has no source ID (Account ID).",
+            out.errors.append(RowError(n, None, "sourceId", "The row has no source ID.",
                                        "الصف بدون رقم حساب المصدر."))
             continue
         rec = out.records.setdefault(sid, {})
@@ -77,7 +79,7 @@ def map_rows(rows: list[list[str]], mapping: dict) -> Mapped:
             v = get(i)
             if not v:
                 continue
-            if f == "finalStages":
+            if f in mapping.get("list_fields", ["finalStages", "authorIds"]):
                 v = [x.strip() for x in v.replace(";", ",").split(",") if x.strip()]
             if "." in f:
                 parent, child = f.split(".", 1)
@@ -86,21 +88,22 @@ def map_rows(rows: list[list[str]], mapping: dict) -> Mapped:
                 rec.setdefault(f, v)
         area = {f: get(i) for f, i in area_cols.items() if get(i)}
         if area:
-            areas = rec.setdefault("salesAreas", [])
+            areas = rec.setdefault(struct["json"], [])
             if area not in areas:
                 areas.append(area)
     for sid in list(out.records):
-        if not out.records[sid].get("name"):
-            out.errors.append(RowError(out.lines[sid][0], sid, "name", "The account has no name.", "الحساب بدون اسم."))
+        if not out.records[sid].get(name_field):
+            out.errors.append(RowError(out.lines[sid][0], sid, name_field, "The record has no name.", "السجل بدون اسم."))
             del out.records[sid]
     return out
 
 
-def envelope(source_system: str, source_id: str, record: dict, batch_id: str, channel: str, received_at: str) -> dict:
+def envelope(source_system: str, source_id: str, record: dict, batch_id: str, channel: str, received_at: str,
+             entity: str = "customer") -> dict:
     """The raw.<entity> message: provenance plus an idempotency key (the same record twice gives the same key)."""
     canonical = json.dumps(record, sort_keys=True, ensure_ascii=False)
     return {
-        "entity": "customer",
+        "entity": entity,
         "sourceSystem": source_system,
         "sourceId": source_id,
         "sourceKey": f"{source_system}:{source_id}",

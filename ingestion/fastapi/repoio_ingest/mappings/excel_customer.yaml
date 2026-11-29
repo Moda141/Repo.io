@@ -1,0 +1,75 @@
+# Excel upload for the customer domain: one column per field (the field name, or the column name), one row per
+# record; rows with the same sourceId are one record (each row may add one item of the repeating group).
+source_system: excel
+domain: customer
+name_field: name
+source_id:
+- sourceId
+- source_id
+- ID
+fields:
+  name:
+  - name
+  nameEn:
+  - name_en
+  accountType:
+  - account_type
+  segment:
+  - segment
+  commercialRegister:
+  - commercial_register
+  taxNumber:
+  - tax_number
+  nationalId:
+  - national_id
+  parentName:
+  - parent_name
+  linkedAccountId:
+  - linked_account_id
+  mobile1:
+  - mobile1
+  mobile2:
+  - mobile2
+  mobile3:
+  - mobile3
+  phone:
+  - phone
+  whatsapp:
+  - whatsapp
+  contactMobile:
+  - contact_mobile
+  email:
+  - email
+  mainTerritoryId:
+  - main_territory_id
+  territory1Id:
+  - territory1_id
+  territory2Id:
+  - territory2_id
+  finalSubject:
+  - final_subject
+  promotionGroup:
+  - promotion_group
+  classificationGroup:
+  - classification_group
+  address.stateId:
+  - state_id
+  address.city:
+  - city
+  address.street:
+  - street
+  address.postalCode:
+  - postal_code
+  address.salesDistrict:
+  - sales_district
+  finalStages:
+  - final_stages
+struct:
+  json: salesAreas
+  fields:
+    salesOrg: []
+    distChannel: []
+    division: []
+    customerGroup: []
+    paymentTerms: []
+    priceList: []

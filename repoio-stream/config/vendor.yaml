@@ -1,0 +1,151 @@
+# Vendor domain: fields, DQ gate, Splink model, survivorship (versioned configuration).
+domain: vendor
+entity: Vendor
+master_prefix: GR-V
+version: 2026.11.29-1
+name_field: name
+block_field: tax_number
+fields:
+  name:
+    json: name
+    kind: name
+  name_en:
+    json: nameEn
+  vendor_group:
+    json: vendorGroup
+    kind: code
+  tax_number:
+    json: taxNumber
+    kind: digits
+    classification: confidential
+  commercial_register:
+    json: commercialRegister
+  phone:
+    json: phone
+    kind: phone
+    classification: personal
+  mobile:
+    json: mobile
+    kind: phone
+    classification: personal
+  email:
+    json: email
+    kind: email
+    classification: personal
+  state_id:
+    json: stateId
+    parent: address
+    kind: code
+  city:
+    json: city
+    parent: address
+  street:
+    json: street
+    parent: address
+  postal_code:
+    json: postalCode
+    parent: address
+  payment_terms:
+    json: paymentTerms
+    kind: code
+  currency:
+    json: currency
+    kind: code
+  blocked:
+    json: blocked
+    kind: code
+  banks:
+    json: banks
+    kind: struct_list
+    keys:
+    - bankKey
+    - accountNumber
+    - iban
+    - accountHolder
+    unique:
+    - bankKey
+    - accountNumber
+    classification: restricted
+dq:
+  expectations:
+  - id: name_present
+    column: name
+    kind: not_null
+    severity: hold
+  - id: tax_number_present
+    column: tax_number
+    kind: not_null
+    severity: flag
+  - id: contactable
+    column: has_contact
+    kind: equals_true
+    severity: flag
+  - id: tax_number_format
+    column: tax_number
+    kind: regex
+    severity: flag
+    value: ^[0-9]{9}$
+  - id: email_format
+    column: email
+    kind: regex
+    severity: flag
+    value: ^[^\s@]+@[^\s@]+\.[^\s@]+$
+match:
+  model_version: vendor-splink-0.1
+  auto_merge_threshold: 0.95
+  review_threshold: 0.8
+  probability_two_random_records_match: 0.0001
+  blocking:
+  - tax_number
+  - phone_key
+  - email
+  - name_block
+  comparisons:
+  - column: name_norm
+    kind: jw
+    thresholds:
+    - 0.92
+    - 0.8
+    m:
+    - 0.55
+    - 0.3
+    - 0.1
+    - 0.05
+    u:
+    - 0.0005
+    - 0.002
+    - 0.02
+    - 0.9775
+  - column: tax_number
+    m:
+    - 0.95
+    - 0.05
+    u:
+    - 1.0e-05
+    - 0.99999
+  - column: phone_key
+    m:
+    - 0.85
+    - 0.15
+    u:
+    - 0.0002
+    - 0.9998
+  - column: email
+    m:
+    - 0.8
+    - 0.2
+    u:
+    - 0.0001
+    - 0.9999
+  - column: state_id
+    m:
+    - 0.9
+    - 0.1
+    u:
+    - 0.05
+    - 0.95
+survivorship:
+  source_priority:
+    steward: 0
+    excel: 2
+    upload: 3

@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** The contract files are well formed, their references resolve, and the Customer schema accepts and rejects what it should. */
+/** The contract files are well formed, their references resolve, and the entity schemas accept and reject what they should. */
 class SpecContractTest {
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final JsonSchemaFactory FACTORY = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012,
@@ -113,6 +113,31 @@ class SpecContractTest {
         assertThat(Files.exists(base.resolve(r).normalize())).as("file ref " + r).isTrue();
       }
     }
+  }
+
+  private static JsonSchema entity(String domain) {
+    return FACTORY.getSchema(SchemaLocation.of("https://repoio.io/schemas/entity/" + domain + ".json"), CONFIG);
+  }
+
+  @Test
+  void theOtherPhase1EntitiesAcceptAndRejectWhatTheyShould() {
+    Map<String, Map<String, Object>> valid = Map.of(
+        "vendor", Map.of("name", "Al Ahram Paper Mills", "taxNumber", "123456789", "phone", "0223456789",
+            "banks", List.of(Map.of("bankKey", "NBE", "accountNumber", "1001")),
+            "address", Map.of("city", "Giza")),
+        "product", Map.of("title", "Arabic Grammar 4", "isbn", "9789771234567", "authorIds", List.of("GR-A-000001")),
+        "author", Map.of("name", "Ahmed Khaled Tawfik", "nationalId", "29001011234567", "birthYear", "1962"),
+        "employee", Map.of("name", "Mona Saleh", "employeeId", "E-1042", "hireDate", "2021-03-01"),
+        "store", Map.of("name", "Heliopolis bookshop", "storeCode", "ST-07", "email", "helio@example.com"));
+    valid.forEach((d, payload) -> assertThat(entity(d).validate(JSON.valueToTree(payload))).as(d).isEmpty());
+    assertThat(entity("product").validate(JSON.valueToTree(Map.of("isbn", "9789771234567"))))
+        .extracting(ValidationMessage::getType).contains("required");
+    assertThat(entity("author").validate(JSON.valueToTree(Map.of("name", "x", "nationalId", "123"))))
+        .extracting(ValidationMessage::getType).contains("pattern");
+    assertThat(entity("vendor").validate(JSON.valueToTree(Map.of("name", "x", "banks", List.of(Map.of("iban", "EG1"))))))
+        .extracting(ValidationMessage::getType).contains("required");
+    assertThat(entity("store").validate(JSON.valueToTree(Map.of("name", "x", "masterId", "GR-C-000001"))))
+        .extracting(ValidationMessage::getType).contains("pattern");
   }
 
   private static void collectRefs(JsonNode n, List<String> out) {

@@ -146,21 +146,68 @@ paths:
               schema: {$ref: '#/components/schemas/TemporaryPassword'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
-  /api/v1/schemas/customer:
+  /api/v1/domains:
     get:
       tags: [customers]
-      operationId: customerSchema
+      operationId: listDomains
+      description: The closed domain list (customer, vendor, product, author, employee, store) with each master ID pattern.
       responses:
         '200':
-          description: The Customer JSON Schema.
+          description: Domains.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [name, entity, masterIdPattern, example]
+                  properties:
+                    name: {type: string}
+                    entity: {type: string}
+                    masterIdPattern: {type: string}
+                    example: {type: string}
+  /api/v1/schemas/{domain}:
+    get:
+      tags: [customers]
+      operationId: entitySchema
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+      responses:
+        '200':
+          description: The domain's JSON Schema (repoio-spec json/schema/entity/<domain>.json).
           content:
             application/schema+json:
               schema: {type: object}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/entities/{domain}/validate:
+    post:
+      tags: [customers]
+      operationId: validateEntity
+      description: Validates a payload of the domain against its schema and uniqueness rules. Creates nothing.
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - name: partial
+          in: query
+          description: true for the changed fields of a Change request (required fields are not demanded).
+          schema: {type: boolean, default: false}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        '200':
+          description: The validation report.
+          content:
+            application/json:
+              schema: {$ref: '../json/schema/api/validationReport.json'}
+        '404': {$ref: '#/components/responses/Problem'}
   /api/v1/customers/validate:
     post:
       tags: [customers]
       operationId: validateCustomer
-      description: Validates a customer payload against the schema and the uniqueness rules. Creates nothing.
+      deprecated: true
+      description: Same as /api/v1/entities/customer/validate (kept from M1 slice 1). Validates a customer payload against the schema and the uniqueness rules. Creates nothing.
       parameters:
         - name: partial
           in: query
@@ -325,19 +372,20 @@ paths:
             application/json:
               schema: {type: array, items: {$ref: '#/components/schemas/HistoryEntry'}}
         '404': {$ref: '#/components/responses/Problem'}
-  /api/v1/goldenRecords/customer:
+  /api/v1/goldenRecords/{domain}:
     get:
       tags: [goldenRecords]
-      operationId: listGoldenCustomers
-      description: Golden customers from Iceberg (through Trino), newest change first. Sensitive values are masked by classification and role (ADR-0022).
+      operationId: listGoldenRecords
+      description: Golden records of the domain from Iceberg (through Trino), newest change first. Sensitive values are masked by classification and role (ADR-0022).
       parameters:
-        - {name: q, in: query, description: name, English name, master ID or mobile, schema: {type: string}}
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: q, in: query, description: name, English name, master ID or phone (any format), schema: {type: string}}
         - {name: status, in: query, schema: {type: string, enum: [Active, Deactivated]}}
         - {name: offset, in: query, schema: {type: integer, default: 0}}
         - {name: limit, in: query, schema: {type: integer, default: 50, maximum: 500}}
       responses:
         '200':
-          description: A page of golden customers.
+          description: A page of golden records.
           content:
             application/json:
               schema:
@@ -347,10 +395,12 @@ paths:
                   total: {type: integer}
                   items: {type: array, items: {type: object}}
         '503': {$ref: '#/components/responses/Problem'}
-  /api/v1/goldenRecords/customer/stats:
+  /api/v1/goldenRecords/{domain}/stats:
     get:
       tags: [goldenRecords]
-      operationId: goldenCustomerStats
+      operationId: goldenRecordStats
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
       responses:
         '200':
           description: Counts for Home and the domain overview.
@@ -358,13 +408,14 @@ paths:
             application/json:
               schema: {type: object}
         '503': {$ref: '#/components/responses/Problem'}
-  /api/v1/goldenRecords/customer/{masterId}:
+  /api/v1/goldenRecords/{domain}/{masterId}:
     get:
       tags: [goldenRecords]
-      operationId: getGoldenCustomer
+      operationId: getGoldenRecord
       description: The golden record, its contributing source records and its change log.
       parameters:
-        - {name: masterId, in: path, required: true, schema: {type: string}}
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: masterId, in: path, required: true, schema: {type: string, pattern: '^GR-[CVPAES]-[0-9]{6,}$'}}
       responses:
         '200':
           description: Record, sources and changes.

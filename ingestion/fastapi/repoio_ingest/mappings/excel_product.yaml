@@ -1,0 +1,42 @@
+# Excel upload for the product domain: one column per field (the field name, or the column name), one row per
+# record; rows with the same sourceId are one record (each row may add one item of the repeating group).
+source_system: excel
+domain: product
+name_field: title
+source_id:
+- sourceId
+- source_id
+- ID
+fields:
+  title:
+  - title
+  titleEn:
+  - title_en
+  productType:
+  - product_type
+  isbn:
+  - isbn
+  ean:
+  - ean
+  seriesCode:
+  - series_code
+  grade:
+  - grade
+  subject:
+  - subject
+  language:
+  - language
+  publisher:
+  - publisher
+  edition:
+  - edition
+  price:
+  - price
+  currency:
+  - currency
+  salesStatus:
+  - sales_status
+  pages:
+  - pages
+  authorIds:
+  - author_ids

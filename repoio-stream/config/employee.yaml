@@ -1,0 +1,123 @@
+# Employee domain: fields, DQ gate, Splink model, survivorship (versioned configuration).
+domain: employee
+entity: Employee
+master_prefix: GR-E
+version: 2026.11.29-1
+name_field: name
+block_field: department
+fields:
+  employee_id:
+    json: employeeId
+    kind: code
+  name:
+    json: name
+    kind: name
+  name_en:
+    json: nameEn
+  email:
+    json: email
+    kind: email
+    classification: personal
+  mobile:
+    json: mobile
+    kind: phone
+    classification: personal
+  national_id:
+    json: nationalId
+    kind: digits
+    classification: restricted
+  job_title:
+    json: jobTitle
+  department:
+    json: department
+    kind: code
+  team:
+    json: team
+    kind: code
+  manager_employee_id:
+    json: managerEmployeeId
+    kind: code
+  hire_date:
+    json: hireDate
+  employment_status:
+    json: employmentStatus
+    kind: code
+dq:
+  expectations:
+  - id: name_present
+    column: name
+    kind: not_null
+    severity: hold
+  - id: employee_id_present
+    column: employee_id
+    kind: not_null
+    severity: flag
+  - id: email_format
+    column: email
+    kind: regex
+    severity: flag
+    value: ^[^\s@]+@[^\s@]+\.[^\s@]+$
+  - id: national_id_format
+    column: national_id
+    kind: regex
+    severity: flag
+    value: ^[23][0-9]{13}$
+match:
+  model_version: employee-splink-0.1
+  auto_merge_threshold: 0.95
+  review_threshold: 0.8
+  probability_two_random_records_match: 0.0001
+  blocking:
+  - employee_id
+  - national_id
+  - email
+  - name_block
+  comparisons:
+  - column: name_norm
+    kind: jw
+    thresholds:
+    - 0.92
+    - 0.8
+    m:
+    - 0.55
+    - 0.3
+    - 0.1
+    - 0.05
+    u:
+    - 0.0005
+    - 0.002
+    - 0.02
+    - 0.9775
+  - column: employee_id
+    m:
+    - 0.97
+    - 0.03
+    u:
+    - 1.0e-05
+    - 0.99999
+  - column: national_id
+    m:
+    - 0.97
+    - 0.03
+    u:
+    - 1.0e-05
+    - 0.99999
+  - column: email
+    m:
+    - 0.9
+    - 0.1
+    u:
+    - 0.0001
+    - 0.9999
+  - column: phone_key
+    m:
+    - 0.85
+    - 0.15
+    u:
+    - 0.0002
+    - 0.9998
+survivorship:
+  source_priority:
+    steward: 0
+    excel: 2
+    upload: 3

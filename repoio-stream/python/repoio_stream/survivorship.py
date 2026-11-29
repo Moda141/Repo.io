@@ -2,9 +2,7 @@
 priority, then most recent non-empty; steward values win). Every changed field is reported for the change log."""
 from __future__ import annotations
 
-from .standardise import SCALAR_COLS
-
-GOLDEN_SCALARS = SCALAR_COLS
+from .domain import Domain
 
 
 def _seq(v) -> list:
@@ -20,13 +18,13 @@ def _blank(v) -> bool:
     return v is None or v == "" or (isinstance(v, float) and v != v)
 
 
-def survive(sources: list[dict], cfg: dict) -> tuple[dict, dict]:
-    """sources: dicts with source_system, source_key, received_at (ISO), the standardised columns.
+def survive(sources: list[dict], cfg: dict, domain: Domain) -> tuple[dict, dict]:
+    """sources: dicts with source_system, source_key, received_at (ISO) and the standardised columns.
     Returns (golden values, provenance field → source_key)."""
     prio = cfg["survivorship"]["source_priority"]
-    ordered = sorted(sources, key=lambda s: (prio.get(s["source_system"], 9), _neg_time(s["received_at"])))
+    ordered = sorted(sources, key=lambda s: (prio.get(s["source_system"], 9), _neg_time(str(s["received_at"]))))
     golden, prov = {}, {}
-    for c in GOLDEN_SCALARS:
+    for c in domain.scalar_cols:
         for s in ordered:
             v = s.get(c)
             if not _blank(v):
@@ -34,15 +32,17 @@ def survive(sources: list[dict], cfg: dict) -> tuple[dict, dict]:
                 break
         else:
             golden[c] = None
-    areas, seen = [], set()
-    for s in ordered:
-        for a in _seq(s.get("sales_areas")):
-            k = (a.get("salesOrg"), a.get("distChannel"), a.get("division"))
-            if k not in seen:
-                seen.add(k)
-                areas.append(a)
-    golden["sales_areas"] = areas
-    golden["final_stages"] = sorted({x for s in ordered for x in _seq(s.get("final_stages"))})
+    for f in domain.structs:
+        rows, seen = [], set()
+        for s in ordered:
+            for a in _seq(s.get(f["column"])):
+                k = tuple(a.get(x) for x in domain.struct_unique(f["column"]))
+                if k not in seen:
+                    seen.add(k)
+                    rows.append(a)
+        golden[f["column"]] = rows
+    for f in domain.lists:
+        golden[f["column"]] = sorted({x for s in ordered for x in _seq(s.get(f["column"]))})
     golden["source_keys"] = sorted({s["source_key"] for s in sources})
     scores = [float(s["quality_score"]) for s in sources if not _blank(s.get("quality_score"))]
     golden["quality_score"] = round(sum(scores) / len(scores), 1) if scores else None
@@ -54,9 +54,9 @@ def _neg_time(t: str) -> str:
     return "".join(chr(0x10FFFF - ord(ch)) for ch in (t or ""))
 
 
-def changes(old: dict | None, new: dict) -> list[tuple[str, str | None, str | None]]:
+def changes(old: dict | None, new: dict, domain: Domain) -> list[tuple[str, str | None, str | None]]:
     out = []
-    for c in [*GOLDEN_SCALARS, "sales_areas", "final_stages"]:
+    for c in [*domain.scalar_cols, *domain.union_cols]:
         a = None if old is None else old.get(c)
         b = new.get(c)
         if _norm(a) != _norm(b):

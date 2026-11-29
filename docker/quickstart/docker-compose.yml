@@ -163,8 +163,9 @@ services:
     - /bin/bash
     - -c
     command:
-    - "set -e\nfor t in raw staged matched golden changes; do\n  /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092\
-      \ --create --if-not-exists --topic $$t.customer --partitions 3 --replication-factor 1\ndone\necho topics ready\n"
+    - "set -e\nfor d in customer vendor product author employee store; do\n  for t in raw staged matched golden changes; do\n\
+      \    /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic $$t.$$d --partitions\
+      \ 3 --replication-factor 1\n  done\ndone\necho topics ready\n"
     depends_on:
       kafka:
         condition: service_healthy
@@ -252,6 +253,8 @@ services:
       REPOIO_WAREHOUSE: repoio
       REPOIO_DB_DSN: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/repoio
       REPOIO_SPARK_MEMORY: ${REPOIO_SPARK_MEMORY:-3g}
+      REPOIO_DOMAINS: ${REPOIO_DOMAINS:-customer,vendor,product,author,employee,store}
+      REPOIO_PIPELINE_CONFIG_DIR: /opt/repoio/config
     volumes:
     - streamstate:/var/lib/repoio-stream
     depends_on:

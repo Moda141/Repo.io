@@ -32,3 +32,15 @@ def test_missing_columns_are_reported():
     from repoio_ingest.mapping import MissingColumns
     with pytest.raises(MissingColumns):
         map_rows(read_table(b"Foo,Bar\n1,2\n", "x.csv"), load_mapping())
+
+
+def test_excel_mapping_for_every_domain_groups_repeating_rows():
+    for d in ["customer", "vendor", "product", "author", "employee", "store"]:
+        m = load_mapping(f"excel_{d}")
+        assert m["domain"] == d and m["name_field"] in m["fields"]
+    csv = ("sourceId,name,taxNumber,bankKey,accountNumber\n"
+           "V1,دار الطباعة,123456789,NBE,111\nV1,دار الطباعة,123456789,CIB,222\n").encode()
+    m = map_rows(read_table(csv, "v.csv"), load_mapping("excel_vendor"))
+    assert len(m.records["V1"]["banks"]) == 2 and m.records["V1"]["taxNumber"] == "123456789"
+    p = map_rows(read_table(b"sourceId,title,isbn,authorIds\nP1,Math 1,9789771234567,\"A1,A2\"\n", "p.csv"), load_mapping("excel_product"))
+    assert p.records["P1"]["authorIds"] == ["A1", "A2"]

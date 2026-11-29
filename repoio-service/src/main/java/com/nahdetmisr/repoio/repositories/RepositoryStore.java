@@ -8,7 +8,7 @@ import org.jdbi.v3.core.mapper.RowMapper;
 
 /** The repository registry (control plane). */
 public class RepositoryStore {
-  public static final List<String> DOMAINS = List.of("customer", "vendor", "product", "author", "employee", "store");
+  public static final List<String> DOMAINS = com.nahdetmisr.repoio.entities.Domains.NAMES;
 
   private static final RowMapper<Repository> MAP = (rs, ctx) -> new Repository(rs.getObject("id", UUID.class),
       rs.getString("name"), rs.getString("domain"), rs.getString("display_name"), rs.getString("display_name_ar"),

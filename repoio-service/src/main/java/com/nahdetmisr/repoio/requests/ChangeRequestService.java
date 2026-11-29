@@ -5,7 +5,8 @@ import com.nahdetmisr.repoio.api.FieldError;
 import com.nahdetmisr.repoio.api.ProblemException;
 import com.nahdetmisr.repoio.auth.Role;
 import com.nahdetmisr.repoio.auth.UserPrincipal;
-import com.nahdetmisr.repoio.customers.CustomerValidator;
+import com.nahdetmisr.repoio.entities.Domains;
+import com.nahdetmisr.repoio.entities.EntityValidator;
 import com.nahdetmisr.repoio.repositories.Repository;
 import com.nahdetmisr.repoio.repositories.RepositoryStore;
 import java.time.Clock;
@@ -14,7 +15,6 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 /**
  * The change request flow of M1 (openspec/changes/entity-model-m1):
@@ -24,19 +24,18 @@ import java.util.regex.Pattern;
 public class ChangeRequestService {
   private static final Set<String> TYPES = Set.of("Create", "Change", "Deactivate");
   private static final Set<String> PRIORITIES = Set.of("Low", "Medium", "High", "Critical");
-  private static final Pattern CUSTOMER_MASTER_ID = Pattern.compile("^GR-C-[0-9]{6,}$");
   private static final int MAX_COMMENT = 2000;
 
   private final ChangeRequestStore store;
   private final RepositoryStore repositories;
-  private final CustomerValidator customers;
+  private final Domains domains;
   private final Clock clock;
 
-  public ChangeRequestService(ChangeRequestStore store, RepositoryStore repositories, CustomerValidator customers,
+  public ChangeRequestService(ChangeRequestStore store, RepositoryStore repositories, Domains domains,
       Clock clock) {
     this.store = store;
     this.repositories = repositories;
-    this.customers = customers;
+    this.domains = domains;
     this.clock = clock;
   }
 
@@ -60,7 +59,7 @@ public class ChangeRequestService {
     String priority = in.priority() == null ? "Medium" : in.priority();
     checkPriority(priority);
     checkMasterId(in.type(), repo.domain(), in.masterId());
-    JsonNode payload = in.payload() == null ? customers.mapper().createObjectNode() : in.payload();
+    JsonNode payload = in.payload() == null ? domains.get("customer").validator().mapper().createObjectNode() : in.payload();
     checkPayload(in.type(), repo.domain(), payload, in.reason(), false);
     UUID id = store.insert(new ChangeRequestStore.Insert(in.type(), repo.domain(), repo.id(), in.masterId(),
         payload, blankToNull(in.reason()), priority, me.id()), ZonedDateTime.now(clock).withZoneSameInstant(ZoneOffset.UTC).getYear());
@@ -206,7 +205,7 @@ public class ChangeRequestService {
     }
   }
 
-  private static void checkMasterId(String type, String domain, String masterId) {
+  private void checkMasterId(String type, String domain, String masterId) {
     if ("Create".equals(type)) {
       if (masterId != null) {
         throw ProblemException.badRequest("master_id_not_allowed", "A Create request has no masterId.");
@@ -216,26 +215,27 @@ public class ChangeRequestService {
     if (masterId == null || masterId.isBlank()) {
       throw ProblemException.badRequest("master_id_required", "A " + type + " request names the golden record (masterId).");
     }
-    if ("customer".equals(domain) && !CUSTOMER_MASTER_ID.matcher(masterId).matches()) {
-      throw ProblemException.badRequest("master_id_format", "A customer masterId looks like GR-C-000184.");
+    Domains.Domain d = domains.has(domain) ? domains.get(domain) : null;
+    if (d != null && !d.masterId().matcher(masterId).matches()) {
+      throw ProblemException.badRequest("master_id_format", "A " + domain + " masterId looks like " + d.example() + ".");
     }
   }
 
   private void checkPayload(String type, String domain, JsonNode payload, String reason, boolean unused) {
-    if (!"customer".equals(domain)) {
-      throw ProblemException.badRequest("domain_not_available",
-          "Requests for the " + domain + " domain arrive with its schema in a later M1 slice.");
+    if (!domains.has(domain)) {
+      throw ProblemException.badRequest("unknown_domain", "Unknown domain. Domains: " + String.join(", ", Domains.NAMES) + ".");
     }
+    EntityValidator validator = domains.get(domain).validator();
     if (payload == null || !payload.isObject()) {
       throw ProblemException.badRequest("payload_object", "payload must be a JSON object.");
     }
     switch (type) {
-      case "Create" -> report(customers.validate(payload, false));
+      case "Create" -> report(validator.validate(payload, false));
       case "Change" -> {
         if (payload.isEmpty()) {
           throw ProblemException.badRequest("payload_empty", "A Change request holds at least one changed field.");
         }
-        report(customers.validate(payload, true));
+        report(validator.validate(payload, true));
       }
       case "Deactivate" -> {
         if (!payload.isEmpty()) {
@@ -249,9 +249,9 @@ public class ChangeRequestService {
     }
   }
 
-  private static void report(CustomerValidator.Report r) {
+  private static void report(EntityValidator.Report r) {
     if (!r.valid()) {
-      throw new ProblemException(400, "invalid_payload", "The customer has errors.", r.errors());
+      throw new ProblemException(400, "invalid_payload", "The record has errors.", r.errors());
     }
   }
 

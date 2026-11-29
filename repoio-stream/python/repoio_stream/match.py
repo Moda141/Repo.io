@@ -7,25 +7,26 @@ import pandas as pd
 import splink.comparison_library as cl
 from splink import DuckDBAPI, Linker, SettingsCreator, block_on
 
-MATCH_COLS = ["name_norm", "phone_key", "email", "tax_number", "national_id", "state_id", "name_block"]
+def match_cols(cfg: dict) -> list[str]:
+    """Columns the Splink model reads: its comparisons and its blocking keys."""
+    cols = [c["column"] for c in cfg["match"]["comparisons"]] + list(cfg["match"]["blocking"])
+    return list(dict.fromkeys(cols))
 
 
 def _settings(cfg: dict, link_type: str) -> SettingsCreator:
     m = cfg["match"]
-    exact = lambda col, mp, up: cl.ExactMatch(col).configure(m_probabilities=mp, u_probabilities=up)  # noqa: E731
+    comps = []
+    for c in m["comparisons"]:
+        if c.get("kind") == "jw":
+            comps.append(cl.JaroWinklerAtThresholds(c["column"], c["thresholds"]).configure(
+                m_probabilities=c["m"], u_probabilities=c["u"]))
+        else:
+            comps.append(cl.ExactMatch(c["column"]).configure(m_probabilities=c["m"], u_probabilities=c["u"]))
     return SettingsCreator(
         link_type=link_type,
         unique_id_column_name="uid",
         probability_two_random_records_match=m["probability_two_random_records_match"],
-        comparisons=[
-            cl.JaroWinklerAtThresholds("name_norm", [0.92, 0.80]).configure(
-                m_probabilities=[0.55, 0.30, 0.10, 0.05], u_probabilities=[0.0005, 0.002, 0.02, 0.9775]),
-            exact("phone_key", [0.85, 0.15], [0.0002, 0.9998]),
-            exact("email", [0.80, 0.20], [0.0001, 0.9999]),
-            exact("tax_number", [0.95, 0.05], [0.00001, 0.99999]),
-            exact("national_id", [0.97, 0.03], [0.00001, 0.99999]),
-            exact("state_id", [0.90, 0.10], [0.05, 0.95]),
-        ],
+        comparisons=comps,
         blocking_rules_to_generate_predictions=[block_on(c) for c in m["blocking"]],
         retain_intermediate_calculation_columns=False,
     )
@@ -35,13 +36,14 @@ def score(new: pd.DataFrame, golden: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     """Pairs (uid_l, uid_r, match_probability, match_weight). uids are 'n:<source_key>' and 'g:<master_id>'."""
     if new.empty:
         return pd.DataFrame(columns=["uid_l", "uid_r", "match_probability", "match_weight"])
-    tables = [new[["uid", *MATCH_COLS]].copy()]
+    cols = match_cols(cfg)
+    tables = [new[["uid", *cols]].copy()]
     aliases = ["new"]
     if not golden.empty:
-        tables.append(golden[["uid", *MATCH_COLS]].copy())
+        tables.append(golden[["uid", *cols]].copy())
         aliases.append("golden")
     for t in tables:
-        for c in MATCH_COLS:
+        for c in cols:
             t[c] = t[c].astype("object").where(t[c].notna(), None)
     # With no golden record yet there is one table: dedupe it (link_and_dedupe needs two inputs).
     link_type = "link_and_dedupe" if len(tables) > 1 else "dedupe_only"

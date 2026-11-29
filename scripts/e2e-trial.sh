@@ -82,4 +82,29 @@ wait_for "request Deployed" 240 deployed
 [ "$(sql "SELECT email FROM lake.golden.customer WHERE master_id = '$MID'")" = "steward@shorouk.com.eg" ]
 echo "   ok: steward value won"
 
+echo "9. Excel uploads master the other domains (vendor, product)"
+upload() { call -b "$JAR/c" -F "file=@tests/e2e/fixtures/$2;type=text/csv" "$INGEST/ingest/v1/$1/files?source=excel"; }
+upload vendor excel-vendors-trial.csv | tee "$JAR/v.json"; echo
+grep -q '"accounts":3' "$JAR/v.json"
+upload product excel-products-trial.csv | tee "$JAR/p.json"; echo
+grep -q '"accounts":3' "$JAR/p.json"
+golden_n() { [ "$(sql "SELECT count(*) FROM lake.golden.$1 WHERE any_match(source_keys, k -> k LIKE 'excel:E2E-%')")" = "$2" ]; }
+wait_for "2 golden vendors" 600 golden_n vendor 2
+wait_for "2 golden products" 600 golden_n product 2
+[ "$(sql "SELECT count(DISTINCT master_id) FROM lake.golden.vendor_xref WHERE source_key IN ('excel:E2E-V-1','excel:E2E-V-2')")" = "1" ]
+[ "$(sql "SELECT cardinality(banks) FROM lake.golden.vendor WHERE contains(source_keys, 'excel:E2E-V-1')")" = "2" ]
+[ "$(sql "SELECT phone FROM lake.golden.vendor WHERE contains(source_keys, 'excel:E2E-V-1')")" = "+20223456789" ]
+[ "$(sql "SELECT count(DISTINCT master_id) FROM lake.golden.product_xref WHERE source_key IN ('excel:E2E-P-1','excel:E2E-P-2')")" = "1" ]
+[ "$(sql "SELECT master_id FROM lake.golden.product WHERE contains(source_keys, 'excel:E2E-P-3')")" != "" ]
+for t in golden.vendor golden.product staged.vendor raw.product; do
+  $COMPOSE exec -T trino trino --execute "SHOW CREATE TABLE lake.$t" 2>/dev/null | grep -q "format_version = 3" \
+    || { echo "FAILED: lake.$t is not format version 3"; exit 1; }
+done
+VID=$(sql "SELECT master_id FROM lake.golden.vendor WHERE contains(source_keys, 'excel:E2E-V-1')")
+case "$VID" in GR-V-*) ;; *) echo "FAILED: vendor master ID $VID"; exit 1;; esac
+call -b "$JAR/c" "$BASE/api/v1/goldenRecords/vendor/$VID" | tee "$JAR/gv.json" | head -c 300; echo
+grep -q '"banks"' "$JAR/gv.json"
+call -b "$JAR/c" "$BASE/api/v1/goldenRecords/product/stats"; echo
+echo "   ok: vendor and product duplicates merged, bank rows united, IDs GR-V / GR-P, read through the API"
+
 echo "trial e2e OK"

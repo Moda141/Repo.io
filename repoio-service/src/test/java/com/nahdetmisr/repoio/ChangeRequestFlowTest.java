@@ -173,4 +173,47 @@ class ChangeRequestFlowTest {
     assertThat(report.path("valid").asBoolean()).isFalse();
     assertThat(report.path("notes").get(0).asText()).contains("reference data");
   }
+
+  @Test
+  void everyDomainTakesRequests() {
+    Map<String, Map<String, Object>> payloads = Map.of(
+        "vendor-master", Map.of("name", "Al Ahram Paper Mills", "taxNumber", "123456789",
+            "banks", List.of(Map.of("bankKey", "NBE", "accountNumber", "1001"))),
+        "product-master", Map.of("title", "Arabic Grammar — Grade 4", "isbn", "9789771234567"),
+        "author-master", Map.of("name", "Ahmed Khaled Tawfik"),
+        "employee-master", Map.of("name", "Mona Saleh", "employeeId", "E-1042"),
+        "store-master", Map.of("name", "Nahdet Misr Bookshop Heliopolis", "storeCode", "ST-07"));
+    for (Map.Entry<String, Map<String, Object>> e : payloads.entrySet()) {
+      Http.Res r = requester.post(CR, Map.of("type", "Create", "repository", e.getKey(), "payload", e.getValue()));
+      assertThat(r.status()).as(e.getKey() + " " + r.body()).isEqualTo(201);
+      assertThat(r.body().path("domain").asText()).isEqualTo(e.getKey().replace("-master", ""));
+    }
+    Http.Res bad = requester.post(CR, Map.of("type", "Create", "repository", "product-master",
+        "payload", Map.of("title", "x", "isbn", "12")));
+    assertThat(bad.status()).isEqualTo(400);
+    assertThat(bad.body().toString()).contains("$.isbn");
+    Http.Res wrongId = requester.post(CR, Map.of("type", "Change", "repository", "vendor-master",
+        "masterId", "GR-C-000184", "payload", Map.of("email", "ap@example.com")));
+    assertThat(wrongId.status()).isEqualTo(400);
+    assertThat(wrongId.body().toString()).contains("GR-V-");
+    Http.Res ok = requester.post(CR, Map.of("type", "Change", "repository", "vendor-master",
+        "masterId", "GR-V-000184", "payload", Map.of("email", "ap@ahram-paper.com")));
+    assertThat(ok.status()).as(String.valueOf(ok.body())).isEqualTo(201);
+  }
+
+  @Test
+  void domainContracts() {
+    JsonNode list = requester.get("/api/v1/domains").body();
+    assertThat(list.size()).isEqualTo(6);
+    assertThat(requester.get("/api/v1/repositories?domain=store").body().get(0).path("name").asText())
+        .isEqualTo("store-master");
+    assertThat(requester.get("/api/v1/schemas/vendor").body().path("$id").asText())
+        .isEqualTo("https://repoio.io/schemas/entity/vendor.json");
+    assertThat(requester.get("/api/v1/schemas/planets").status()).isEqualTo(404);
+    JsonNode report = requester.post("/api/v1/entities/employee/validate", Map.of("nameEn", "Mona")).body();
+    assertThat(report.path("valid").asBoolean()).isFalse();
+    assertThat(requester.get("/api/v1/goldenRecords/vendor/GR-V-000001").status()).isEqualTo(503);
+    assertThat(requester.get("/api/v1/goldenRecords/vendor/GR-C-000001").status()).isEqualTo(400);
+    assertThat(requester.get("/api/v1/goldenRecords/planets").status()).isEqualTo(404);
+  }
 }

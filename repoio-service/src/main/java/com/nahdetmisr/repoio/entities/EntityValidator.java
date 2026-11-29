@@ -1,4 +1,4 @@
-package com.nahdetmisr.repoio.customers;
+package com.nahdetmisr.repoio.entities;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -23,14 +23,14 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Validates customer payloads against json/schema/entity/customer.json from repoio-spec (the contract), plus the
- * rules JSON Schema cannot express: x-repoio-unique on sales areas. Read-only fields may not be proposed.
+ * Validates one domain's payloads against json/schema/entity/&lt;domain&gt;.json from repoio-spec (the contract), plus
+ * the rule JSON Schema cannot express: x-repoio-unique on arrays of objects (customer sales areas, vendor banks).
+ * Read-only fields may not be proposed.
  */
-public class CustomerValidator {
-  public static final String SCHEMA_ID = "https://repoio.io/schemas/entity/customer.json";
+public class EntityValidator {
   public static final String NOT_CHECKED_REFERENCE_DATA =
-      "Coded values (account type, sales organisation, territories, …) are not checked against reference data yet; "
-          + "that check arrives with the reference-data slice.";
+      "Coded values (account type, sales organisation, territories, groups, …) are not checked against reference "
+          + "data yet; that check arrives with the reference-data slice.";
 
   private final ObjectMapper mapper;
   private final JsonNode schemaNode;
@@ -39,28 +39,36 @@ public class CustomerValidator {
 
   public record Report(boolean valid, List<FieldError> errors, List<String> notes) {}
 
-  public CustomerValidator(ObjectMapper mapper) {
+  private final String domain;
+
+  public EntityValidator(ObjectMapper mapper, String domain) {
     this.mapper = mapper;
+    this.domain = domain;
+    String schemaId = "https://repoio.io/schemas/entity/" + domain + ".json";
     JsonSchemaFactory factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012,
         b -> b.schemaMappers(m -> m.mapPrefix("https://repoio.io/schemas/", "classpath:json/schema/")));
     SchemaValidatorsConfig cfg = SchemaValidatorsConfig.builder().formatAssertionsEnabled(true).pathType(PathType.JSON_PATH).build();
-    try (InputStream in = CustomerValidator.class.getResourceAsStream("/json/schema/entity/customer.json")) {
+    try (InputStream in = EntityValidator.class.getResourceAsStream("/json/schema/entity/" + domain + ".json")) {
       if (in == null) {
-        throw new IllegalStateException("customer.json is missing from the classpath (repoio-spec)");
+        throw new IllegalStateException(domain + ".json is missing from the classpath (repoio-spec)");
       }
       this.schemaNode = mapper.readTree(in);
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
-    this.full = factory.getSchema(SchemaLocation.of(SCHEMA_ID), cfg);
+    this.full = factory.getSchema(SchemaLocation.of(schemaId), cfg);
     // For Change requests: the same schema without "required", under its own $id.
     ObjectNode copy = schemaNode.deepCopy();
     copy.remove("required");
-    copy.put("$id", "https://repoio.io/schemas/entity/customer-partial.json");
+    copy.put("$id", "https://repoio.io/schemas/entity/" + domain + "-partial.json");
     this.partial = factory.getSchema(copy, cfg);
   }
 
-  /** The Customer JSON Schema as published in repoio-spec. */
+  public String domain() {
+    return domain;
+  }
+
+  /** The domain's JSON Schema as published in repoio-spec. */
   public JsonNode schema() {
     return schemaNode;
   }
@@ -68,7 +76,7 @@ public class CustomerValidator {
   public Report validate(JsonNode payload, boolean partialPayload) {
     List<FieldError> errors = new ArrayList<>();
     if (payload == null || !payload.isObject()) {
-      errors.add(new FieldError("$", "type", "The customer must be a JSON object.", "يجب أن يكون العميل كائن JSON."));
+      errors.add(new FieldError("$", "type", "The record must be a JSON object.", "يجب أن يكون السجل كائن JSON."));
       return new Report(false, errors, List.of(NOT_CHECKED_REFERENCE_DATA));
     }
     Set<ValidationMessage> messages = (partialPayload ? partial : full).validate(payload);
@@ -80,7 +88,7 @@ public class CustomerValidator {
       errors.add(new FieldError(path, m.getType(), m.getMessage(), arabic(m.getType())));
     }
     readOnly(payload, errors);
-    uniqueSalesAreas(payload, errors);
+    uniqueRows(payload, errors);
     errors.sort(Comparator.comparing(FieldError::path).thenComparing(FieldError::rule));
     return new Report(errors.isEmpty(), errors, List.of(NOT_CHECKED_REFERENCE_DATA));
   }
@@ -96,25 +104,29 @@ public class CustomerValidator {
     }
   }
 
-  private void uniqueSalesAreas(JsonNode payload, List<FieldError> errors) {
-    JsonNode keysNode = schemaNode.path("properties").path("salesAreas").path("x-repoio-unique");
-    JsonNode areas = payload.path("salesAreas");
-    if (!areas.isArray() || !keysNode.isArray()) {
-      return;
-    }
-    List<String> keys = new ArrayList<>();
-    keysNode.forEach(k -> keys.add(k.asText()));
-    Set<String> seen = new HashSet<>();
-    for (int i = 0; i < areas.size(); i++) {
-      JsonNode a = areas.get(i);
-      StringBuilder key = new StringBuilder();
-      for (String k : keys) {
-        key.append(a.path(k).asText("")).append('\u0001');
+  private void uniqueRows(JsonNode payload, List<FieldError> errors) {
+    Iterator<Map.Entry<String, JsonNode>> props = schemaNode.path("properties").fields();
+    while (props.hasNext()) {
+      Map.Entry<String, JsonNode> p = props.next();
+      JsonNode keysNode = p.getValue().path("x-repoio-unique");
+      JsonNode rows = payload.path(p.getKey());
+      if (!rows.isArray() || !keysNode.isArray()) {
+        continue;
       }
-      if (!seen.add(key.toString())) {
-        errors.add(new FieldError("$.salesAreas[" + i + "]", "unique",
-            "This sales area (" + String.join(", ", keys) + ") appears more than once.",
-            "منطقة المبيعات هذه (مؤسسة المبيعات، قناة التوزيع، القسم) مكررة."));
+      List<String> keys = new ArrayList<>();
+      keysNode.forEach(k -> keys.add(k.asText()));
+      Set<String> seen = new HashSet<>();
+      for (int i = 0; i < rows.size(); i++) {
+        JsonNode a = rows.get(i);
+        StringBuilder key = new StringBuilder();
+        for (String k : keys) {
+          key.append(a.path(k).asText("")).append('\u0001');
+        }
+        if (!seen.add(key.toString())) {
+          errors.add(new FieldError("$." + p.getKey() + "[" + i + "]", "unique",
+              "This row (" + String.join(", ", keys) + ") appears more than once.",
+              "هذا السطر مكرر (" + String.join("، ", keys) + ")."));
+        }
       }
     }
   }

@@ -6,7 +6,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.nahdetmisr.repoio.auth.PasswordHasher;
 import com.nahdetmisr.repoio.auth.PasswordPolicy;
-import com.nahdetmisr.repoio.customers.CustomerValidator;
+import com.nahdetmisr.repoio.entities.Domains;
+import com.nahdetmisr.repoio.entities.EntityValidator;
+import com.nahdetmisr.repoio.golden.GoldenRecordResourceAccess;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -14,7 +16,8 @@ import org.junit.jupiter.api.Test;
 /** Rules that need no database. */
 class UnitRulesTest {
   static final ObjectMapper M = new ObjectMapper();
-  static final CustomerValidator V = new CustomerValidator(M);
+  static final Domains D = new Domains(M);
+  static final EntityValidator V = D.get("customer").validator();
 
   @Test
   void argon2idRoundTripAndTemporaryPasswordsMeetThePolicy() {
@@ -44,5 +47,43 @@ class UnitRulesTest {
         Map.of("salesOrg", "1", "distChannel", "1", "division", "1", "priceList", "02"))));
     assertThat(V.validate(dup, true).errors()).extracting(e -> e.path() + " " + e.rule())
         .contains("$.salesAreas[1] unique");
+  }
+
+  @Test
+  void everyDomainHasAContractAndAMasterIdPattern() {
+    assertThat(D.all()).extracting(Domains.Domain::name)
+        .containsExactly("customer", "vendor", "product", "author", "employee", "store");
+    for (Domains.Domain d : D.all()) {
+      assertThat(d.masterId().matcher(d.example()).matches()).as(d.name()).isTrue();
+      assertThat(d.fields()).as(d.name()).isNotEmpty();
+      assertThat(d.validator().validate(M.createObjectNode(), false).valid()).as(d.name() + " empty").isFalse();
+      ObjectNode named = M.createObjectNode().put(Domains.camel(d.nameColumn()), "Sample name");
+      assertThat(d.validator().validate(named, false).valid()).as(d.name() + " named").isTrue();
+    }
+    assertThat(D.get("product").nameColumn()).isEqualTo("title");
+    assertThat(D.get("customer").byColumn("state_id").parent()).isEqualTo("address");
+    assertThat(D.get("customer").byColumn("national_id").classification()).isEqualTo("restricted");
+    assertThat(D.get("customer").byColumn("sales_areas").array()).isTrue();
+  }
+
+  @Test
+  void domainRules() {
+    ObjectNode banks = M.valueToTree(Map.of("name", "Al Ahram Paper", "banks", List.of(
+        Map.of("bankKey", "NBE", "accountNumber", "1001"), Map.of("bankKey", "NBE", "accountNumber", "1001"))));
+    assertThat(D.get("vendor").validator().validate(banks, false).errors()).extracting(e -> e.path() + " " + e.rule())
+        .contains("$.banks[1] unique");
+    ObjectNode isbn = M.valueToTree(Map.of("title", "Arabic Grammar 4", "isbn", "12345"));
+    assertThat(D.get("product").validator().validate(isbn, false).errors()).extracting(e -> e.path() + " " + e.rule())
+        .contains("$.isbn pattern");
+    ObjectNode unknown = M.valueToTree(Map.of("name", "x", "colour", "red"));
+    assertThat(D.get("store").validator().validate(unknown, false).valid()).isFalse();
+  }
+
+  @Test
+  void maskingFollowsClassification() {
+    assertThat(GoldenRecordResourceAccess.mask("29001011234567", "restricted", true)).isEqualTo("••••••••••4567");
+    assertThat(GoldenRecordResourceAccess.mask("+201001234567", "personal", false)).isEqualTo("+20•••••••567");
+    assertThat(GoldenRecordResourceAccess.mask("+201001234567", "personal", true)).isEqualTo("+201001234567");
+    assertThat(GoldenRecordResourceAccess.mask("Cairo", null, false)).isEqualTo("Cairo");
   }
 }

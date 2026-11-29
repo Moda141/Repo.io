@@ -1,0 +1,5 @@
+sourceId,name,tax_number,phone,city,bankKey,accountNumber
+E2E-V-1,دار الطباعة الحديثة,123456789,0223456789,Giza,NBE,1001
+E2E-V-1,دار الطباعة الحديثة,123456789,0223456789,Giza,CIB,2002
+E2E-V-2,دار الطباعه الحديثه,123456789,,Giza,NBE,1001
+E2E-V-3,مطبعة النصر,987654321,0225556666,Cairo,,

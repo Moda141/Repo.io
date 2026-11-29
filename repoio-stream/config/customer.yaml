@@ -1,29 +1,221 @@
-# Versioned configuration of the customer pipeline (openspec/changes/mdm-processing-m3). Changing a value here is a
-# new version: bump `version` so every golden decision records which rules made it.
-version: "2026.11.29-1"
-
+# Customer domain: fields, DQ gate, Splink model, survivorship (versioned configuration).
+domain: customer
+entity: Customer
+master_prefix: GR-C
+version: 2026.11.29-2
+name_field: name
+block_field: state_id
+fields:
+  name:
+    json: name
+    kind: name
+  name_en:
+    json: nameEn
+  account_type:
+    json: accountType
+    kind: code
+  segment:
+    json: segment
+    kind: code
+  commercial_register:
+    json: commercialRegister
+  tax_number:
+    json: taxNumber
+    kind: digits
+    classification: confidential
+  national_id:
+    json: nationalId
+    kind: digits
+    classification: restricted
+  parent_name:
+    json: parentName
+  linked_account_id:
+    json: linkedAccountId
+    kind: code
+  mobile1:
+    json: mobile1
+    kind: phone
+    classification: personal
+  mobile2:
+    json: mobile2
+    kind: phone
+    classification: personal
+  mobile3:
+    json: mobile3
+    kind: phone
+    classification: personal
+  phone:
+    json: phone
+    kind: phone
+    classification: personal
+  whatsapp:
+    json: whatsapp
+    kind: phone
+    classification: personal
+  contact_mobile:
+    json: contactMobile
+    kind: phone
+    classification: personal
+  email:
+    json: email
+    kind: email
+    classification: personal
+  main_territory_id:
+    json: mainTerritoryId
+    kind: code
+  territory1_id:
+    json: territory1Id
+    kind: code
+  territory2_id:
+    json: territory2Id
+    kind: code
+  final_subject:
+    json: finalSubject
+    kind: code
+  promotion_group:
+    json: promotionGroup
+    kind: code
+  classification_group:
+    json: classificationGroup
+    kind: code
+  state_id:
+    json: stateId
+    parent: address
+    kind: code
+  city:
+    json: city
+    parent: address
+  street:
+    json: street
+    parent: address
+  postal_code:
+    json: postalCode
+    parent: address
+  sales_district:
+    json: salesDistrict
+    parent: address
+    kind: code
+  final_stages:
+    json: finalStages
+    kind: list
+  sales_areas:
+    json: salesAreas
+    kind: struct_list
+    keys:
+    - salesOrg
+    - distChannel
+    - division
+    - customerGroup
+    - paymentTerms
+    - priceList
+    unique:
+    - salesOrg
+    - distChannel
+    - division
 dq:
-  # severity hold → the record goes to quarantine; flag → it continues and the failure lowers its quality score.
   expectations:
-    - {id: name_present, column: name, kind: not_null, severity: hold}
-    - {id: account_type_present, column: account_type, kind: not_null, severity: flag}
-    - {id: contactable, column: has_contact, kind: equals_true, severity: flag}
-    - {id: sales_area_present, column: sales_area_count, kind: min, value: 1, severity: flag}
-    - {id: mobile_format, column: mobile1, kind: regex, value: '^\+20(1[0125][0-9]{8}|[2-9][0-9]{7,8})$', severity: flag}
-    - {id: email_format, column: email, kind: regex, value: '^[^\s@]+@[^\s@]+\.[^\s@]+$', severity: flag}
-    - {id: tax_number_format, column: tax_number, kind: regex, value: '^[0-9]{9}$', severity: flag}
-    - {id: national_id_format, column: national_id, kind: regex, value: '^[23][0-9]{13}$', severity: flag}
-
+  - id: name_present
+    column: name
+    kind: not_null
+    severity: hold
+  - id: account_type_present
+    column: account_type
+    kind: not_null
+    severity: flag
+  - id: contactable
+    column: has_contact
+    kind: equals_true
+    severity: flag
+  - id: sales_area_present
+    column: sales_areas_count
+    kind: min
+    value: 1
+    severity: flag
+  - id: mobile_format
+    column: mobile1
+    kind: regex
+    value: ^\+20(1[0125][0-9]{8}|[2-9][0-9]{7,8})$
+    severity: flag
+  - id: email_format
+    column: email
+    kind: regex
+    value: ^[^\s@]+@[^\s@]+\.[^\s@]+$
+    severity: flag
+  - id: tax_number_format
+    column: tax_number
+    kind: regex
+    value: ^[0-9]{9}$
+    severity: flag
+  - id: national_id_format
+    column: national_id
+    kind: regex
+    value: ^[23][0-9]{13}$
+    severity: flag
 match:
-  # Splink model. m/u probabilities are initial values until the training job runs on labelled pairs; they are
-  # configuration, recorded with every pair. Thresholds are to be agreed with the business owner.
-  model_version: "customer-splink-0.1"
+  model_version: customer-splink-0.1
   auto_merge_threshold: 0.95
-  review_threshold: 0.80
+  review_threshold: 0.8
   probability_two_random_records_match: 0.0001
-  blocking: [phone_key, email, tax_number, national_id, name_block]
-
+  blocking:
+  - phone_key
+  - email
+  - tax_number
+  - national_id
+  - name_block
+  comparisons:
+  - column: name_norm
+    kind: jw
+    thresholds:
+    - 0.92
+    - 0.8
+    m:
+    - 0.55
+    - 0.3
+    - 0.1
+    - 0.05
+    u:
+    - 0.0005
+    - 0.002
+    - 0.02
+    - 0.9775
+  - column: phone_key
+    m:
+    - 0.85
+    - 0.15
+    u:
+    - 0.0002
+    - 0.9998
+  - column: email
+    m:
+    - 0.8
+    - 0.2
+    u:
+    - 0.0001
+    - 0.9999
+  - column: tax_number
+    m:
+    - 0.95
+    - 0.05
+    u:
+    - 1.0e-05
+    - 0.99999
+  - column: national_id
+    m:
+    - 0.97
+    - 0.03
+    u:
+    - 1.0e-05
+    - 0.99999
+  - column: state_id
+    m:
+    - 0.9
+    - 0.1
+    u:
+    - 0.05
+    - 0.95
 survivorship:
-  # Lower number wins; then the most recent non-empty value.
-  source_priority: {steward: 0, c4c: 1, erp: 2, upload: 3}
-  union_fields: [sales_areas, final_stages]
+  source_priority:
+    steward: 0
+    c4c: 1
+    excel: 2
+    upload: 3

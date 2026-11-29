@@ -2,6 +2,8 @@
 # trimming; the first alias found in the file wins. Several rows with the same source ID are one account: each row
 # can carry one sales area. Our own template uses the field names themselves, so they are always accepted too.
 source_system: c4c
+domain: customer
+name_field: name
 source_id: [Account ID, AccountID, Account, CustomerID, Customer ID, رقم الحساب, sourceId]
 fields:
   name: [Name, Account Name, AccountName, BusinessPartnerFormattedName, الاسم, اسم الحساب]
@@ -32,10 +34,12 @@ fields:
   promotionGroup: [Promotion Group, PromotionGroup]
   classificationGroup: [Classification Group, ClassificationGroup, ABC Classification]
   finalStages: [Final Stages, FinalStages]
-sales_area:
-  salesOrg: [Sales Organization, Sales Org, SalesOrg, SalesOrganisationID]
-  distChannel: [Distribution Channel, DistributionChannel, DistributionChannelCode]
-  division: [Division, DivisionCode]
-  customerGroup: [Customer Group, CustomerGroup, CustomerGroupCode]
-  paymentTerms: [Payment Terms, PaymentTerms, CashDiscountTermsCode]
-  priceList: [Price List, PriceList, PriceListTypeCode]
+struct:
+  json: salesAreas
+  fields:
+    salesOrg: [Sales Organization, Sales Org, SalesOrg, SalesOrganisationID]
+    distChannel: [Distribution Channel, DistributionChannel, DistributionChannelCode]
+    division: [Division, DivisionCode]
+    customerGroup: [Customer Group, CustomerGroup, CustomerGroupCode]
+    paymentTerms: [Payment Terms, PaymentTerms, CashDiscountTermsCode]
+    priceList: [Price List, PriceList, PriceListTypeCode]

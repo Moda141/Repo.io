@@ -20,7 +20,10 @@ KAFKA = os.environ.get("REPOIO_KAFKA_BOOTSTRAP", "kafka:9092")
 DB = os.environ.get("REPOIO_DB_DSN", "")
 MAX_BYTES = int(os.environ.get("REPOIO_INGEST_MAX_BYTES", str(100 * 1024 * 1024)))
 UPLOAD_ROLES = {"ADMIN", "STEWARD"}
-TOPIC = "raw.customer"
+DOMAINS = ["customer", "vendor", "product", "author", "employee", "store"]
+# Sources in this deployment: SAP C4C for customers (export upload and live pull), Excel for every domain.
+SOURCES = {"customer": ["c4c", "excel"], "vendor": ["excel"], "product": ["excel"], "author": ["excel"],
+           "employee": ["excel"], "store": ["excel"]}
 
 app = FastAPI(title="Repo.io push ingest", version="0.2.0", root_path="")
 _producer: Producer | None = None
@@ -69,13 +72,14 @@ def health():
     return {"status": "ok"}
 
 
-def _publish(mapped: Mapped, batch_id: str, channel: str, source_system: str, file_name: str | None, user: str) -> dict:
+def _publish(mapped: Mapped, batch_id: str, channel: str, source_system: str, file_name: str | None, user: str,
+             domain: str) -> dict:
     now = datetime.now(timezone.utc).isoformat()
     p = producer()
     failures: list[str] = []
     for sid, rec in mapped.records.items():
-        msg = envelope(source_system, sid, rec, batch_id, channel, now)
-        p.produce(TOPIC, key=msg["sourceKey"].encode(), value=json.dumps(msg, ensure_ascii=False).encode(),
+        msg = envelope(source_system, sid, rec, batch_id, channel, now, domain)
+        p.produce(f"raw.{domain}", key=msg["sourceKey"].encode(), value=json.dumps(msg, ensure_ascii=False).encode(),
                   on_delivery=lambda err, _m: failures.append(str(err)) if err else None)
         p.poll(0)
     p.flush(30)
@@ -85,8 +89,8 @@ def _publish(mapped: Mapped, batch_id: str, channel: str, source_system: str, fi
         with psycopg.connect(DB, autocommit=True) as conn:
             conn.execute(
                 "INSERT INTO ingest_batch (id, domain, source_system, channel, file_name, submitted_by, total_rows, "
-                "accepted_rows, rejected_rows, status) VALUES (%s, 'customer', %s, %s, %s, %s, %s, %s, %s, %s)",
-                (batch_id, source_system, channel, file_name, user, mapped.total_rows, accepted, len(mapped.errors), status))
+                "accepted_rows, rejected_rows, status) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (batch_id, domain, source_system, channel, file_name, user, mapped.total_rows, accepted, len(mapped.errors), status))
             for e in mapped.errors[:5000]:
                 conn.execute("INSERT INTO ingest_batch_error (batch_id, line, source_id, field, message, message_ar) "
                              "VALUES (%s, %s, %s, %s, %s, %s)",
@@ -98,38 +102,61 @@ def _publish(mapped: Mapped, batch_id: str, channel: str, source_system: str, fi
             "errors": [e.__dict__ | {"messageAr": e.message_ar} for e in mapped.errors[:200]], "status": status}
 
 
-@app.post("/ingest/v1/customer/files")
-async def upload_customer_file(file: UploadFile = File(...), me: dict = Depends(current_user)):
+def _domain(domain: str, source: str) -> str:
+    if domain not in DOMAINS:
+        raise Problem(404, "unknown_domain", f"Unknown domain: {domain}")
+    if source not in SOURCES[domain]:
+        raise Problem(400, "source_not_allowed",
+                      f"The {domain} domain takes {', '.join(SOURCES[domain])} here, not {source}.")
+    return f"{source}_{domain}"
+
+
+@app.post("/ingest/v1/{domain}/files")
+async def upload_file(domain: str, source: str | None = None, file: UploadFile = File(...),
+                      me: dict = Depends(current_user)):
+    """An export or an Excel sheet (.xlsx/.csv). Customers: source=c4c (default) or excel; other domains: excel."""
+    source = source or SOURCES.get(domain, ["excel"])[0]
+    mapping_name = _domain(domain, source)
     content = await file.read(MAX_BYTES + 1)
     if len(content) > MAX_BYTES:
         raise Problem(413, "file_too_large", f"The file is larger than {MAX_BYTES // (1024 * 1024)} MB.")
     try:
-        rows = read_table(content, file.filename or "")
-        mapping = load_mapping("c4c_customer")
-        mapped = map_rows(rows, mapping)
+        mapping = load_mapping(mapping_name)
+        mapped = map_rows(read_table(content, file.filename or ""), mapping)
     except (UnreadableFile, MissingColumns) as e:
         raise Problem(400, "bad_file", str(e)) from e
-    return _publish(mapped, str(uuid.uuid4()), "upload", mapping["source_system"], file.filename, me["user"]["username"])
+    return _publish(mapped, str(uuid.uuid4()), "upload", mapping["source_system"], file.filename,
+                    me["user"]["username"], domain)
 
 
-@app.post("/ingest/v1/customer/records")
-async def push_customer_records(request: Request, me: dict = Depends(current_user)):
-    """JSON body: {"sourceSystem": "c4c", "records": [{"sourceId": "...", ...customer fields}]}"""
+@app.get("/ingest/v1/{domain}/template")
+async def template(domain: str, me: dict = Depends(current_user)):
+    """The Excel template columns of a domain (field names), so a file can be prepared without guessing."""
+    mapping = load_mapping(_domain(domain, "excel"))
+    cols = ["sourceId", *mapping["fields"].keys(), *((mapping.get("struct") or {}).get("fields") or {}).keys()]
+    return {"domain": domain, "columns": cols, "repeatingGroup": (mapping.get("struct") or {}).get("json")}
+
+
+@app.post("/ingest/v1/{domain}/records")
+async def push_records(domain: str, request: Request, me: dict = Depends(current_user)):
+    """JSON body: {"sourceSystem": "c4c" | "excel", "records": [{"sourceId": "...", ...fields}]}"""
     body = await request.json()
     records = body.get("records") if isinstance(body, dict) else None
     if not isinstance(records, list) or not records:
         raise Problem(400, "records_required", "Send {\"sourceSystem\": ..., \"records\": [...]}")
-    source = str(body.get("sourceSystem") or "c4c")
+    source = str(body.get("sourceSystem") or SOURCES.get(domain, ["excel"])[0])
+    mapping = load_mapping(_domain(domain, source))
+    name_field = mapping.get("name_field", "name")
     mapped = Mapped(total_rows=len(records))
     from .mapping import RowError
     for i, r in enumerate(records, start=1):
         sid = str(r.get("sourceId") or "").strip() if isinstance(r, dict) else ""
-        if not sid or not r.get("name"):
-            mapped.errors.append(RowError(i, sid or None, "sourceId" if not sid else "name",
-                                          "Each record needs sourceId and name.", "كل سجل يحتاج رقم المصدر والاسم."))
+        if not sid or not r.get(name_field):
+            mapped.errors.append(RowError(i, sid or None, "sourceId" if not sid else name_field,
+                                          f"Each record needs sourceId and {name_field}.", "كل سجل يحتاج رقم المصدر والاسم."))
             continue
         mapped.records[sid] = {k: v for k, v in r.items() if k != "sourceId"}
-    return _publish(mapped, str(uuid.uuid4()), "records", source, None, me["user"]["username"])
+    return _publish(mapped, str(uuid.uuid4()), "records", mapping["source_system"], None, me["user"]["username"], domain)
 
 
 @app.get("/ingest/v1/batches")

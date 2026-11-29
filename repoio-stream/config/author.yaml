@@ -1,0 +1,122 @@
+# Author domain: fields, DQ gate, Splink model, survivorship (versioned configuration).
+domain: author
+entity: Author
+master_prefix: GR-A
+version: 2026.11.29-1
+name_field: name
+block_field: nationality
+fields:
+  name:
+    json: name
+    kind: name
+  name_en:
+    json: nameEn
+  pen_name:
+    json: penName
+  national_id:
+    json: nationalId
+    kind: digits
+    classification: restricted
+  tax_number:
+    json: taxNumber
+    kind: digits
+    classification: confidential
+  mobile:
+    json: mobile
+    kind: phone
+    classification: personal
+  email:
+    json: email
+    kind: email
+    classification: personal
+  nationality:
+    json: nationality
+    kind: code
+  birth_year:
+    json: birthYear
+    kind: digits
+  contract_status:
+    json: contractStatus
+    kind: code
+  iban:
+    json: iban
+    classification: restricted
+dq:
+  expectations:
+  - id: name_present
+    column: name
+    kind: not_null
+    severity: hold
+  - id: contactable
+    column: has_contact
+    kind: equals_true
+    severity: flag
+  - id: national_id_format
+    column: national_id
+    kind: regex
+    severity: flag
+    value: ^[23][0-9]{13}$
+  - id: mobile_format
+    column: mobile
+    kind: regex
+    severity: flag
+    value: ^\+20(1[0125][0-9]{8}|[2-9][0-9]{7,8})$
+match:
+  model_version: author-splink-0.1
+  auto_merge_threshold: 0.95
+  review_threshold: 0.8
+  probability_two_random_records_match: 0.0001
+  blocking:
+  - national_id
+  - phone_key
+  - email
+  - name_block
+  comparisons:
+  - column: name_norm
+    kind: jw
+    thresholds:
+    - 0.92
+    - 0.8
+    m:
+    - 0.55
+    - 0.3
+    - 0.1
+    - 0.05
+    u:
+    - 0.0005
+    - 0.002
+    - 0.02
+    - 0.9775
+  - column: national_id
+    m:
+    - 0.97
+    - 0.03
+    u:
+    - 1.0e-05
+    - 0.99999
+  - column: phone_key
+    m:
+    - 0.85
+    - 0.15
+    u:
+    - 0.0002
+    - 0.9998
+  - column: email
+    m:
+    - 0.8
+    - 0.2
+    u:
+    - 0.0001
+    - 0.9999
+  - column: birth_year
+    m:
+    - 0.9
+    - 0.1
+    u:
+    - 0.02
+    - 0.98
+survivorship:
+  source_priority:
+    steward: 0
+    excel: 2
+    upload: 3

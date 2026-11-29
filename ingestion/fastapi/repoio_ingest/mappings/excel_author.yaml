@@ -1,0 +1,32 @@
+# Excel upload for the author domain: one column per field (the field name, or the column name), one row per
+# record; rows with the same sourceId are one record (each row may add one item of the repeating group).
+source_system: excel
+domain: author
+name_field: name
+source_id:
+- sourceId
+- source_id
+- ID
+fields:
+  name:
+  - name
+  nameEn:
+  - name_en
+  penName:
+  - pen_name
+  nationalId:
+  - national_id
+  taxNumber:
+  - tax_number
+  mobile:
+  - mobile
+  email:
+  - email
+  nationality:
+  - nationality
+  birthYear:
+  - birth_year
+  contractStatus:
+  - contract_status
+  iban:
+  - iban

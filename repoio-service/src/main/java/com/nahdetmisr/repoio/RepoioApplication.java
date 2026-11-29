@@ -7,8 +7,8 @@ import com.nahdetmisr.repoio.auth.AuthResource;
 import com.nahdetmisr.repoio.auth.BootstrapAdmin;
 import com.nahdetmisr.repoio.auth.PasswordHasher;
 import com.nahdetmisr.repoio.auth.SessionService;
-import com.nahdetmisr.repoio.customers.CustomerResource;
-import com.nahdetmisr.repoio.customers.CustomerValidator;
+import com.nahdetmisr.repoio.entities.Domains;
+import com.nahdetmisr.repoio.entities.EntityResource;
 import com.nahdetmisr.repoio.db.Migrations;
 import com.nahdetmisr.repoio.db.DatabaseHealthCheck;
 import com.nahdetmisr.repoio.golden.GoldenRecordResource;
@@ -30,7 +30,7 @@ import java.time.Clock;
 import org.glassfish.jersey.server.filter.RolesAllowedDynamicFeature;
 import org.jdbi.v3.core.Jdbi;
 
-/** Repo.io backend entry point (M1 slice 1: sign-in, users, repositories, customer validation, change requests). */
+/** Repo.io backend entry point (sign-in, users, repositories, entity validation for every domain, change requests, golden reads). */
 public class RepoioApplication extends Application<RepoioConfiguration> {
 
   public static void main(String[] args) throws Exception {
@@ -62,9 +62,9 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     SessionService sessions = new SessionService(jdbi, config.getSession(), clock);
     new BootstrapAdmin(users, hasher, config.isDev()).run(config.getBootstrapAdminPassword());
 
-    CustomerValidator customers = new CustomerValidator(env.getObjectMapper());
+    Domains domains = new Domains(env.getObjectMapper());
     RepositoryStore repositories = new RepositoryStore(jdbi);
-    ChangeRequestService requests = new ChangeRequestService(new ChangeRequestStore(jdbi, env.getObjectMapper()), repositories, customers, clock);
+    ChangeRequestService requests = new ChangeRequestService(new ChangeRequestStore(jdbi, env.getObjectMapper()), repositories, domains, clock);
 
     env.jersey().register(new AuthFilter(sessions, users, config.isDev()));
     env.jersey().register(RolesAllowedDynamicFeature.class);
@@ -72,10 +72,10 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
 
     env.jersey().register(new AuthResource(users, sessions, hasher, config.isDev()));
     env.jersey().register(new UserResource(users, new UserImporter(users, hasher), hasher, sessions));
-    env.jersey().register(new CustomerResource(customers));
+    env.jersey().register(new EntityResource(domains));
     env.jersey().register(new RepositoryResource(repositories));
     env.jersey().register(new ChangeRequestResource(requests));
-    env.jersey().register(new GoldenRecordResource(new com.nahdetmisr.repoio.golden.GoldenStore(config.getTrinoUrl())));
+    env.jersey().register(new GoldenRecordResource(new com.nahdetmisr.repoio.golden.GoldenStore(config.getTrinoUrl()), domains));
 
     env.healthChecks().register("database", new DatabaseHealthCheck(jdbi));
   }

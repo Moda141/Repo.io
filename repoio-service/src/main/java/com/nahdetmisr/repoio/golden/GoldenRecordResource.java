@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.nahdetmisr.repoio.api.ProblemException;
 import com.nahdetmisr.repoio.auth.Role;
 import com.nahdetmisr.repoio.auth.UserPrincipal;
+import com.nahdetmisr.repoio.entities.Domains;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -17,51 +18,38 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.SecurityContext;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
- * Golden customers (M3), read from Iceberg through Trino. Sensitive values are masked by classification (ADR-0022):
- * national ID (restricted) shows its last 4 digits only; personal and confidential values need the STEWARD or ADMIN
- * role until repository access lands (M5).
+ * Golden records of every domain (M3), read from Iceberg through Trino. Columns and classifications come from the
+ * domain's repoio-spec schema. Masking by classification (ADR-0022): restricted values show their last 4 characters
+ * only, to everyone; personal and confidential values need the STEWARD or ADMIN role until repository access
+ * lands (M5).
  */
-@Path("/api/v1/goldenRecords/customer")
+@Path("/api/v1/goldenRecords/{domain}")
 @Produces(MediaType.APPLICATION_JSON)
 public class GoldenRecordResource {
   private static final ObjectMapper M = new ObjectMapper();
-  private static final Pattern MASTER_ID = Pattern.compile("^GR-C-[0-9]{6,}$");
-  private static final Set<String> PERSONAL = Set.of("mobile1", "mobile2", "mobile3", "phone", "whatsapp",
-      "contactMobile", "email", "taxNumber");
-  private static final Map<String, String> CAMEL = Map.ofEntries(
-      Map.entry("master_id", "masterId"), Map.entry("name_en", "nameEn"), Map.entry("account_type", "accountType"),
-      Map.entry("commercial_register", "commercialRegister"), Map.entry("tax_number", "taxNumber"),
-      Map.entry("national_id", "nationalId"), Map.entry("parent_name", "parentName"),
-      Map.entry("linked_account_id", "linkedAccountId"), Map.entry("contact_mobile", "contactMobile"),
-      Map.entry("main_territory_id", "mainTerritoryId"), Map.entry("territory1_id", "territory1Id"),
-      Map.entry("territory2_id", "territory2Id"), Map.entry("final_subject", "finalSubject"),
-      Map.entry("promotion_group", "promotionGroup"), Map.entry("classification_group", "classificationGroup"),
-      Map.entry("final_stages", "finalStages"), Map.entry("sales_areas", "salesAreas"),
-      Map.entry("source_keys", "sourceKeys"), Map.entry("quality_score", "qualityScore"),
-      Map.entry("rule_version", "ruleVersion"), Map.entry("model_version", "modelVersion"),
-      Map.entry("created_at", "createdAt"), Map.entry("changed_at", "changedAt"),
-      Map.entry("state_id", "stateId"), Map.entry("postal_code", "postalCode"),
-      Map.entry("sales_district", "salesDistrict"), Map.entry("source_key", "sourceKey"),
-      Map.entry("source_system", "sourceSystem"), Map.entry("source_id", "sourceId"),
-      Map.entry("received_at", "receivedAt"), Map.entry("old_value", "oldValue"), Map.entry("new_value", "newValue"),
-      Map.entry("change_id", "changeId"), Map.entry("dq_failures", "dqFailures"));
+  private static final String SYSTEM_COLS = "json_format(CAST(source_keys AS JSON)) AS source_keys, quality_score, "
+      + "status, rule_version, model_version, version, CAST(created_at AS varchar) AS created_at, "
+      + "CAST(changed_at AS varchar) AS changed_at";
 
   private final GoldenStore store;
+  private final Domains domains;
 
-  public GoldenRecordResource(GoldenStore store) {
+  public GoldenRecordResource(GoldenStore store, Domains domains) {
     this.store = store;
+    this.domains = domains;
   }
 
   @GET
-  public ObjectNode list(@QueryParam("q") String q, @QueryParam("status") String status,
-      @QueryParam("offset") @DefaultValue("0") int offset, @QueryParam("limit") @DefaultValue("50") int limit,
-      @Context SecurityContext sc) {
+  public ObjectNode list(@PathParam("domain") String domain, @QueryParam("q") String q,
+      @QueryParam("status") String status, @QueryParam("offset") @DefaultValue("0") int offset,
+      @QueryParam("limit") @DefaultValue("50") int limit, @Context SecurityContext sc) {
+    Domains.Domain d = domains.get(domain);
     int lim = Math.max(1, Math.min(limit, 500));
     int off = Math.max(0, offset);
     StringBuilder where = new StringBuilder(" WHERE 1 = 1");
@@ -73,39 +61,52 @@ public class GoldenRecordResource {
     if (q != null && !q.isBlank()) {
       String term = q.trim();
       String like = "%" + term.toLowerCase() + "%";
-      where.append(" AND (lower(name) LIKE ? OR lower(coalesce(name_en, '')) LIKE ? OR master_id = ? OR mobile1 = ?)");
-      p.add(like);
+      where.append(" AND (lower(").append(d.nameColumn()).append(") LIKE ? OR master_id = ?");
       p.add(like);
       p.add(term);
-      p.add(term);
+      if (d.byColumn(d.nameColumn() + "_en") != null) {
+        where.append(" OR lower(coalesce(").append(d.nameColumn()).append("_en, '')) LIKE ?");
+        p.add(like);
+      }
+      String digits = term.replaceAll("[^0-9]", "");
+      if (!digits.isEmpty()) {
+        where.append(" OR phone_key LIKE ?");
+        p.add("%" + (digits.startsWith("0") ? digits.substring(1) : digits));
+      }
+      where.append(")");
     }
-    ArrayNode rows = store.query("SELECT " + GoldenStore.COLS + " FROM golden.customer" + where
-        + " ORDER BY changed_at DESC OFFSET " + off + " LIMIT " + lim, p.toArray());
-    ArrayNode total = store.query("SELECT count(*) AS n FROM golden.customer" + where, p.toArray());
+    ArrayNode rows = store.query(json(d), "SELECT " + cols(d, "") + ", " + SYSTEM_COLS + " FROM golden." + d.name()
+        + where + " ORDER BY changed_at DESC OFFSET " + off + " LIMIT " + lim, p.toArray());
+    ArrayNode total = store.query("SELECT count(*) AS n FROM golden." + d.name() + where, p.toArray());
     ObjectNode out = M.createObjectNode();
+    out.put("domain", d.name());
     out.put("total", total.isEmpty() ? 0 : total.get(0).path("n").asLong());
     ArrayNode items = out.putArray("items");
-    rows.forEach(r -> items.add(record((ObjectNode) r, me(sc))));
+    rows.forEach(r -> items.add(record(d, (ObjectNode) r, me(sc))));
     return out;
   }
 
   @GET
   @Path("/stats")
-  public ObjectNode stats() {
+  public ObjectNode stats(@PathParam("domain") String domain) {
+    Domains.Domain d = domains.get(domain);
+    String n = d.name();
     ObjectNode out = M.createObjectNode();
     ArrayNode g = store.query("SELECT count(*) AS total, count_if(status = 'Active') AS active, "
         + "count_if(status = 'Deactivated') AS deactivated, avg(quality_score) AS avg_quality, "
-        + "CAST(max(changed_at) AS varchar) AS last_change FROM golden.customer");
-    ArrayNode pairs = store.query("SELECT count_if(status = 'open') AS open_pairs, count(*) AS pairs FROM matched.customer_pairs");
-    ArrayNode q = store.query("SELECT count_if(status = 'open') AS quarantined FROM quarantine.customer");
-    ArrayNode raw = store.query("SELECT count(*) AS raw FROM raw.customer");
+        + "CAST(max(changed_at) AS varchar) AS last_change FROM golden." + n);
+    ArrayNode pairs = store.query("SELECT count_if(status = 'open') AS open_pairs, count(*) AS pairs FROM matched." + n + "_pairs");
+    ArrayNode q = store.query("SELECT count_if(status = 'open') AS quarantined FROM quarantine." + n);
+    ArrayNode raw = store.query("SELECT count(*) AS raw FROM raw." + n);
     JsonNode a = g.isEmpty() ? M.createObjectNode() : g.get(0);
+    out.put("domain", n);
     out.put("total", a.path("total").asLong(0));
     out.put("active", a.path("active").asLong(0));
     out.put("deactivated", a.path("deactivated").asLong(0));
     out.set("avgQuality", a.path("avg_quality").isMissingNode() ? M.nullNode() : a.path("avg_quality"));
     out.set("lastChange", a.path("last_change").isMissingNode() ? M.nullNode() : a.path("last_change"));
     out.put("openPairs", pairs.isEmpty() ? 0 : pairs.get(0).path("open_pairs").asLong(0));
+    out.put("matchedPairs", pairs.isEmpty() ? 0 : pairs.get(0).path("pairs").asLong(0));
     out.put("quarantined", q.isEmpty() ? 0 : q.get(0).path("quarantined").asLong(0));
     out.put("rawRecords", raw.isEmpty() ? 0 : raw.get(0).path("raw").asLong(0));
     return out;
@@ -113,89 +114,123 @@ public class GoldenRecordResource {
 
   @GET
   @Path("/{masterId}")
-  public ObjectNode get(@PathParam("masterId") String masterId, @Context SecurityContext sc) {
-    if (!MASTER_ID.matcher(masterId).matches()) {
-      throw ProblemException.badRequest("master_id_format", "A customer masterId looks like GR-C-000184.");
+  public ObjectNode get(@PathParam("domain") String domain, @PathParam("masterId") String masterId,
+      @Context SecurityContext sc) {
+    Domains.Domain d = domains.get(domain);
+    if (!d.masterId().matcher(masterId).matches()) {
+      throw ProblemException.badRequest("master_id_format", "A " + d.name() + " masterId looks like " + d.example() + ".");
     }
-    ArrayNode rows = store.query("SELECT " + GoldenStore.COLS + " FROM golden.customer WHERE master_id = ?", masterId);
+    ArrayNode rows = store.query(json(d), "SELECT " + cols(d, "") + ", " + SYSTEM_COLS + " FROM golden." + d.name()
+        + " WHERE master_id = ?", masterId);
     if (rows.isEmpty()) {
       throw ProblemException.notFound("No such golden record.");
     }
     UserPrincipal me = me(sc);
     ObjectNode out = M.createObjectNode();
-    out.set("record", record((ObjectNode) rows.get(0), me));
+    out.set("record", record(d, (ObjectNode) rows.get(0), me));
     ArrayNode sources = out.putArray("sources");
-    store.query("SELECT s.source_key, s.source_system, s.source_id, CAST(s.received_at AS varchar) AS received_at, "
-            + "s.name, s.account_type, s.mobile1, s.email, s.state_id, s.city, s.quality_score, "
+    store.query(json(d), "SELECT s.source_key, s.source_system, s.source_id, CAST(s.received_at AS varchar) AS received_at, "
+            + cols(d, "s.").replace("s.master_id, ", "") + ", s.quality_score, "
             + "json_format(CAST(s.dq_failures AS JSON)) AS dq_failures, x.method "
-            + "FROM golden.customer_xref x JOIN staged.customer s ON s.source_key = x.source_key "
+            + "FROM golden." + d.name() + "_xref x JOIN staged." + d.name() + " s ON s.source_key = x.source_key "
             + "WHERE x.master_id = ? ORDER BY s.received_at DESC", masterId)
-        .forEach(r -> sources.add(record((ObjectNode) r, me)));
+        .forEach(r -> sources.add(record(d, (ObjectNode) r, me)));
     ArrayNode changes = out.putArray("changes");
     store.query("SELECT change_id, field, old_value, new_value, source_key, rule_version, "
-            + "CAST(changed_at AS varchar) AS changed_at FROM golden.customer_change_log WHERE master_id = ? "
+            + "CAST(changed_at AS varchar) AS changed_at FROM golden." + d.name() + "_change_log WHERE master_id = ? "
             + "ORDER BY changed_at DESC LIMIT 500", masterId)
-        .forEach(r -> changes.add(maskChange(camel((ObjectNode) r), me)));
+        .forEach(r -> changes.add(maskChange(d, camel((ObjectNode) r), me)));
     return out;
+  }
+
+  private static String cols(Domains.Domain d, String alias) {
+    StringBuilder b = new StringBuilder(alias + "master_id");
+    for (Domains.Field f : d.fields()) {
+      b.append(", ");
+      if (f.array()) {
+        b.append("json_format(CAST(").append(alias).append(f.column()).append(" AS JSON)) AS ").append(f.column());
+      } else {
+        b.append(alias).append(f.column());
+      }
+    }
+    return b.toString();
+  }
+
+  private static Set<String> json(Domains.Domain d) {
+    Set<String> s = d.fields().stream().filter(Domains.Field::array).map(Domains.Field::column)
+        .collect(Collectors.toCollection(HashSet::new));
+    s.add("source_keys");
+    s.add("dq_failures");
+    return s;
   }
 
   private static UserPrincipal me(SecurityContext sc) {
     return (UserPrincipal) sc.getUserPrincipal();
   }
 
-  static ObjectNode record(ObjectNode row, UserPrincipal me) {
-    ObjectNode c = camel(row);
-    ObjectNode address = M.createObjectNode();
-    for (String f : List.of("stateId", "city", "street", "postalCode", "salesDistrict")) {
-      if (c.has(f)) {
-        address.set(f, c.remove(f));
-      }
-    }
-    if (!address.isEmpty()) {
-      c.set("address", address);
-    }
-    mask(c, me);
-    return c;
-  }
-
-  private static ObjectNode camel(ObjectNode row) {
+  static ObjectNode record(Domains.Domain d, ObjectNode row, UserPrincipal me) {
+    boolean privileged = me.has(Role.STEWARD) || me.has(Role.ADMIN);
     ObjectNode c = M.createObjectNode();
     List<String> names = new ArrayList<>();
     row.fieldNames().forEachRemaining(names::add);
     for (String n : names) {
-      c.set(CAMEL.getOrDefault(n, n), row.get(n));
-    }
-    return c;
-  }
-
-  static void mask(ObjectNode c, UserPrincipal me) {
-    boolean privileged = me.has(Role.STEWARD) || me.has(Role.ADMIN);
-    JsonNode nid = c.get("nationalId");
-    if (nid != null && nid.isTextual()) {
-      String v = nid.asText();
-      c.put("nationalId", "•".repeat(Math.max(0, v.length() - 4)) + v.substring(Math.max(0, v.length() - 4)));
-    }
-    if (!privileged) {
-      for (String f : PERSONAL) {
-        JsonNode v = c.get(f);
-        if (v != null && v.isTextual()) {
-          String s = v.asText();
-          c.put(f, s.length() <= 4 ? "••••" : s.substring(0, Math.min(3, s.length())) + "•".repeat(s.length() - 6 > 0 ? s.length() - 6 : 1) + s.substring(s.length() - 3));
-        }
+      Domains.Field f = d.byColumn(n);
+      JsonNode v = mask(row.get(n), f == null ? null : f.classification(), privileged);
+      if (f != null && f.parent() != null) {
+        c.withObjectProperty(f.parent()).set(f.json(), v);
+      } else {
+        c.set(f == null ? Domains.camel(n) : f.json(), v);
       }
     }
     c.put("masked", !privileged);
+    return c;
   }
 
-  private static ObjectNode maskChange(ObjectNode change, UserPrincipal me) {
-    String field = change.path("field").asText();
-    String camel = CAMEL.getOrDefault(field, field);
+  static JsonNode mask(JsonNode v, String classification, boolean privileged) {
+    if (v == null || v.isNull() || classification == null) {
+      return v;
+    }
+    boolean restricted = "restricted".equals(classification);
+    if (!restricted && privileged) {
+      return v;
+    }
+    if (v.isTextual()) {
+      String s = v.asText();
+      if (restricted) {
+        return M.getNodeFactory().textNode("•".repeat(Math.max(0, s.length() - 4)) + s.substring(Math.max(0, s.length() - 4)));
+      }
+      return M.getNodeFactory().textNode(s.length() <= 6 ? "••••"
+          : s.substring(0, 3) + "•".repeat(s.length() - 6) + s.substring(s.length() - 3));
+    }
+    if (v.isArray()) {
+      ArrayNode out = M.createArrayNode();
+      v.forEach(e -> out.add(mask(e, classification, privileged)));
+      return out;
+    }
+    if (v.isObject()) {
+      ObjectNode out = M.createObjectNode();
+      v.fields().forEachRemaining(e -> out.set(e.getKey(), mask(e.getValue(), classification, privileged)));
+      return out;
+    }
+    return v;
+  }
+
+  private static ObjectNode camel(ObjectNode row) {
+    ObjectNode c = M.createObjectNode();
+    row.fields().forEachRemaining(e -> c.set(Domains.camel(e.getKey()), e.getValue()));
+    return c;
+  }
+
+  private static ObjectNode maskChange(Domains.Domain d, ObjectNode change, UserPrincipal me) {
+    String column = change.path("field").asText();
+    Domains.Field f = d.byColumn(column);
+    String cls = f == null ? null : f.classification();
     boolean privileged = me.has(Role.STEWARD) || me.has(Role.ADMIN);
-    if ("nationalId".equals(camel) || (!privileged && PERSONAL.contains(camel))) {
+    if ("restricted".equals(cls) || (cls != null && !privileged)) {
       change.put("oldValue", change.path("oldValue").isNull() ? null : "••••");
       change.put("newValue", change.path("newValue").isNull() ? null : "••••");
     }
-    change.put("field", camel);
+    change.put("field", f == null ? Domains.camel(column) : f.json());
     return change;
   }
 }

@@ -1,0 +1,137 @@
+# Product domain: fields, DQ gate, Splink model, survivorship (versioned configuration).
+domain: product
+entity: Product
+master_prefix: GR-P
+version: 2026.11.29-1
+name_field: title
+block_field: series_code
+fields:
+  title:
+    json: title
+    kind: name
+  title_en:
+    json: titleEn
+  product_type:
+    json: productType
+    kind: code
+  isbn:
+    json: isbn
+    kind: digits
+  ean:
+    json: ean
+    kind: digits
+  series_code:
+    json: seriesCode
+    kind: code
+  grade:
+    json: grade
+    kind: code
+  subject:
+    json: subject
+    kind: code
+  language:
+    json: language
+    kind: code
+  publisher:
+    json: publisher
+  edition:
+    json: edition
+  price:
+    json: price
+  currency:
+    json: currency
+    kind: code
+  sales_status:
+    json: salesStatus
+    kind: code
+  pages:
+    json: pages
+    kind: digits
+  author_ids:
+    json: authorIds
+    kind: list
+dq:
+  expectations:
+  - id: title_present
+    column: title
+    kind: not_null
+    severity: hold
+  - id: product_type_present
+    column: product_type
+    kind: not_null
+    severity: flag
+  - id: isbn_format
+    column: isbn
+    kind: regex
+    severity: flag
+    value: ^([0-9]{10}|97[89][0-9]{10})$
+  - id: ean_format
+    column: ean
+    kind: regex
+    severity: flag
+    value: ^[0-9]{8,14}$
+match:
+  model_version: product-splink-0.1
+  auto_merge_threshold: 0.95
+  review_threshold: 0.8
+  probability_two_random_records_match: 0.0001
+  blocking:
+  - isbn
+  - ean
+  - name_block
+  comparisons:
+  - column: name_norm
+    kind: jw
+    thresholds:
+    - 0.92
+    - 0.8
+    m:
+    - 0.55
+    - 0.3
+    - 0.1
+    - 0.05
+    u:
+    - 0.0005
+    - 0.002
+    - 0.02
+    - 0.9775
+  - column: isbn
+    m:
+    - 0.97
+    - 0.03
+    u:
+    - 1.0e-05
+    - 0.99999
+  - column: ean
+    m:
+    - 0.95
+    - 0.05
+    u:
+    - 1.0e-05
+    - 0.99999
+  - column: series_code
+    m:
+    - 0.9
+    - 0.1
+    u:
+    - 0.01
+    - 0.99
+  - column: grade
+    m:
+    - 0.9
+    - 0.1
+    u:
+    - 0.1
+    - 0.9
+  - column: language
+    m:
+    - 0.95
+    - 0.05
+    u:
+    - 0.3
+    - 0.7
+survivorship:
+  source_priority:
+    steward: 0
+    excel: 2
+    upload: 3
