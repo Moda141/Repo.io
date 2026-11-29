@@ -11,6 +11,8 @@ const SHOTS = process.env.SHOTS || "";
 const errors = [];
 const ok = (m) => console.log("   ok: " + m);
 const fail = (m) => { throw new Error(m); };
+// Pages stay in the DOM after navigation (UI5 NavContainer), so every check looks at visible text only
+const seen = (page, re) => page.locator(`text=${re} >> visible=true`).first();
 
 const PENDING = ["domains/domain/customers", "domains/repository/customer-master", "connections", "ontology", "workflows", "workflows/new",
   "jobs/streams", "analytics/reports", "analytics/broadcasts", "integration/sync", "integration/api", "admin/roles", "admin/system",
@@ -49,41 +51,41 @@ async function run(lang) {
   await shot("home");
 
   await go("golden/customers");
-  await page.getByText(/GR-C-\d{6}/).first().waitFor({ timeout: 30000 });
+  await seen(page, /GR-C-\d{6}/).waitFor({ timeout: 30000 });
   ok("golden customers listed from the API (prototype list layout)");
   await shot("golden-customers");
-  const mid = (await page.getByText(/GR-C-\d{6}/).first().textContent()).match(/GR-C-\d{6}/)[0];
+  const mid = (await seen(page, /GR-C-\d{6}/).textContent()).match(/GR-C-\d{6}/)[0];
   await go(`golden-records/customer-master/${mid}`);
-  await page.getByText(lang === "ar" ? /سجلات المصادر/ : /Source records/).first().waitFor({ timeout: 30000 });
+  await seen(page, lang === "ar" ? /سجلات المصادر/ : /Source records/).waitFor({ timeout: 30000 });
   ok(`record ${mid} opened with its source records`);
   await shot("golden-record");
 
   await go("golden/vendors");
-  await page.getByText(/GR-V-\d{6}/).first().waitFor({ timeout: 30000 });
+  await seen(page, /GR-V-\d{6}/).waitFor({ timeout: 30000 });
   ok("golden vendors listed (Excel domain)");
   await go("golden/products");
-  await page.getByText(/GR-P-\d{6}/).first().waitFor({ timeout: 30000 });
+  await seen(page, /GR-P-\d{6}/).waitFor({ timeout: 30000 });
   ok("golden products listed (Excel domain)");
 
   await go("requests/open");
-  const crs = await page.getByText(/CR-\d{4}-\d{5,}/).count();
+  const crs = await page.locator("text=/CR-\\d{4}-\\d{5,}/ >> visible=true").count();
   ok(`open change requests page (${crs} open)`);
   await shot("requests");
 
   await go("requests/new/MODEL_VENDOR_CREATE");
-  await page.getByText(lang === "ar" ? "الحسابات البنكية" : "Bank accounts").first().waitFor({ timeout: 20000 });
+  await seen(page, lang === "ar" ? /الحسابات البنكية/ : /Bank accounts/).waitFor({ timeout: 20000 });
   ok("vendor request form built from the schema (prototype form layout)");
   await shot("request-form");
 
   await go("admin/users");
-  await page.getByText("admin", { exact: true }).first().waitFor({ timeout: 20000 });
+  await seen(page, /admin/).waitFor({ timeout: 20000 });
   ok("users listed");
   await go("jobs/runs");
-  await page.getByText(/Excel/).first().waitFor({ timeout: 20000 });
+  await seen(page, /Excel/).waitFor({ timeout: 20000 });
   ok("uploads listed as runs");
   await shot("jobs");
   await go("connections");
-  await page.getByText(/CSV \/ Excel/).first().waitFor({ timeout: 20000 });
+  await seen(page, /CSV \/ Excel/).waitFor({ timeout: 20000 });
   ok("upload channel listed in Connections");
   for (const h of ["", "domains", "stewardship/matches", "stewardship/quarantine", "admin/audit", "requests/new"]) { await go(h); }
   ok("home, domains, match detection, quarantine, audit and catalog open");
