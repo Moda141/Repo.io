@@ -60,3 +60,17 @@ def test_survivorship_priority_and_change_log():
     assert g["name"] == "اسم سي فور سي" and prov["name"] == "c4c:1"
     assert g["email"] == "old@x.co" and g["sales_areas"]
     assert ("name", None, "اسم سي فور سي") in changes(None, g)
+
+
+def test_first_batch_without_golden_records_dedupes_itself():
+    from repoio_stream.match import cluster, score
+    def row(uid, **kw):
+        s = standardise(kw)
+        s["uid"] = uid
+        return s
+    new = pd.DataFrame([row("n:c4c:1", name="مكتبة الشروق", mobile1="01001234567", address={"stateId": "01"}),
+                        row("n:c4c:2", name="مكتبه الشروق", mobile1="0100 123 4567", address={"stateId": "01"}),
+                        row("n:c4c:3", name="مكتبة النور", mobile1="01111111111", address={"stateId": "02"})])
+    pairs = score(new, pd.DataFrame(), CFG)
+    assignment, _ = cluster(list(new["uid"]), pairs, {}, CFG)
+    assert assignment["n:c4c:1"] == assignment["n:c4c:2"] != assignment["n:c4c:3"]

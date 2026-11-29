@@ -10,11 +10,11 @@ from splink import DuckDBAPI, Linker, SettingsCreator, block_on
 MATCH_COLS = ["name_norm", "phone_key", "email", "tax_number", "national_id", "state_id", "name_block"]
 
 
-def _settings(cfg: dict) -> SettingsCreator:
+def _settings(cfg: dict, link_type: str) -> SettingsCreator:
     m = cfg["match"]
     exact = lambda col, mp, up: cl.ExactMatch(col).configure(m_probabilities=mp, u_probabilities=up)  # noqa: E731
     return SettingsCreator(
-        link_type="link_and_dedupe",
+        link_type=link_type,
         unique_id_column_name="uid",
         probability_two_random_records_match=m["probability_two_random_records_match"],
         comparisons=[
@@ -43,7 +43,10 @@ def score(new: pd.DataFrame, golden: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     for t in tables:
         for c in MATCH_COLS:
             t[c] = t[c].astype("object").where(t[c].notna(), None)
-    linker = Linker(tables, _settings(cfg), db_api=DuckDBAPI(), input_table_aliases=aliases)
+    # With no golden record yet there is one table: dedupe it (link_and_dedupe needs two inputs).
+    link_type = "link_and_dedupe" if len(tables) > 1 else "dedupe_only"
+    linker = Linker(tables if len(tables) > 1 else tables[0], _settings(cfg, link_type), db_api=DuckDBAPI(),
+                    input_table_aliases=aliases if len(tables) > 1 else aliases[0])
     pred = linker.inference.predict(threshold_match_probability=cfg["match"]["review_threshold"]).as_pandas_dataframe()
     if pred.empty:
         return pd.DataFrame(columns=["uid_l", "uid_r", "match_probability", "match_weight"])
