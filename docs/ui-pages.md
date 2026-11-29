@@ -32,9 +32,18 @@
    title, visual filters — data quality, the model's two coded
    attributes, source system — or the compact filter bar, tabs by
    editing status) whose columns and filters follow the repository's
-   model; the
-   record as an Object Page (anchor bar with sub-sections, provenance
-   on every value) and a column-level lineage page for one customer.
+   model. The compact filter bar shows first (visual filters one click
+   away); rows can be selected and 2–3 compared attribute by attribute
+   (comparing changes nothing — a same_as link goes through the
+   relationship builder); a row with an open change request links to it,
+   and each row has "Request a change". The
+   record as an Object Page (anchor bar with sub-sections; one score in
+   the header — data quality, with the rating and match confidence in its
+   tooltip; provenance on every value behind "Show sources"; required
+   attributes always shown, an empty one as "Missing" with a strip
+   listing them, empty optional ones under "Show more"; a banner when a
+   change request is open on the record) and a column-level lineage page
+   for one customer. Numbers use Latin digits in both languages.
 
 3. **Feeds** — the awareness surface; one page, two tabs:
    **Activity** — an event-driven stream for the domains the user can
@@ -133,7 +142,10 @@
        with the affected system named. [J4]
        Prototype: tabs All open · Waiting for me · My requests · Needs
        attention · Applying · Closed (7 days); per row the current step,
-       who holds it (SLA owner kept on delegation) and the SLA. A request
+       who holds it (SLA owner kept on delegation), the SLA and the age of
+       the request. Saved views (tab, filters, search, sort) per viewer;
+       several rows can be selected to delegate the tasks the user holds in
+       one go — approving stays one request at a time. A request
        opens on its own page: a process flow (a lane per workflow step
        with a status ring, a card per step with who acted and when — the
        look of SAP Fiori Process Flow, drawn as a custom control because
@@ -144,7 +156,12 @@
        holder can delegate or hand the task back), changes against the
        golden values, duplicate check outcome, write-back with the
        three-value conflict review, approve / send back / reject, and
-       the audit with template and workflow versions.
+       the audit with template and workflow versions. Under the progress, a
+       short "what changes" summary (old → new) so the approver decides
+       without leaving it; the delegate dialog suggests a colleague (the
+       step owner's team, then the fewest open tasks — people decide,
+       ADR-0019); a Discussion section for questions and answers, which
+       never approves or changes anything.
      - **Change requests templates**
        - **(→) Templates catalog** — what requesters pick from:
          role-filtered, grouped by domain; opens the request form with
@@ -155,9 +172,18 @@
          then one row per template grouped by domain (target system,
          account type, checks, attachments, the workflow steps, or why it
          is not available yet); the form reuses the studio's renderer
-         with the duplicate check and the workflow steps beside it.
-       - **(+) Template authoring** — steward side: a list of templates
-         (domain, request type, status, version, usage) and the
+         with the duplicate check and the workflow steps beside it. The
+         form counts the required fields left, saves a draft on the
+         device as the requester types (restorable when they come back),
+         shows the expected duration (the SLAs of the human steps), and
+         runs the duplicate check by itself once every required field is
+         filled — not while the requester is still typing.
+       - **(+) Template authoring** — one list for everyone the page is
+         granted to, showing the templates of the domains their role
+         grants (domain, request type, target system, intended for,
+         status, version; no usage KPIs); creating a template, a new
+         version, archive and delete need the template-author permission
+         (`tpl.author`), otherwise disabled with the reason; and the
          **template studio** (ADR-0015): fields from the schema ·
          source system set by the author (fields listed by its tables and
          columns; coded columns become reference lists) · sections
