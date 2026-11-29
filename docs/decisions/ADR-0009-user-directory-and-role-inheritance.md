@@ -2,7 +2,10 @@
 
 - Status: **accepted** (2026-11-15, Mohamed); **amended** 2026-11-29
   (Mohamed): template authoring may also be assigned to a team — see
-  [Amendment 2026-11-29](#amendment-2026-11-29--template-authoring-on-teams).
+  [Amendment 2026-11-29](#amendment-2026-11-29--template-authoring-on-teams);
+  **amended** 2026-11-29 by [ADR-0026](ADR-0026-sign-in-page-and-local-accounts.md):
+  Repo.io has its own sign-in page and local accounts (password hashes),
+  and users can be imported from Excel.
 - Amends:
   - `docs/ui-pages.md` (User management, Roles & access);
   - `docs/user-journey.md` J17;
@@ -10,7 +13,8 @@
   - CLAUDE.md §8 decisions list.
 - Does not change:
   - sign-in through Entra ID (M5); Repo.io never creates identities or
-    holds passwords;
+    holds passwords *(superseded by ADR-0026: local accounts with
+    password hashes)*;
   - role → domain grants are part of a role and are enforced
     server-side (CLAUDE.md rule 14);
   - only an Admin issues API tokens (J16);

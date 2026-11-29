@@ -345,7 +345,10 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   additions — Debezium outbox, Polaris catalog, Resilience4j, OPA, Azure
   Key Vault, Istio ambient); ADR-0025: `prompt_shield` in the MCP layer —
   agent tool responses carry tokens, never personal data, and fail
-  closed. Platform KPIs and their targets:
+  closed; ADR-0026: one sign-in page for every user, local accounts
+  (Argon2id hashes, lockout, first-start `admin` from an environment
+  variable, `admin` / `admin` on local Docker only) and users imported
+  from Excel; Entra ID joins the same page in M5. Platform KPIs and their targets:
   `docs/architecture/kpis.md`.
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
