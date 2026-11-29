@@ -216,4 +216,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
-Repo.io includes software derived from [OpenMetadata](https://github.com/open-metadata/OpenMetadata).
+See [NOTICE](NOTICE) for third-party notices.

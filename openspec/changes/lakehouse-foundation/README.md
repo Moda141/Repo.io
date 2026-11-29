@@ -51,8 +51,8 @@ for the full reference.
 
 Decisions from the review: customer data enters both by **uploading a C4C
 export** (Excel/CSV, push) and by a **live C4C pull** (OData, scheduled);
-the full stack runs on a 16 GB laptop; **installation is as easy as
-OpenMetadata**: one `docker-compose.yml` from the release, `docker compose
+the full stack runs on a 16 GB laptop; **installation is one file and one
+command**: one `docker-compose.yml` from the release, `docker compose
 up -d`, open the console, sign in `admin` / `admin`.
 
 | Piece | Choice (pinned) |

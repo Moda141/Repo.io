@@ -14,7 +14,7 @@ for name, svc in doc["services"].items():
     img = svc.get("image", "")
     if img.startswith("ghcr.io/moda141/repoio-"):
         svc["image"] = img.rsplit(":", 1)[0] + ":${REPOIO_VERSION:-" + version + "}"
-header = f"""# Repo.io quickstart {version} — as easy as OpenMetadata:
+header = f"""# Repo.io quickstart {version} — one file, one command:
 #   1. Download this file:  curl -sSLO https://github.com/Moda141/Repo.io/releases/download/{version}/docker-compose.yml
 #   2. Start everything:    docker compose up -d        (first start pulls the images; give it a few minutes)
 #   3. Open the console:    http://localhost:8585 and sign in with admin / admin — you are asked for a new password.

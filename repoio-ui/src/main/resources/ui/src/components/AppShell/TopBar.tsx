@@ -17,7 +17,7 @@ import { useApplicationStore } from '@/hooks/useApplicationStore';
 import styles from './TopBar.module.css';
 
 /**
- * TopBar — direct port of OpenMetadata's NavBar structure, same classes:
+ * TopBar — navigation bar structure, classes:
  *
  *   <div class="navbar-container">
  *     <div class="search-container">    (35vw wide)
@@ -55,7 +55,7 @@ export default function TopBar() {
 
   return (
     <div className={classNames('navbar-container', styles.navbar)}>
-      {/* Search — 35vw per OM's .search-container */}
+      {/* Search — 35vw, .search-container */}
       <div className={classNames('search-container', styles.search)}>
         <Input
           size="middle"

@@ -12,7 +12,7 @@
 <tr><td>Secrets</td><td><b>Azure Key Vault</b> with Entra workload identity</td><td>No secret stored in a pod or a table.</td></tr>
 <tr><td>Encryption between services</td><td><b>Istio</b> ambient mode</td><td>Automatic mTLS without sidecars and without changing any service.</td></tr>
 <tr><td>Tamper-evident audit</td><td>Hash chain anchored in <b>Azure Blob immutable storage</b></td><td>Any altered audit entry is detected by a daily check.</td></tr>
-<tr><td>Business glossary</td><td><b>OpenMetadata</b> (already in use)</td><td>One glossary; the ontology links to it.</td></tr>
+<tr><td>Business glossary</td><td><b>Repo.io glossary</b></td><td>Kept in the control plane and published to the ontology.</td></tr>
 </tbody></table>
 
 <h2>Transactions across the two planes</h2>
@@ -42,7 +42,7 @@
 </div>
 
 <h2>Meaning</h2>
-<p>The ontology binds each business concept, from its OpenMetadata glossary term, to the model attribute, column, API field and reference list that implement it, and to the golden records that are instances of it. Structure is projected from the model, so the graph never drifts from what is built.</p>
+<p>The ontology binds each business concept, from its glossary term, to the model attribute, column, API field and reference list that implement it, and to the golden records that are instances of it. Structure is projected from the model, so the graph never drifts from what is built.</p>
 
 <h2>Measured</h2>
 <p>The platform is held to the <a href="/architecture/kpis/">platform KPIs</a>: speed, quality, process, write-back reliability, security and operations.</p>

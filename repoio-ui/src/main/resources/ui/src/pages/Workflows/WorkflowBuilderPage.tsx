@@ -36,7 +36,7 @@ const { Text } = Typography;
  * WorkflowBuilderPage — compose a workflow as a vertical chain of
  * nodes (Trigger → Condition → Step … → End). Lightweight visual
  * builder; swaps to the reactflow-based graph editor once the
- * OpenMetadata GovernanceWorkflow component is ported.
+ * governance workflow component lands.
  */
 
 type NodeKind = 'trigger' | 'condition' | 'approve' | 'notify' | 'webhook';

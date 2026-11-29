@@ -34,7 +34,7 @@ Run through this before writing any code:
 
 Repo.io unifies master data from SAP C4C, SAP ERP, SQL Server and
 spreadsheets into governed golden records served to applications, BI and AI
-agents. The repo tree mirrors OpenMetadata; the runtime adds Iceberg, Kafka,
+agents. The repository layout is fixed by module (§3); the runtime adds Iceberg, Kafka,
 Spark Structured Streaming, FastAPI and a Jena ontology service.
 
 - **Repo state:** M0 (scaffold, 12 modules, pom, Makefile, CI) is complete.
@@ -110,7 +110,7 @@ introduce a parallel technology without an approved ADR.
 | Policy engine | **Open Policy Agent** for `repoio-service` and Trino (OPA plugin: row filters, column masks) (ADR-0022, ADR-0024) |
 | Secrets | **Azure Key Vault** with Entra workload identity (ADR-0024) |
 | Service mesh (mTLS) | **Istio ambient mode** on AKS (ADR-0024) |
-| Business glossary | **OpenMetadata** (ADR-0023) |
+| Business glossary | **Repo.io glossary** in the control plane, published to the ontology (ADR-0023, amended 2026-11-29) |
 
 Explicit traps to avoid:
 

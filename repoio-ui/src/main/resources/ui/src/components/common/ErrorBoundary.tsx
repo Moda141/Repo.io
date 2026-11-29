@@ -13,7 +13,7 @@ interface State {
 
 /**
  * Catches render-tree errors in child routes.
- * Mirrors OpenMetadata's ErrorBoundary: full-page Result with a Reload action.
+ * Full-page Result with a Reload action.
  * React does NOT catch async errors or event-handler errors here — those must
  * surface through TanStack Query's `onError` or a toast from the mutation.
  */

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
 /**
- * TitleBreadcrumb — direct port of OpenMetadata's
+ * TitleBreadcrumb — breadcrumb title for
  * common/TitleBreadcrumb/TitleBreadcrumb.component.tsx with the same
  * HTML, class names and separator conventions:
  *   <nav class="breadcrumb-container">

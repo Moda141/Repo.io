@@ -7,7 +7,7 @@ Repo.io is a lakehouse-native Master Data Management platform. It unifies
 master data from SAP C4C, SAP ERP, SQL Server and spreadsheet sources into
 governed golden records that are served to apps, BI and AI agents.
 
-The repo tree mirrors OpenMetadata, but the runtime stack is extended with
+The repository layout is fixed by module, and the runtime stack combines
 **Apache Iceberg** (catalog + index + table), **Apache Kafka** (event bus),
 **Apache Spark Structured Streaming** (processing) and **FastAPI** (push
 ingest), on top of the Dropwizard REST backend and React UI.
@@ -157,7 +157,7 @@ Schemas; `repoio-service` and `repoio-ui` are generated from them.
 
 | M   | Scope                                                                                                | Deliverable                                                       | Status  |
 |-----|------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------|---------|
-| M0  | Scaffold (12 modules, folder tree, pom.xml, Makefile, CI)                                            | repo tree matches OpenMetadata, `make bootstrap` works            | ✅ done |
+| M0  | Scaffold (12 modules, folder tree, pom.xml, Makefile, CI)                                            | module layout in place, `make bootstrap` works                     | ✅ done |
 | M1  | Entity model + REST — Customer, Vendor, Product, GoldenRecord, ChangeRequest                         | Dropwizard app runs locally against Postgres, OpenAPI generated   | next    |
 | M2  | **Iceberg catalog + raw + staged tables** · **Kafka** · **FastAPI push ingest** for SAP C4C          | `docker-compose up` brings up Kafka+Iceberg; C4C events land raw  |         |
 | M3  | **Spark Structured Streaming** — standardise, DQ (Great Expectations), **Splink match**, survivorship | Golden Customer records written to Iceberg, change_log populated  |         |

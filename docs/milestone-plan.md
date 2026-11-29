@@ -31,7 +31,7 @@ Relationships list and builder, and the Favorites pages.
 
 ## M0 — Scaffold ✅ (context, already complete)
 
-12 modules, folder tree mirroring OpenMetadata, `pom.xml`, `Makefile`, CI.
+12 modules, the repository folder layout, `pom.xml`, `Makefile`, CI.
 `make bootstrap` works. Do not re-do M0 work; extend it.
 
 ---

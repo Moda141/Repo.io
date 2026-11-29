@@ -41,7 +41,7 @@ const { Text } = Typography;
  * registry. "Run against sample" fires 100 sampled rows and shows
  * pass/fail per expectation.
  *
- * Mirrors OpenMetadata's TestCaseForm pattern (form-driven, JSON Schema
+ * Test case form pattern (form-driven, JSON Schema
  * backed) without the catalog-specific test registry.
  */
 

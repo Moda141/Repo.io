@@ -95,7 +95,7 @@ ADR-0023.
 | Relationship | Answer |
 |--------------|--------|
 | Ontology | Owns the formal meaning only: classes, properties, how concepts relate, SHACL constraints. Versioned and reviewed. |
-| Business glossary | Terms and definitions stay in the glossary (OpenMetadata where adopted); each term `rio:defines` an ontology class or property. |
+| Business glossary | Terms and definitions stay in the Repo.io glossary (control plane); each term `rio:defines` an ontology class or property. |
 | Master data model | Projected from `repoio-spec` on every publish; each class and property is `rio:realizedBy` a schema entity and attribute. Unbound attributes and unrealized properties are reported. |
 | Reference data | Code lists projected as SKOS concept schemes with a notation per system and `skos:broader` hierarchies (ADR-0017). |
 | Semantic relationships | Relationship types as object properties; approved instances as triples between golden record IRIs. |
@@ -108,7 +108,7 @@ be rebuilt from those sources. It is the layer that agents, search, impact
 analysis and validation use to go from a business concept to the golden
 records, APIs and data assets that implement it.
 
-**Chosen:** OpenMetadata glossary; coverage blocks publishing for
+**Chosen:** the Repo.io glossary (amended 2026-11-29); coverage blocks publishing for
 Customer and Vendor.
 
 ---
@@ -127,7 +127,7 @@ Customer and Vendor.
 | Vault | Azure Key Vault with workload identity |
 | mTLS | Istio ambient mode |
 | Audit anchor | Azure Blob immutability (WORM) |
-| Glossary | OpenMetadata |
+| Glossary | Repo.io glossary (control plane) |
 | Ontology coverage | Blocks publishing for Customer and Vendor; warning elsewhere |
 
 ## Still to confirm

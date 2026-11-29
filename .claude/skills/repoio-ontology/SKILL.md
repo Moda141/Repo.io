@@ -22,15 +22,14 @@ question, and the ontology must not absorb the others' jobs:
 - **MDM** answers: which records represent the same real-world entity?
 - **Ontology** answers: what do these concepts mean and how are they
   related?
-- **Catalog (OpenMetadata / repoio-catalog)** answers: where is the asset
+- **Catalog (repoio-catalog)** answers: where is the asset
   and what metadata describes it?
 - **Workflow (Flowable)** answers: which process and approvals run?
 
 Concrete consequences: ontology concepts **link to** canonical Repo.io
 entity IDs, glossary terms, KPIs and catalog assets — they never mirror
-entity tables or catalog inventories. OpenMetadata remains the
-governance/catalog capability where adopted: integrate with its glossary,
-domains, ownership and asset references instead of duplicating them.
+entity tables or catalog inventories. The business glossary lives in
+Repo.io's control plane and is published to the ontology (ADR-0023).
 Flowable may orchestrate ontology approval workflows; it is never the
 ontology store.
 
@@ -89,4 +88,4 @@ ontology store.
 
 ## Architecture review decisions (ADR-0020 to ADR-0024)
 
-- The ontology is the **binding layer** (ADR-0023): glossary term (OpenMetadata) → class/property → schema entity/attribute → column, API field, reference list (SKOS) → golden record IRI. Structure is projected from `repoio-spec`; coverage blocks publishing for Customer and Vendor.
+- The ontology is the **binding layer** (ADR-0023): glossary term (Repo.io glossary) → class/property → schema entity/attribute → column, API field, reference list (SKOS) → golden record IRI. Structure is projected from `repoio-spec`; coverage blocks publishing for Customer and Vendor.

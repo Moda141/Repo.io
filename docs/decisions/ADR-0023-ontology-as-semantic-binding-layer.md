@@ -1,7 +1,9 @@
 # ADR-0023 — The ontology binds business concepts to the model, reference data, golden records, APIs and data assets
 
 - Status: **accepted** (2026-11-26, Mohamed) — raised by the architecture
-  review (point E).
+  review (point E); **amended** 2026-11-29 (Mohamed): no external glossary
+  integration — the business glossary lives in Repo.io (control plane),
+  published to the ontology.
 - Amends:
   - ARCHITECTURE.md §2.3 (what the ontology links, and how);
   - `.claude/skills/repoio-ontology/SKILL.md`;
@@ -30,12 +32,12 @@ APIs and data assets.
 
 | Layer | What it is | System of record | In the graph as |
 |-------|-----------|------------------|-----------------|
-| Business glossary | Terms and definitions in business language, with owners | OpenMetadata glossary where adopted; otherwise the Repo.io glossary in the control plane | `skos:Concept` per term, linked by IRI |
+| Business glossary | Terms and definitions in business language, with owners | the Repo.io glossary in the control plane | `skos:Concept` per term, linked by IRI |
 | Ontology | The formal meaning: classes, properties, how concepts relate, constraints | `repoio-ontology` (versioned, reviewed) | `owl:Class`, `owl:ObjectProperty`, `owl:DatatypeProperty`, SHACL shapes |
 | Master data model | Entities and attributes as built: JSON Schema in `repoio-spec`, model versions per repository | `repoio-spec` + control plane | one node per schema entity and attribute, with its version |
 | Reference data | Code lists with master codes, codes per system and hierarchies (ADR-0017) | Control plane | `skos:ConceptScheme`, `skos:Concept`, `skos:notation` per system, `skos:broader` |
 | Semantic relationships | Relationship types (seed catalog) and their instances between golden records | Control plane (§2.3) | types as `owl:ObjectProperty`; instances as triples between record IRIs |
-| Physical assets | Iceberg tables and columns, APIs and their fields, Kafka topics, reports | `repoio-catalog` / OpenMetadata, `repoio-spec` (APIs) | asset IRIs from the catalog, never copies of their metadata |
+| Physical assets | Iceberg tables and columns, APIs and their fields, Kafka topics, reports | `repoio-catalog`, `repoio-spec` (APIs) | asset IRIs from the catalog, never copies of their metadata |
 
 The ontology owns only the second row. Every other row keeps its own
 system of record and is **projected** into the graph by a sync job, so
@@ -87,8 +89,7 @@ the API; `rio:memberOf` links a school to its school group.
 - Records: `https://<host>/id/<entity>/<master_id>` — the same identifier
   as the API, so any client can resolve it.
 - Reference values: `https://<host>/ref/<list>/<master code>`.
-- Assets: the catalog's own identifiers (OpenMetadata FQN or the REST
-  catalog table identifier) as IRIs.
+- Assets: the REST catalog's table identifiers as IRIs.
 
 ### 5. What the binding is used for
 
@@ -127,8 +128,9 @@ the API; `rio:memberOf` links a school to its school group.
 
 ## Resolved points (2026-11-26)
 
-- **Glossary:** OpenMetadata is the business glossary for this
-  deployment; Repo.io does not keep a second one.
+- **Glossary:** the business glossary lives in Repo.io (control plane,
+  versioned, owned per domain) and is published to the ontology; there is
+  no external glossary integration.
 - **Coverage:** full coverage blocks publishing a model version for
   Customer and Vendor (the domains written back to SAP); for the other
   domains, unbound attributes are a warning until the domain owner turns

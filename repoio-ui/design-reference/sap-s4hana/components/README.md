@@ -85,5 +85,5 @@ only, build when a page needs it.
   `#F53232`; status backgrounds (`#F5FAE5`, `#FFF8D6`, `#FFEAF4`, `#E8F3FF`);
   list hover `#EAECEE` and selection `#EBF8FF`; new density, message button,
   table, message strip, info bar, menu, dialog, avatar and process-flow tokens.
-- `theme.ts`: antd moved off the OpenMetadata palette to the same values
+- `theme.ts`: antd moved off the legacy palette to the same values
   (primary `#0070F2`, text `#131E29`, Compact control height 26).

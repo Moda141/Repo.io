@@ -14,7 +14,7 @@
   <name>Repoio-Platform</name>
   <description>
     Repo.io is a Master Data Management platform for customer, vendor and product
-    golden records. Built on the OpenMetadata foundation.
+    golden records.
   </description>
   <version>1.0.0-SNAPSHOT</version>
   <packaging>pom</packaging>

@@ -34,9 +34,9 @@ const { Text } = Typography;
  *
  * Scorecards per entity, two trend charts (match rate + completeness
  * over 30 days), and a table of failing expectations with sample
- * rows. The structure follows OpenMetadata's DataQualityPage layout:
+ * rows. The structure follows the data quality page layout:
  * KPI row → trend chart row → failing-tests table. Charts use
- * echarts (the same library OpenMetadata uses) via the shared EChart
+ * echarts via the shared EChart
  * wrapper.
  */
 

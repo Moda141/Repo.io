@@ -2,8 +2,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import AppRoot from './AppRoot';
 
-// OpenMetadata design tokens + utility layer, ported verbatim from
-// openmetadata-ui/src/main/resources/ui/src/styles. All `--om-*` custom
+// Design tokens + utility layer from
+// src/styles. All `--om-*` custom
 // properties and `@om-` LESS vars are renamed to `--repoio-*` / `@repoio-`
 // for brand isolation; everything else — radii, spacing, type scale,
 // shadows, Tailwind-ish utility classes, light + dark colour tokens — is

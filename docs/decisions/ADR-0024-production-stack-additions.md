@@ -29,7 +29,7 @@ improve performance without changing what has been designed.
 | Service-to-service mTLS (ADR-0022 §6) | **Istio, ambient mode** | No sidecars: one L4 proxy per node, automatic certificate rotation, low overhead | No code or image change in any service |
 | Immutable audit anchor (ADR-0022 §7) | **Azure Blob Storage immutability** (WORM, time-based retention) | Managed, no extra service | The `audit` table stays in Iceberg |
 | Iceberg REST catalog (ADR-0020) | **Apache Polaris**; **Lakekeeper** as the fallback | Standard Iceberg REST spec, vended credentials, Entra-compatible sign-in | Code uses only the REST spec, so the catalog can be swapped |
-| Business glossary (ADR-0023) | **OpenMetadata** (already in use) | No new system | — |
+| Business glossary (ADR-0023, amended 2026-11-29) | **Repo.io glossary** (control plane) | No external system | — |
 
 Rules:
 

@@ -16,7 +16,7 @@ from domain-scoped request templates, each made for one target system (and,
 for C4C, one account type), with reference lists filtered by that target system — see
 §2.6.
 
-The repo tree mirrors OpenMetadata, while the runtime stack is extended with
+The repository layout is fixed by module (see §8), and the runtime stack combines
 **Apache Iceberg** (catalog + tables + indexing), **Apache Kafka** (event bus),
 **Apache Spark Structured Streaming** (processing) and **FastAPI** (push
 ingest). The target frontend direction is **OpenUI5** as the primary UI
@@ -63,7 +63,7 @@ Migrate screen by screen, but OpenUI5 is the final frontend architecture.
 | Policy engine         | **Open Policy Agent** + Trino OPA plugin (ADR-0022)  | `repoio-service/`, Trino           |
 | Secrets               | **Azure Key Vault**, Entra workload identity (ADR-0024) | —                               |
 | Service mesh (mTLS)   | **Istio ambient mode** (ADR-0022, ADR-0024)          | `repoio-dist/` (Helm)              |
-| Business glossary     | **OpenMetadata** (ADR-0023)                          | —                                  |
+| Business glossary     | **Repo.io glossary** in the control plane, published to the ontology (ADR-0023) | `repoio-service`, `repoio-ontology` |
 
 The existing scaffold remains the baseline. The target additions in this
 revision are `repoio-catalog`, `repoio-stream`, `ingestion/fastapi/`, the
@@ -192,7 +192,7 @@ initial open-source technology choice.**
 
 The ontology layer represents business meaning and semantic relationships
 across Repo.io entities and data assets. It complements, but does not replace,
-the MDM model, OpenMetadata/catalog metadata, Iceberg tables or the workflow
+the MDM model, catalog metadata, Iceberg tables or the workflow
 engine.
 
 Target responsibilities:
@@ -223,9 +223,8 @@ Target responsibilities:
   representations and links back to canonical Repo.io entity identifiers.
 - `repoio-catalog` remains responsible for Iceberg catalog/table metadata;
   ontology references may link business concepts to catalog assets.
-- OpenMetadata remains the governance/catalog capability where already
-  adopted; ontology should integrate with its glossary, domains, ownership
-  and asset references rather than duplicate its catalog.
+- The business glossary is part of Repo.io (control plane) and published
+  to the ontology; there is no external glossary or catalog integration.
 - Flowable orchestrates ontology-related approval workflows when required;
   it is not the ontology store or reasoning engine.
 - `repoio-mcp` exposes authorized semantic search and SPARQL-backed tools
@@ -656,7 +655,7 @@ anywhere.
 
 | M   | Scope                                                                                                | Deliverable                                                       | Status  |
 |-----|------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------|---------|
-| M0  | Scaffold (12 modules, folder tree, pom.xml, Makefile, CI)                                            | repo tree matches OpenMetadata, `make bootstrap` works            | ✅ done |
+| M0  | Scaffold (12 modules, folder tree, pom.xml, Makefile, CI)                                            | module layout in place, `make bootstrap` works                     | ✅ done |
 | M1  | Entity model + REST — Customer, Vendor, Product, GoldenRecord, ChangeRequest · domain-scoped request templates + reference data registry | Dropwizard app runs locally against Postgres, OpenAPI generated   | in progress (slice 1: Customer) |
 | M2  | **Iceberg catalog + raw + staged tables** · **Kafka** · **FastAPI push ingest** for SAP C4C          | `docker-compose up` brings up Kafka+Iceberg; C4C events land raw  | in progress (upload → raw verified in CI) |
 | M3  | **Spark Structured Streaming** — standardise, DQ (Great Expectations), **Splink match**, survivorship | Golden Customer records written to Iceberg, change_log populated  | in progress (verified end to end in CI) |
@@ -1037,7 +1036,7 @@ Raised by the architecture review and answered in
   Istio ambient mTLS, hash-chained audit anchored in WORM storage, Azure
   Key Vault rotation (M5, M6).
 - **ADR-0023** — the ontology as the binding layer between the
-  OpenMetadata glossary, the model, reference data, relationships, golden
+  Repo.io glossary, the model, reference data, relationships, golden
   records and assets (ontology track).
 - **ADR-0024** — the components above, pinned in M2, M5 and M6.
 
@@ -1064,7 +1063,7 @@ The platform is measured against the KPIs in `docs/architecture/kpis.md`
 - Define detailed RBAC grants for configured roles and workflow service
   identities.
 - Define ontology namespace strategy, ontology ownership, version approval,
-  supported OWL profile, reasoning limits and links to OpenMetadata/catalog
+  supported OWL profile, reasoning limits and links to catalog
   assets.
 - Benchmark Jena/Fuseki/TDB2 against expected graph size, query patterns and
   concurrency before production sizing.
@@ -1091,5 +1090,4 @@ components as planned until they are implemented and tested.
 - UI design reference and prototypes:
   [repoio-ui/design-reference/](repoio-ui/design-reference/README.md)
 
-Apache 2.0 — see [LICENSE](LICENSE). Repository layout based on
-[OpenMetadata](https://github.com/open-metadata/OpenMetadata).
+Apache 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).

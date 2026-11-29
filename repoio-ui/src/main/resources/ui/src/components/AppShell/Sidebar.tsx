@@ -23,7 +23,7 @@ import type { ReactNode } from 'react';
 import styles from './Sidebar.module.css';
 
 /**
- * Sidebar — direct port of OpenMetadata's
+ * Sidebar — navigation panel
  * MyData/LeftSidebar/LeftSidebar.component.tsx, same HTML shape:
  *
  *   <aside class="app-sidebar sidebar-collapsed | sidebar-open">
@@ -49,9 +49,9 @@ import styles from './Sidebar.module.css';
  *
  * Collapsed width 72 px, expanded 228 px. Logo 40 px tall at the top.
  * Settings + Logout always pinned to the bottom. All visual styling
- * comes from the ported OpenMetadata token system + the local
+ * comes from the design token system + the local
  * Sidebar.module.css that replicates app-sidebar + left-sidebar-layout +
- * NavItemBase from OpenMetadata's custom components library.
+ * NavItemBase from the shared components library.
  */
 
 interface NavEntry {
@@ -220,7 +220,7 @@ export default function Sidebar({
         </div>
       </div>
 
-      {/* Collapse toggle (bottom-right corner, OM-style) */}
+      {/* Collapse toggle (bottom-right corner) */}
       <button
         type="button"
         aria-label="Toggle sidebar"

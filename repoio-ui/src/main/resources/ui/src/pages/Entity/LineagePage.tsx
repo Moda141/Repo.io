@@ -19,7 +19,7 @@ const { Text } = Typography;
  * Horizontal chain of stages the record flowed through, from raw source
  * event to golden survivor. Each stage shows which upstream rows fed it
  * and when it ran. The visualisation is intentionally simple SVG for M1;
- * once the dedicated OpenMetadata Lineage component is ported in a later
+ * once the dedicated lineage component lands in a later
  * phase, this page swaps its body without changing the route.
  */
 

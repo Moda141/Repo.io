@@ -5,8 +5,8 @@ import { useMemo } from 'react';
 /**
  * EChart — thin wrapper around echarts-for-react with Repo.io defaults.
  *
- * Mirrors the pattern OpenMetadata uses in
- * openmetadata-ui/src/components/common/Chart: a single wrapper that
+ * Follows the shared chart pattern:
+ * a single wrapper that
  * injects the brand palette + font + grid defaults so every chart
  * reads as part of the same system.
  */

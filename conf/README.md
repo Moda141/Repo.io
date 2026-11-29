@@ -1,2 +1,2 @@
 # conf
-Mirrors the OpenMetadata folder for Repo.io. Fill with Repo.io-specific content as the project evolves.
+Part of the Repo.io repository layout. Content is added here as the project evolves.

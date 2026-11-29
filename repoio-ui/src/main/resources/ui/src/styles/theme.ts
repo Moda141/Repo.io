@@ -38,7 +38,7 @@ export const tokens = {
   sidebarItemText: '#D0D5DD',
   sidebarItemTextActive: '#FFFFFF',
 
-  // Top bar — matches OpenMetadata @layout-header-height / padding
+  // Top bar — @layout-header-height / padding
   headerHeight: 80,
   headerBg: '#FFFFFF',
   headerBorder: '#EAECF0',

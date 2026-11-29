@@ -36,7 +36,7 @@ const { Text } = Typography;
  *     rows and shows the DQ + match outcome without writing anywhere.
  *
  * Monaco / CodeMirror editor will be ported from
- * openmetadata-ui src/components/common/CodeEditor as a drop-in
+ * the shared code editor component as a drop-in
  * replacement for the TextArea once the dedicated code-editor port lands.
  */
 const DEFAULT_YAML = `name: c4c-customers
@@ -186,7 +186,7 @@ export default function PipelineEditPage() {
               <Divider style={{ margin: '8px 0' }} />
               <Text type="secondary" style={{ fontSize: 12 }}>
                 Monaco/CodeMirror editor (keybinds, lint, schema completion)
-                lands with the openmetadata CodeEditor port in a later
+                lands with the code editor component in a later
                 change.
               </Text>
             </Card>

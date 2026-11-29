@@ -1,5 +1,5 @@
-/* Mirrors openmetadata-ui/src/main/resources/ui/src/components/MyData/
-   LeftSidebar/left-sidebar.less. Widths follow OM's tw:w-18 (72 px) and
+/* Sidebar layout:
+   LeftSidebar/left-sidebar.less. Widths follow tw:w-18 (72 px) and
    tw:w-57 (228 px). Logo container is 40 px with 20 px vertical margin.
    top-menu grows, bottom-menu stays pinned, with a divider above it. */
 
@@ -88,7 +88,7 @@
   margin: 16px 16px 8px 16px;
 }
 
-/* NavItem — mirrors OpenMetadata's NavItemBase visual
+/* NavItem — base navigation item visual
    (size="lg", variant="solid"):
    - 40px row with 10px gap
    - 8px border radius
@@ -120,7 +120,7 @@
 }
 
 .navItemCurrent {
-  background: #eff8ff;          /* OpenMetadata @primary-50 */
+  background: #eff8ff;          /* primary-50 */
   color: var(--repoio-color-primary-6, #1570ef);
   position: relative;
 }

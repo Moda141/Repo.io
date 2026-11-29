@@ -1,4 +1,4 @@
-# Repo.io quickstart edge — as easy as OpenMetadata:
+# Repo.io quickstart edge — one file, one command:
 #   1. Download this file:  curl -sSLO https://github.com/Moda141/Repo.io/releases/download/edge/docker-compose.yml
 #   2. Start everything:    docker compose up -d        (first start pulls the images; give it a few minutes)
 #   3. Open the console:    http://localhost:8585 and sign in with admin / admin — you are asked for a new password.

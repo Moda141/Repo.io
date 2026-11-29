@@ -1,4 +1,4 @@
-/* TopBar — mirrors openmetadata-ui/.../NavBar/nav-bar.less:
+/* TopBar — top navigation bar:
      .navbar-container { display:flex; justify-content:space-between; }
      .navbar-container > div { height: 40px; }
      .search-container { width: 35vw; }

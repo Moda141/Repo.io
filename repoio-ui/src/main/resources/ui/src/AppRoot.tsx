@@ -13,7 +13,7 @@ import i18n from './locale/i18n';
 
 /**
  * AppRoot — the single mount point. Providers go here in the same order
- * OpenMetadata's AppRoot uses:
+ * The app root uses:
  *   Query → Theme → Antd runtime → i18n → Helmet → Router → ErrorBoundary → App.
  * Any provider that needs to read URL/location (Query devtools, i18n RTL) sits
  * INSIDE BrowserRouter.

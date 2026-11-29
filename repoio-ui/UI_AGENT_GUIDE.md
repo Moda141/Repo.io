@@ -445,7 +445,7 @@ Settings is a nested router in `src/pages/Settings/SettingsPage.tsx`:
 - No committing with `tsc` or `vite build` broken.
 - No binary assets in the UI tree larger than 200 KB. SVGs go to `/public`; rasters must be optimised.
 - No tracking scripts, no third-party analytics, no CDNs other than those in `index.html`.
-- No importing from `openmetadata-ui-core-components` — use `repoio-ui-core-components` for anything shared.
+- Use `repoio-ui-core-components` for anything shared.
 - No `@ui5/webcomponents-react` — Fiori styling is achieved through CSS tokens and CSS Modules, not UI5 web components.
 - No hardcoded hex values for SAP Fiori semantic colours. Use `var(--sap…)` with a fallback.
 
@@ -453,9 +453,9 @@ Settings is a nested router in `src/pages/Settings/SettingsPage.tsx`:
 
 ## 18 · When in doubt
 
-OpenMetadata is the structural reference for patterns we haven't migrated yet. Where its code uses a pattern this guide disallows (Tailwind, stray hex literal, `fetch` inline, `@ant-design/icons` import), **this guide wins**. Port the behaviour, not the deviation.
+The existing baseline code is the structural reference for patterns we haven't migrated yet. Where it uses a pattern this guide disallows (Tailwind, stray hex literal, `fetch` inline, `@ant-design/icons` import), **this guide wins**. Port the behaviour, not the deviation.
 
-If you believe OpenMetadata's or another approach is better than what this guide prescribes, open a PR amending the guide first, then the code.
+If you believe another approach is better than what this guide prescribes, open a PR amending the guide first, then the code.
 
 ---
 
@@ -482,9 +482,9 @@ For orientation only — reflects what shipped, not what you must preserve verba
 - Styles: `tokens.css`, `variables.less`, `app.less`, `fonts.less`
 - Component overrides: button, table, tabs, menu, form, select, tags, drawer, pagination, radio, toggle-switch
 
-**Pending migration (still using OpenMetadata styling):**
+**Pending migration (still using the legacy styling):**
 - EntityListPage, LoginPage, PipelinesPage, SettingsPage and sub-pages
-- Component overrides (old OM LESS variables mapped in `styles/components/legacy-om-variables.less`): add-edit-form-steps, code-mirror, entity-version-time-line, form-hint-doc, glossary, om-rdg, profile-picture, profiler, resizable-panels-component, rjsf, size, slider, step
+- Component overrides (legacy LESS variables mapped in `styles/components/legacy-om-variables.less`): add-edit-form-steps, code-mirror, entity-version-time-line, form-hint-doc, glossary, om-rdg, profile-picture, profiler, resizable-panels-component, rjsf, size, slider, step
 - All remaining pages (≈ 50+ pages across Entities, Change Requests, Search, Quality, Workflows, Alerts, Integrations, Admin, Auth)
 
 Total target: ≈ 57 pages. Every new page follows Fiori Horizon from the start.
