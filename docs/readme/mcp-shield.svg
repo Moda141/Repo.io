@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="700" viewBox="0 0 1600 700" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b4048"/></marker></defs>
+<rect x="25.0" y="322" width="190" height="46" rx="23" fill="#e8f4e6" stroke="#4f8a4a" stroke-width="1.5"/>
+<text x="120" y="351" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">AI agent (LLM)</text>
+<rect x="240" y="40" width="1000" height="640" rx="12" fill="#f5f6f8" stroke="#c3c8d0" stroke-width="1.5"/>
+<text x="260" y="664" text-anchor="start" font-size="17" font-weight="700" fill="#1f2328">repoio-mcp pod<tspan font-weight="400" fill="#57606a" font-size="14"> (AKS · no outbound network · fails closed)</tspan></text>
+<rect x="270" y="80" width="260" height="540" rx="12" fill="#e9effc" stroke="#6e8fdc" stroke-width="1.5"/>
+<text x="290" y="110" text-anchor="start" font-size="17" font-weight="700" fill="#1f2328">prompt_shield<tspan font-weight="400" fill="#57606a" font-size="14"> (sidecar)</tspan></text>
+<rect x="290" y="130" width="220" height="90" rx="8" fill="#ffffff" stroke="#3b4048" stroke-width="1.5"/>
+<text x="400.0" y="160.0" font-size="17" font-weight="700" fill="#1f2328" text-anchor="middle">Restore tokens</text>
+<text x="400.0" y="182.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">token → value</text>
+<text x="400.0" y="200.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">inside the pod</text>
+<path d="M310,299 A90.0,14 0 0 1 490,299 V391 A90.0,14 0 0 1 310,391 Z" fill="#fdf1d4" stroke="#3b4048" stroke-width="1.5"/>
+<path d="M310,299 A90.0,14 0 0 0 490,299" fill="none" stroke="#3b4048" stroke-width="1.5"/>
+<text x="400.0" y="335.0" font-size="17" font-weight="700" fill="#1f2328" text-anchor="middle">Session vault</text>
+<text x="400.0" y="357.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">in memory · expires</text>
+<text x="400.0" y="375.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">never logged</text>
+<rect x="290" y="470" width="220" height="120" rx="8" fill="#ffffff" stroke="#3b4048" stroke-width="1.5"/>
+<text x="400.0" y="506.5" font-size="17" font-weight="700" fill="#1f2328" text-anchor="middle">Detect · tokenize</text>
+<text x="400.0" y="528.5" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">Arabic + English PII</text>
+<text x="400.0" y="546.5" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">fields and free text</text>
+<text x="400.0" y="564.5" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">⟦PHONE_3⟧ · ⟦EMAIL_2⟧</text>
+<rect x="570" y="80" width="640" height="540" rx="12" fill="#e9effc" stroke="#6e8fdc" stroke-width="1.5"/>
+<text x="590" y="110" text-anchor="start" font-size="17" font-weight="700" fill="#1f2328">MCP server<tspan font-weight="400" fill="#57606a" font-size="14"> (JDK)</tspan></text>
+<rect x="600" y="130" width="250" height="90" rx="8" fill="#ffffff" stroke="#3b4048" stroke-width="1.5"/>
+<text x="725.0" y="160.0" font-size="17" font-weight="700" fill="#1f2328" text-anchor="middle">Tool registry</text>
+<text x="725.0" y="182.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">per-user session</text>
+<text x="725.0" y="200.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">Entra ID token</text>
+<rect x="930" y="130" width="250" height="90" rx="8" fill="#ffffff" stroke="#3b4048" stroke-width="1.5"/>
+<text x="1055.0" y="160.0" font-size="17" font-weight="700" fill="#1f2328" text-anchor="middle">Policy check</text>
+<text x="1055.0" y="182.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">OPA: grants · domains</text>
+<text x="1055.0" y="200.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">tools per role</text>
+<rect x="600" y="480" width="250" height="90" rx="8" fill="#ffffff" stroke="#3b4048" stroke-width="1.5"/>
+<text x="725.0" y="510.0" font-size="17" font-weight="700" fill="#1f2328" text-anchor="middle">Tool response</text>
+<text x="725.0" y="532.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">audited: tools, types,</text>
+<text x="725.0" y="550.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">counts — no values</text>
+<rect x="930" y="480" width="250" height="90" rx="8" fill="#ffffff" stroke="#3b4048" stroke-width="1.5"/>
+<text x="1055.0" y="510.0" font-size="17" font-weight="700" fill="#1f2328" text-anchor="middle">Mask</text>
+<text x="1055.0" y="532.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">classified fields ·</text>
+<text x="1055.0" y="550.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">repository access</text>
+<rect x="600" y="262" width="580" height="160" rx="10" fill="#ffffff" stroke="#c3c8d0" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text x="622" y="296" font-size="16" font-weight="700" fill="#1f2328" text-anchor="start">The rule</text>
+<text x="622" y="324" font-size="14" font-weight="400" fill="#57606a" text-anchor="start">Personal data reaches the model only as tokens: the same value,</text>
+<text x="622" y="345" font-size="14" font-weight="400" fill="#57606a" text-anchor="start">the same token for the whole session. Tokens are restored inside</text>
+<text x="622" y="366" font-size="14" font-weight="400" fill="#57606a" text-anchor="start">the pod, only for a user OPA allows. If the shield is down,</text>
+<text x="622" y="387" font-size="14" font-weight="400" fill="#57606a" text-anchor="start">the call fails — never unshielded data.</text>
+<rect x="1300" y="270" width="260" height="110" rx="8" fill="#ffffff" stroke="#3b4048" stroke-width="1.5"/>
+<text x="1430.0" y="310.0" font-size="17" font-weight="700" fill="#1f2328" text-anchor="middle">repoio-service</text>
+<text x="1430.0" y="332.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">golden records ·</text>
+<text x="1430.0" y="350.0" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">requests · search</text>
+<path d="M1300,484 A130.0,14 0 0 1 1560,484 V606 A130.0,14 0 0 1 1300,606 Z" fill="#fdf1d4" stroke="#3b4048" stroke-width="1.5"/>
+<path d="M1300,484 A130.0,14 0 0 0 1560,484" fill="none" stroke="#3b4048" stroke-width="1.5"/>
+<text x="1430.0" y="543.5" font-size="17" font-weight="700" fill="#1f2328" text-anchor="middle">Apache Iceberg</text>
+<text x="1430.0" y="565.5" font-size="13.5" font-weight="400" fill="#57606a" text-anchor="middle">golden records</text>
+<path d="M120,322 L120,175 L290,175" fill="none" stroke="#3b4048" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="200" y="150" font-size="13" fill="#1f2328" text-anchor="middle" paint-order="stroke" stroke="#f5f6f8" stroke-width="5" stroke-linejoin="round">tool call</text>
+<text x="200" y="166" font-size="13" fill="#1f2328" text-anchor="middle" paint-order="stroke" stroke="#f5f6f8" stroke-width="5" stroke-linejoin="round">(may hold tokens)</text>
+<path d="M510,175 L600,175" fill="none" stroke="#3b4048" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M850,175 L930,175" fill="none" stroke="#3b4048" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M1180,175 L1430,175 L1430,270" fill="none" stroke="#3b4048" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1305" y="165" font-size="13" fill="#1f2328" text-anchor="middle" paint-order="stroke" stroke="#f5f6f8" stroke-width="5" stroke-linejoin="round">authorized call</text>
+<path d="M1430,380 L1430,470" fill="none" stroke="#3b4048" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1460" y="430" font-size="13" fill="#1f2328" text-anchor="middle" paint-order="stroke" stroke="#f5f6f8" stroke-width="5" stroke-linejoin="round">read</text>
+<path d="M1300,360 L1270,360 L1270,525 L1180,525" fill="none" stroke="#3b4048" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="1295" y="448" font-size="13" fill="#1f2328" text-anchor="middle" paint-order="stroke" stroke="#f5f6f8" stroke-width="5" stroke-linejoin="round">data</text>
+<path d="M930,525 L850,525" fill="none" stroke="#3b4048" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M600,525 L510,525" fill="none" stroke="#3b4048" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M290,560 L120,560 L120,378" fill="none" stroke="#3b4048" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="205" y="550" font-size="13" fill="#1f2328" text-anchor="middle" paint-order="stroke" stroke="#f5f6f8" stroke-width="5" stroke-linejoin="round">tokens only</text>
+<path d="M400,470 L400,405" fill="none" stroke="#3b4048" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="432" y="444" font-size="13" fill="#1f2328" text-anchor="middle" paint-order="stroke" stroke="#f5f6f8" stroke-width="5" stroke-linejoin="round">store</text>
+<path d="M400,285 L400,220" fill="none" stroke="#3b4048" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="438" y="258" font-size="13" fill="#1f2328" text-anchor="middle" paint-order="stroke" stroke="#f5f6f8" stroke-width="5" stroke-linejoin="round">look up</text>
+</svg>

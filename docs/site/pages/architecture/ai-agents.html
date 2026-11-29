@@ -1,0 +1,18 @@
+<!-- title: AI agents and personal data | description: AI agents reach Repo.io through the MCP server with each user's own permissions, and every tool response passes through prompt_shield, so personal data reaches a language model only as tokens. -->
+<figure><img src="img/mcp-shield.webp" alt="An AI agent's tool call enters the repoio-mcp pod through prompt_shield, which restores any tokens from the session vault; the MCP server checks the user's grants with OPA and calls repoio-service; on the way back the data is masked, then prompt_shield detects personal data in Arabic and English, in fields and free text, and replaces it with tokens such as PHONE_3 before the response reaches the agent" loading="lazy"></figure>
+
+<h2>Why a shield</h2>
+<p>Masking (see <a href="/architecture/security/">Security and governance</a>) hides sensitive values from people without access to a repository. An AI agent works for a person who may have that access, yet the language model behind it does not need the values: a phone number in the model's context also lands in the agent client's history and in the model provider's logs. Free text is a second gap: a request reason, a comment, an address or a discussion post can hold a phone number, a national ID or an email in Arabic or English, and field classification cannot catch it.</p>
+
+<h2>How it works</h2>
+<div class="cards">
+  <div class="card"><b>Detect and tokenize</b><span>Every MCP tool response passes through <code>prompt_shield</code>, the team's Arabic-aware library, after the policy check and masking. Phones, national IDs, tax numbers, emails, IBANs, addresses and names in free text become typed tokens such as <code>⟦PHONE_3⟧</code>.</span></div>
+  <div class="card"><b>Same value, same token</b><span>A value keeps its token for the whole agent session, so the agent can still compare records and spot a shared phone number without ever seeing it.</span></div>
+  <div class="card"><b>Restored on the server only</b><span>When the agent passes a token back (search by <code>⟦PHONE_3⟧</code>, propose a change), the shield restores the value inside the pod, and the call goes on only if the policy allows that user the value.</span></div>
+  <div class="card"><b>A vault that forgets</b><span>The token map lives in the shield's memory for one session, encrypted, and expires with it. It is never written to a database, a log or the audit; the audit keeps token types and counts.</span></div>
+  <div class="card"><b>Fails closed</b><span>The shield runs as a sidecar in the MCP server's pod, with no outbound network. If it is down, the tool call fails: an agent never receives unshielded data.</span></div>
+  <div class="card"><b>Only where a model reads</b><span>REST, GraphQL, Trino and the console return data under the masking rules without tokens: their readers are applications and people, not language models.</span></div>
+</div>
+
+<h2>Still true for every agent</h2>
+<p>An agent acts with its user's own permissions, never a shared agent identity; a tool not granted to a role does not exist for it; writes go through change requests; every tool call, allowed or denied, is audited. Decision record: ADR-0025.</p>

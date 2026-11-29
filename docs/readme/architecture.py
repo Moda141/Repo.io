@@ -6,80 +6,10 @@ Writes docs/readme/architecture.svg. Render it to WebP for the README and the do
 Coordinates are hand-placed so no arrow crosses another or runs through a box.
 """
 import os
-from html import escape
+from diagram_style import *  # noqa: F401,F403
 
 W, H = 1600, 1100
-INK, SUB, LINE = "#1f2328", "#57606a", "#3b4048"
-BOX_FILL = "#ffffff"
-GROUP_FILL, GROUP_LINE = "#e9effc", "#6e8fdc"
-OUTER_FILL, OUTER_LINE = "#f5f6f8", "#c3c8d0"
-STORE_FILL, STORE_LINE = "#fdf1d4", "#3b4048"
-ACTOR_FILL, ACTOR_LINE = "#e8f4e6", "#4f8a4a"
-FONT = "Inter, 'Segoe UI', Helvetica, Arial, sans-serif"
-
-out = []
-add = out.append
-
-
-def text(x, y, s, size=14, weight=400, fill=INK, anchor="middle", italic=False):
-    st = ' font-style="italic"' if italic else ""
-    add(f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{fill}" text-anchor="{anchor}"{st}>{escape(s)}</text>')
-
-
-def box(x, y, w, h, title, sub=""):
-    add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{BOX_FILL}" stroke="{LINE}" stroke-width="1.5"/>')
-    cx = x + w / 2
-    if sub:
-        lines = sub.split("\n")
-        top = y + h / 2 - (len(lines) * 17) / 2 - 2
-        text(cx, top + 4, title, 17, 700)
-        for i, l in enumerate(lines):
-            text(cx, top + 26 + i * 18, l, 13.5, 400, SUB)
-    else:
-        text(cx, y + h / 2 + 6, title, 17, 700)
-
-
-def group(x, y, w, h, title, sub="", fill=GROUP_FILL, line=GROUP_LINE, ty=None, right=False):
-    add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{fill}" stroke="{line}" stroke-width="1.5"/>')
-    ty = ty or y + 30
-    tx, anchor = (x + w - 20, "end") if right else (x + 20, "start")
-    add(f'<text x="{tx}" y="{ty}" text-anchor="{anchor}" font-size="17" font-weight="700" fill="{INK}">{escape(title)}'
-        + (f'<tspan font-weight="400" fill="{SUB}" font-size="14"> {escape(sub)}</tspan>' if sub else "") + "</text>")
-
-
-def store(x, y, w, h, title, sub=""):
-    ry = 14
-    rx = w / 2
-    add(f'<path d="M{x},{y + ry} A{rx},{ry} 0 0 1 {x + w},{y + ry} V{y + h - ry} A{rx},{ry} 0 0 1 {x},{y + h - ry} Z" '
-        f'fill="{STORE_FILL}" stroke="{STORE_LINE}" stroke-width="1.5"/>')
-    add(f'<path d="M{x},{y + ry} A{rx},{ry} 0 0 0 {x + w},{y + ry}" fill="none" stroke="{STORE_LINE}" stroke-width="1.5"/>')
-    cx, cy = x + w / 2, y + h / 2 + ry / 2
-    lines = sub.split("\n") if sub else []
-    top = cy - (len(lines) * 17) / 2
-    text(cx, top, title, 17, 700)
-    for i, l in enumerate(lines):
-        text(cx, top + 22 + i * 18, l, 13.5, 400, SUB)
-
-
-def actor(cx, y, w, label):
-    add(f'<rect x="{cx - w / 2}" y="{y}" width="{w}" height="46" rx="23" fill="{ACTOR_FILL}" stroke="{ACTOR_LINE}" stroke-width="1.5"/>')
-    text(cx, y + 29, label, 16, 700)
-
-
-def arrow(points, label=None, at=None, dashed=False, lw=1.5):
-    d = "M" + " L".join(f"{x},{y}" for x, y in points)
-    dash = ' stroke-dasharray="7 5"' if dashed else ""
-    add(f'<path d="{d}" fill="none" stroke="{LINE}" stroke-width="{lw}"{dash} marker-end="url(#ah)"/>')
-    if label:
-        lx, ly = at
-        for i, l in enumerate(label.split("\n")):
-            add(f'<text x="{lx}" y="{ly + i * 16}" font-size="13" fill="{INK}" text-anchor="middle" '
-                f'paint-order="stroke" stroke="{OUTER_FILL}" stroke-width="5" stroke-linejoin="round">{escape(l)}</text>')
-
-
-add(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="{FONT}">')
-add('<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">'
-    f'<path d="M0,0 L10,5 L0,10 z" fill="{LINE}"/></marker></defs>')
+begin(W, H)
 
 # ---- people and systems that use the platform
 actor(380, 22, 230, "Stewards · requesters")
@@ -94,7 +24,7 @@ group(230, 100, 1350, 980, "Repo.io platform", "(AKS · Istio ambient · Azure K
 group(260, 150, 920, 280, "Serving & governance", right=True)
 box(280, 195, 200, 84, "OpenUI5 console", "Discover · Workbench\nAdmin")
 box(510, 195, 200, 84, "repoio-service", "REST · GraphQL\nrequests · templates")
-box(740, 195, 200, 84, "MCP server", "per-user agent tools")
+box(740, 195, 200, 84, "MCP server", "per-user agent tools\nprompt_shield: PII → tokens")
 box(970, 195, 200, 84, "Ontology", "Apache Jena · SPARQL")
 box(280, 325, 200, 84, "Write-back", "C4C · S/4HANA adapters")
 box(510, 325, 200, 84, "Flowable", "workflows · approvals")
@@ -163,8 +93,4 @@ arrow([(1245, 750), (1245, 800)], "MERGE · append", (1305, 780))
 arrow([(760, 725), (760, 800)], "changes.<entity>", (825, 768))
 arrow([(1550, 237), (1566, 237), (1566, 900), (1517, 900)], "SQL reads", (1515, 778))
 
-add("</svg>")
-here = os.path.dirname(os.path.abspath(__file__))
-with open(os.path.join(here, "architecture.svg"), "w") as f:
-    f.write("\n".join(out) + "\n")
-print(os.path.join(here, "architecture.svg"))
+end(os.path.join(os.path.dirname(os.path.abspath(__file__)), "architecture.svg"))

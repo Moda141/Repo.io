@@ -150,10 +150,24 @@ See [Connections](https://moda141.github.io/Repo.io/architecture/connections/) i
 | **Relationships and ontology** | Governed relationships between records (steward-edited, never free-typed) and an RDF ontology with SPARQL and SHACL. |
 | **Search** | Global, Arabic-aware search across records, tables, tests and templates; values are always read from the lakehouse. |
 | **Analytics** | Analytical list reports, stories in a studio, and scheduled broadcasts to PDF, PowerPoint and Excel, rendered for each recipient's access. |
-| **APIs and AI agents** | REST and GraphQL, tokens and webhooks, and an MCP server where every agent acts with its user's own permissions. |
+| **APIs and AI agents** | REST and GraphQL, tokens and webhooks, and an MCP server where every agent acts with its user's own permissions and sees personal data only as tokens. |
 | **Collaboration** | Domain channels with posts, comments and @mentions, a personal tray of what needs you, announcements, and assignments with clear SLA owners. Conversation never changes data; the audit trail stays the record. |
 | **Security and audit** | Entra ID sign-in, roles by department, team or user, server-side domain filtering, segregation of duties and an audit of every change. |
 | **Arabic and English** | Every screen works right to left and left to right with the same features. |
+
+## AI agents without personal data
+
+AI agents reach Repo.io through the MCP server with their user's own
+permissions. Every tool response then passes through `prompt_shield`, an
+Arabic-aware detector built by the team: phones, national IDs, tax
+numbers, emails and names in free text become session tokens such as
+`⟦PHONE_3⟧`, so the language model never sees a personal value. Tokens are
+restored inside the pod only, for a user allowed the value, and if the
+shield is down the call fails.
+
+<p align="center"><img src="docs/readme/mcp-shield.webp" alt="An AI agent's tool call goes through prompt_shield and the MCP server's policy check to repoio-service; the response is masked, then prompt_shield replaces personal data with tokens before it reaches the agent" width="100%"></p>
+
+See [AI agents and personal data](https://moda141.github.io/Repo.io/architecture/ai-agents/).
 
 ## Built for production
 

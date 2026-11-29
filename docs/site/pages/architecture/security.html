@@ -3,7 +3,7 @@
 <div class="cards">
   <div class="card"><b>Secrets in a vault</b><span>Connection tokens live in Azure Key Vault, read with each service's own workload identity, and rotate with an overlap. The connections registry keeps references only, so a leaked table never means leaked credentials.</span></div>
   <div class="card"><b>Server-side access</b><span>Roles grant domains. Templates, reference data, feeds and search results are filtered in the API; hiding a row in the screen is presentation, not authorization.</span></div>
-  <div class="card"><b>Per-user AI agents</b><span>MCP tools and SPARQL endpoints are filtered per user. No shared agent identity replaces a user's scope.</span></div>
+  <div class="card"><b>Per-user AI agents</b><span>MCP tools and SPARQL endpoints are filtered per user. No shared agent identity replaces a user's scope, and personal data reaches a language model only as tokens (<a href="/architecture/ai-agents/">AI agents and personal data</a>).</span></div>
   <div class="card"><b>Segregation of duties</b><span>Nobody approves or releases their own request. Sensitive steward decisions need a second steward.</span></div>
   <div class="card"><b>Controlled write-back</b><span>Changes reach C4C or S/4HANA only through an approved workflow with a Write-back step, never from an automatic consumer.</span></div>
   <div class="card"><b>Isolated scripts</b><span>Workflow scripts run in disposable, resource-limited workers: no outbound network by default, no Docker socket, packages from approved registries only.</span></div>
