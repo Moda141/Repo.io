@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Starts the mastering job in Spark local mode against the Iceberg REST catalog (Lakekeeper) and Kafka.
+set -euo pipefail
+exec spark-submit --master "local[${REPOIO_SPARK_CORES:-4}]" \
+  --driver-memory "${REPOIO_SPARK_MEMORY:-3g}" \
+  --jars "$(ls /opt/repoio/jars/*.jar | paste -sd, -)" \
+  --conf spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions \
+  --conf spark.sql.catalog.lake=org.apache.iceberg.spark.SparkCatalog \
+  --conf spark.sql.catalog.lake.type=rest \
+  --conf spark.sql.catalog.lake.uri="${REPOIO_CATALOG_URI:-http://lakekeeper:8181/catalog}" \
+  --conf spark.sql.catalog.lake.warehouse="${REPOIO_WAREHOUSE:-repoio}" \
+  --conf spark.sql.catalog.lake.io-impl=org.apache.iceberg.aws.s3.S3FileIO \
+  --conf spark.sql.catalog.lake.s3.endpoint="${REPOIO_S3_ENDPOINT:-http://seaweedfs:8333}" \
+  --conf spark.sql.catalog.lake.s3.path-style-access=true \
+  --conf spark.sql.catalog.lake.s3.access-key-id="${REPOIO_S3_ACCESS_KEY}" \
+  --conf spark.sql.catalog.lake.s3.secret-access-key="${REPOIO_S3_SECRET_KEY}" \
+  --conf spark.sql.catalog.lake.client.region="${REPOIO_S3_REGION:-us-east-1}" \
+  --conf spark.sql.defaultCatalog=lake \
+  --conf spark.sql.session.timeZone=UTC \
+  --conf spark.sql.shuffle.partitions=8 \
+  --conf spark.sql.execution.arrow.pyspark.enabled=true \
+  /opt/repoio/python/run.py

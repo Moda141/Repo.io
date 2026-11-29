@@ -1,0 +1,6 @@
+Account ID,Name,Account Type,Mobile,E-Mail,State,City,Sales Organization,Distribution Channel,Division
+E2E-1001,مكتبة الشروق,02,0100 123 4567,orders@shorouk.example,01,القاهرة,1000,10,01
+E2E-1001,مكتبة الشروق,02,0100 123 4567,orders@shorouk.example,01,القاهرة,1000,20,01
+E2E-1002,مكتبه الشروق,02,01001234567,,01,القاهرة,1000,10,01
+E2E-1003,مدرسة المستقبل للغات,05,01112223333,info@future.example,02,الجيزة,2000,10,02
+E2E-1004,مكتبة النور,02,01234567890,,03,الإسكندرية,1000,10,01

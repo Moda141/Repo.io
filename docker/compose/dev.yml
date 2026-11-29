@@ -1,9 +1,47 @@
-# Local Docker for M1 (openspec/changes/entity-model-m1): Postgres 15 (control plane) and repoio-service.
-# Kafka, Iceberg, Spark, Trino and OpenSearch join in M2/M3 in their own compose files.
-#   make dev        build and start      ·  http://localhost:8585  (API)  ·  http://localhost:8586/healthcheck
-#   make stop       stop and keep data   ·  make reset  stop and delete the database volume
-# Local-only values: the first sign-in is admin / admin (ADR-0026). Never use these files outside a laptop.
-name: repoio-dev
+# Repo.io local stack (M1–M4 trial). One command: `make dev` (docker compose -f docker/compose/dev.yml up -d --build).
+# Console http://localhost:8585 (M4) · API http://localhost:8585/api · Airflow http://localhost:8081 · Trino :8080
+# First sign-in: admin / admin (ADR-0026). Every port is bound to 127.0.0.1. The values below are for a laptop only.
+name: repoio
+
+x-db: &db
+  REPOIO_DB_USER: ${REPOIO_DB_USER:-repoio}
+  REPOIO_DB_PASSWORD: ${REPOIO_DB_PASSWORD:-repoio-local}
+x-s3: &s3
+  REPOIO_S3_ENDPOINT: http://seaweedfs:8333
+  REPOIO_S3_ACCESS_KEY: ${REPOIO_S3_ACCESS_KEY:-repoio-local}
+  REPOIO_S3_SECRET_KEY: ${REPOIO_S3_SECRET_KEY:-repoio-local-secret}
+  REPOIO_S3_REGION: us-east-1
+
+configs:
+  pg-init:
+    content: |
+      CREATE DATABASE lakekeeper;
+      CREATE DATABASE airflow;
+  s3-identities:
+    content: |
+      {"identities": [{"name": "repoio", "credentials": [{"accessKey": "${REPOIO_S3_ACCESS_KEY:-repoio-local}",
+        "secretKey": "${REPOIO_S3_SECRET_KEY:-repoio-local-secret}"}], "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
+  warehouse:
+    content: |
+      {"warehouse-name": "repoio", "project-id": "00000000-0000-0000-0000-000000000000",
+       "storage-profile": {"type": "s3", "bucket": "repoio", "key-prefix": "warehouse", "endpoint": "http://seaweedfs:8333",
+         "region": "us-east-1", "path-style-access": true, "flavor": "s3-compat", "sts-enabled": false},
+       "storage-credential": {"type": "s3", "credential-type": "access-key",
+         "aws-access-key-id": "${REPOIO_S3_ACCESS_KEY:-repoio-local}", "aws-secret-access-key": "${REPOIO_S3_SECRET_KEY:-repoio-local-secret}"}}
+  trino-lake:
+    content: |
+      connector.name=iceberg
+      iceberg.catalog.type=rest
+      iceberg.rest-catalog.uri=http://lakekeeper:8181/catalog
+      iceberg.rest-catalog.warehouse=repoio
+      iceberg.rest-catalog.security=NONE
+      iceberg.rest-catalog.vended-credentials-enabled=false
+      fs.native-s3.enabled=true
+      s3.endpoint=http://seaweedfs:8333
+      s3.region=us-east-1
+      s3.path-style-access=true
+      s3.aws-access-key=${REPOIO_S3_ACCESS_KEY:-repoio-local}
+      s3.aws-secret-key=${REPOIO_S3_SECRET_KEY:-repoio-local-secret}
 
 services:
   postgres:
@@ -12,33 +50,157 @@ services:
       POSTGRES_DB: repoio
       POSTGRES_USER: ${REPOIO_DB_USER:-repoio}
       POSTGRES_PASSWORD: ${REPOIO_DB_PASSWORD:-repoio-local}
-    ports:
-      - "127.0.0.1:5432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d repoio"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
+    configs: [{source: pg-init, target: /docker-entrypoint-initdb.d/10-databases.sql}]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d repoio"], interval: 3s, timeout: 3s, retries: 30}
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:3.97
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-master.volumeSizeLimitMB=1024", "-volume.max=0"]
+    configs: [{source: s3-identities, target: /etc/seaweedfs/s3.json}]
+    volumes: [s3data:/data]
+    healthcheck: {test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status && wget -q -O /dev/null http://127.0.0.1:8333/status || exit 1"], interval: 5s, timeout: 5s, retries: 30}
+
+  lakekeeper-migrate:
+    image: quay.io/lakekeeper/catalog:v0.11.2
+    command: ["migrate"]
+    environment: &lk
+      LAKEKEEPER__PG_DATABASE_URL_READ: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/lakekeeper
+      LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/lakekeeper
+      LAKEKEEPER__PG_ENCRYPTION_KEY: ${REPOIO_CATALOG_ENCRYPTION_KEY:-repoio-local-catalog-key}
+      RUST_LOG: info
+    depends_on: {postgres: {condition: service_healthy}}
+    restart: "no"
+
+  lakekeeper:
+    image: quay.io/lakekeeper/catalog:v0.11.2
+    command: ["serve"]
+    environment: *lk
+    depends_on: {lakekeeper-migrate: {condition: service_completed_successfully}}
+    ports: ["127.0.0.1:8181:8181"]
+    healthcheck: {test: ["CMD", "/home/nonroot/lakekeeper", "healthcheck"], interval: 3s, timeout: 5s, retries: 30}
+
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes: [kafkadata:/var/lib/kafka/data]
+    healthcheck: {test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"], interval: 5s, timeout: 10s, retries: 30}
+
+  repoio-init:
+    # One-off set-up: S3 bucket, catalog bootstrap and warehouse, Kafka topics (one set per entity, CLAUDE.md §4).
+    image: apache/kafka:3.9.1
+    user: root
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        for t in raw staged matched golden changes; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic $$t.customer --partitions 3 --replication-factor 1
+        done
+        echo topics ready
+    depends_on: {kafka: {condition: service_healthy}}
+    restart: "no"
+
+  catalog-init:
+    image: curlimages/curl:8.15.0
+    environment: *s3
+    configs: [{source: warehouse, target: /init/warehouse.json}]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        curl -sf --aws-sigv4 "aws:amz:us-east-1:s3" --user "$$REPOIO_S3_ACCESS_KEY:$$REPOIO_S3_SECRET_KEY" -X PUT http://seaweedfs:8333/repoio -o /dev/null || echo "bucket exists"
+        code=$$(curl -s -o /dev/null -w '%{http_code}' -X POST http://lakekeeper:8181/management/v1/bootstrap -H 'Content-Type: application/json' -d '{"accept-terms-of-use": true}')
+        echo "bootstrap $$code"
+        if curl -sf http://lakekeeper:8181/management/v1/warehouse | grep -q '"repoio"'; then echo "warehouse exists"; else
+          curl -sf -X POST http://lakekeeper:8181/management/v1/warehouse -H 'Content-Type: application/json' -d @/init/warehouse.json; echo; fi
+    depends_on:
+      lakekeeper: {condition: service_healthy}
+      seaweedfs: {condition: service_healthy}
+    restart: "no"
+
+  trino:
+    image: trinodb/trino:483
+    configs: [{source: trino-lake, target: /etc/trino/catalog/lake.properties}]
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: {catalog-init: {condition: service_completed_successfully}}
+    healthcheck: {test: ["CMD", "curl", "-sf", "http://localhost:8080/v1/info"], interval: 5s, timeout: 5s, retries: 40}
 
   repoio-service:
-    build:
-      context: ../..
-      dockerfile: docker/Dockerfile
-    image: repoio/repoio-service:dev
-    depends_on:
-      postgres:
-        condition: service_healthy
+    build: {context: ../.., dockerfile: docker/Dockerfile}
+    image: ghcr.io/moda141/repoio-service:dev
+    depends_on: {postgres: {condition: service_healthy}}
     environment:
+      <<: *db
       REPOIO_DB_URL: jdbc:postgresql://postgres:5432/repoio
-      REPOIO_DB_USER: ${REPOIO_DB_USER:-repoio}
-      REPOIO_DB_PASSWORD: ${REPOIO_DB_PASSWORD:-repoio-local}
       REPOIO_ENV: dev
       REPOIO_BOOTSTRAP_ADMIN_PASSWORD: admin
-    ports:
-      - "127.0.0.1:8585:8585"
-      - "127.0.0.1:8586:8586"
+      REPOIO_TRINO_URL: jdbc:trino://trino:8080/lake
+    ports: ["127.0.0.1:8585:8585", "127.0.0.1:8586:8586"]
+
+  repoio-ingest:
+    build: {context: ../.., dockerfile: docker/ingest.Dockerfile}
+    image: ghcr.io/moda141/repoio-ingest:dev
+    environment:
+      REPOIO_SERVICE_URL: http://repoio-service:8585
+      REPOIO_KAFKA_BOOTSTRAP: kafka:9092
+      REPOIO_DB_DSN: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/repoio
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      kafka: {condition: service_healthy}
+      repoio-init: {condition: service_completed_successfully}
+      repoio-service: {condition: service_started}
+
+  repoio-stream:
+    build: {context: ../.., dockerfile: docker/stream.Dockerfile}
+    image: ghcr.io/moda141/repoio-stream:dev
+    environment:
+      <<: *s3
+      REPOIO_KAFKA_BOOTSTRAP: kafka:9092
+      REPOIO_CATALOG_URI: http://lakekeeper:8181/catalog
+      REPOIO_WAREHOUSE: repoio
+      REPOIO_DB_DSN: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/repoio
+      REPOIO_SPARK_MEMORY: ${REPOIO_SPARK_MEMORY:-3g}
+    volumes: [streamstate:/var/lib/repoio-stream]
+    depends_on:
+      catalog-init: {condition: service_completed_successfully}
+      repoio-init: {condition: service_completed_successfully}
+      repoio-service: {condition: service_started}
+    restart: unless-stopped
+
+  airflow:
+    build: {context: ../.., dockerfile: docker/airflow.Dockerfile}
+    image: ghcr.io/moda141/repoio-airflow:dev
+    command: ["standalone"]
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
+      REPOIO_KAFKA_BOOTSTRAP: kafka:9092
+      C4C_BASE_URL: ${C4C_BASE_URL:-}
+      C4C_USERNAME: ${C4C_USERNAME:-}
+      C4C_PASSWORD: ${C4C_PASSWORD:-}
+    ports: ["127.0.0.1:8081:8080"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      repoio-init: {condition: service_completed_successfully}
 
 volumes:
   pgdata:
+  s3data:
+  kafkadata:
+  streamstate:

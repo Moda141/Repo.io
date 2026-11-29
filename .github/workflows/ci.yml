@@ -30,15 +30,37 @@ jobs:
         with: {python-version: '3.11'}
       # Ingestion code and tests arrive in M2; until then CI checks that the package installs and compiles.
       - run: cd ingestion && pip install -e . && python -m compileall -q src
+      - name: push ingest tests
+        run: cd ingestion/fastapi && pip install -e ".[dev]" && python -m pytest -q tests
+      - name: mastering pipeline tests (GE, Splink)
+        run: |
+          python -m venv /tmp/stream && /tmp/stream/bin/pip install -q -r repoio-stream/requirements.lock pytest==8.3.5
+          cd repoio-stream && PYTHONPATH=python /tmp/stream/bin/python -m pytest -q python/tests
   docker-smoke:
     runs-on: ubuntu-latest
     needs: backend
     steps:
       - uses: actions/checkout@v4
       - run: docker compose -f docker/compose/dev.yml config -q
-      - run: docker compose -f docker/compose/dev.yml up -d --build
+      - run: docker compose -f docker/compose/dev.yml up -d --build postgres repoio-service
       - run: ./scripts/smoke-m1.sh
       - if: failure()
         run: docker compose -f docker/compose/dev.yml logs --no-color
+      - if: always()
+        run: docker compose -f docker/compose/dev.yml down -v
+  trial-e2e:
+    runs-on: ubuntu-latest
+    needs: backend
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f docker/compose/dev.yml build
+      - run: docker compose -f docker/compose/dev.yml up -d
+      - run: ./scripts/e2e-trial.sh
+      - if: failure()
+        run: |
+          docker compose -f docker/compose/dev.yml ps -a
+          for s in catalog-init repoio-init lakekeeper repoio-ingest repoio-stream trino repoio-service airflow; do
+            echo "===== $s"; docker compose -f docker/compose/dev.yml logs --no-color --tail 200 $s; done
       - if: always()
         run: docker compose -f docker/compose/dev.yml down -v
