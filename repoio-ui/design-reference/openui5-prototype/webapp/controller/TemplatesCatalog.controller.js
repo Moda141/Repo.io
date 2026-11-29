@@ -71,7 +71,7 @@ sap.ui.define([
 				chips: chips, ok: !!wf.use, fav: favs.indexOf(t.id) >= 0, recent: recent.indexOf(t.id) >= 0,
 				flowText: steps.map(function (s) { return that._stepText(s); }).join("  →  "),
 				gapText: wf.pending.length ? this.text("cat.gapPending", [ar ? wf.pending[0].ar : wf.pending[0].en, wf.pending[0].version, this.text("wl.st." + wf.pending[0].status)]) : this.text("cat.gapNone"),
-				usedText: used ? used.toLocaleString(ar ? "ar-EG" : "en-US") : "–", used: used,
+				usedText: used ? used.toLocaleString("en-US") : "–", used: used,
 				search: [t.id, t.en, t.ar, t.descEn, t.descAr].join(" ").toLowerCase()
 			};
 		},

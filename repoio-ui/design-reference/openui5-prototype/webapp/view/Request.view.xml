@@ -87,9 +87,27 @@
 				<uxap:subSections>
 					<uxap:ObjectPageSubSection title="{i18n>rq.s.progress}" titleUppercase="false">
 						<!-- The request as a process flow: a lane per workflow step, a card per step with who acted and when -->
-						<ScrollContainer horizontal="true" vertical="false" width="100%">
-							<rc:ProcessFlow lanes="{rq>/pfLanes}" nodes="{rq>/pfNodes}"/>
-						</ScrollContainer>
+						<VBox renderType="Bare">
+							<ScrollContainer horizontal="true" vertical="false" width="100%">
+								<rc:ProcessFlow lanes="{rq>/pfLanes}" nodes="{rq>/pfNodes}"/>
+							</ScrollContainer>
+							<!-- What the approver decides on, without leaving the progress -->
+							<VBox renderType="Bare" class="repoioRqSum" visible="{= ${rq>/summary}.length > 0 }">
+								<Title text="{rq>/summaryTitle}" level="H4"/>
+								<FlexBox wrap="Wrap" renderType="Bare" items="{rq>/summary}" class="repoioRqSumList">
+									<VBox renderType="Bare" class="repoioRqSumItem">
+										<Label text="{rq>label}"/>
+										<HBox alignItems="Center" wrap="Wrap" renderType="Bare">
+											<Text text="{rq>from}" visible="{= !!${rq>from} }" class="repoioRqSumFrom"/>
+											<core:Icon src="sap-icon://arrow-right" visible="{= !!${rq>from} }" class="repoioRqSumArrow"/>
+											<Text text="{rq>to}" class="repoioRqSumTo"/>
+											<ObjectStatus text="{i18n>rq.sum.added}" state="Information" visible="{rq>added}" class="sapUiTinyMarginBegin"/>
+										</HBox>
+									</VBox>
+								</FlexBox>
+								<Text text="{rq>/summaryMore}" visible="{= !!${rq>/summaryMore} }" class="repoioUmMuted"/>
+							</VBox>
+						</VBox>
 					</uxap:ObjectPageSubSection>
 				</uxap:subSections>
 			</uxap:ObjectPageSection>
@@ -176,6 +194,29 @@
 								<Button text="{i18n>rq.wb.retry}" type="Emphasized" press=".onFailed"><customData><core:CustomData key="choice" value="retry"/></customData></Button>
 								<Button text="{i18n>rq.wb.cancel}" press=".onFailed"><customData><core:CustomData key="choice" value="cancel"/></customData></Button>
 							</HBox>
+						</VBox>
+					</uxap:ObjectPageSubSection>
+				</uxap:subSections>
+			</uxap:ObjectPageSection>
+
+			<uxap:ObjectPageSection title="{i18n>rq.s.discussion}" titleUppercase="false">
+				<uxap:subSections>
+					<uxap:ObjectPageSubSection title="{rq>/commentsTitle}" titleUppercase="false">
+						<VBox renderType="Bare">
+							<Text text="{i18n>rq.cm.hint}" class="repoioUmMuted sapUiTinyMarginBottom"/>
+							<List items="{rq>/comments}" showSeparators="Inner" noDataText="{i18n>rq.cm.none}" class="repoioRqHistory">
+								<CustomListItem>
+									<HBox renderType="Bare" class="repoioRqEv">
+										<core:Icon src="sap-icon://comment" class="repoioRqEvIcon"/>
+										<VBox renderType="Bare" class="repoioRqEvBody">
+											<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine"><rc:PersonLink name="{rq>who}" showName="true"/></HBox>
+											<Text text="{rq>text}"/>
+											<Text text="{rq>at}" class="repoioUmMuted" textDirection="LTR"/>
+										</VBox>
+									</HBox>
+								</CustomListItem>
+							</List>
+							<FeedInput post=".onComment" placeholder="{i18n>rq.cm.ph}" showIcon="false" class="sapUiSmallMarginTop"/>
 						</VBox>
 					</uxap:ObjectPageSubSection>
 				</uxap:subSections>

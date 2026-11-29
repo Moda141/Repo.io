@@ -30,6 +30,7 @@
 				</uxap:snappedContent>
 				<uxap:actions>
 					<Button text="{i18n>go.request}" type="Emphasized" icon="sap-icon://request" press=".onRequest"/>
+					<ToggleButton text="{i18n>go.showProv}" icon="sap-icon://chain-link" type="Transparent" pressed="{view>/goShowProv}" press=".onShowProv"/>
 					<Button text="{i18n>go.lineage}" type="Transparent" press=".onLineage"/>
 					<Button icon="sap-icon://action" type="Transparent" tooltip="{i18n>gr.share}" press=".onShare"/>
 				</uxap:actions>
@@ -57,23 +58,17 @@
 						<rc:PersonLink name="{view>person}" showName="true" visible="{= !!${view>person} }"/>
 					</HBox>
 				</VBox>
-				<VBox class="repoioGoFacet">
-					<Label text="{i18n>gr.c.rating}"/>
-					<HBox alignItems="Center" renderType="Bare" class="repoioRtCell">
-						<RatingIndicator value="{view>/go/stars}" maxValue="5" displayOnly="true" iconSize="1.25rem"/>
-						<Button icon="sap-icon://hint" type="Transparent" tooltip="{i18n>rt.why}" press=".onRating" class="repoioRtBtn"/>
-					</HBox>
-					<Text text="{view>/go/ratingText}" class="repoioUmMuted"/>
-				</VBox>
+				<!-- One score in the header: data quality. The rating and the match confidence are in its tooltip, the rating explanation
+				     and the Sources and match tab -->
 				<VBox class="repoioGoFacet">
 					<Label text="{i18n>go.quality}"/>
-					<ObjectNumber number="{view>/go/qualityText}" unit="%" state="{view>/go/qualityState}" emphasized="true" class="sapMObjectNumberLarge" textDirection="LTR"/>
+					<ObjectNumber number="{view>/go/qualityText}" unit="%" state="{view>/go/qualityState}" emphasized="true" class="sapMObjectNumberLarge" textDirection="LTR" tooltip="{view>/go/scoreTip}"/>
+					<HBox alignItems="Center" renderType="Bare">
+						<Text text="{view>/go/scoreSub}" class="repoioUmMuted" tooltip="{view>/go/scoreTip}"/>
+						<Button icon="sap-icon://hint" type="Transparent" tooltip="{i18n>rt.why}" press=".onRating" class="repoioRtBtn"/>
+					</HBox>
 				</VBox>
-				<VBox class="repoioGoFacet repoioGoFacetW">
-					<Label text="{i18n>go.match}"/>
-					<ProgressIndicator percentValue="{view>/go/probPct}" displayValue="{view>/go/probText}" state="Success" width="11rem" height="1rem"/>
-					<Text text="{view>/go/matchNote}" class="repoioUmMuted"/>
-				</VBox>
+				<MessageStrip text="{view>/go/missingText}" type="Warning" showIcon="true" visible="{= !!${view>/go/missingText} }" class="repoioGoBanner"/>
 				<MessageStrip text="{view>/go/imgBanner}" type="Information" showIcon="true" customIcon="sap-icon://picture" visible="{= !!${view>/go/imgBanner} }"
 					class="repoioGoBanner"/>
 				<MessageStrip text="{view>/go/banner}" type="{view>/go/bannerType}" showIcon="true" visible="{= !!${view>/go/banner} }" class="repoioGoBanner">
@@ -90,18 +85,20 @@
 						<uxap:blocks>
 							<FlexBox wrap="Wrap" items="{path: 'view>/go/basic', templateShareable: false}" class="repoioGoFields">
 								<VBox class="repoioGoField" renderType="Bare">
-									<Label text="{view>label}"/>
-									<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue"/>
-									<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} }" class="repoioGoProv"/>
+									<Label text="{view>label}" required="{view>required}"/>
+									<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} }"/>
+									<ObjectStatus text="{i18n>go.missingValue}" state="Warning" icon="sap-icon://message-warning" visible="{= !!${view>missing} }" class="repoioGoValue"/>
+									<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} &amp;&amp; ${view>/goShowProv} }" class="repoioGoProv"/>
 								</VBox>
 							</FlexBox>
 						</uxap:blocks>
 						<uxap:moreBlocks>
 							<FlexBox wrap="Wrap" items="{path: 'view>/go/basicMore', templateShareable: false}" class="repoioGoFields">
 								<VBox class="repoioGoField" renderType="Bare">
-									<Label text="{view>label}"/>
-									<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue"/>
-									<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} }" class="repoioGoProv"/>
+									<Label text="{view>label}" required="{view>required}"/>
+									<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} }"/>
+									<ObjectStatus text="{i18n>go.missingValue}" state="Warning" icon="sap-icon://message-warning" visible="{= !!${view>missing} }" class="repoioGoValue"/>
+									<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} &amp;&amp; ${view>/goShowProv} }" class="repoioGoProv"/>
 								</VBox>
 							</FlexBox>
 						</uxap:moreBlocks>
@@ -109,27 +106,30 @@
 					<uxap:ObjectPageSubSection id="ssContact" visible="{= ${view>/go/contact}.length > 0 }" title="{i18n>go.ss.contact}" titleUppercase="false">
 						<FlexBox wrap="Wrap" items="{path: 'view>/go/contact', templateShareable: false}" class="repoioGoFields">
 							<VBox class="repoioGoField" renderType="Bare">
-								<Label text="{view>label}"/>
-								<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue"/>
-								<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} }" class="repoioGoProv"/>
+								<Label text="{view>label}" required="{view>required}"/>
+								<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} }"/>
+								<ObjectStatus text="{i18n>go.missingValue}" state="Warning" icon="sap-icon://message-warning" visible="{= !!${view>missing} }" class="repoioGoValue"/>
+								<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} &amp;&amp; ${view>/goShowProv} }" class="repoioGoProv"/>
 							</VBox>
 						</FlexBox>
 					</uxap:ObjectPageSubSection>
 					<uxap:ObjectPageSubSection id="ssAddress" visible="{= ${view>/go/address}.length > 0 }" title="{i18n>go.ss.address}" titleUppercase="false">
 						<FlexBox wrap="Wrap" items="{path: 'view>/go/address', templateShareable: false}" class="repoioGoFields">
 							<VBox class="repoioGoField" renderType="Bare">
-								<Label text="{view>label}"/>
-								<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue"/>
-								<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} }" class="repoioGoProv"/>
+								<Label text="{view>label}" required="{view>required}"/>
+								<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} }"/>
+								<ObjectStatus text="{i18n>go.missingValue}" state="Warning" icon="sap-icon://message-warning" visible="{= !!${view>missing} }" class="repoioGoValue"/>
+								<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} &amp;&amp; ${view>/goShowProv} }" class="repoioGoProv"/>
 							</VBox>
 						</FlexBox>
 					</uxap:ObjectPageSubSection>
 					<uxap:ObjectPageSubSection id="ssType" title="{view>/go/typeTitle}" titleUppercase="false" visible="{= ${view>/go/typeFields}.length > 0 }">
 						<FlexBox wrap="Wrap" items="{path: 'view>/go/typeFields', templateShareable: false}" class="repoioGoFields">
 							<VBox class="repoioGoField" renderType="Bare">
-								<Label text="{view>label}"/>
-								<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue"/>
-								<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} }" class="repoioGoProv"/>
+								<Label text="{view>label}" required="{view>required}"/>
+								<Text text="{view>value}" textDirection="{view>dir}" class="repoioGoValue" tooltip="{view>provText}" visible="{= !${view>missing} }"/>
+								<ObjectStatus text="{i18n>go.missingValue}" state="Warning" icon="sap-icon://message-warning" visible="{= !!${view>missing} }" class="repoioGoValue"/>
+								<Link text="{view>provText}" press=".onProv" visible="{= !!${view>provText} &amp;&amp; ${view>/goShowProv} }" class="repoioGoProv"/>
 							</VBox>
 						</FlexBox>
 					</uxap:ObjectPageSubSection>

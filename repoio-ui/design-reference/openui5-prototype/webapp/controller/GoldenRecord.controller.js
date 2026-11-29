@@ -10,8 +10,9 @@ sap.ui.define([
 	"repoio/proto/util/imageRequest",
 	"repoio/proto/util/rating",
 	"repoio/proto/util/semantic",
-	"repoio/proto/util/goldenKinds"
-], function (BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds) {
+	"repoio/proto/util/goldenKinds",
+	"repoio/proto/util/requests"
+], function (BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds, Req) {
 	"use strict";
 
 	var SEG_ICON = { teacher: "sap-icon://education", retailer: "sap-icon://retail-store", callCenter: "sap-icon://call", student: "sap-icon://family-care",
@@ -32,12 +33,13 @@ sap.ui.define([
 	return BaseController.extend("repoio.proto.controller.GoldenRecord", {
 		onInit: function () {
 			this.viewModel().setProperty("/go", {});
+			this.viewModel().setProperty("/goShowProv", false);
 			this.router().getRoute("goldenRecord").attachPatternMatched(this._onMatched, this);
 		},
 		_onMatched: function (oEvent) {
 			var that = this, a = oEvent.getParameter("arguments"), oG = this.getOwnerComponent().getModel("golden"), oR = this.getOwnerComponent().getModel("rules");
 			this._repo = a.repo; this._id = a.id;
-			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null, this.getOwnerComponent().getModel("templates").dataLoaded()]).then(function () {
+			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null, this.getOwnerComponent().getModel("templates").dataLoaded(), this.getOwnerComponent().getModel("requests").dataLoaded()]).then(function () {
 				that._g = oG.getData();
 				that._show();
 				var op = that.byId("op");
@@ -61,7 +63,7 @@ sap.ui.define([
 				list: function (l, code) { var v = (((T.refLists || {})[l] || {}).values || []).filter(function (x) { return x.code === String(code); })[0]; return v ? (ar ? v.ar : v.en) : (code || "—"); },
 				gov: function (k) { return that.text("gov." + k); },
 				seg: function (k) { var x = segs.filter(function (s) { return s.key === k; })[0]; return x ? that._t(x) : "—"; },
-				n: function (x) { return Number(x).toLocaleString(ar ? "ar-EG" : "en-US"); } };
+				n: function (x) { return Number(x).toLocaleString("en-US"); } };
 		},
 		_display: function (k, v) {
 			if (!v) { return "—"; }
@@ -98,13 +100,22 @@ sap.ui.define([
 			this._K = K; ctx = this._ctx(); ca = K.a.cell(rec, ctx); cb = K.b.cell(rec, ctx); cc = K.c.cell(rec, ctx);
 			d.prov.forEach(function (p) { P[p.col] = p; });
 			this._d = d; this._rec = rec; this._P = P;
+			// Required attributes always show (an empty one as missing); an empty optional one moves under "Show more"
+			var REQ = K.record.required || [], has = function (k) { return !!(P[k] && P[k].value); }, spare = [];
 			var field = function (k) {
-				var p = P[k];
-				return { col: k, label: that._col(k), value: that._display(k, p && p.value), dir: LTRK.indexOf(k) > -1 ? "LTR" : "Inherit",
-					provText: p ? that.text("go.prov", [that._srcName(p.source), that._ruleText(p.rule)]) : "" };
+				var p = P[k], miss = REQ.indexOf(k) > -1 && !has(k);
+				return { col: k, label: that._col(k), value: miss ? "" : that._display(k, p && p.value), dir: LTRK.indexOf(k) > -1 ? "LTR" : "Inherit", missing: miss,
+					required: REQ.indexOf(k) > -1, provText: p && p.value ? that.text("go.prov", [that._srcName(p.source), that._ruleText(p.rule)]) : "" };
 			};
-			var g = function (keys, keepEmpty) { return keys.filter(function (k) { return keepEmpty || P[k]; }).map(field); };
-			var st = { unchanged: null, openCr: ["Information", "go.banner.openCr"], review: ["Warning", "go.banner.review"] }[rec.status];
+			var g = function (keys) {
+				keys.forEach(function (k) { if (!has(k) && REQ.indexOf(k) < 0) { spare.push(k); } });
+				return keys.filter(function (k) { return has(k) || REQ.indexOf(k) > -1; }).map(field);
+			};
+			var missing = REQ.filter(function (k) { return !has(k); });
+			// An open change request on this record, from the change request API (requests in the caller's domains)
+			var openCr = (this.getOwnerComponent().getModel("requests").getProperty("/requests") || []).filter(function (r) { return r.record === rec.id && Req.isOpen(r); })[0];
+			this._openCr = openCr;
+			var st = openCr ? ["Information", "go.banner.openCrLive"] : { unchanged: null, openCr: ["Information", "go.banner.openCr"], review: ["Warning", "go.banner.review"] }[rec.status];
 			vm.setProperty("/go", {
 				rec: Object.assign({}, rec, { name: cust || this._ar() ? rec.name : (rec.nameEn || rec.name) }), repoName: repo ? repo.name : this._repo,
 				icon: rec.image || (cust ? SEG_ICON[rec.segment] : "") || K.icon, color: (cust ? SEG_COLOR[rec.segment] : "") || K.color,
@@ -118,10 +129,12 @@ sap.ui.define([
 					{ label: this.text("go.f.since"), value: rec.since, dir: "LTR" }, { label: this.text("go.f.changed"), value: rec.changed + " ·", dir: "Inherit", person: rec.changedBy }]),
 				qualityText: rec.quality.toFixed(1), qualityState: Sem.quality(rec.quality),
 				probPct: Math.round(rec.prob * 100), probText: rec.prob.toFixed(3), matchNote: this.text("go.matchNote", [d.sourceRows.length]),
-				banner: st ? this.text(st[1], d.review ? [d.review.pair, d.review.prob.toFixed(2)] : [d.requests[0] ? d.requests[0].id : ""]) : "",
-				bannerType: st ? st[0] : "None", bannerLink: st ? this.text(rec.status === "review" ? "go.a.matchDetection" : "go.a.openRequest") : "",
-				basic: g(GR.basic, true), basicMore: g(GR.basicMore || [], true), contact: g(GR.contact), address: g(GR.address, cust),
-				typeFields: g(GR.type), typeTitle: cust ? this.text("go.ss.type", [seg ? this._t(seg) : ""]) : this.text("go.ss.more"),
+				banner: st ? this.text(st[1], openCr ? [openCr.id, this.text("cr.st." + openCr.status)] : d.review ? [d.review.pair, d.review.prob.toFixed(2)] : [d.requests[0] ? d.requests[0].id : ""]) : "",
+				bannerType: openCr && ["conflict", "failed"].indexOf(openCr.status) > -1 ? "Warning" : st ? st[0] : "None",
+				scoreTip: this.text("go.scoreTip", [rec.rating ? rec.rating.stars : 0, rec.prob.toFixed(3), d.sourceRows.length]),
+				scoreSub: rec.rating ? this.text("go.scoreSub", [rec.rating.stars, d.sourceRows.length]) : this.text("go.matchNote", [d.sourceRows.length]),
+				missingText: missing.length ? this.text("go.missing", [missing.length, missing.map(this._col, this).join("، ")]) : "", bannerLink: st ? this.text(rec.status === "review" ? "go.a.matchDetection" : "go.a.openRequest") : "",
+				basic: g(GR.basic), contact: g(GR.contact), address: g(GR.address), typeFields: g(GR.type), typeTitle: cust ? this.text("go.ss.type", [seg ? this._t(seg) : ""]) : this.text("go.ss.more"),
 				sources: d.sourceRows.map(function (s, i) {
 					return { name: that._srcName(s.source), table: s.table, key: s.key, vName: s.values.name || s.values.title, vPhones: [s.values.mobile_1, s.values.mobile_2].filter(Boolean).join(" · "),
 						pct: Math.round(s.prob * 100), probText: s.prob.toFixed(2), probState: s.prob >= 0.95 ? "Success" : "Warning",
@@ -146,6 +159,10 @@ sap.ui.define([
 				dqTitle: this.text("go.dqTitle", [d.dq.filter(function (x) { return x.ok; }).length, d.dq.length]),
 				linNote: this.text("go.linNote")
 			});
+			// "Show more": the extra attributes of the group, then the empty optional ones of every group
+			var more = (GR.basicMore || []).filter(function (k) { return has(k) || REQ.indexOf(k) > -1; }).map(field);
+			(GR.basicMore || []).forEach(function (k) { if (!has(k) && REQ.indexOf(k) < 0 && spare.indexOf(k) < 0) { spare.push(k); } });
+			vm.setProperty("/go/basicMore", more.concat(spare.map(field)));
 			this._provRows();
 			// lineage of this record: its own values on the source, golden and consumer columns
 			var L = rd.lineage, lin = this.byId("goLineage");
@@ -199,6 +216,7 @@ sap.ui.define([
 			var p = ImageRequest.pending(id);
 			return p ? this.text(p.action === "remove" ? "img.banner.remove" : "img.banner.set", [p.cr, p.at]) : "";
 		},
+		onShowProv: function (oEvent) { this.viewModel().setProperty("/goShowProv", oEvent.getParameter("pressed")); },
 		onRating: function (oEvent) { if (this._rec && this._rec.rating) { Rating.open(this, this._rec.rating, oEvent.getSource()); } },
 		onImage: function () {
 			var that = this, go = this.viewModel().getProperty("/go");
@@ -209,6 +227,7 @@ sap.ui.define([
 				} });
 		},
 		onBanner: function () {
+			if (this._openCr) { this.router().navTo("request", { id: this._openCr.id }); return; }
 			if (this._rec.status === "review") { this.onMatchDetection(); return; }
 			// The open change request on this record, or the queue when the sample has no request for it
 			var id = (this._d.requests[0] || {}).id, R = this.getOwnerComponent().getModel("requests").getProperty("/requests") || [];

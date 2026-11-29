@@ -2,8 +2,10 @@ sap.ui.define([
 	"repoio/proto/controller/BaseController",
 	"repoio/proto/util/templates",
 	"repoio/proto/util/requests",
-	"sap/ui/model/json/JSONModel"
-], function (BaseController, Tpl, Req, JSONModel) {
+	"sap/ui/model/json/JSONModel",
+	"sap/m/MessageToast", "sap/m/Dialog", "sap/m/Button", "sap/m/Select", "sap/ui/core/Item", "sap/m/TextArea", "sap/m/Label", "sap/m/Text", "sap/m/VBox", "sap/m/Input",
+	"sap/m/Menu", "sap/m/MenuItem"
+], function (BaseController, Tpl, Req, JSONModel, MessageToast, Dialog, Button, Select, Item, TextArea, Label, Text, VBox, Input, Menu, MenuItem) {
 	"use strict";
 
 	var DIMS = ["domains", "types", "status", "sla", "systems", "requesters"],
@@ -15,7 +17,8 @@ sap.ui.define([
 	   with each request's workflow step, holder and SLA computed by the workflow service; the page shows them. */
 	return BaseController.extend("repoio.proto.controller.OpenRequests", {
 		onInit: function () {
-			this.getView().setModel(new JSONModel({ tab: "all", q: "", f: EMPTY(), sort: "sla", rows: [], opts: {}, active: 0 }), "or");
+			this.getView().setModel(new JSONModel({ tab: "all", q: "", f: EMPTY(), sort: "sla", rows: [], opts: {}, active: 0, sel: [], view: "" }), "or");
+			this._views();
 			this.router().getRoute("openRequests").attachPatternMatched(this._onMatched, this);
 		},
 		_T: function () { return this.getOwnerComponent().getModel("templates").getData(); },
@@ -72,7 +75,7 @@ sap.ui.define([
 		},
 		_apply: function () {
 			var that = this, T = this._T(), D = this._D(), m = this.getView().getModel("or"), ar = this.lang() === "ar", f = m.getProperty("/f"),
-				num = function (n) { return n.toLocaleString(ar ? "ar-EG" : "en-US"); };
+				num = function (n) { return n.toLocaleString("en-US"); };
 			// What the change request API returns for this user: the requests of the granted domains
 			var all = D.requests.filter(function (r) { var t = Req.template(T, r.template); return t && T.grants.indexOf(t.domain) >= 0; }).map(function (r) { return that._view(r); });
 			this._all = all;
@@ -130,6 +133,10 @@ sap.ui.define([
 					sodText: v.sod ? that.text("or.sod") : "",
 					slaText: that._slaText(v), slaState: ss[0], slaIcon: ss[1], slaSub: v.sla.due ? that.text("or.due", [v.sla.due]) : "",
 					submitted: r.submitted, requester: r.requester,
+					ageText: Req.isOpen(r) ? Req.dur(Req.hours(r.submitted, D.now), that.text.bind(that)) : "",
+					ageState: Req.isOpen(r) && Req.hours(r.submitted, D.now) > 120 ? "Warning" : "None",
+					canDelegate: v.holder.person === T.me && r.status === "inApproval" && Req.isHuman(v.step) && r.requester !== T.me,
+					selected: (m.getProperty("/sel") || []).indexOf(r.id) > -1,
 					highlight: r.status === "conflict" || r.status === "failed" || v.sla.state === "overdue" ? "Error" : v.sla.state === "dueSoon" || r.status === "waiting" || r.status === "sentBack" ? "Warning" : v.forMe ? "Information" : "None"
 				};
 			}));
@@ -141,6 +148,77 @@ sap.ui.define([
 		onKpi: function (oEvent) { this.getView().getModel("or").setProperty("/tab", oEvent.getSource().getParent().data("tab")); this._apply(); },
 		onClear: function () { this.getView().getModel("or").setProperty("/f", EMPTY()); this._apply(); },
 		onOpen: function (oEvent) { this.router().navTo("request", { id: oEvent.getSource().getBindingContext("or").getProperty("id") }); },
-		onNew: function () { this.router().navTo("catalog"); }
+		onNew: function () { this.router().navTo("catalog"); },
+
+		/* ---------- saved views: the tab, filters, search and sort, kept per viewer on this browser ---------- */
+		_views: function () {
+			var m = this.getView().getModel("or"), list = this.store("repoio-or-views") || [], cur = m.getProperty("/view");
+			m.setProperty("/views", list.map(function (x) { return { key: x.name, text: x.name, current: x.name === cur }; }));
+			m.setProperty("/viewText", cur || this.text("or.v.standard"));
+			// The views menu: Standard, the saved views, then save / delete
+			var that = this, mb = this.byId("orViews"), menu = new Menu({ itemSelected: this.onView.bind(this) }), ck = "sap-icon://accept";
+			menu.addItem(new MenuItem({ text: this.text("or.v.standard"), key: "__std", icon: cur ? "" : ck }));
+			list.forEach(function (x, i) { menu.addItem(new MenuItem({ text: x.name, key: x.name, icon: x.name === cur ? ck : "", startsSection: i === 0 })); });
+			menu.addItem(new MenuItem({ text: that.text("or.v.save"), key: "__save", icon: "sap-icon://save", startsSection: true }));
+			if (cur) { menu.addItem(new MenuItem({ text: that.text("or.v.delete", [cur]), key: "__del", icon: "sap-icon://delete" })); }
+			if (mb) { if (mb.getMenu()) { mb.getMenu().destroy(); } mb.setMenu(menu); }
+		},
+		onView: function (oEvent) {
+			var key = oEvent.getParameter("item").getKey(), m = this.getView().getModel("or");
+			if (key === "__save") { this._saveView(); return; }
+			if (key === "__std") { m.setProperty("/view", ""); m.setProperty("/tab", "all"); m.setProperty("/q", ""); m.setProperty("/sort", "sla"); m.setProperty("/f", EMPTY()); }
+			else if (key === "__del") { var cur = m.getProperty("/view"); this.store("repoio-or-views", (this.store("repoio-or-views") || []).filter(function (x) { return x.name !== cur; })); m.setProperty("/view", ""); }
+			else {
+				var v = (this.store("repoio-or-views") || []).filter(function (x) { return x.name === key; })[0];
+				if (v) { m.setProperty("/view", v.name); m.setProperty("/tab", v.tab); m.setProperty("/q", v.q || ""); m.setProperty("/sort", v.sort); m.setProperty("/f", Object.assign(EMPTY(), v.f)); }
+			}
+			this._views(); this._apply();
+		},
+		_saveView: function () {
+			var that = this, m = this.getView().getModel("or"), inp = new Input({ width: "100%", value: m.getProperty("/view") || "" }),
+				dlg = new Dialog({ title: this.text("or.v.save"), contentWidth: "22rem",
+					content: [new VBox({ renderType: "Bare", items: [new Label({ text: this.text("or.v.name"), required: true, labelFor: inp.getId() }), inp,
+						new Text({ text: this.text("or.v.hint") }).addStyleClass("sapUiTinyMarginTop repoioUmMuted")] }).addStyleClass("sapUiSmallMargin")],
+					beginButton: new Button({ text: this.text("common.save"), type: "Emphasized", press: function () {
+						var name = inp.getValue().trim(); if (!name) { inp.setValueState("Error"); return; }
+						var list = (that.store("repoio-or-views") || []).filter(function (x) { return x.name !== name; });
+						list.push({ name: name, tab: m.getProperty("/tab"), q: m.getProperty("/q"), sort: m.getProperty("/sort"), f: m.getProperty("/f") });
+						that.store("repoio-or-views", list); m.setProperty("/view", name); that._views(); dlg.close();
+						MessageToast.show(that.text("or.v.saved", [name]));
+					} }),
+					endButton: new Button({ text: this.text("common.cancel"), press: function () { dlg.close(); } }), afterClose: function () { dlg.destroy(); } });
+			this.getView().addDependent(dlg); dlg.open();
+		},
+
+		/* ---------- bulk delegation: only tasks the user holds; approving stays one request at a time ---------- */
+		onSelect: function () {
+			var t = this.byId("orTable");
+			this.getView().getModel("or").setProperty("/sel", t.getSelectedItems().map(function (it) { return it.getBindingContext("or").getProperty("id"); }));
+		},
+		onBulkDelegate: function () {
+			var that = this, m = this.getView().getModel("or"), T = this._T(), D = this._D(), me = T.me,
+				views = (this._all || []).filter(function (v) { return (m.getProperty("/sel") || []).indexOf(v.r.id) > -1; }),
+				ok = views.filter(function (v) { return v.holder.person === me && v.r.status === "inApproval" && Req.isHuman(v.step) && v.r.requester !== me; }),
+				reqs = ok.map(function (v) { return v.r.requester; }),
+				emps = (this.getOwnerComponent().getModel("users").getProperty("/employees") || []).filter(function (x, k, a) { return x.name !== me && reqs.indexOf(x.name) < 0 && a.findIndex(function (y) { return y.name === x.name; }) === k; });
+			if (!ok.length) { MessageToast.show(this.text("or.b.none")); return; }
+			var sel = new Select({ width: "100%", items: emps.map(function (x) { return new Item({ key: x.name, text: that.personLabel(x.name) }); }) }),
+				ta = new TextArea({ width: "100%", rows: 2, growing: true }),
+				dlg = new Dialog({ title: this.text("or.b.title", [ok.length]), contentWidth: "28rem",
+					content: [new VBox({ renderType: "Bare", items: [
+						new Text({ text: this.text(ok.length < views.length ? "or.b.some" : "or.b.all", [ok.length, views.length]) }),
+						new Label({ text: this.text("rq.dl.to"), required: true, labelFor: sel.getId() }).addStyleClass("sapUiSmallMarginTop"), sel,
+						new Label({ text: this.text("rq.q.comment"), labelFor: ta.getId() }).addStyleClass("sapUiSmallMarginTop"), ta,
+						new Text({ text: this.text("or.b.hint") }).addStyleClass("sapUiSmallMarginTop repoioUmMuted")] }).addStyleClass("sapUiSmallMargin")],
+					beginButton: new Button({ text: this.text("rq.delegate"), type: "Emphasized", press: function () {
+						var to = sel.getSelectedKey(), note = ta.getValue().trim(); dlg.close();
+						ok.forEach(function (v) { Req.delegate(v.r, v.steps, me, to, D.now, note); });
+						that.getOwnerComponent().getModel("requests").refresh(true);
+						that.byId("orTable").removeSelections(true); m.setProperty("/sel", []);
+						MessageToast.show(that.text("or.b.done", [ok.length, that.personLabel(to)])); that._apply();
+					} }),
+					endButton: new Button({ text: this.text("common.cancel"), press: function () { dlg.close(); } }), afterClose: function () { dlg.destroy(); } });
+			this.getView().addDependent(dlg); dlg.open();
+		}
 	});
 });

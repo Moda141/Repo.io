@@ -70,18 +70,58 @@ sap.ui.define([
 					name: s.kind === "apply" ? that.text("cr.step.apply") : s.kind === "writeback" ? that.text("cr.step.writeback", [that._sysName(s.system)]) : (ar ? s.ar : s.en),
 					sub: human ? that.text("rf.flow.sla", [s.slaH]) : that.text("rf.flow.auto") };
 			}));
+			// Expected duration: the SLAs of the human steps added up (if every step meets its SLA)
+			var slaH = Req.steps(this._D(), t, wf).filter(Req.isHuman).reduce(function (a, s) { return a + (s.slaH || 0); }, 0);
+			m.setProperty("/expected", slaH ? this.text("rf.flow.expected", [slaH < 24 ? this.text("rf.h", [slaH]) : (slaH === 24 ? this.text("rf.d1") : this.text("rf.d", [Math.round(slaH / 24 * 10) / 10]))]) : "");
 			var rec = recId && (T.records[t.domain] || []).filter(function (r) { return r.id === recId; })[0];
+			this._draftKey = "repoio-rf-draft-" + t.id + (recId ? "-" + recId : "");
 			if (rec && type.target) { this._applyRecord(rec); } else { this._renderPreview(); }
+			// A draft saved earlier on this browser for this template (and record) can be restored
+			var dr = this.store(this._draftKey);
+			m.setProperty("/draft", dr && dr.values ? { at: dr.at, text: this.text("rf.draft.found", [dr.at]) } : null);
+			m.setProperty("/savedText", "");
+			this._progress(true);
 			this.byId("rfPage").setHeaderExpanded(true);
 		},
+		/* After every change: how many required fields are left, the draft autosave, and — once every required field is
+		   filled — the duplicate check, which runs by itself (not while the requester is still typing) */
+		_progress: function (noSave) {
+			var that = this, m = this._rf(), res = this.S.testSubmit(this._w, this._pv, this._rec),
+				left = res.errors.filter(function (e) { return ["ts.v.required", "ts.v.target", "ts.v.cell", "ts.v.attach"].indexOf(e.key) > -1; }).length;
+			m.setProperty("/left", left);
+			m.setProperty("/leftText", left ? this.text(left === 1 ? "rf.left1" : "rf.left", [left]) : this.text("rf.leftNone"));
+			m.setProperty("/dupWait", this.text(left === 1 ? "rf.dup.wait1" : "rf.dup.wait", [left]));
+			clearTimeout(this._dupT);
+			if (this._w.settings.matchCheck && !left && m.getProperty("/dup/state") === "idle") {
+				this._dupT = setTimeout(function () { if (!that._rf().getProperty("/left") && that._rf().getProperty("/dup/state") === "idle") { that._dup(); } }, 400);
+			}
+			if (!noSave) {
+				clearTimeout(this._saveT);
+				this._saveT = setTimeout(function () { that._saveDraft(); }, 600);
+			}
+		},
+		_saveDraft: function () {
+			var d = new Date(), at = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+			this.store(this._draftKey, { at: at, values: Tpl.clone(this._pv || {}), record: this._rec ? this._rec.id : null });
+			this._rf().setProperty("/savedText", this.text("rf.draft.saved", [at]));
+			return at;
+		},
+		onDraftRestore: function () {
+			var dr = this.store(this._draftKey);
+			if (dr && dr.values) { this._pv = Tpl.clone(dr.values); this._rf().setProperty("/dup", { state: "idle" }); this._renderPreview(); this._progress(true); }
+			this._rf().setProperty("/draft", null);
+		},
+		onDraftDiscard: function () { try { localStorage.removeItem(this._draftKey); } catch (e) { /* storage blocked */ } this._rf().setProperty("/draft", null); },
 		/* Any change makes an earlier duplicate check stale */
 		_set: function (path, v) {
 			TemplateStudio.prototype._set.apply(this, arguments);
 			if (this._rf().getProperty("/dup/state") !== "idle") { this._rf().setProperty("/dup", { state: "idle" }); }
+			this._progress();
 		},
 		_applyRecord: function (r) {
 			TemplateStudio.prototype._applyRecord.apply(this, arguments);
 			this._rf().setProperty("/dup", { state: "idle" });
+			if (this._draftKey) { this._progress(true); }
 		},
 		/* The form itself: the studio's renderer without the preview chrome */
 		_renderPreview: function () {
@@ -210,6 +250,7 @@ sap.ui.define([
 				? { state: "notDuplicate", by: me, note: dup.reason, candidates: dup.items.map(function (x) { return { id: x.id, name: x.name, why: [] }; }) }
 				: { state: "clear" };
 			D.requests.unshift(r);
+			this.onDraftDiscard();
 			this.getOwnerComponent().getModel("requests").refresh(true);
 			var steps = Req.steps(D, t, wf), s = steps[0], due = Req.sla(r, steps, now).due;
 			var dlg = new Dialog({ title: this.text("rf.done.title"), type: "Message", state: "Success", contentWidth: "30rem",
@@ -225,7 +266,7 @@ sap.ui.define([
 			this.getView().addDependent(dlg);
 			dlg.open();
 		},
-		onSaveDraft: function () { MessageToast.show(this.text("rf.t.draft")); },
+		onSaveDraft: function () { this._saveDraft(); MessageToast.show(this.text("rf.t.draft")); },
 		onCancel: function () { this.router().navTo("catalog"); }
 	});
 });

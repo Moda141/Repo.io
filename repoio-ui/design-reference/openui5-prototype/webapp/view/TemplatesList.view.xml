@@ -18,7 +18,7 @@
 						</items>
 					</SegmentedButton>
 					<Button text="{i18n>tl.refData}" icon="sap-icon://list" type="Transparent" press=".onRefData"/>
-					<Button id="tlNew" text="{i18n>tl.new}" icon="sap-icon://add" type="Emphasized" press=".onNew"/>
+					<Button id="tlNew" text="{i18n>tl.new}" icon="sap-icon://add" type="Emphasized" press=".onNew" enabled="{tl>/canAuthor}" tooltip="{= ${tl>/canAuthor} ? '' : ${i18n>tl.noAuthor} }"/>
 				</f:actions>
 			</f:DynamicPageTitle>
 		</f:title>
@@ -28,9 +28,9 @@
 					<!-- Visual filters: each chart counts the templates the other filters leave; a click toggles a filter -->
 					<HBox class="repoioAlpVisual" visible="{= ${tl>/filterMode} === 'visual' }" renderType="Bare">
 						<VBox class="repoioAlpVf" renderType="Bare">
-							<Title text="{i18n>tl.vf.rej}" level="H4" titleStyle="H6" wrapping="false"/>
-							<rc:EChart id="vfTlRej" height="7.5rem" select=".onVfSelect">
-								<rc:customData><core:CustomData key="dim" value="rej"/></rc:customData>
+							<Title text="{i18n>tl.c.status}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfTlStatus" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="status"/></rc:customData>
 							</rc:EChart>
 						</VBox>
 						<VBox class="repoioAlpVf" renderType="Bare">
@@ -78,8 +78,8 @@
 							</MultiComboBox>
 						</VBox>
 						<VBox class="repoioGrFilter">
-							<Label text="{i18n>tl.vf.rej}" labelFor="tlfRej"/>
-							<MultiComboBox id="tlfRej" selectedKeys="{tl>/f/rej}" items="{tl>/opts/rej}" width="100%" selectionFinish=".onFilter">
+							<Label text="{i18n>tl.c.status}" labelFor="tlfStatus"/>
+							<MultiComboBox id="tlfStatus" selectedKeys="{tl>/f/status}" items="{tl>/opts/status}" width="100%" selectionFinish=".onFilter">
 								<core:Item key="{tl>key}" text="{tl>text}"/>
 							</MultiComboBox>
 						</VBox>
@@ -123,10 +123,7 @@
 						<Column><Text text="{i18n>tl.c.template}"/></Column>
 						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>tl.c.writes}"/></Column>
 						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.type}"/></Column>
-						<Column minScreenWidth="1600px" demandPopin="true"><Text text="{i18n>tl.vf.scope}"/></Column>
-						<Column hAlign="End"><Text text="{i18n>tl.c.rejected}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>tl.c.requests}"/></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true" hAlign="Center" width="7rem"><Text text="{i18n>tl.c.trend}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.vf.scope}"/></Column>
 						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.status}"/></Column>
 					</columns>
 					<items>
@@ -151,15 +148,6 @@
 								<Text text="{tl>typeText}" wrapping="false"/>
 							</HBox>
 							<Text text="{tl>scopeText}" wrapping="false"/>
-							<VBox renderType="Bare" alignItems="End">
-								<ObjectStatus text="{tl>rejectText}" state="{tl>rejectState}" icon="{tl>rejectIcon}" textDirection="LTR"/>
-								<Text text="{tl>rejectSub}" class="repoioUmMuted repoioDqTh"/>
-							</VBox>
-							<VBox renderType="Bare" alignItems="End">
-								<Text text="{tl>requests}" textDirection="LTR"/>
-								<Text text="{tl>correctedText}" class="repoioUmMuted repoioDqTh" visible="{= !!${tl>correctedText} }"/>
-							</VBox>
-							<core:HTML content="{tl>spark}" sanitizeContent="false" preferDOM="false"/>
 							<VBox renderType="Bare">
 								<ObjectStatus text="{tl>statusText}" state="{tl>statusState}" icon="{tl>statusIcon}"/>
 								<Text text="{tl>draftText}" visible="{= !!${tl>draftText} }" class="repoioUmMuted repoioDqTh"/>

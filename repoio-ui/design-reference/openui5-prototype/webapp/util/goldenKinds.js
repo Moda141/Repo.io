@@ -1,6 +1,8 @@
 /* Golden records per entity (J2). Each repository has one model version (ADR-0001), so the list and the record page take
    their columns, filters, KPIs and field groups from the repository's model. In the product this layout is derived from the
    model in repoio-spec (attributes, their lists and groups); the prototype keeps one entry per sample model here.
+   record.required: the attributes the model marks required (in the product, "required" on the attribute in repoio-spec);
+   an empty required value shows as missing on the record page, an empty optional one moves under "Show more".
    a, b, c, d are the four model-specific columns of the list: a and c filter by value, b by text. */
 sap.ui.define([], function () {
 	"use strict";
@@ -16,6 +18,7 @@ sap.ui.define([], function () {
 			c: { cell: function (r, c) { return { v: c.gov(r.state), sub: r.territory, subLtr: true }; }, key: function (r) { return r.state; }, label: function (k, c) { return c.gov(k); } },
 			variants: { teachers: { a: ["teacher"] } },
 			record: {
+				required: ["name", "account_type", "mobile_1", "state_id", "main_territory_id"],
 				groups: { basic: ["name", "account_type", "promotion_group", "classification_group"], basicMore: ["final_subject", "final_stages", "wholesaler_id", "distributor_id"],
 					contact: ["mobile_1", "mobile_2", "mobile_3", "phone", "whatsapp", "contact_mobile", "email"], address: ["state_id", "main_territory_id", "territory_1_id", "territory_2_id", "sales_district"],
 					type: ["parent_name", "national_id", "linked_account_id"] },
@@ -28,7 +31,7 @@ sap.ui.define([], function () {
 			b: { cell: function (r, c) { return r.taxNumber ? { v: r.taxNumber } : { v: c.T("gr.missing"), state: "Warning" }; }, text: function (r) { return r.taxNumber; }, ltr: true },
 			c: { cell: function (r, c) { return { v: c.list("GOVERNORATE", r.state), sub: c.ar ? r.city : (r.cityEn || r.city) }; }, key: function (r) { return r.state; }, label: function (k, c) { return c.list("GOVERNORATE", k); } },
 			variants: { noTax: { flag: true } }, flag: function (r) { return !r.taxNumber; },
-			record: { groups: { basic: ["partner_id", "name", "partner_type"], contact: ["mobile_1", "phone"], address: ["state_id", "city"], type: ["tax_number"] }, ltr: ["partner_id", "mobile_1", "phone", "tax_number"] }
+			record: { required: ["name", "partner_type", "mobile_1", "state_id", "tax_number"], groups: { basic: ["partner_id", "name", "partner_type"], contact: ["mobile_1", "phone"], address: ["state_id", "city"], type: ["tax_number"] }, ltr: ["partner_id", "mobile_1", "phone", "tax_number"] }
 		},
 		vendor: {
 			icon: "sap-icon://supplier", color: "Accent1",
@@ -40,7 +43,7 @@ sap.ui.define([], function () {
 					: { v: c.T(r.banks === 1 ? "gr.bank1" : "gr.banks", [r.banks]), sub: c.T(r.bankVerified ? "gr.bankOk" : "gr.bankNot"), state: r.bankVerified ? "Success" : "Warning", icon: r.bankVerified ? "sap-icon://shield" : "sap-icon://alert" };
 			} },
 			variants: { unverified: { flag: true } }, flag: function (r) { return !r.bankVerified; },
-			record: { groups: { basic: ["vendor_id", "name", "tax_number"], contact: ["phone", "email"], address: ["city", "country"], type: [] }, ltr: ["vendor_id", "tax_number", "phone", "email"] }
+			record: { required: ["name", "tax_number", "phone", "city"], groups: { basic: ["vendor_id", "name", "tax_number"], contact: ["phone", "email"], address: ["city", "country"], type: [] }, ltr: ["vendor_id", "tax_number", "phone", "email"] }
 		},
 		book: {
 			icon: "sap-icon://course-book", color: "Accent4",
@@ -49,7 +52,7 @@ sap.ui.define([], function () {
 			c: { cell: function (r, c) { return { v: c.T("gr.series." + r.series), sub: c.T("gr.lang." + r.language) }; }, key: function (r) { return r.series; }, label: function (k, c) { return c.T("gr.series." + k); } },
 			d: { cell: function (r, c) { return { v: c.T("gr.price", [c.n(r.price)]), sub: c.list("SALES_STATUS", r.salesStatus), state: r.salesStatus === "AV" ? "None" : "Warning" }; } },
 			variants: { noIsbn: { flag: true } }, flag: function (r) { return !r.isbn; },
-			record: { groups: { basic: ["product_id", "title", "isbn", "author_id"], contact: [], address: [], type: ["series_code", "grade", "subject", "language"] }, ltr: ["product_id", "isbn", "series_code"] }
+			record: { required: ["title", "isbn", "series_code", "grade"], groups: { basic: ["product_id", "title", "isbn", "author_id"], contact: [], address: [], type: ["series_code", "grade", "subject", "language"] }, ltr: ["product_id", "isbn", "series_code"] }
 		}
 	};
 

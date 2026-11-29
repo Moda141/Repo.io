@@ -57,7 +57,7 @@ sap.ui.define([
 				var rec = (T.records[S.domain] || []).filter(function (x) { return x.id === v; })[0];
 				return rec ? (ar ? rec.name : (rec.nameEn || rec.name)) + " · " + v : String(v);
 			}
-			if (d.type === "number" && typeof v === "number") { return v.toLocaleString(ar ? "ar-EG" : "en-US"); }
+			if (d.type === "number" && typeof v === "number") { return v.toLocaleString("en-US"); }
 			return String(v);
 		},
 		_render: function () {
@@ -154,6 +154,11 @@ sap.ui.define([
 				steps: stepRows, pfLanes: pfLanes, pfNodes: pfNodes,
 				valuesTitle: TT(isChange ? "rq.s.changes" : "rq.s.values"), valuesHint: TT(isChange ? "rq.changesHint" : "rq.valuesHint", [sys]), isChange: isChange,
 				newCol: TT(isChange ? "rq.c.proposed" : "rq.c.value"), values: values,
+				// What the approver decides on, right under the progress: the first changes (or values), the rest in the section below
+				summary: values.slice(0, 4).map(function (v) { return { label: v.label, from: isChange && v.from !== "—" ? v.from : "", to: v.to, added: isChange && v.from === "—" }; }),
+				summaryTitle: TT(isChange ? "rq.sum.changes" : "rq.sum.values", [values.length]), summaryMore: values.length > 4 ? TT("rq.sum.more", [values.length - 4]) : "",
+				comments: (r.comments || []).map(function (c) { return { who: c.who, at: c.at, text: ar ? (c.ar || c.en || c.text) : (c.en || c.ar || c.text) }; }),
+				commentsTitle: TT("rq.cm.title", [(r.comments || []).length]),
 				dupOn: !!t.settings.matchCheck, dupText: TT("rq.dup." + mt.state, [mt.by ? this.personLabel(mt.by) : ""]), dupState: dupMap[mt.state][0], dupIcon: dupMap[mt.state][1],
 				dupNote: mt.state === "notDuplicate" ? "“" + (ar ? (mt.noteAr || mt.note) : (mt.noteEn || mt.note)) + "”" : "",
 				dupItems: (mt.candidates || []).map(function (c) { return { id: c.id, name: ar ? c.name : (c.nameEn || c.name), why: (c.why || []).map(function (k) { return S.label(k, that.lang()); }).join(" · ") }; }),
@@ -209,14 +214,39 @@ sap.ui.define([
 		},
 		/* Hand the task to a colleague. In the product the delegate must hold the step's role in the domain and the workflow
 		   service suggests one (ADR-0019); the prototype lists the directory minus the holder and the requester (SoD). */
+		/* Discussion: questions and answers on the request. Conversation only — it never approves, changes values or moves the
+		   workflow, and the audit trail stays the record (CLAUDE.md §6.16). */
+		onComment: function (oEvent) {
+			var txt = (oEvent.getParameter("value") || "").trim(), r = this._r, D = this._D();
+			if (!txt) { return; }
+			(r.comments = r.comments || []).push({ at: D.now, who: this._T().me, en: txt, ar: txt });
+			this._refresh();
+		},
 		onDelegate: function () {
 			var that = this, D = this._D(), me = this._T().me, r = this._r, s = this._steps[r.step],
-				emps = (this.getOwnerComponent().getModel("users").getProperty("/employees") || []).filter(function (x, k, a) { return x.name !== me && x.name !== r.requester && a.findIndex(function (y) { return y.name === x.name; }) === k; }),
-				sel = new Select({ width: "100%", forceSelection: true, items: emps.map(function (x) { return new Item({ key: x.name, text: that.personLabel(x.name) + (x.name === s.owner ? " · " + that.text("rq.dl.owner") : "") }); }) }),
+				U = this.getOwnerComponent().getModel("users").getProperty("/employees") || [], teamOf = function (n) { return (U.filter(function (x) { return x.name === n; })[0] || {}).team; },
+				// Suggested delegate: the step owner's team first, then the fewest open tasks in hand. In the product the workflow
+				// service suggests it from roles, load and leave (ADR-0019); people decide.
+				T = this._T(), load = {};
+			(D.requests || []).forEach(function (q) {
+				if (!Req.isOpen(q)) { return; }
+				var t2 = Req.template(T, q.template), w2 = t2 && (T.workflows || []).filter(function (w) { return w.id === q.workflow; })[0];
+				if (!w2) { return; }
+				var hp = Req.holder(q, Req.steps(D, t2, w2)).person; if (hp) { load[hp] = (load[hp] || 0) + 1; }
+			});
+			var ownTeam = teamOf(s.owner),
+				emps = U.filter(function (x, k, a) { return x.name !== me && x.name !== r.requester && a.findIndex(function (y) { return y.name === x.name; }) === k; })
+					.sort(function (a, b) { return ((b.team === ownTeam) - (a.team === ownTeam)) || ((load[a.name] || 0) - (load[b.name] || 0)); }),
+				best = emps[0],
+				sel = new Select({ width: "100%", forceSelection: true, showSecondaryValues: true, items: emps.map(function (x) {
+					return new Item({ key: x.name, text: that.personLabel(x.name) + (x.name === s.owner ? " · " + that.text("rq.dl.owner") : "") + (x === best ? " · " + that.text("rq.dl.suggested") : ""),
+						additionalText: that.text("rq.dl.load", [load[x.name] || 0]) });
+				}) }),
 				ta = new TextArea({ width: "100%", rows: 3, growing: true }),
 				dlg = new Dialog({ title: this.text("rq.delegate"), contentWidth: "28rem",
 					content: [new VBox({ renderType: "Bare", items: [new Label({ text: this.text("rq.dl.to"), required: true, labelFor: sel.getId() }), sel,
 						new Label({ text: this.text("rq.q.comment"), labelFor: ta.getId() }).addStyleClass("sapUiSmallMarginTop"), ta,
+						new Text({ text: this.text(best.team === ownTeam ? "rq.dl.why" : "rq.dl.why2", [this.personLabel(best.name), load[best.name] || 0]) }).addStyleClass("sapUiTinyMarginTop repoioUmMuted"),
 						new Text({ text: this.text("rq.dl.hint", [this.personLabel(s.owner)]) }).addStyleClass("sapUiSmallMarginTop")] }).addStyleClass("sapUiSmallMargin")],
 					beginButton: new Button({ text: this.text("rq.delegate"), type: "Emphasized", press: function () {
 						var to = sel.getSelectedKey(); dlg.close();

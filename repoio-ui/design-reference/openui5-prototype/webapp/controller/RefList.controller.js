@@ -125,7 +125,7 @@ sap.ui.define([
 		},
 		_row: function (v, ctxList) {
 			var l = ctxList || this._l, R = this._R(), st = ST[v.status] || ST.approved, that = this,
-				fmt = function (n) { return n.toLocaleString(that._ar() ? "ar-EG" : "en-US"); },
+				fmt = function (n) { return n.toLocaleString("en-US"); },
 				found = Object.keys(v.found || {}).reduce(function (a, k) { return a + v.found[k]; }, 0),
 				code = function (s) { return v.systems.indexOf(s) < 0 ? "—" : (v.codes && v.codes[s] !== undefined ? (v.codes[s] === "" ? that.text("rd.blank") : v.codes[s]) : v.code); };
 			var kids = [];

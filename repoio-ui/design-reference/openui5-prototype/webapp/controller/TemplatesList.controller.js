@@ -5,12 +5,14 @@ sap.ui.define([
 	"sap/ui/core/Fragment",
 	"repoio/proto/util/visualFilter",
 	"sap/m/MessageToast",
-	"sap/m/MessageBox"
-], function (BaseController, Tpl, JSONModel, Fragment, VF, MessageToast, MessageBox) {
+	"sap/m/MessageBox",
+	"repoio/proto/util/access"
+], function (BaseController, Tpl, JSONModel, Fragment, VF, MessageToast, MessageBox, Access) {
 	"use strict";
 
-	var DIMS = ["rej", "types", "scopes", "systems", "domains", "owners"],
-		EMPTY = function () { return { q: "", rej: [], types: [], scopes: [], systems: [], domains: [], owners: [] }; },
+	var DIMS = ["status", "types", "scopes", "systems", "domains", "owners"],
+		EMPTY = function () { return { q: "", status: [], types: [], scopes: [], systems: [], domains: [], owners: [] }; },
+		ST_KEYS = ["published", "draft", "inReview", "approved", "archived"],
 		REJ = ["high", "mid", "low", "none"],
 		STATUS = {
 			draft: ["None", "sap-icon://edit"], inReview: ["Warning", "sap-icon://pending"], approved: ["Information", "sap-icon://approvals"],
@@ -33,7 +35,7 @@ sap.ui.define([
 		_T: function () { return this.getOwnerComponent().getModel("templates").getData(); },
 		_onMatched: function () {
 			var that = this;
-			Promise.all([this.getOwnerComponent().getModel("templates").dataLoaded(), this.data().dataLoaded(), this.getOwnerComponent().bundleReady]).then(function () {
+			Promise.all([this.getOwnerComponent().getModel("templates").dataLoaded(), this.data().dataLoaded(), this.getOwnerComponent().getModel("users").dataLoaded(), this.getOwnerComponent().bundleReady]).then(function () {
 				that._apply();
 			});
 		},
@@ -52,6 +54,12 @@ sap.ui.define([
 			var w = t.draft || t, tg = w.target || t.target, scoped = (this._T().scopeSystems || []).indexOf(tg) >= 0;
 			return { rej: this._rej(t).key, types: t.type, scopes: scoped && w.accountType ? tg + ":" + w.accountType : "all", systems: tg, domains: t.domain, owners: t.owner,
 				status: (t.draft || t).status };
+		},
+		_canAuthor: function () {
+			var d = this.getOwnerComponent().getModel("users").getData(), me = this._T().me;
+			if (!d || !d.users) { return false; }
+			var e = d.employees.filter(function (x) { return x.name === me; })[0], u = e && d.users.filter(function (x) { return x.employee === e.id; })[0];
+			return !!u && Access.access(d, Access.index(d.org), u, e).some(function (a) { return a.perm === "tpl.author"; });
 		},
 		_scopeName: function (k, domain) {
 			if (k === "all") { return this.text("ts.scopeAll"); }
@@ -86,7 +94,7 @@ sap.ui.define([
 		},
 		_apply: function () {
 			var T = this._T(), m = this.getView().getModel("tl"), ar = this.lang() === "ar", that = this, f = m.getProperty("/f"),
-				fmt = function (n) { return n.toLocaleString(ar ? "ar-EG" : "en-US"); };
+				fmt = function (n) { return n.toLocaleString("en-US"); };
 			this._all = T.templates.filter(function (t) { return T.grants.indexOf(t.domain) >= 0; });
 			var all = this._all, review = 0, requests = 0, high = 0, scopes = {}, owners = {};
 			all.forEach(function (t) {
@@ -97,9 +105,13 @@ sap.ui.define([
 				scopes[k.scopes] = that._scopeName(k.scopes, t.domain);
 				owners[t.owner] = that.personLabel(t.owner);
 			});
-			m.setProperty("/summary", this.text("tl.summary2", [all.length, review, high, fmt(requests)]));
+			// Everyone with the page sees the templates of the domains their role grants; creating and changing templates needs
+			// the template-author permission in that domain (tpl.author). In the product the RBAC API answers this.
+			m.setProperty("/canAuthor", this._canAuthor());
+			m.setProperty("/summary", this.text("tl.summary3", [all.length, review]));
+			void high; void requests; void fmt;
 			m.setProperty("/opts", {
-				rej: REJ.map(function (k) { return { key: k, text: that.text("tl.rej." + k) }; }),
+				status: ST_KEYS.map(function (k) { return { key: k, text: that.text("ts.st." + k) }; }),
 				types: T.types.map(function (x) { return { key: x.key, text: that.text("ts.type." + x.key) }; }),
 				scopes: Object.keys(scopes).map(function (k) { return { key: k, text: scopes[k] }; }),
 				systems: Object.keys(T.systemNames).map(function (k) { return { key: k, text: T.systemNames[k] }; }),
@@ -124,7 +136,7 @@ sap.ui.define([
 					sysText: that._sysName(tg), whereSub: that._domainText(t.domain) + (table ? " · " + table : ""),
 					typeText: that.text("ts.type." + t.type), typeIcon: (T.types.filter(function (x) { return x.key === t.type; })[0] || {}).icon,
 					scopeText: that._scopeName(that._keys(t).scopes, t.domain),
-					rejectText: rj.rate === null ? "–" : rj.rate.toLocaleString(ar ? "ar-EG" : "en-US", { maximumFractionDigits: 1 }) + "%",
+					rejectText: rj.rate === null ? "–" : rj.rate.toLocaleString("en-US", { maximumFractionDigits: 1 }) + "%",
 					rejectState: { high: "Error", mid: "Warning", low: "Success", none: "None" }[rj.key],
 					rejectIcon: { high: "sap-icon://error", mid: "sap-icon://alert", low: "sap-icon://sys-enter-2", none: "" }[rj.key],
 					rejectSub: u.requests ? that.text("tl.rejSub", [fmt(u.rejected)]) : that.text("tl.noRequests"),
@@ -133,7 +145,7 @@ sap.ui.define([
 					spark: that._spark(t, rtl),
 					statusText: that.text("ts.st." + t.status), statusState: s[0], statusIcon: s[1],
 					draftText: t.draft ? that.text("tl.draftOf", [t.draft.version, that.text("ts.st." + t.draft.status)]) : "",
-					highlight: rj.key === "high" ? "Error" : rj.key === "mid" || w.status === "inReview" ? "Warning" : "None"
+					highlight: w.status === "inReview" ? "Warning" : "None"
 				};
 			});
 			m.setProperty("/rows", rows);
@@ -149,10 +161,10 @@ sap.ui.define([
 				cnt = function (dim) { var o = {}; that._all.filter(function (t) { return that._match(t, dim); }).forEach(function (t) { var k = that._keys(t)[dim]; o[k] = (o[k] || 0) + 1; }); return o; },
 				keep = function (dim) { return function (x) { return x.value || f[dim].indexOf(x.key) > -1; }; },
 				byVal = function (a, b) { return b.value - a.value; },
-				rj = cnt("rej"), ty = cnt("types"), dm = cnt("domains"), sy = cnt("systems"),
-				rjCol = { high: C.neg, mid: C.crit, low: C.pos, none: C.neutral },
+				st = cnt("status"), ty = cnt("types"), dm = cnt("domains"), sy = cnt("systems"),
+				stCol = { published: C.pos, draft: C.neutral, inReview: C.crit, approved: C.info, archived: "#a9b4be" },
 				syCol = { c4c: C.brand, erp: C.info, sf: "#7858ff" };
-			this.byId("vfTlRej").setOption(VF.donut(this, REJ.map(function (k) { return { key: k, name: that.text("tl.rej." + k), value: rj[k] || 0, color: rjCol[k] }; }).filter(keep("rej")), f.rej), true);
+			this.byId("vfTlStatus").setOption(VF.donut(this, ST_KEYS.map(function (k) { return { key: k, name: that.text("ts.st." + k), value: st[k] || 0, color: stCol[k] }; }).filter(keep("status")), f.status), true);
 			this.byId("vfTlType").setOption(VF.hbar(this, T.types.map(function (x) { return { key: x.key, name: that.text("ts.type." + x.key), value: ty[x.key] || 0, color: C.brand }; })
 				.filter(keep("types")).sort(byVal), f.types, { labelWidth: 132, empty: this.text("tl.none") }), true);
 			this.byId("vfTlDomain").setOption(VF.hbar(this, T.grants.map(function (g) { return { key: g, name: that._domainText(g), value: dm[g] || 0, color: C.brand }; })
@@ -174,9 +186,9 @@ sap.ui.define([
 			return t ? t.getSelectedItems().map(function (it) { var id = it.getBindingContext("tl").getProperty("id"); return T.templates.filter(function (x) { return x.id === id; })[0]; }) : [];
 		},
 		onSelect: function () {
-			var s = this._selected(), pub = s.length > 0 && s.every(function (t) { return t.status === "published" && !t.draft; });
+			var s = this._selected(), au = !!this.getView().getModel("tl").getProperty("/canAuthor"), pub = au && s.length > 0 && s.every(function (t) { return t.status === "published" && !t.draft; });
 			this.getView().getModel("tl").setProperty("/can", { newVersion: pub, archive: pub,
-				delete: s.length > 0 && s.every(function (t) { return (t.status === "draft") || (t.draft && t.draft.status === "draft"); }) });
+				delete: au && s.length > 0 && s.every(function (t) { return (t.status === "draft") || (t.draft && t.draft.status === "draft"); }) });
 		},
 		onNewVersions: function () {
 			var s = this._selected(), me = this._T().me, now = (this.getOwnerComponent().getModel("users").getProperty("/now") || "").replace("T", " ").slice(0, 16), that = this;

@@ -33,6 +33,11 @@
 			</f:DynamicPageHeader>
 		</f:header>
 		<f:content>
+			<VBox renderType="Bare">
+			<MessageStrip text="{rf>/draft/text}" type="Information" showIcon="true" customIcon="sap-icon://save" visible="{= !!${rf>/draft} }" class="repoioRfDraft">
+				<link><Link text="{i18n>rf.draft.restore}" press=".onDraftRestore"/></link>
+			</MessageStrip>
+			<Button text="{i18n>rf.draft.discard}" type="Transparent" press=".onDraftDiscard" visible="{= !!${rf>/draft} }" class="repoioRfDraftDiscard"/>
 			<l:Grid defaultSpan="XL8 L8 M12 S12" hSpacing="1.5" vSpacing="0" class="repoioRfGrid">
 				<VBox id="rfForm" renderType="Bare" class="repoioRfForm"/>
 				<VBox renderType="Bare" class="repoioRfSide">
@@ -45,10 +50,10 @@
 								<core:Icon src="sap-icon://duplicate" class="repoioRfPanelIcon"/>
 								<Title text="{i18n>rf.dup.title}" level="H3"/>
 							</HBox>
-							<Button text="{i18n>rf.dup.run}" icon="sap-icon://refresh" type="Transparent" press=".onDupCheck"/>
+							<Button text="{i18n>rf.dup.run}" icon="sap-icon://refresh" type="Transparent" press=".onDupCheck" visible="{= ${rf>/left} === 0 }"/>
 						</HBox>
 						<Text text="{rf>/dupScope}" class="repoioUmMuted repoioRfPanelSub"/>
-						<ObjectStatus visible="{= ${rf>/dup/state} === 'idle' }" text="{i18n>rf.dup.idle}" icon="sap-icon://hint" state="None" class="repoioRfDupState"/>
+						<ObjectStatus visible="{= ${rf>/dup/state} === 'idle' }" text="{= ${rf>/left} > 0 ? ${rf>/dupWait} : ${i18n>rf.dup.running} }" icon="{= ${rf>/left} > 0 ? 'sap-icon://pending' : 'sap-icon://synchronize' }" state="None" class="repoioRfDupState"/>
 						<ObjectStatus visible="{= ${rf>/dup/state} === 'none' }" text="{i18n>rf.dup.none}" icon="sap-icon://sys-enter-2" state="Success" class="repoioRfDupState"/>
 						<VBox renderType="Bare" visible="{= ${rf>/dup/state} === 'found' }">
 							<MessageStrip text="{rf>/dup/headText}" type="{= ${rf>/dup/resolved} ? 'Information' : 'Warning' }" showIcon="true" class="repoioRfDupStrip"/>
@@ -81,6 +86,7 @@
 							<Title text="{i18n>rf.flow.title}" level="H3"/>
 						</HBox>
 						<Text text="{rf>/wfText}" class="repoioUmMuted repoioRfPanelSub"/>
+						<ObjectStatus text="{rf>/expected}" icon="sap-icon://date-time" state="Information" visible="{= !!${rf>/expected} }" class="repoioRfPanelSub"/>
 						<VBox items="{rf>/flow}" renderType="Bare" class="repoioRfSteps">
 							<HBox renderType="Bare" class="repoioRfStep">
 								<VBox renderType="Bare" alignItems="Center" class="repoioRfStepRail">
@@ -99,10 +105,13 @@
 					</VBox>
 				</VBox>
 			</l:Grid>
+			</VBox>
 		</f:content>
 		<f:footer>
 			<OverflowToolbar>
 				<Button icon="sap-icon://message-error" type="Negative" text="{rf>/errCount}" visible="{= ${rf>/errors}.length > 0 }" press=".onErrors"/>
+				<ObjectStatus text="{rf>/leftText}" state="{= ${rf>/left} > 0 ? 'Warning' : 'Success' }" icon="{= ${rf>/left} > 0 ? 'sap-icon://pending' : 'sap-icon://sys-enter-2' }"/>
+				<Text text="{rf>/savedText}" class="repoioUmMuted"/>
 				<ToolbarSpacer/>
 				<Button text="{i18n>rf.submit}" type="Emphasized" press=".onSubmit"/>
 				<Button text="{i18n>rf.saveDraft}" type="Transparent" press=".onSaveDraft"/>

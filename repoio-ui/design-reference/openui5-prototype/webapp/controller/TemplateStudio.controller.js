@@ -712,11 +712,11 @@ sap.ui.define([
 			// Usage and history of the published versions
 			var u = this._t.usage;
 			if (u.requests) {
-				var rate = (u.rejected / u.requests * 100).toLocaleString(ar ? "ar-EG" : "en-US", { maximumFractionDigits: 1 }) + "%";
+				var rate = (u.rejected / u.requests * 100).toLocaleString("en-US", { maximumFractionDigits: 1 }) + "%";
 				var ui = [new Title({ text: this.text("ts.p.usage"), level: "H5" }),
-					new Text({ text: this.text("ts.p.usageLine", [u.requests.toLocaleString(ar ? "ar-EG" : "en-US"), rate]) })];
+					new Text({ text: this.text("ts.p.usageLine", [u.requests.toLocaleString("en-US"), rate]) })];
 				if (u.corrected.length) {
-					ui.push(new Text({ text: this.text("ts.p.corrected", [u.corrected.map(function (x) { return that.L(x.path) + " (" + x.n.toLocaleString(ar ? "ar-EG" : "en-US") + ")"; }).join("، ")]) }).addStyleClass("repoioTsPropHint"));
+					ui.push(new Text({ text: this.text("ts.p.corrected", [u.corrected.map(function (x) { return that.L(x.path) + " (" + x.n.toLocaleString("en-US") + ")"; }).join("، ")]) }).addStyleClass("repoioTsPropHint"));
 				}
 				box.addItem(new VBox(bare({ items: ui })).addStyleClass("repoioTsPropGroup"));
 			}

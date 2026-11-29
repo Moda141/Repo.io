@@ -16,8 +16,11 @@ sap.ui.define([
 	"repoio/proto/util/semantic",
 	"repoio/proto/util/goldenKinds",
 	"repoio/proto/util/requests",
-	"repoio/proto/util/visualFilter"
-], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF) {
+	"repoio/proto/util/visualFilter",
+	"sap/m/VBox",
+	"sap/m/ObjectStatus",
+	"sap/m/MessageStrip"
+], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip) {
 	"use strict";
 
 	var FILTERS = ["status", "id", "name", "b", "a", "c", "src", "quality"],
@@ -38,7 +41,7 @@ sap.ui.define([
 			var show = Object.assign({}, DEFAULT_SHOW, this.store("repoio-gr-show2") || {}), cols = this.store("repoio-gr-cols2") || {};
 			COLS.forEach(function (k) { if (cols[k] === undefined) { cols[k] = true; } });
 			this.viewModel().setProperty("/gr", { repo: "customer-master", domain: "customers", variant: "standard", f: EMPTY(), applied: EMPTY(), show: show, cols: cols,
-				page: 1, size: 25, sel: "", h: {}, kpis: [], state: "ok", filterMode: "visual", tab: "all" });
+				page: 1, size: 25, sel: "", selIds: [], h: {}, kpis: [], state: "ok", filterMode: "compact", tab: "all" });
 			// Charts follow the filter mode: drawn when the visual filters show
 			this.viewModel().attachPropertyChange(function (e) { if (e.getParameter("path") === "/gr/filterMode" || e.getParameter("path") === "filterMode") { this._charts(); } }, this);
 			this.router().getRoute("goldenRecords").attachPatternMatched(this._onMatched, this);
@@ -57,7 +60,7 @@ sap.ui.define([
 					sRepo = mine.filter(function (k) { return that._g.repos[k] && repos[k].statusKey === "deployed"; })[0] || mine.filter(function (k) { return repos[k].statusKey !== "archived"; })[0] || mine[0] || "";
 				}
 				if (vm.getProperty("/gr/repo") !== sRepo || vm.getProperty("/gr/domain") !== domain) {
-					vm.setProperty("/gr/variant", "standard"); vm.setProperty("/gr/tab", "all"); vm.setProperty("/gr/f", EMPTY()); vm.setProperty("/gr/applied", EMPTY()); vm.setProperty("/gr/page", 1); vm.setProperty("/gr/sel", "");
+					vm.setProperty("/gr/variant", "standard"); vm.setProperty("/gr/tab", "all"); vm.setProperty("/gr/f", EMPTY()); vm.setProperty("/gr/applied", EMPTY()); vm.setProperty("/gr/page", 1); vm.setProperty("/gr/sel", ""); vm.setProperty("/gr/selIds", []);
 				}
 				vm.setProperty("/gr/domain", domain);
 				vm.setProperty("/gr/repo", sRepo);
@@ -81,7 +84,7 @@ sap.ui.define([
 				list: function (l, code) { var v = (((T.refLists || {})[l] || {}).values || []).filter(function (x) { return x.code === String(code); })[0]; return v ? (ar ? v.ar : v.en) : (code || "—"); },
 				gov: function (k) { return that.text("gov." + k); },
 				seg: function (k) { var x = segs.filter(function (s) { return s.key === k; })[0]; return x ? that._t(x) : "—"; },
-				n: function (x) { return Number(x).toLocaleString(ar ? "ar-EG" : "en-US"); } };
+				n: function (x) { return Number(x).toLocaleString("en-US"); } };
 		},
 		_variants: function () { return Object.assign({}, BASE_VARIANTS, this._kind().variants || {}); },
 
@@ -139,7 +142,10 @@ sap.ui.define([
 				base = rd ? rd.rows.filter(function (r) { return that._match(r, g.applied); }) : [],
 				all = base.filter(function (r) { return g.tab === "all" || r.status === g.tab; }),
 				size = g.size, pages = Math.max(1, Math.ceil(all.length / size)), page = Math.min(g.page, pages),
-				ST = Sem.GROUPS.record;
+				ST = Sem.GROUPS.record, T = this.getOwnerComponent().getModel("templates").getData(),
+				// Open change requests per record, from the change request API: the row links to the request
+				OPEN = {};
+			(this.getOwnerComponent().getModel("requests").getProperty("/requests") || []).forEach(function (q) { if (q.record && Req.isOpen(q) && !OPEN[q.record]) { OPEN[q.record] = q; } });
 			this._all = all;
 			vm.setProperty("/gr/page", page);
 			vm.setProperty("/gr/count", all.length);
@@ -153,7 +159,9 @@ sap.ui.define([
 					srcText: r.sources.map(function (s) { return that._srcName(s); }).join(" · "),
 					srcList: r.sources.map(function (s) { return that._srcName(s); }),
 					qualityText: r.quality.toFixed(1), qualityState: r.quality >= 90 ? "Success" : r.quality >= 80 ? "Warning" : "Error",
-					statusText: that.text("gr.st." + r.status), statusState: ST[r.status][0], statusIcon: ST[r.status][1], selected: r.id === g.sel };
+					statusText: that.text("gr.st." + (OPEN[r.id] ? "openCr" : r.status)), statusState: ST[OPEN[r.id] ? "openCr" : r.status][0], statusIcon: ST[OPEN[r.id] ? "openCr" : r.status][1],
+					crId: OPEN[r.id] ? OPEN[r.id].id : "", crTip: OPEN[r.id] ? that.text("cr.st." + OPEN[r.id].status) : "",
+					selected: (g.selIds || []).indexOf(r.id) > -1 };
 			}));
 			vm.setProperty("/gr/countText", this.text("gr.count", [this.fmt.num(all.length)]));
 			var tn = function (k) { return that.fmt.num(base.filter(function (r) { return k === "all" || r.status === k; }).length); };
@@ -234,7 +242,7 @@ sap.ui.define([
 		},
 		onRepo: function () {
 			var vm = this.viewModel();
-			vm.setProperty("/gr/sel", "");
+			vm.setProperty("/gr/sel", ""); vm.setProperty("/gr/selIds", []);
 			this.router().navTo("goldenEntity", { domain: vm.getProperty("/gr/domain"), "?query": { repo: vm.getProperty("/gr/repo") } }, true);
 		},
 		onVariant: function (oEvent) {
@@ -303,9 +311,40 @@ sap.ui.define([
 			vm.setProperty("/gr/size", oEvent.getParameter("pageSize"));
 			this._apply();
 		},
+		/* Several rows can be selected: one opens, copies or shows lineage; two or three can be compared side by side */
 		onSelect: function (oEvent) {
-			var o = oEvent.getParameter("listItem").getBindingContext("view").getObject();
-			this.viewModel().setProperty("/gr/sel", o.id);
+			var vm = this.viewModel(), ids = (vm.getProperty("/gr/selIds") || []).slice();
+			(oEvent.getParameter("listItems") || [oEvent.getParameter("listItem")]).forEach(function (it) {
+				var id = it.getBindingContext("view").getProperty("id"), i = ids.indexOf(id);
+				if (it.getSelected() && i < 0) { ids.push(id); } else if (!it.getSelected() && i > -1) { ids.splice(i, 1); }
+			});
+			vm.setProperty("/gr/selIds", ids);
+			vm.setProperty("/gr/sel", ids.length === 1 ? ids[0] : "");
+		},
+		onOpenCr: function (oEvent) { this.router().navTo("request", { id: oEvent.getSource().getBindingContext("view").getProperty("crId") }); },
+		onRowRequest: function (oEvent) { this.router().navTo("catalog", { "?query": { record: oEvent.getSource().getBindingContext("view").getProperty("id") } }); },
+		/* Compare 2–3 records attribute by attribute. Comparing changes nothing: two records that are the same entity are linked
+		   by a relationship request (same_as) or sent to match review, never merged from here. */
+		onCompare: function () {
+			var that = this, vm = this.viewModel(), rd = this._repoData(), ids = vm.getProperty("/gr/selIds"), K = this._kind(),
+				recs = ids.map(function (id) { return rd.rows.filter(function (r) { return r.id === id; })[0]; }),
+				vals = ids.map(function (id) { var o = {}; ((rd.details[id] || {}).prov || []).forEach(function (p) { o[p.col] = p.value; }); return o; }),
+				cols = (this.getOwnerComponent().getModel("rules").getProperty("/repoColumns/" + vm.getProperty("/gr/repo")) || []).filter(function (c) { return vals.some(function (v) { return v[c.col]; }); }),
+				tbl = new Table({ fixedLayout: false, columns: [new Column({ header: new Text({ text: this.text("gr.cmp.attr") }) })].concat(recs.map(function (r) {
+					return new Column({ header: new VBox({ renderType: "Bare", items: [new Text({ text: that._ar() ? r.name : (r.nameEn || r.name) }).addStyleClass("repoioGrName"), new Text({ text: r.id, textDirection: "LTR" }).addStyleClass("repoioUmMuted")] }) });
+				})), items: cols.map(function (c) {
+					var vs = vals.map(function (v) { return v[c.col] || ""; }), same = vs.every(function (x) { return x === vs[0]; });
+					return new ColumnListItem({ highlight: same ? "None" : "Warning", cells: [new Text({ text: that._t(c) })].concat(vs.map(function (x) {
+						return new ObjectStatus({ text: x || "—", state: same ? "None" : "Warning", textDirection: K.record.ltr.indexOf(c.col) > -1 ? "LTR" : "Inherit" });
+					})) });
+				}) }).addStyleClass("repoioDenseTable"),
+				diff = cols.filter(function (c) { var vs = vals.map(function (v) { return v[c.col] || ""; }); return !vs.every(function (x) { return x === vs[0]; }); }).length,
+				dlg = new Dialog({ title: this.text("gr.cmp.title", [ids.length]), contentWidth: "56rem", resizable: true, draggable: true,
+					content: [new MessageStrip({ text: this.text("gr.cmp.note", [diff, cols.length]), type: "Information", showIcon: true }).addStyleClass("sapUiSmallMargin"), tbl],
+					beginButton: new Button({ text: this.text("gr.cmp.link"), type: "Emphasized", press: function () { dlg.close(); that.router().navTo("page", { key: "relationshipBuilder" }); } }),
+					endButton: new Button({ text: this.text("common.close"), press: function () { dlg.close(); } }), afterClose: function () { dlg.destroy(); } });
+			this.getView().addDependent(dlg);
+			dlg.open();
 		},
 		_go: function (id, sub) {
 			var repo = this.viewModel().getProperty("/gr/repo");

@@ -7,7 +7,7 @@
 	     through a change request (J3). -->
 	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="true" headerPinned="false" class="repoioEdge repoioDq repoioGrList">
 		<f:title>
-			<f:DynamicPageTitle>
+			<f:DynamicPageTitle areaShrinkRatio="0.4:2:1.6">
 				<f:heading>
 					<HBox alignItems="Center" renderType="Bare">
 					<core:Icon src="{view>/gr/domainIcon}" class="repoioGrEntIcon"/>
@@ -167,7 +167,7 @@
 						<Button text="{i18n>gr.e.openDomain}" visible="{= ${view>/gr/state} !== 'noAccess' }" press=".onDomain"/>
 					</additionalContent>
 				</IllustratedMessage>
-				<Table id="grTable" visible="{= ${view>/gr/state} === 'ok' }" items="{view>/gr/rows}" mode="SingleSelectLeft" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall"
+				<Table id="grTable" visible="{= ${view>/gr/state} === 'ok' }" items="{view>/gr/rows}" mode="MultiSelect" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall"
 					class="repoioDenseTable repoioGrTable" noDataText="{view>/gr/noData}" sticky="ColumnHeaders,HeaderToolbar">
 					<headerToolbar>
 						<OverflowToolbar style="Clear">
@@ -177,6 +177,7 @@
 							<Button text="{i18n>gr.a.open}" type="Transparent" enabled="{= !!${view>/gr/sel} }" press=".onOpenSelected"/>
 							<Button text="{i18n>gr.a.copy}" type="Transparent" enabled="{= !!${view>/gr/sel} }" press=".onCopy"/>
 							<Button text="{i18n>gr.a.lineage}" type="Transparent" enabled="{= !!${view>/gr/sel} }" press=".onLineage"/>
+							<Button text="{i18n>gr.a.compare}" icon="sap-icon://compare" type="Transparent" enabled="{= ${view>/gr/selIds}.length &gt; 1 &amp;&amp; ${view>/gr/selIds}.length &lt; 4 }" tooltip="{i18n>gr.a.compareTip}" press=".onCompare"/>
 							<Button icon="sap-icon://action-settings" type="Transparent" tooltip="{i18n>gr.columns}" press=".onColumns"/>
 							<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>gr.export}" press=".onExport"/>
 						</OverflowToolbar>
@@ -193,6 +194,7 @@
 						<Column visible="{view>/gr/cols/rating}" width="9rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>gr.c.rating}"/></Column>
 						<Column visible="{view>/gr/cols/status}" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>gr.c.status}"/></Column>
 						<Column visible="{view>/gr/cols/changed}" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>gr.c.changed}"/></Column>
+						<Column width="3rem" hAlign="Center"><Text text="" tooltip="{i18n>gr.c.actions}"/></Column>
 					</columns>
 					<items>
 						<ColumnListItem type="Navigation" press=".onOpen" selected="{view>selected}">
@@ -223,11 +225,13 @@
 							<HBox renderType="Bare">
 								<GenericTag text="{view>statusText}" status="{view>statusState}" design="Full" visible="{= ${view>statusState} === 'Warning' }" class="repoioSitTag"/>
 								<ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}" visible="{= ${view>statusState} !== 'Warning' }"/>
+								<Link text="{view>crId}" tooltip="{view>crTip}" press=".onOpenCr" visible="{= !!${view>crId} }" class="repoioMono sapUiTinyMarginBegin"/>
 							</HBox>
 							<VBox renderType="Bare">
 								<Text text="{view>changed}" textDirection="LTR" wrapping="false"/>
 								<rc:PersonLink name="{view>changedBy}" showName="true"/>
 							</VBox>
+							<Button icon="sap-icon://request" type="Transparent" tooltip="{i18n>go.request}" press=".onRowRequest" enabled="{= !${view>crId} }"/>
 						</ColumnListItem>
 					</items>
 				</Table>
