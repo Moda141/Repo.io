@@ -1,62 +1,68 @@
-<!-- title: Quick start | description: Run the Repo.io console on your machine with sample data, in Arabic and English. -->
+<!-- title: Quick start | description: Run the whole Repo.io platform on your machine with Docker: one file, one command. -->
 <h2>Requirements</h2>
 <ul>
-  <li><b>Node.js 20</b> or later, with npm. Check with <code>node --version</code>.</li>
-  <li><b>Git</b>, to clone the repository.</li>
-  <li>A modern browser (Chrome, Edge, Firefox or Safari).</li>
+  <li><b>Docker</b> with Compose v2: Docker Desktop on Windows or macOS, Docker Engine on Linux. Check with <code>docker compose version</code>.</li>
+  <li><b>About 12 GB of memory for Docker</b> (Docker Desktop → Settings → Resources → Memory) and about 15 GB of free disk for the images.</li>
+  <li>These ports free on your machine: <code>8585</code>, <code>8586</code>, <code>8000</code>, <code>8080</code>, <code>8081</code>, <code>8181</code>, <code>5432</code>.</li>
 </ul>
-<div class="callout tip"><b>Tip</b><p>No Java, Python or Docker is needed. The tooling takes about 100 MB in <code>node_modules</code>, and the first start downloads the OpenUI5 framework into <code>~/.ui5</code>, so it needs internet access once.</p></div>
+<div class="callout tip"><b>Tip</b><p>No Java, Python, Node.js or clone of the repository is needed. The images are published with each release on GitHub Container Registry; every port is bound to <code>127.0.0.1</code> only.</p></div>
 
 <h2>Procedure</h2>
 <ol class="steps">
-<li><b>Clone the repository</b>
-<pre data-lang="bash"><code>git clone {{REPO}}.git
-cd Repo.io/repoio-ui/design-reference/openui5-prototype</code></pre></li>
-<li><b>Install the UI5 tooling</b>
-<p>The only dependency is <code>@ui5/cli</code>, pinned in <code>package.json</code>.</p>
-<pre data-lang="bash"><code>npm install</code></pre></li>
-<li><b>Start the console</b>
-<pre data-lang="bash"><code>npm start</code></pre>
-<p>The UI5 server opens <code>http://localhost:8080/index.html</code>. OpenUI5 1.136 and the Morning Horizon theme are loaded by the tooling.</p></li>
-<li><b>Explore</b>
-<p>The console opens on Home in Arabic. Use the <b>Language</b> button in the header to switch between Arabic (right to left) and English (left to right); the choice is kept in your browser.</p></li>
+<li><b>Download the compose file of the latest release</b>
+<pre data-lang="bash"><code>mkdir repoio &amp;&amp; cd repoio
+curl -sSLO {{REPO}}/releases/download/v0.4.0/docker-compose.yml</code></pre>
+<p>Other releases: {{REPO}}/releases. On Windows PowerShell use <code>curl.exe</code> or download the file from the release page.</p></li>
+<li><b>Start the platform</b>
+<pre data-lang="bash"><code>docker compose up -d</code></pre>
+<p>The first start pulls the images and takes a few minutes. Follow it with <code>docker compose ps</code>: every service is <code>running</code>, while <code>repoio-init</code>, <code>catalog-init</code> and <code>lakekeeper-migrate</code> run once and exit.</p></li>
+<li><b>Sign in</b>
+<p>Open <a href="http://localhost:8585">http://localhost:8585</a> and sign in with <b>admin</b> / <b>admin</b>. You are asked for a new password; on this local setup you can choose <b>Later</b>.</p></li>
+<li><b>Load your first records</b>
+<p>Open <b>Connections</b>, select <b>CSV / Excel uploads</b> and choose <b>Upload</b>. Pick the target (an Excel sheet for any domain, or a SAP C4C account export for customers), check the column mapping and import. About a minute later the golden records appear under <b>Golden records</b>.</p></li>
 </ol>
 
-<figure><img src="img/home.webp" alt="The Home page of the console" loading="lazy"><figcaption>Home: what needs you, quality at a glance, recent activity and shortcuts.</figcaption></figure>
-
-<h2>Build a self-contained copy</h2>
-<p>To share the console as static files (for example on an internal web server):</p>
-<pre data-lang="bash"><code>npx ui5 serve --port 8095 &amp;          # compiles the theme on request
-npm run build                         # ui5 build self-contained → dist/
-tools/collect-framework-files.sh     # adds themes, fonts and message bundles to dist/</code></pre>
-<p>Serve <code>dist/</code> with any static web server and open <code>repoio-console.html</code>. Serve JavaScript and JSON as UTF-8, or the Arabic text in the bundle will not load.</p>
-
-<h2>Routes worth opening</h2>
+<h2>What runs</h2>
 <table class="tbl">
-<thead><tr><th>Route</th><th>Screen</th></tr></thead>
+<thead><tr><th>Address</th><th>Service</th></tr></thead>
 <tbody>
-<tr><td class="mono">#/domains</td><td>Domains, repositories and their sources</td></tr>
-<tr><td class="mono">#/golden-records/customer-master</td><td>Golden records of a repository</td></tr>
-<tr><td class="mono">#/stewardship/matches</td><td>Match detection: pairs to review, clusters, auto-assign</td></tr>
-<tr><td class="mono">#/stewardship/models</td><td>Models and rules, with threshold and blocking suggestions</td></tr>
-<tr><td class="mono">#/data-quality/tests</td><td>Data quality tests and results</td></tr>
-<tr><td class="mono">#/requests/templates</td><td>Request templates and the template studio</td></tr>
-<tr><td class="mono">#/requests/reference-data</td><td>Reference data lists</td></tr>
-<tr><td class="mono">#/workflows/new</td><td>Workflow designer, with Runs of the published version</td></tr>
-<tr><td class="mono">#/connections</td><td>Connections hub</td></tr>
-<tr><td class="mono">#/admin/users</td><td>Users, org units and roles</td></tr>
+<tr><td class="mono">http://localhost:8585</td><td>The console, and the API under <code>/api</code></td></tr>
+<tr><td class="mono">http://localhost:8586/healthcheck</td><td>Health of the Repo.io service</td></tr>
+<tr><td class="mono">http://localhost:8081</td><td>Airflow (the SAP C4C pull)</td></tr>
+<tr><td class="mono">http://localhost:8080</td><td>Trino, reading the Iceberg tables</td></tr>
+<tr><td class="mono">http://localhost:8181</td><td>Lakekeeper, the Iceberg REST catalog</td></tr>
 </tbody></table>
 
+<h2>Pull customers from SAP C4C</h2>
+<p>Create a <code>.env</code> file next to <code>docker-compose.yml</code> with a read-only technical user, start again, then turn on the C4C DAG in Airflow:</p>
+<pre data-lang="bash"><code>C4C_BASE_URL=https://myXXXXXX.crm.ondemand.com
+C4C_USERNAME=...
+C4C_PASSWORD=...</code></pre>
+<pre data-lang="bash"><code>docker compose up -d</code></pre>
+
+<h2>Stop, update or start over</h2>
+<pre data-lang="bash"><code>docker compose down          # stop, keep the data
+docker compose down -v       # stop and delete every record, table and setting
+docker compose pull &amp;&amp; docker compose up -d   # after downloading a newer docker-compose.yml</code></pre>
+<div class="callout warn"><b>Warning</b><p>This setup is for a laptop trial, not for production: the database, object store and sign-in use local defaults. Production runs on AKS with the secret store, Entra ID and the operator (M6).</p></div>
+
 <h2>Troubleshooting</h2>
-<h3>The page stays blank after a build</h3>
-<p>Open the browser console. "Invalid regular expression" means the server sent JavaScript without <code>charset=utf-8</code>; use <code>npm start</code>, or configure your static server to send UTF-8.</p>
-<h3>Port 8080 is in use</h3>
-<pre data-lang="bash"><code>npx ui5 serve --port 8090 --open index.html</code></pre>
-<h3>Old screens after an update</h3>
-<p>The UI5 tooling caches nothing on disk, but your browser may. Reload without the cache (Ctrl+Shift+R, or Cmd+Shift+R on macOS).</p>
+<h3>A port is already in use</h3>
+<p>Stop the program using it (often a local PostgreSQL on 5432) and run <code>docker compose up -d</code> again.</p>
+<h3>The console opens but shows no golden records</h3>
+<p>The mastering job starts Spark on the first run, which takes a minute or two. Follow it with <code>docker compose logs -f repoio-stream</code>; uploads and their rejected rows are listed under <b>Data jobs</b>.</p>
+<h3>Services restart or stop by themselves</h3>
+<p>Docker has too little memory. Give it at least 12 GB and start again.</p>
+
+<h2>Run from source</h2>
+<p>For development, build every image from the repository instead of pulling released ones:</p>
+<pre data-lang="bash"><code>git clone {{REPO}}.git
+cd Repo.io
+make dev        # docker compose -f docker/compose/dev.yml up -d --build</code></pre>
+<p>The approved design reference (the clickable OpenUI5 prototype with sample data) is still in <code>repoio-ui/design-reference/openui5-prototype</code>; run it with <code>npm install &amp;&amp; npm start</code> in that folder.</p>
 
 <h2>Next steps</h2>
 <div class="cards">
   <a class="card" href="/concepts/domains/"><b>Learn the concepts</b><span>How domains, repositories and golden records fit together.</span></a>
-  <a class="card" href="/console/matches/"><b>Walk through stewardship</b><span>Review matches, resolve clusters and fix quarantined records.</span></a>
+  <a class="card" href="/connectors/files/"><b>Prepare an upload</b><span>The columns each domain's Excel sheet uses.</span></a>
 </div>
