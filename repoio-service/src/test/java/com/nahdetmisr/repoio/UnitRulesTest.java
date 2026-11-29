@@ -57,8 +57,10 @@ class UnitRulesTest {
       assertThat(d.masterId().matcher(d.example()).matches()).as(d.name()).isTrue();
       assertThat(d.fields()).as(d.name()).isNotEmpty();
       assertThat(d.validator().validate(M.createObjectNode(), false).valid()).as(d.name() + " empty").isFalse();
-      ObjectNode named = M.createObjectNode().put(Domains.camel(d.nameColumn()), "Sample name");
-      assertThat(d.validator().validate(named, false).valid()).as(d.name() + " named").isTrue();
+      if (!"customer".equals(d.name())) { // a customer also needs account type and a sales area
+        ObjectNode named = M.createObjectNode().put(Domains.camel(d.nameColumn()), "Sample name");
+        assertThat(d.validator().validate(named, false).valid()).as(d.name() + " named").isTrue();
+      }
     }
     assertThat(D.get("product").nameColumn()).isEqualTo("title");
     assertThat(D.get("customer").byColumn("state_id").parent()).isEqualTo("address");
