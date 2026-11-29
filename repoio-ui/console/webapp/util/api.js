@@ -1,0 +1,54 @@
+sap.ui.define([], function () {
+	"use strict";
+	/* The console's only way to the backend: same-origin calls through nginx, /api → repoio-service and
+	   /ingest → repoio-ingest. The session is the HttpOnly cookie (ADR-0026). Errors are problem+json; the promise
+	   rejects with { status, code, detail, errors } so a page can show what the API said. */
+	function call(method, path, body, headers) {
+		var isForm = (typeof FormData !== "undefined" && body instanceof FormData) || (typeof Blob !== "undefined" && body instanceof Blob),
+			h = Object.assign({ "Accept": "application/json" }, headers || {});
+		if (body !== undefined && !isForm) { h["Content-Type"] = "application/json"; }
+		return fetch(path, {
+			method: method, credentials: "same-origin", headers: h,
+			body: body === undefined ? undefined : (isForm ? body : JSON.stringify(body))
+		}).then(function (r) {
+			return r.text().then(function (t) {
+				var j = null;
+				try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
+				if (r.status >= 400) {
+					var p = j || {};
+					return Promise.reject({ status: r.status, code: p.code || "http_" + r.status, detail: p.detail || p.title || r.statusText,
+						errors: p.errors || [] });
+				}
+				return { status: r.status, body: j, etag: r.headers.get("ETag") };
+			});
+		}, function () {
+			return Promise.reject({ status: 0, code: "unreachable", detail: "The service did not answer.", errors: [] });
+		});
+	}
+	function q(params) {
+		var a = Object.keys(params || {}).filter(function (k) { return params[k] !== undefined && params[k] !== null && params[k] !== ""; })
+			.map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); });
+		return a.length ? "?" + a.join("&") : "";
+	}
+	return {
+		get: function (path, params) { return call("GET", path + q(params)).then(function (r) { return r.body; }); },
+		getWithTag: function (path) { return call("GET", path); },
+		/* A file as the raw request body (users import): the content type tells the API how to read it. */
+		upload: function (path, file) {
+			var xlsx = /\.xlsx$/i.test(file.name || "");
+			return call("POST", path, file, { "Content-Type": xlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv" });
+		},
+		post: function (path, body, headers) { return call("POST", path, body, headers); },
+		put: function (path, body, headers) { return call("PUT", path, body, headers); },
+		patch: function (path, body, headers) { return call("PATCH", path, body, headers); },
+		ifMatch: function (version) { return { "If-Match": "\"" + version + "\"" }; },
+		/* The domain list is closed (ARCHITECTURE.md §3) and comes from GET /api/v1/domains; routes use the plural. */
+		DOMAINS: ["customer", "vendor", "product", "author", "employee", "store"],
+		domainOfRoute: function (s) { var d = (s || "").replace(/s$/, ""); return this.DOMAINS.indexOf(d) > -1 ? d : "customer"; },
+		message: function (e, ar) {
+			if (!e) { return ""; }
+			var first = (e.errors || [])[0];
+			return (e.detail || "") + (first ? " — " + first.path + ": " + (ar && first.messageAr ? first.messageAr : first.message) : "");
+		}
+	};
+});

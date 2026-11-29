@@ -40,7 +40,8 @@
 				"sap.f": {},
 				"sap.uxap": {},
 				"sap.ui.layout": {},
-				"sap.ui.table": {}
+				"sap.ui.table": {},
+				"sap.ui.unified": {}
 			}
 		},
 		"contentDensities": {
@@ -60,93 +61,17 @@
 					"fallbackLocale": "en"
 				}
 			},
-			"data": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/sample-data.json"
-			},
 			"nav": {
 				"type": "sap.ui.model.json.JSONModel",
 				"uri": "model/navigation.json"
-			},
-			"home": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/home.json"
-			},
-			"workflows": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/workflows.json"
-			},
-			"runs": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/runs.json"
-			},
-			"analytics": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/analytics.json"
-			},
-			"sync": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/sync.json"
-			},
-			"admin": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/admin.json"
-			},
-			"users": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/users.json"
-			},
-			"api": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/api.json"
-			},
-			"rules": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/rules.json"
-			},
-			"apidocs": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/apidocs.json"
-			},
-			"golden": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/golden.json"
-			},
-			"stewardship": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/stewardship.json"
 			},
 			"guides": {
 				"type": "sap.ui.model.json.JSONModel",
 				"uri": "model/guides.json"
 			},
-			"optimise": {
+			"pages": {
 				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/optimise.json"
-			},
-			"tables": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/tables.json"
-			},
-			"dq": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/dq.json"
-			},
-			"feeds": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/feeds.json"
-			},
-			"templates": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/templates.json"
-			},
-			"refdata": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/refdata.json"
-			},
-			"requests": {
-				"type": "sap.ui.model.json.JSONModel",
-				"uri": "model/requests.json"
+				"uri": "model/pages.json"
 			}
 		},
 		"resources": {
@@ -178,17 +103,17 @@
 				{
 					"name": "domain",
 					"pattern": "domains/domain/{domain}",
-					"target": "domain"
+					"target": "placeholder"
 				},
 				{
 					"name": "repository",
 					"pattern": "domains/repository/{repo}",
-					"target": "repository"
+					"target": "placeholder"
 				},
 				{
 					"name": "table",
 					"pattern": "domains/table/{source}/{schema}/{table}",
-					"target": "table"
+					"target": "placeholder"
 				},
 				{
 					"name": "domains",
@@ -198,22 +123,22 @@
 				{
 					"name": "connections",
 					"pattern": "connections/:conn:",
-					"target": "connections"
+					"target": "placeholder"
 				},
 				{
 					"name": "ontology",
 					"pattern": "ontology",
-					"target": "ontology"
+					"target": "placeholder"
 				},
 				{
 					"name": "workflows",
 					"pattern": "workflows",
-					"target": "workflows"
+					"target": "placeholder"
 				},
 				{
 					"name": "workflow",
 					"pattern": "workflows/new",
-					"target": "workflow"
+					"target": "placeholder"
 				},
 				{
 					"name": "jobs",
@@ -223,52 +148,52 @@
 				{
 					"name": "streams",
 					"pattern": "jobs/streams",
-					"target": "streams"
+					"target": "placeholder"
 				},
 				{
 					"name": "jobRun",
 					"pattern": "jobs/runs/{runId}",
-					"target": "jobRun"
+					"target": "placeholder"
 				},
 				{
 					"name": "reports",
 					"pattern": "analytics/reports",
-					"target": "reports"
+					"target": "placeholder"
 				},
 				{
 					"name": "report",
 					"pattern": "analytics/reports/{id}",
-					"target": "report"
+					"target": "placeholder"
 				},
 				{
 					"name": "studio",
 					"pattern": "analytics/studio/{id}/:mode:",
-					"target": "studio"
+					"target": "placeholder"
 				},
 				{
 					"name": "broadcasts",
 					"pattern": "analytics/broadcasts:?query:",
-					"target": "broadcasts"
+					"target": "placeholder"
 				},
 				{
 					"name": "dataSync",
 					"pattern": "integration/sync",
-					"target": "dataSync"
+					"target": "placeholder"
 				},
 				{
 					"name": "dataSyncFlow",
 					"pattern": "integration/sync/{id}",
-					"target": "dataSyncFlow"
+					"target": "placeholder"
 				},
 				{
 					"name": "apiReference",
 					"pattern": "integration/api/reference/:api:",
-					"target": "apiReference"
+					"target": "placeholder"
 				},
 				{
 					"name": "apiManagement",
 					"pattern": "integration/api",
-					"target": "apiManagement"
+					"target": "placeholder"
 				},
 				{
 					"name": "users",
@@ -278,32 +203,32 @@
 				{
 					"name": "roles",
 					"pattern": "admin/roles/:role:",
-					"target": "roles"
+					"target": "placeholder"
 				},
 				{
 					"name": "system",
 					"pattern": "admin/system/:section:",
-					"target": "system"
+					"target": "placeholder"
 				},
 				{
 					"name": "announcements",
 					"pattern": "admin/announcements/:id:",
-					"target": "announcements"
+					"target": "placeholder"
 				},
 				{
 					"name": "audit",
 					"pattern": "admin/audit:?query:",
-					"target": "audit"
+					"target": "placeholder"
 				},
 				{
 					"name": "models",
 					"pattern": "stewardship/models/:model:",
-					"target": "models"
+					"target": "placeholder"
 				},
 				{
 					"name": "goldenLineage",
 					"pattern": "golden-records/{repo}/{id}/lineage:?query:",
-					"target": "goldenLineage"
+					"target": "placeholder"
 				},
 				{
 					"name": "goldenRecord",
@@ -314,7 +239,8 @@
 					"name": "goldenEntity",
 					"pattern": "golden/{domain}:?query:",
 					"target": "goldenRecords"
-				},				{
+				},
+				{
 					"name": "goldenRecords",
 					"pattern": "golden-records/:repo:",
 					"target": "goldenRecords"
@@ -322,57 +248,57 @@
 				{
 					"name": "matches",
 					"pattern": "stewardship/matches/:id::?query:",
-					"target": "matches"
+					"target": "placeholder"
 				},
 				{
 					"name": "quarantine",
 					"pattern": "stewardship/quarantine/:id:",
-					"target": "quarantine"
+					"target": "placeholder"
 				},
 				{
 					"name": "dqTests",
 					"pattern": "data-quality/tests:?query:",
-					"target": "dqTests"
+					"target": "placeholder"
 				},
 				{
 					"name": "dqEdit",
 					"pattern": "data-quality/tests/{id}/edit:?query:",
-					"target": "dqEdit"
+					"target": "placeholder"
 				},
 				{
 					"name": "dqTest",
 					"pattern": "data-quality/tests/{id}",
-					"target": "dqTest"
+					"target": "placeholder"
 				},
 				{
 					"name": "dqAlerts",
 					"pattern": "data-quality/alerts/:tab:",
-					"target": "dqAlerts"
+					"target": "placeholder"
 				},
 				{
 					"name": "feeds",
 					"pattern": "feeds/:view:",
-					"target": "feeds"
+					"target": "placeholder"
 				},
 				{
 					"name": "templates",
 					"pattern": "requests/templates",
-					"target": "templates"
+					"target": "placeholder"
 				},
 				{
 					"name": "template",
 					"pattern": "requests/templates/{id}:?query:",
-					"target": "template"
+					"target": "placeholder"
 				},
 				{
 					"name": "refdata",
 					"pattern": "requests/reference-data",
-					"target": "refdata"
+					"target": "placeholder"
 				},
 				{
 					"name": "refList",
 					"pattern": "requests/reference-data/{id}",
-					"target": "refList"
+					"target": "placeholder"
 				},
 				{
 					"name": "newRequest",

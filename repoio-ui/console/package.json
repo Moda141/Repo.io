@@ -2,11 +2,11 @@
   "name": "repoio-console",
   "version": "0.4.0",
   "private": true,
-  "description": "Repo.io console (OpenUI5) — built from the approved prototype; data comes from the APIs only (M4).",
+  "description": "Repo.io console (OpenUI5) \u2014 built from the approved prototype; data comes from the APIs only (M4).",
   "license": "Apache-2.0",
   "scripts": {
     "start": "ui5 serve --open index.html",
-    "build": "ui5 build self-contained --clean-dest --dest dist"
+    "build": "ui5 build self-contained --all --clean-dest --dest dist"
   },
   "devDependencies": {
     "@ui5/cli": "4.0.33"

@@ -55,7 +55,7 @@
 					<layoutData><OverflowToolbarLayoutData priority="Low" shrinkable="true" minWidth="10rem"/></layoutData>
 				</SearchField>
 				<ToolbarSpacer/>
-				<Button id="inboxBtn" icon="sap-icon://inbox" text="4" type="Transparent" tooltip="{i18n>shell.inbox}"
+				<Button id="inboxBtn" icon="sap-icon://inbox" text="{= ${view>/shell/inbox} > 0 ? String(${view>/shell/inbox}) : '' }" type="Transparent" tooltip="{i18n>shell.inbox}"
 					ariaLabel="{i18n>shell.inbox}" press=".onInbox"/>
 				<Button id="bellBtn" icon="sap-icon://bell" type="Transparent" tooltip="{i18n>shell.notifications}" ariaLabel="{i18n>shell.notifications}" press=".onNotifications" ariaHasPopup="Dialog">
 					<customData><BadgeCustomData id="bellBadge" key="badge" value="" visible="false" animation="Update"/></customData>

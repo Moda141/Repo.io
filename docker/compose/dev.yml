@@ -1,5 +1,5 @@
 # Repo.io local stack (M1–M4 trial). One command: `make dev` (docker compose -f docker/compose/dev.yml up -d --build).
-# API http://localhost:8585/api (the console takes this port in M4) · health :8586/healthcheck
+# Console and API http://localhost:8585 (the console proxies /api and /ingest) · service health :8586/healthcheck
 # Airflow http://localhost:8081 · Trino :8080 · Lakekeeper :8181
 # First sign-in: admin / admin (ADR-0026). Every port is bound to 127.0.0.1. The values below are for a laptop only.
 name: repoio
@@ -152,10 +152,16 @@ services:
       REPOIO_ENV: dev
       REPOIO_BOOTSTRAP_ADMIN_PASSWORD: admin
       REPOIO_TRINO_URL: jdbc:trino://trino:8080/lake
-    ports: ["127.0.0.1:8585:8585", "127.0.0.1:8586:8586"]
+    ports: ["127.0.0.1:8586:8586"]
 
-  # repoio-console (M4) joins here once every page reads the APIs instead of the prototype's sample data:
-  # docker/console.Dockerfile, docker/console/nginx.conf (serves the console on :8585, proxies /api and /ingest).
+  repoio-console:
+    # The OpenUI5 console (M4): static files on nginx, which also routes /api to repoio-service and /ingest to repoio-ingest.
+    build: {context: ../.., dockerfile: docker/console.Dockerfile}
+    image: ghcr.io/moda141/repoio-console:dev
+    ports: ["127.0.0.1:8585:8080"]
+    depends_on:
+      repoio-service: {condition: service_started}
+      repoio-ingest: {condition: service_started}
 
   repoio-ingest:
     build: {context: ../.., dockerfile: docker/ingest.Dockerfile}

@@ -171,6 +171,7 @@ paths:
       tags: [customers]
       operationId: entitySchema
       parameters:
+        - {name: resolved, in: query, description: true inlines the shared types (phone, address, sales area) for form renderers., schema: {type: boolean, default: false}}
         - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
       responses:
         '200':

@@ -515,7 +515,14 @@ sap.ui.define([
 		},
 
 		onInbox: function () {
-			this.getOwnerComponent().getRouter().navTo("page", { key: "awaitingApproval" });
+			this.getOwnerComponent().getRouter().navTo("openRequests", { "?query": { tab: "waiting" } });
+		},
+		/* The inbox count: requests waiting for my decision (GET /api/v1/changeRequests?waitingForMe=true). */
+		_inbox: function () {
+			var vm = this.getOwnerComponent().getModel("view");
+			this._api("GET", "api/v1/changeRequests?waitingForMe=true").then(function (r) {
+				vm.setProperty("/shell/inbox", r.status === 200 && r.body ? r.body.length : 0);
+			}).catch(function () { vm.setProperty("/shell/inbox", 0); });
 		},
 
 		/* Notifications open Feeds: the awareness stream (README §2.7). */
@@ -630,6 +637,9 @@ sap.ui.define([
 			var vm = this.getOwnerComponent().getModel("view");
 			vm.setProperty("/me", me);
 			vm.setProperty("/shell/signedIn", true);
+			this._inbox();
+			clearInterval(this._inboxTimer);
+			this._inboxTimer = setInterval(this._inbox.bind(this), 60000);
 			var name = (me.user && (me.user.displayName || me.user.username)) || "";
 			var initials = name.split(/[\s.@]+/).filter(Boolean).slice(0, 2).map(function (x) { return x[0].toUpperCase(); }).join("");
 			if (this.byId("userAvatar")) { this.byId("userAvatar").setInitials(initials || "?"); }
@@ -717,6 +727,7 @@ sap.ui.define([
 		onSignOut: function () {
 			var that = this;
 			if (this._userPop) { this._userPop.close(); }
+			clearInterval(this._inboxTimer);
 			this._api("POST", "api/v1/auth/signout").finally(function () {
 				that._resetSignIn();
 				that.getOwnerComponent().getModel("view").setProperty("/shell/signedIn", false);
@@ -734,21 +745,17 @@ sap.ui.define([
 		   own work, and sign-out through Entra ID. */
 		_T: function () { var oB = this.getOwnerComponent().bundle; return function (k, a) { return oB.getText(k, a); }; },
 
-		/* Role groups of the signed-in user (direct and inherited roles), used to adapt the platform tour */
+		/* Role groups of the signed-in user (GET /api/v1/auth/me), used to adapt the platform tour */
 		_roleGroups: function () {
-			var d = this.getOwnerComponent().getModel("users").getData(), T = this._T(), ar = this._lang() === "ar";
-			if (!d || !d.users) { return { groups: [], names: [] }; }
-			var e = d.employees.filter(function (x) { return x.id === "E-1001"; })[0], u = d.users.filter(function (x) { return e && x.employee === e.id; })[0];
-			if (!u) { return { groups: [], names: [] }; }
-			var roles = Access.effective(d, Access.index(d.org), u, e).map(function (r) { return r.role; }), groups = [];
+			var me = this.getOwnerComponent().getModel("view").getProperty("/me") || {}, T = this._T(), roles = me.roles || [], groups = [];
 			roles.forEach(function (r) { var g = Tour.ROLE_GROUP[r]; if (g && groups.indexOf(g) < 0) { groups.push(g); } });
-			return { groups: groups, names: roles.map(function (r) { var o = Access.role(d, r); return o ? (ar ? o.ar : o.en) : r; }) };
+			return { groups: groups, names: roles.map(function (r) { return T("p.role." + r); }) };
 		},
 
 		onTour: function (aGroups, sAs) {
 			var that = this, T = this._T();
 			if (this._userPop && this._userPop.isOpen()) { this._userPop.close(); }
-			this.getOwnerComponent().getModel("users").dataLoaded().then(function () {
+			Promise.resolve().then(function () {
 				var rg = that._roleGroups(), groups = Array.isArray(aGroups) ? aGroups : rg.groups;
 				var intro = sAs ? T("tour.previewAs", [T("help.as." + sAs)]) : rg.names.length ? T("tour.forRoles", [rg.names.join("، ")]) : "";
 				// The tour points at navigation items, so it opens the collapsed side navigation and closes it again at the end
@@ -819,41 +826,34 @@ sap.ui.define([
 			});
 		},
 
+		/* User card: who is signed in and their roles (GET /api/v1/auth/me), shortcuts to their own work, sign-out. Team and
+		   department come with the directory sync (M5). */
 		onUser: function (oEvent) {
-			var that = this, oSrc = oEvent.getSource(), oU = this.getOwnerComponent().getModel("users"), oB = this.getOwnerComponent().bundle,
-				T = function (k, a) { return oB.getText(k, a); }, ar = this._lang() === "ar",
-				nav = function (key, args) { oPop.close(); if (key === "users") { that.getOwnerComponent().getRouter().navTo("users", args); } else { that.getOwnerComponent().getRouter().navTo("page", { key: key }); } };
-			if (this._userPop) { this._userPop.openBy(oSrc); return; }
-			var oPop = this._userPop = new ResponsivePopover({ showHeader: false, placement: "Bottom", contentWidth: "20rem", content: [] }).addStyleClass("repoioUserCard");
+			var that = this, oSrc = oEvent.getSource(), T = this._T(), me = this.getOwnerComponent().getModel("view").getProperty("/me") || {},
+				u = me.user || {}, R = this.getOwnerComponent().getRouter();
+			if (this._userPop) { this._userPop.destroy(); }
+			var name = u.displayName || u.username || "",
+				initials = name.split(/[\s.@]+/).filter(Boolean).slice(0, 2).map(function (x) { return x[0].toUpperCase(); }).join("") || "?",
+				oPop = this._userPop = new ResponsivePopover({ showHeader: false, placement: "Bottom", contentWidth: "20rem", content: [] }).addStyleClass("repoioUserCard"),
+				go = function (route, args) { oPop.close(); R.navTo(route, args || {}); };
 			this.getView().addDependent(oPop);
-			oU.dataLoaded().then(function () {
-				var d = oU.getData(), e = d.employees.filter(function (x) { return x.id === "E-1001"; })[0] || {}, u = d.users.filter(function (x) { return x.employee === e.id; })[0] || { direct: [] },
-					team = null, dept = null,
-					walk = function (n, parent) { (n.units || []).forEach(function (c) { if (c.id === e.team) { team = c; dept = parent; } walk(c, c); }); };
-				walk(d.org, d.org);
-				var t = function (o) { return o ? (ar ? o.ar || o.en : o.en || o.ar) : ""; },
-					roles = u.direct.map(function (k) { var r = d.roles.filter(function (x) { return x.id === k; })[0]; return t(r) || k; });
-				oPop.addContent(new VBox({ renderType: "Bare", items: [
-					new HBox({ alignItems: "Center", renderType: "Bare", items: [
-						new Avatar({ initials: "MM", displaySize: "M" }).addStyleClass("sapUiSmallMarginEnd"),
-						new VBox({ renderType: "Bare", items: [new Title({ text: e.name, level: "H3" }), new Text({ text: ar ? e.title_ar : e.title_en })] })
-					] }).addStyleClass("repoioUserHead"),
-					new VBox({ renderType: "Bare", items: [
-						new Label({ text: T("shell.uc.team") }), new Text({ text: [t(team), t(dept)].filter(Boolean).join(" · ") }),
-						new Label({ text: T("shell.uc.email") }).addStyleClass("sapUiTinyMarginTop"), new Text({ text: e.email, textDirection: "LTR" }),
-						new Label({ text: T("shell.uc.roles") }).addStyleClass("sapUiTinyMarginTop"),
-						new HBox({ wrap: "Wrap", renderType: "Bare", items: roles.map(function (r) { return new ObjectStatus({ text: r, state: "Information", inverted: true }).addStyleClass("repoioUserRole"); }) }),
-						new Text({ text: T("shell.uc.signIn", [(u.lastSignIn || "").replace("T", " ").slice(0, 16)]) }).addStyleClass("repoioUmMuted sapUiTinyMarginTop")
-					] }).addStyleClass("repoioUserBody"),
-					new List({ showSeparators: "Inner", items: [
-						new StandardListItem({ title: T("nav.myRequests"), icon: "sap-icon://request", type: "Active", press: function () { nav("myRequests"); } }),
-						new StandardListItem({ title: T("nav.awaitingApproval"), icon: "sap-icon://inbox", type: "Active", press: function () { nav("awaitingApproval"); } }),
-						new StandardListItem({ title: T("shell.uc.profile"), icon: "sap-icon://person-placeholder", type: "Active", press: function () { nav("users", { user: e.id }); } }),
-						new StandardListItem({ title: T("shell.uc.signOut"), icon: "sap-icon://log", type: "Active", press: function () { that.onSignOut(); } })
-					] }).addStyleClass("repoioUserList")
-				] }));
-				oPop.openBy(oSrc);
-			});
+			oPop.addContent(new VBox({ renderType: "Bare", items: [
+				new HBox({ alignItems: "Center", renderType: "Bare", items: [
+					new Avatar({ initials: initials, displaySize: "M" }).addStyleClass("sapUiSmallMarginEnd"),
+					new VBox({ renderType: "Bare", items: [new Title({ text: name, level: "H3" }), new Text({ text: u.username || "", textDirection: "LTR" })] })
+				] }).addStyleClass("repoioUserHead"),
+				new VBox({ renderType: "Bare", items: [
+					new Label({ text: T("shell.uc.roles") }),
+					new HBox({ wrap: "Wrap", renderType: "Bare", items: (me.roles || []).map(function (r) { return new ObjectStatus({ text: T("p.role." + r), state: "Information", inverted: true }).addStyleClass("repoioUserRole"); }) })
+				] }).addStyleClass("repoioUserBody"),
+				new List({ showSeparators: "Inner", items: [
+					new StandardListItem({ title: T("nav.myRequests"), icon: "sap-icon://request", type: "Active", press: function () { go("openRequests", { "?query": { tab: "mine" } }); } }),
+					new StandardListItem({ title: T("nav.awaitingApproval"), icon: "sap-icon://inbox", type: "Active", press: function () { go("openRequests", { "?query": { tab: "waiting" } }); } }),
+					new StandardListItem({ title: T("signin.change"), icon: "sap-icon://key", type: "Active", press: function () { oPop.close(); that.onChangePw(false); } }),
+					new StandardListItem({ title: T("shell.uc.signOut"), icon: "sap-icon://log", type: "Active", press: function () { that.onSignOut(); } })
+				] }).addStyleClass("repoioUserList")
+			] }));
+			oPop.openBy(oSrc);
 		}
 	});
 });

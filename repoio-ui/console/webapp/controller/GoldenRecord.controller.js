@@ -1,281 +1,94 @@
 sap.ui.define([
 	"repoio/console/controller/BaseController",
-	"repoio/console/util/lineage",
-	"sap/m/MessageToast",
-	"sap/m/Popover",
-	"sap/m/List",
-	"sap/m/StandardListItem",
-	"sap/m/VBox",
+	"sap/ui/model/json/JSONModel",
+	"repoio/console/util/api",
+	"repoio/console/util/domains",
+	"sap/m/Label",
 	"sap/m/Text",
-	"repoio/console/util/imageRequest",
-	"repoio/console/util/rating",
-	"repoio/console/util/semantic",
-	"repoio/console/util/goldenKinds",
-	"repoio/console/util/requests",
-	"repoio/console/util/sensitive",
-	"repoio/console/util/audit",
-	"sap/m/Dialog", "sap/m/Button", "sap/m/TextArea", "sap/m/Label"
-], function (BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds, Req, Sens, Audit, Dialog, Button, TextArea, Label) {
+	"sap/m/Title",
+	"sap/m/Table",
+	"sap/m/Column",
+	"sap/m/ColumnListItem",
+	"sap/ui/core/Title"
+], function (BaseController, JSONModel, api, Domains, Label, Text, MTitle, Table, Column, ColumnListItem, CoreTitle) {
 	"use strict";
-
-	var SEG_ICON = { teacher: "sap-icon://education", retailer: "sap-icon://retail-store", callCenter: "sap-icon://call", student: "sap-icon://family-care",
-			charityStudent: "sap-icon://heart" },
-		SEG_COLOR = { teacher: "Accent6", retailer: "Accent8", callCenter: "Accent5", student: "Accent3", charityStudent: "Accent2" },
-		GROUPS = {
-			basic: ["name", "account_type", "promotion_group", "classification_group"],
-			basicMore: ["final_subject", "final_stages", "wholesaler_id", "distributor_id"],
-			contact: ["mobile_1", "mobile_2", "mobile_3", "phone", "whatsapp", "contact_mobile", "email"],
-			address: ["state_id", "main_territory_id", "territory_1_id", "territory_2_id", "sales_district"],
-			type: ["parent_name", "national_id", "linked_account_id"]
-		},
-		LTR = ["mobile_1", "mobile_2", "mobile_3", "phone", "whatsapp", "contact_mobile", "email", "main_territory_id", "territory_1_id", "territory_2_id",
-			"sales_district", "national_id", "linked_account_id", "wholesaler_id", "distributor_id", "account_type"];
-
-	/* J2: one golden record, read only. Every value shows where it came from (source, survivorship rule, model version);
-	   a correction goes through "Request a change" (J3), never an inline edit. */
+	var SKIP = { masterId: 1, sourceKeys: 1, qualityScore: 1, status: 1, ruleVersion: 1, modelVersion: 1, version: 1, createdAt: 1, changedAt: 1, masked: 1 };
 	return BaseController.extend("repoio.console.controller.GoldenRecord", {
 		onInit: function () {
-			this.viewModel().setProperty("/go", {});
-			this.viewModel().setProperty("/goShowProv", false);
-			this.router().getRoute("goldenRecord").attachPatternMatched(this._onMatched, this);
+			this.getView().setModel(new JSONModel({ sources: [], changes: [] }), "gr");
+			this.router().getRoute("goldenRecord").attachPatternMatched(this._matched, this);
 		},
-		_onMatched: function (oEvent) {
-			var that = this, a = oEvent.getParameter("arguments"), oG = this.getOwnerComponent().getModel("golden"), oR = this.getOwnerComponent().getModel("rules");
-			this._repo = a.repo; this._id = a.id;
-			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null, this.getOwnerComponent().getModel("templates").dataLoaded(), this.getOwnerComponent().getModel("requests").dataLoaded(), this.getOwnerComponent().getModel("users").dataLoaded()]).then(function () {
-				that._g = oG.getData();
-				that._show();
-				var op = that.byId("op");
-				if (op.getSections().length) { op.setSelectedSection(op.getSections()[0]); }
-			});
+		_m: function () { return this.getView().getModel("gr"); },
+		_label: function (k) { var key = "p.f." + k, b = this.getOwnerComponent().bundle; return b.hasText(key) ? b.getText(key) : k; },
+		_matched: function (oEvent) {
+			var a = oEvent.getParameter("arguments"), d = api.domainOfRoute(a.repo), m = this._m(), that = this;
+			this._domain = d; this._id = a.id;
+			m.setData({ busy: true, loaded: false, icon: Domains.icon(d), name: a.id, subtitle: a.id, sources: [], changes: [], error: "" });
+			this.byId("grForm").destroyContent();
+			this.byId("grTables").destroyItems();
+			this.byId("grTabs").setSelectedKey("details");
+			api.get("api/v1/goldenRecords/" + d + "/" + encodeURIComponent(a.id)).then(function (r) {
+				that._show(r);
+			}).catch(function (e) {
+				m.setProperty("/error", e.status === 404 ? that.text("p.rec.notFound") : e.code === "golden_store_unavailable" ? that.text("p.gr.noStore") : api.message(e, that.lang() === "ar"));
+			}).finally(function () { m.setProperty("/busy", false); });
 		},
-		_ar: function () { return this.lang() === "ar"; },
-		_t: function (o) { return o ? (this._ar() ? o.ar || o.en : o.en || o.ar) : ""; },
-		_srcName: function (id) { var s = (this.data().getProperty("/sources") || {})[id]; return s ? s.name : id; },
-		_col: function (k) {
-			var c = (this.getOwnerComponent().getModel("rules").getProperty("/repoColumns/" + this._repo) || []).filter(function (x) { return x.col === k; })[0];
-			return c ? this._t(c) : k;
-		},
-		_model: function () {
-			return (this.getOwnerComponent().getModel("rules").getProperty("/models") || []).filter(function (m) { return m.repo === this._repo; }, this)[0];
-		},
-		/* Codes as words, the same way the entity's list shows them (util/goldenKinds.js) */
-		_ctx: function () {
-			var that = this, T = this.getOwnerComponent().getModel("templates").getData(), ar = this._ar(), segs = (this._model() || {}).segments || [];
-			return { T: this.text.bind(this), ar: ar,
-				list: function (l, code) { var v = (((T.refLists || {})[l] || {}).values || []).filter(function (x) { return x.code === String(code); })[0]; return v ? (ar ? v.ar : v.en) : (code || "—"); },
-				gov: function (k) { return that.text("gov." + k); },
-				seg: function (k) { var x = segs.filter(function (s) { return s.key === k; })[0]; return x ? that._t(x) : "—"; },
-				n: function (x) { return Number(x).toLocaleString("en-US"); },
-				mask: function (col, v) { return that._maskFn ? that._maskFn(col, v) : v; } };
-		},
-		_display: function (k, v) {
-			if (!v) { return "—"; }
-			if (this._K && this._K.key !== "customer") {
-				var c = this._ctx();
-				if (k === "state_id") { return c.list("GOVERNORATE", v); }
-				if (k === "partner_type") { return this.text("gr.pt." + v); }
-				if (k === "grade") { return c.list("GRADE", v); }
-				if (k === "subject") { return this.text("gr.subj." + v); }
-				if (k === "language") { return this.text("gr.lang." + v); }
-				if (k === "series_code") { return this.text("gr.series." + v) + " (" + v + ")"; }
-				if (k === "country") { return v === "EG" ? this.text("go.egypt") : v; }
-				return v;
-			}
-			if (k === "state_id") { return this.text("gov." + v) + " (" + v + ")"; }
-			if (k === "account_type") {
-				var s = ((this._model() || {}).segments || []).filter(function (x) { return x.values.indexOf(v) > -1; })[0];
-				return v + (s ? " · " + this._t(s) : "");
-			}
-			return v;
-		},
-		_ruleText: function (r) {
-			if (!r) { return ""; }
-			if (r.indexOf("group:") === 0) { return this.text("mr.grp." + r.slice(6)) + " · " + this.text("go.asGroup"); }
-			return r === "create" ? this.text("go.created") : this.text("mr.rule." + r);
-		},
-
-		_show: function () {
-			var that = this, vm = this.viewModel(), rd = this._g.repos[this._repo], rec = rd && rd.rows.filter(function (r) { return r.id === that._id; })[0];
-			if (!rec) { vm.setProperty("/go", { rec: { id: this._id, name: this.text("go.notFound") }, basic: [], basicMore: [], contact: [], address: [], typeFields: [],
-				sources: [], prov: [], rel: [], history: [], requests: [], dq: [], facet1: [], facet2: [] }); return; }
-			var d = rd.details[rec.id], P = {}, seg = ((this._model() || {}).segments || []).filter(function (s) { return s.key === rec.segment; })[0], repo = (this.data().getProperty("/repos") || {})[this._repo],
-				K = Kinds.get(this._repo), cust = K.key === "customer", GR = K.record.groups, LTRK = K.record.ltr, ctx, ca, cb, cc, H = function (x) { return that.text("gr.h." + K.key + "." + x); };
-			this._K = K; ctx = this._ctx(); ca = K.a.cell(rec, ctx); cb = K.b.cell(rec, ctx); cc = K.c.cell(rec, ctx);
-			d.prov.forEach(function (p) { P[p.col] = p; });
-			this._d = d; this._rec = rec; this._P = P;
-			// Sensitive values (ADR-0022): unmasked for people with access to this repository; restricted ones revealed one at a time
-			var me = this.getOwnerComponent().getModel("templates").getProperty("/me"),
-				access = Sens.hasAccess(this.getOwnerComponent().getModel("users").getData(), this._repo, me),
-				shown = (this._revealed && this._revealed.rec === rec.id) ? this._revealed.cols : [];
-			this._revealed = { rec: rec.id, cols: shown };
-			var sv = function (k, v) { return Sens.view(k, v, access, shown.indexOf(k) > -1); }, mv = function (k, v) { return sv(k, v).text; };
-			// The same rule for every place a value appears on the page: survivorship, source values, history, lineage
-			var dm = this._dm = { prov: d.prov.map(function (p) { return Object.assign({}, p, { value: mv(p.col, p.value) }); }),
-				sourceRows: d.sourceRows.map(function (s) { var o = {}; Object.keys(s.values || {}).forEach(function (k) { o[k] = mv(k, s.values[k]); }); return Object.assign({}, s, { values: o }); }) };
-			// Required attributes always show (an empty one as missing); an empty optional one moves under "Show more"
-			var REQ = K.record.required || [], has = function (k) { return !!(P[k] && P[k].value); }, spare = [];
-			var field = function (k) {
-				var p = P[k], miss = REQ.indexOf(k) > -1 && !has(k), s = sv(k, p && p.value);
-				return { col: k, label: that._col(k), value: miss ? "" : s.masked ? s.text : that._display(k, p && p.value), dir: LTRK.indexOf(k) > -1 || s.masked ? "LTR" : "Inherit", missing: miss,
-					masked: !!s.masked, canReveal: !!s.canReveal, clsText: s.cls ? that.text("sens.cls." + s.cls) : "",
-					required: REQ.indexOf(k) > -1, provText: p && p.value ? that.text("go.prov", [that._srcName(p.source), that._ruleText(p.rule)]) : "" };
+		_show: function (r) {
+			var that = this, m = this._m(), x = r.record, d = this._domain, name = Domains.nameField(d), q = x.qualityScore,
+				oForm = this.byId("grForm"), oTables = this.byId("grTables");
+			this._record = x;
+			m.setProperty("/loaded", true);
+			m.setProperty("/name", x[name] || x.masterId);
+			m.setProperty("/subtitle", x.masterId + (x[name + "En"] ? " · " + x[name + "En"] : ""));
+			m.setProperty("/status", x.status);
+			m.setProperty("/statusText", this.text("p.gr." + (x.status === "Active" ? "active" : "deactivated")));
+			m.setProperty("/statusState", x.status === "Active" ? "Success" : "Warning");
+			m.setProperty("/quality", q === null || q === undefined ? "—" : Math.round(q * 100));
+			m.setProperty("/qualityState", q >= 0.8 ? "Success" : q >= 0.6 ? "Warning" : "Error");
+			m.setProperty("/masked", !!x.masked);
+			m.setProperty("/maskedText", this.text("p.rec.masked"));
+			var addField = function (k, v) {
+				oForm.addContent(new Label({ text: that._label(k) }));
+				oForm.addContent(new Text({ text: v === null || v === undefined || v === "" ? "—" : String(v), wrapping: true }));
 			};
-			var g = function (keys) {
-				keys.forEach(function (k) { if (!has(k) && REQ.indexOf(k) < 0) { spare.push(k); } });
-				return keys.filter(function (k) { return has(k) || REQ.indexOf(k) > -1; }).map(field);
-			};
-			var missing = REQ.filter(function (k) { return !has(k); });
-			// An open change request on this record, from the change request API (requests in the caller's domains)
-			var openCr = (this.getOwnerComponent().getModel("requests").getProperty("/requests") || []).filter(function (r) { return r.record === rec.id && Req.isOpen(r); })[0];
-			this._openCr = openCr;
-			var st = openCr ? ["Information", "go.banner.openCrLive"] : { unchanged: null, openCr: ["Information", "go.banner.openCr"], review: ["Warning", "go.banner.review"] }[rec.status];
-			vm.setProperty("/go", {
-				rec: Object.assign({}, rec, { name: cust || this._ar() ? rec.name : (rec.nameEn || rec.name) }), repoName: repo ? repo.name : this._repo,
-				icon: rec.image || (cust ? SEG_ICON[rec.segment] : "") || K.icon, color: (cust ? SEG_COLOR[rec.segment] : "") || K.color,
-				segIcon: (cust ? SEG_ICON[rec.segment] : "") || K.icon, hasImage: !!rec.image, imgBanner: this._imgBanner(rec.id), hasLineage: !!rd.lineage,
-				stars: rec.rating ? rec.rating.stars : 0, ratingText: rec.rating ? this.text("rt.tip", [rec.rating.stars, rec.rating.score]) : "",
-				snapped: cust ? (seg ? this._t(seg) : "") + " · " + this.text("gov." + rec.state) + " · " + sv("mobile_1", rec.mobile).text : [ca.v, cc.v, cb.state ? cb.v : sv(K.b.col, cb.v).text].filter(Boolean).join(" · "),
-				facet1: cust ? [{ label: this.text("go.f.segment"), value: seg ? this._t(seg) : "—" }, { label: this.text("go.f.account"), value: rec.accountType, dir: "LTR" },
-					{ label: this.text("go.f.gov"), value: this.text("gov." + rec.state) + " · " + rec.territory }]
-					: [{ label: H("a"), value: ca.v + (ca.sub ? " · " + ca.sub : "") }, { label: H("c"), value: cc.v + (cc.sub ? " · " + cc.sub : "") }].concat(K.d ? [{ label: H("d"), value: K.d.cell(rec, ctx).v + (K.d.cell(rec, ctx).sub ? " · " + K.d.cell(rec, ctx).sub : "") }] : []),
-				facet2: (cust ? [{ label: this.text("go.f.mobile"), value: sv("mobile_1", rec.mobile).text, dir: "LTR" }] : [{ label: H("b"), value: cb.state ? cb.v : sv(K.b.col, cb.v).text, dir: "LTR" }]).concat([{ label: this.text("go.f.sources"), value: rec.sources.map(this._srcName, this).join(" · ") },
-					{ label: this.text("go.f.since"), value: rec.since, dir: "LTR" }, { label: this.text("go.f.changed"), value: rec.changed + " ·", dir: "Inherit", person: rec.changedBy }]),
-				qualityText: rec.quality.toFixed(1), qualityState: Sem.quality(rec.quality),
-				probPct: Math.round(rec.prob * 100), probText: rec.prob.toFixed(3), matchNote: this.text("go.matchNote", [d.sourceRows.length]),
-				banner: st ? this.text(st[1], openCr ? [openCr.id, this.text("cr.st." + openCr.status)] : d.review ? [d.review.pair, d.review.prob.toFixed(2)] : [d.requests[0] ? d.requests[0].id : ""]) : "",
-				bannerType: openCr && ["conflict", "failed"].indexOf(openCr.status) > -1 ? "Warning" : st ? st[0] : "None",
-				scoreTip: this.text("go.scoreTip", [rec.rating ? rec.rating.stars : 0, rec.prob.toFixed(3), d.sourceRows.length]),
-				scoreSub: rec.rating ? this.text("go.scoreSub", [rec.rating.stars, d.sourceRows.length]) : this.text("go.matchNote", [d.sourceRows.length]),
-				maskText: !access && Object.keys(P).some(function (k) { return Sens.of(k) && P[k].value; }) ? this.text("sens.record", [repo ? repo.name : this._repo, repo && repo.owners[0] ? this.personLabel(repo.owners[0].name) : ""]) : "",
-				missingText: missing.length ? this.text("go.missing", [missing.length, missing.map(this._col, this).join("، ")]) : "", bannerLink: st ? this.text(rec.status === "review" ? "go.a.matchDetection" : "go.a.openRequest") : "",
-				basic: g(GR.basic), contact: g(GR.contact), address: g(GR.address), typeFields: g(GR.type), typeTitle: cust ? this.text("go.ss.type", [seg ? this._t(seg) : ""]) : this.text("go.ss.more"),
-				sources: dm.sourceRows.map(function (s, i) {
-					return { name: that._srcName(s.source), table: s.table, key: s.key, vName: s.values.name || s.values.title, vPhones: [s.values.mobile_1, s.values.mobile_2].filter(Boolean).join(" · "),
-						pct: Math.round(s.prob * 100), probText: s.prob.toFixed(2), probState: s.prob >= 0.95 ? "Success" : "Warning",
-						role: that.text(i === 0 ? "go.firstSource" : "go.matched"), synced: s.synced };
-				}),
-				sourcesTitle: this.text("go.sourcesTitle", [d.sourceRows.length]),
-				provAll: dm.prov, provQ: "",
-				rel: d.relationships.map(function (r) { return { type: r.type, typeText: that.text("go.rel." + r.type), target: r.target, targetName: r.targetName, since: r.since }; }),
-				relTitle: this.text("go.relTitle", [d.relationships.length]),
-				history: d.history.map(function (h) {
-					return { at: h.at, label: h.col === "*" ? that.text("go.wholeRecord") : that._col(h.col),
-						change: h.col === "*" ? that.text("go.created") : (h.old ? mv(h.col, h.old) + " → " : "") + mv(h.col, h.new) + (h.old ? "" : " · " + that.text("go.added")),
-						why: that.text("go.why", [that._srcName(h.source), that._ruleText(h.rule), h.version]), cr: h.cr || "—" };
-				}),
-				historyTitle: this.text("go.historyTitle", [d.history.length]),
-				requests: d.requests.map(function (r) { return { id: r.id, whatText: that.text("go.changeOf", [that._col(r.what)]), by: r.by, at: r.at, stepText: that.text("go.step." + r.step) }; }),
-				requestsTitle: this.text("go.requestsTitle", [d.requests.length]),
-				dq: d.dq.map(function (x) {
-					return { text: that.text("go.dq." + x.key), desc: that.text(x.ok ? "go.dq.pass" : "go.dq.fail"), icon: x.ok ? "sap-icon://message-success" : "sap-icon://message-warning",
-						color: x.ok ? "Positive" : "Critical" };
-				}),
-				dqTitle: this.text("go.dqTitle", [d.dq.filter(function (x) { return x.ok; }).length, d.dq.length]),
-				linNote: this.text("go.linNote")
+			oForm.addContent(new CoreTitle({ text: this.text("p.rec.identity") }));
+			Object.keys(x).forEach(function (k) {
+				var v = x[k];
+				if (SKIP[k] || k === "address" || Array.isArray(v)) { return; }
+				addField(k, v);
 			});
-			// "Show more": the extra attributes of the group, then the empty optional ones of every group
-			var more = (GR.basicMore || []).filter(function (k) { return has(k) || REQ.indexOf(k) > -1; }).map(field);
-			(GR.basicMore || []).forEach(function (k) { if (!has(k) && REQ.indexOf(k) < 0 && spare.indexOf(k) < 0) { spare.push(k); } });
-			vm.setProperty("/go/basicMore", more.concat(spare.map(field)));
-			this._provRows();
-			// lineage of this record: its own values on the source, golden and consumer columns
-			var L = rd.lineage, lin = this.byId("goLineage");
-			if (!L) { return; }
-			lin.setNodes(L.nodes); lin.setEdges(L.edges); lin.setTexts(Lin.texts(this));
-			lin.setValues(Lin.values(L, (this._dm || d).prov, (this._dm || d).sourceRows, this.text("gov." + rec.state)));
-			lin.setUpLevels(3); lin.setDownLevels(1);
-			lin.setSelected({ node: "golden_customer", col: "mobile_1" });
-			lin.resetView();
-		},
-		_provRows: function () {
-			var that = this, vm = this.viewModel(), q = (vm.getProperty("/go/provQ") || "").toLowerCase(), all = vm.getProperty("/go/provAll") || [];
-			var rows = all.map(function (p) {
-				return { col: p.col, label: that._col(p.col), value: that._display(p.col, p.value), dir: (that._K ? that._K.record.ltr : LTR).indexOf(p.col) > -1 ? "LTR" : "Inherit",
-					srcText: that._srcName(p.source), ruleText: that._ruleText(p.rule), candidates: String(p.candidates), verText: "v" + p.version + " · " + p.at, locked: !!p.locked };
-			}).filter(function (r) { return !q || (r.label + " " + r.col + " " + r.value).toLowerCase().indexOf(q) > -1; });
-			vm.setProperty("/go/prov", rows);
-			vm.setProperty("/go/provTitle", this.text("go.provTitle", [rows.length]));
-		},
-		onProvSearch: function () { this._provRows(); },
-
-		/* Where a value came from: every source value of the column, which one won and why. */
-		onProv: function (oEvent) {
-			var o = oEvent.getSource().getBindingContext("view").getObject(), k = o.col, p = this._P[k], that = this;
-			if (!p) { return; }
-			var items = (this._dm || this._d).sourceRows.map(function (s) {
-				var v = s.values[k], win = s.source === p.source;
-				return new StandardListItem({ title: that._srcName(s.source), description: v || "—", info: win ? that.text("go.won") : "", infoState: "Success",
-					icon: win ? "sap-icon://accept" : "" });
+			if (x.address) {
+				oForm.addContent(new CoreTitle({ text: this._label("address") }));
+				Object.keys(x.address).forEach(function (k) { addField(k, x.address[k]); });
+			}
+			oForm.addContent(new CoreTitle({ text: this.text("p.rec.system") }));
+			addField("ruleVersion", x.ruleVersion);
+			addField("modelVersion", x.modelVersion);
+			addField("version", x.version);
+			addField("createdAt", (x.createdAt || "").slice(0, 16));
+			addField("changedAt", (x.changedAt || "").slice(0, 16));
+			// Repeating groups (sales areas, banks) and lists (final stages, author IDs): one table each
+			Object.keys(x).forEach(function (k) {
+				var v = x[k];
+				if (!Array.isArray(v) || SKIP[k]) { return; }
+				var rows = v.map(function (e) { return typeof e === "object" && e !== null ? e : { value: e }; }),
+					cols = rows.reduce(function (acc, e) { Object.keys(e).forEach(function (c) { if (acc.indexOf(c) < 0) { acc.push(c); } }); return acc; }, []),
+					oT = new Table({ headerText: that._label(k), noDataText: "—", columns: cols.map(function (c) { return new Column({ header: new Text({ text: c === "value" ? that._label(k) : that._label(c) }) }); }) });
+				rows.forEach(function (e) { oT.addItem(new ColumnListItem({ cells: cols.map(function (c) { return new Text({ text: e[c] === null || e[c] === undefined ? "—" : String(e[c]) }); }) })); });
+				oT.addStyleClass("sapUiMediumMarginTop");
+				oTables.addItem(oT);
 			});
-			var oPop = new Popover({ title: this._col(k), placement: "Auto", contentWidth: "20rem",
-				content: [new VBox({ items: [
-					new Text({ text: this.text("go.provLong", [this._srcName(p.source), this._ruleText(p.rule), p.version, p.at]) }).addStyleClass("sapUiSmallMargin"),
-					new List({ items: items, showSeparators: "Inner" })] })],
-				afterClose: function () { oPop.destroy(); } });
-			this.getView().addDependent(oPop);
-			oPop.openBy(oEvent.getSource());
+			m.setProperty("/sources", (r.sources || []).map(function (s) {
+				return { sourceKey: s.sourceKey, name: s[name] || "—", method: s.method ? that.text("p.rec.method." + s.method) : "—",
+					quality: s.qualityScore === null || s.qualityScore === undefined ? "—" : Math.round(s.qualityScore * 100),
+					dq: (s.dqFailures || []).join(", ") || that.text("p.rec.dqOk"), receivedAt: (s.receivedAt || "").slice(0, 16) };
+			}));
+			m.setProperty("/changes", (r.changes || []).map(function (c) {
+				return { at: (c.changedAt || "").slice(0, 16), fieldLabel: that._label(c.field), oldValue: c.oldValue === null ? "—" : c.oldValue,
+					newValue: c.newValue === null ? "—" : c.newValue, sourceKey: c.sourceKey || "—" };
+			}));
 		},
-
-		onBackToList: function () { this.router().navTo("goldenRecords", { repo: this._repo }); },
-		onLineage: function () {
-			var s = this.byId("goLineage").getSelected();
-			this.router().navTo("goldenLineage", { repo: this._repo, id: this._id, "?query": s ? { col: s.node + "." + s.col } : {} });
-		},
-		onLinSelect: function () { /* the control keeps the selection; nothing else depends on it here */ },
-		onLinNode: function (oEvent) { MessageToast.show(this.text("go.t.node", [oEvent.getParameter("node")])); },
-		/* "Request a change" opens the Templates catalog with this record: only templates that change a record show (J3) */
-		onRequest: function () { this.router().navTo("catalog", { "?query": { record: this._id } }); },
-		/* Record image: a change request on image_url (util/imageRequest.js); the record changes only after approval. */
-		_imgBanner: function (id) {
-			var p = ImageRequest.pending(id);
-			return p ? this.text(p.action === "remove" ? "img.banner.remove" : "img.banner.set", [p.cr, p.at]) : "";
-		},
-		/* Reveal one restricted value: needs access to the repository and a reason; the reveal is written to the audit log.
-		   In the product the API returns the clear value only after recording the reason (ADR-0022 §4). */
-		_maskFn: function (col, v) {
-			var C = this.getOwnerComponent(), rv = this._revealed && this._rec && this._revealed.rec === this._rec.id ? this._revealed.cols : [];
-			return Sens.view(col, v, Sens.hasAccess(C.getModel("users").getData(), this._repo, C.getModel("templates").getProperty("/me")), rv.indexOf(col) > -1).text;
-		},
-		onReveal: function (oEvent) {
-			var that = this, col = oEvent.getSource().getBindingContext("view").getProperty("col"), label = this._col(col),
-				ta = new TextArea({ width: "100%", rows: 3, growing: true, liveChange: function () { ok.setEnabled(!!ta.getValue().trim()); } }),
-				ok = new Button({ text: this.text("sens.reveal"), type: "Emphasized", enabled: false, press: function () {
-					var why = ta.getValue().trim(); dlg.close();
-					that._revealed.cols.push(col);
-					Audit.log(that, { area: "data", action: "read", type: "record", object: that._rec.id + " · " + label,
-						en: "Revealed " + label + " (restricted). Reason: " + why, ar: "كشف " + label + " (مقيّد). السبب: " + why, ref: { route: "goldenRecord", args: { repo: that._repo, id: that._rec.id } } });
-					that._show(); MessageToast.show(that.text("sens.t.revealed", [label]));
-				} }),
-				dlg = new Dialog({ title: this.text("sens.revealTitle", [label]), contentWidth: "26rem",
-					content: [new VBox({ renderType: "Bare", items: [new Text({ text: this.text("sens.revealHint") }),
-						new Label({ text: this.text("sens.reason"), required: true, labelFor: ta.getId() }).addStyleClass("sapUiSmallMarginTop"), ta] }).addStyleClass("sapUiSmallMargin")],
-					beginButton: ok, endButton: new Button({ text: this.text("common.cancel"), press: function () { dlg.close(); } }), afterClose: function () { dlg.destroy(); } });
-			this.getView().addDependent(dlg); dlg.open();
-		},
-		onShowProv: function (oEvent) { this.viewModel().setProperty("/goShowProv", oEvent.getParameter("pressed")); },
-		onRating: function (oEvent) { if (this._rec && this._rec.rating) { Rating.open(this, this._rec.rating, oEvent.getSource()); } },
-		onImage: function () {
-			var that = this, go = this.viewModel().getProperty("/go");
-			ImageRequest.open({ ctrl: this, id: go.rec.id, name: go.rec.name, current: go.rec.image || "", icon: go.segIcon,
-				onDone: function (r) {
-					that.viewModel().setProperty("/go/imgBanner", that._imgBanner(go.rec.id));
-					MessageToast.show(that.text("img.t.sent", [r.cr]));
-				} });
-		},
-		onBanner: function () {
-			if (this._openCr) { this.router().navTo("request", { id: this._openCr.id }); return; }
-			if (this._rec.status === "review") { this.onMatchDetection(); return; }
-			// The open change request on this record, or the queue when the sample has no request for it
-			var id = (this._d.requests[0] || {}).id, R = this.getOwnerComponent().getModel("requests").getProperty("/requests") || [];
-			if (id && R.some(function (r) { return r.id === id; })) { this.router().navTo("request", { id: id }); } else { this.router().navTo("openRequests"); }
-		},
-		onMatchDetection: function () { this.router().navTo("matches"); },
-		onRelBuilder: function () { this.router().navTo("page", { key: "relationshipBuilder" }); },
-		onRules: function () { this.router().navTo("models", { model: this._repo }); },
-		onShare: function () {
-			try { navigator.clipboard.writeText(window.location.href).catch(function () { /* clipboard blocked */ }); } catch (e) { /* clipboard blocked */ }
-			MessageToast.show(this.text("gr.t.share"));
-		}
+		onChange: function () { this.router().navTo("newRequest", { id: this._domain, "?query": { type: "Change", masterId: this._id } }); },
+		onDeactivate: function () { this.router().navTo("newRequest", { id: this._domain, "?query": { type: "Deactivate", masterId: this._id } }); }
 	});
 });

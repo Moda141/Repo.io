@@ -1,121 +1,48 @@
 <mvc:View controllerName="repoio.console.controller.RequestForm"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:l="sap.ui.layout" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%">
-	<!-- J3 steps 3–6: the request form, rendered from the template version (the same renderer as the studio's Preview). The
-	     target system, and for C4C the account type, come from the template; lists are the (domain, target system) reference
-	     lists. Beside the form: the duplicate check (required on create and custom templates, ADR-0015 §1c) and the workflow
-	     the request will run, with who acts at each step and their SLA. Submitting runs the request validation on the server. -->
-	<f:DynamicPage id="rfPage" headerExpanded="true" toggleHeaderOnTitleClick="true" showFooter="true" class="repoioEdge repoioRf">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core">
+	<!-- Request form (J3): built from the domain's JSON Schema (GET /api/v1/schemas/{domain}?resolved=true), checked by
+	     POST /api/v1/entities/{domain}/validate while the user works, saved as a Draft (POST /api/v1/changeRequests) and
+	     submitted. Request templates (ADR-0015) replace this model-driven form with the template layout in the
+	     templates slice; the rules stay in the API either way. -->
+	<f:DynamicPage id="page" class="repoioEdge repoioPad repoioRf" busy="{rf>/busy}">
 		<f:title>
 			<f:DynamicPageTitle>
-				<f:breadcrumbs>
-					<Breadcrumbs currentLocationText="{i18n>rf.crumb}">
-						<Link text="{i18n>nav.templatesCatalog}" press=".onCancel"/>
-					</Breadcrumbs>
-				</f:breadcrumbs>
-				<f:heading>
-					<HBox alignItems="Center" renderType="Bare">
-						<core:Icon src="{rf>/typeIcon}" class="repoioRfTypeIcon"/>
-						<Title text="{rf>/name}" level="H1" wrapping="true"/>
-					</HBox>
-				</f:heading>
-				<f:expandedContent><Text text="{rf>/desc}"/></f:expandedContent>
-				<f:snappedContent><Text text="{rf>/facts}"/></f:snappedContent>
+				<f:heading><Title text="{rf>/title}" level="H1" wrapping="true"/></f:heading>
+				<f:expandedContent><Text text="{rf>/subtitle}" class="repoioUmMuted"/></f:expandedContent>
+				<f:content>
+					<ObjectStatus text="{rf>/requiredText}" state="{= ${rf>/missing} ? 'Warning' : 'Success' }" icon="sap-icon://checklist-item"/>
+				</f:content>
 			</f:DynamicPageTitle>
 		</f:title>
-		<f:header>
-			<f:DynamicPageHeader pinnable="false">
-				<FlexBox wrap="Wrap" renderType="Bare" class="repoioRfFacts" items="{rf>/head}">
-					<VBox renderType="Bare" class="repoioRfFact">
-						<Label text="{rf>label}"/>
-						<ObjectStatus text="{rf>value}" icon="{rf>icon}" state="{rf>state}" class="repoioRfFactVal"/>
-					</VBox>
-				</FlexBox>
-			</f:DynamicPageHeader>
-		</f:header>
 		<f:content>
-			<VBox renderType="Bare">
-			<MessageStrip text="{rf>/draft/text}" type="Information" showIcon="true" customIcon="sap-icon://save" visible="{= !!${rf>/draft} }" class="repoioRfDraft">
-				<link><Link text="{i18n>rf.draft.restore}" press=".onDraftRestore"/></link>
-			</MessageStrip>
-			<Button text="{i18n>rf.draft.discard}" type="Transparent" press=".onDraftDiscard" visible="{= !!${rf>/draft} }" class="repoioRfDraftDiscard"/>
-			<l:Grid defaultSpan="XL8 L8 M12 S12" hSpacing="1.5" vSpacing="0" class="repoioRfGrid">
-				<VBox id="rfForm" renderType="Bare" class="repoioRfForm"/>
-				<VBox renderType="Bare" class="repoioRfSide">
-					<layoutData><l:GridData span="XL4 L4 M12 S12"/></layoutData>
-
-					<!-- Duplicate check -->
-					<VBox renderType="Bare" class="repoioRfPanel" visible="{rf>/dupOn}">
-						<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="repoioRfPanelHead">
-							<HBox alignItems="Center" renderType="Bare">
-								<core:Icon src="sap-icon://duplicate" class="repoioRfPanelIcon"/>
-								<Title text="{i18n>rf.dup.title}" level="H3"/>
-							</HBox>
-							<Button text="{i18n>rf.dup.run}" icon="sap-icon://refresh" type="Transparent" press=".onDupCheck" visible="{= ${rf>/left} === 0 }"/>
-						</HBox>
-						<Text text="{rf>/dupScope}" class="repoioUmMuted repoioRfPanelSub"/>
-						<ObjectStatus visible="{= ${rf>/dup/state} === 'idle' }" text="{= ${rf>/left} > 0 ? ${rf>/dupWait} : ${i18n>rf.dup.running} }" icon="{= ${rf>/left} > 0 ? 'sap-icon://pending' : 'sap-icon://synchronize' }" state="None" class="repoioRfDupState"/>
-						<ObjectStatus visible="{= ${rf>/dup/state} === 'none' }" text="{i18n>rf.dup.none}" icon="sap-icon://sys-enter-2" state="Success" class="repoioRfDupState"/>
-						<VBox renderType="Bare" visible="{= ${rf>/dup/state} === 'found' }">
-							<MessageStrip text="{rf>/dup/headText}" type="{= ${rf>/dup/resolved} ? 'Information' : 'Warning' }" showIcon="true" class="repoioRfDupStrip"/>
-							<List items="{rf>/dup/items}" showSeparators="Inner" class="repoioRfDupList">
-								<CustomListItem>
-									<VBox renderType="Bare" class="repoioRfDupItem">
-										<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
-											<Link text="{rf>name}" press=".onDupOpen" wrapping="true"/>
-											<Text text="{rf>id}" class="repoioMono repoioUmMuted" textDirection="LTR"/>
-										</HBox>
-										<Text text="{rf>whyText}" class="repoioRfDupWhy"/>
-										<Text text="{rf>sub}" class="repoioUmMuted" visible="{= !!${rf>sub} }"/>
-									</VBox>
-								</CustomListItem>
-							</List>
-							<Label text="{i18n>rf.dup.decide}" class="sapUiSmallMarginTop"/>
-							<RadioButtonGroup selectedIndex="{rf>/dup/choice}" select=".onDupChoice" columns="1">
-								<RadioButton text="{i18n>rf.dup.notDup}"/>
-								<RadioButton text="{rf>/dup/sameText}" enabled="{rf>/dup/canChange}"/>
-							</RadioButtonGroup>
-							<TextArea value="{rf>/dup/reason}" visible="{= ${rf>/dup/choice} === 0 }" rows="2" width="100%" growing="true"
-								placeholder="{i18n>rf.dup.reasonPh}" liveChange=".onDupReason" valueState="{rf>/dup/reasonState}"/>
-						</VBox>
-					</VBox>
-
-					<!-- What happens after Submit -->
-					<VBox renderType="Bare" class="repoioRfPanel">
-						<HBox alignItems="Center" renderType="Bare" class="repoioRfPanelHead">
-							<core:Icon src="sap-icon://process" class="repoioRfPanelIcon"/>
-							<Title text="{i18n>rf.flow.title}" level="H3"/>
-						</HBox>
-						<Text text="{rf>/wfText}" class="repoioUmMuted repoioRfPanelSub"/>
-						<ObjectStatus text="{rf>/expected}" icon="sap-icon://date-time" state="Information" visible="{= !!${rf>/expected} }" class="repoioRfPanelSub"/>
-						<VBox items="{rf>/flow}" renderType="Bare" class="repoioRfSteps">
-							<HBox renderType="Bare" class="repoioRfStep">
-								<VBox renderType="Bare" alignItems="Center" class="repoioRfStepRail">
-									<core:Icon src="{rf>icon}" class="repoioRfStepIcon"/>
-								</VBox>
-								<VBox renderType="Bare" class="repoioRfStepBody">
-									<Text text="{rf>name}" class="repoioRfStepName"/>
-									<HBox alignItems="Center" renderType="Bare" visible="{= !!${rf>person} }" class="repoioPersonLine">
-										<rc:PersonLink name="{rf>person}" showName="true"/>
-										<Text text="{rf>team}" class="repoioUmMuted sapUiTinyMarginBegin"/>
-									</HBox>
-									<Text text="{rf>sub}" class="repoioUmMuted"/>
-								</VBox>
-							</HBox>
-						</VBox>
-					</VBox>
+			<VBox renderType="Bare" class="repoioRfBody">
+				<MessageStrip text="{rf>/error}" type="Error" showIcon="true" visible="{= !!${rf>/error} }" class="sapUiSmallMarginBottom"/>
+				<MessageStrip text="{rf>/note}" type="Information" showIcon="true" visible="{= !!${rf>/note} }" class="sapUiSmallMarginBottom"/>
+				<VBox renderType="Bare" class="sapUiSmallMarginBottom">
+					<Label text="{i18n>p.rf.repository}" labelFor="rfRepo" required="true"/>
+					<Select id="rfRepo" selectedKey="{rf>/repository}" items="{rf>/repositories}" width="20rem">
+						<core:Item key="{rf>name}" text="{rf>label}"/>
+					</Select>
+					<Label text="{i18n>p.rf.priority}" labelFor="rfPrio"/>
+					<Select id="rfPrio" selectedKey="{rf>/priority}" width="20rem">
+						<core:Item key="Low" text="{i18n>p.prio.Low}"/>
+						<core:Item key="Medium" text="{i18n>p.prio.Medium}"/>
+						<core:Item key="High" text="{i18n>p.prio.High}"/>
+						<core:Item key="Critical" text="{i18n>p.prio.Critical}"/>
+					</Select>
+					<Label text="{rf>/reasonLabel}" labelFor="rfReason" required="{= ${rf>/type} === 'Deactivate' }"/>
+					<TextArea id="rfReason" value="{rf>/reason}" rows="2" width="100%" growing="true"/>
 				</VBox>
-			</l:Grid>
+				<VBox id="rfFields" renderType="Bare" visible="{= ${rf>/type} !== 'Deactivate' }"/>
 			</VBox>
 		</f:content>
 		<f:footer>
 			<OverflowToolbar>
-				<Button icon="sap-icon://message-error" type="Negative" text="{rf>/errCount}" visible="{= ${rf>/errors}.length > 0 }" press=".onErrors"/>
-				<ObjectStatus text="{rf>/leftText}" state="{= ${rf>/left} > 0 ? 'Warning' : 'Success' }" icon="{= ${rf>/left} > 0 ? 'sap-icon://pending' : 'sap-icon://sys-enter-2' }"/>
-				<Text text="{rf>/savedText}" class="repoioUmMuted"/>
 				<ToolbarSpacer/>
-				<Button text="{i18n>rf.submit}" type="Emphasized" press=".onSubmit"/>
-				<Button text="{i18n>rf.saveDraft}" type="Transparent" press=".onSaveDraft"/>
-				<Button text="{i18n>common.cancel}" type="Transparent" press=".onCancel"/>
+				<Button text="{i18n>p.rf.check}" icon="sap-icon://validate" press=".onCheck" visible="{= ${rf>/type} !== 'Deactivate' }"/>
+				<Button text="{i18n>p.rf.saveDraft}" press=".onSave"/>
+				<Button text="{i18n>p.rf.submit}" type="Emphasized" press=".onSubmit"/>
+				<Button text="{i18n>p.cancel}" type="Transparent" press=".onCancel"/>
 			</OverflowToolbar>
 		</f:footer>
 	</f:DynamicPage>

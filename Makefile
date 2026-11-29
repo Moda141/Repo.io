@@ -13,7 +13,7 @@ bootstrap: ## One-time setup: hooks, codegen, docker base images
 	@./mvnw -pl repoio-spec generate-sources
 	@docker compose -f docker/compose/base.yml pull
 
-dev: ## Local Docker (M1): Postgres 15 + repoio-service on :8585 — first sign-in admin / admin
+dev: ## Local Docker: the full stack, console on http://localhost:8585 — first sign-in admin / admin
 	@docker compose -f docker/compose/dev.yml up -d --build
 
 start: dev ## Same as dev until more services join (M2)

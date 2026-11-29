@@ -39,8 +39,10 @@ public class EntityResource {
   @GET
   @Path("/schemas/{domain}")
   @Produces({"application/schema+json", MediaType.APPLICATION_JSON})
-  public Response schema(@PathParam("domain") String domain) {
-    return Response.ok(domains.get(domain).validator().schema()).type("application/schema+json").build();
+  public Response schema(@PathParam("domain") String domain,
+      @QueryParam("resolved") @DefaultValue("false") boolean resolved) {
+    Domains.Domain d = domains.get(domain);
+    return Response.ok(resolved ? d.resolved() : d.validator().schema()).type("application/schema+json").build();
   }
 
   @POST

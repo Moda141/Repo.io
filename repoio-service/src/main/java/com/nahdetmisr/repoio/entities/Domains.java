@@ -28,7 +28,7 @@ public final class Domains {
   public record Field(String json, String column, String parent, String classification, boolean array) {}
 
   public record Domain(String name, String prefix, Pattern masterId, EntityValidator validator, List<Field> fields,
-      String nameColumn) {
+      String nameColumn, JsonNode resolved) {
     public String example() {
       return "GR-" + prefix + "-000184";
     }
@@ -48,7 +48,7 @@ public final class Domains {
       String name = v.schema().path("required").isArray() && !v.schema().path("required").isEmpty()
           ? snake(v.schema().path("required").get(0).asText()) : "name";
       domains.put(d, new Domain(d, PREFIX.get(d), Pattern.compile("^GR-" + PREFIX.get(d) + "-[0-9]{6,}$"), v,
-          List.copyOf(fields), name));
+          List.copyOf(fields), name, inline(mapper, v.schema().deepCopy())));
     }
   }
 
@@ -84,6 +84,30 @@ public final class Domains {
       String cls = prop.path("x-repoio-classification").asText(resolved.path("x-repoio-classification").asText(null));
       out.add(new Field(p.getKey(), snake(p.getKey()), parent, cls, "array".equals(resolved.path("type").asText())));
     }
+  }
+
+  /** The schema with its ../type/*.json references inlined, for forms that cannot follow references. */
+  private static JsonNode inline(ObjectMapper mapper, JsonNode n) {
+    if (n.isObject()) {
+      com.fasterxml.jackson.databind.node.ObjectNode o = (com.fasterxml.jackson.databind.node.ObjectNode) n;
+      if (o.has("$ref") && o.path("$ref").asText().startsWith("../type/")) {
+        JsonNode target = inline(mapper, ref(mapper, o.path("$ref").asText()).deepCopy());
+        o.remove("$ref");
+        target.fields().forEachRemaining(e -> {
+          if (!e.getKey().startsWith("$") && !o.has(e.getKey())) {
+            o.set(e.getKey(), e.getValue());
+          }
+        });
+      }
+      List<String> keys = new ArrayList<>();
+      o.fieldNames().forEachRemaining(keys::add);
+      for (String k : keys) {
+        inline(mapper, o.get(k));
+      }
+    } else if (n.isArray()) {
+      n.forEach(e -> inline(mapper, e));
+    }
+    return n;
   }
 
   private static JsonNode ref(ObjectMapper mapper, String ref) {

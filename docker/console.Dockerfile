@@ -4,7 +4,8 @@ WORKDIR /src
 COPY repoio-ui/console/package.json repoio-ui/console/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY repoio-ui/console/ ./
-RUN npm run build
+RUN npm run build \
+ && find dist -name '*-dbg.js' -delete && find dist -name '*.map' -delete && find dist -name '*.less' -delete
 
 FROM nginx:1.27.5-alpine
 COPY docker/console/nginx.conf /etc/nginx/conf.d/default.conf

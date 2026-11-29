@@ -20,8 +20,10 @@ jobs:
           node-version: '20'
           cache: npm
           cache-dependency-path: repoio-ui/design-reference/openui5-prototype/package-lock.json
-      # The OpenUI5 console starts in M4; until then CI builds the approved OpenUI5 prototype.
+      # The approved prototype (design reference) and the production console (M4) both build.
       - run: npm ci && npm run build
+      - run: npm ci && npm run build
+        working-directory: repoio-ui/console
   ingestion:
     runs-on: ubuntu-latest
     steps:
@@ -42,7 +44,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose -f docker/compose/dev.yml config -q
-      - run: docker compose -f docker/compose/dev.yml up -d --build postgres repoio-service
+      # The API is reached through the console's nginx on :8585, as users reach it
+      - run: docker compose -f docker/compose/dev.yml up -d --build repoio-console
       - run: ./scripts/smoke-m1.sh
       - if: failure()
         run: docker compose -f docker/compose/dev.yml logs --no-color
@@ -57,10 +60,17 @@ jobs:
       - run: docker compose -f docker/compose/dev.yml build
       - run: docker compose -f docker/compose/dev.yml up -d
       - run: ./scripts/e2e-trial.sh
+      - name: console in the browser (English and Arabic)
+        run: |
+          cd tests/e2e/console && npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+          mkdir -p /tmp/shots && SHOTS=/tmp/shots node console.e2e.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: console-screenshots, path: /tmp/shots, if-no-files-found: ignore}
       - if: failure()
         run: |
           docker compose -f docker/compose/dev.yml ps -a
-          for s in catalog-init repoio-init lakekeeper repoio-ingest repoio-stream trino repoio-service airflow; do
+          for s in catalog-init repoio-init lakekeeper repoio-ingest repoio-stream trino repoio-service repoio-console airflow; do
             echo "===== $s"; docker compose -f docker/compose/dev.yml logs --no-color --tail 200 $s; done
       - if: always()
         run: docker compose -f docker/compose/dev.yml down -v

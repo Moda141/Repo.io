@@ -24,7 +24,7 @@ sap.ui.define([
 	var KEY = "repoio-proto-tour-v2-";
 
 	var ROLE_GROUP = { ADMIN: "admin", API_ADMIN: "admin", DATA_ENGINEER: "admin", TEMPLATE_AUTHOR: "author", REQUESTER: "author",
-		STEWARD_CUSTOMER: "steward", STEWARD_VENDOR: "steward", STEWARD_PRODUCT: "steward", HR_STEWARD: "steward", STORE_STEWARD: "steward" };
+		STEWARD: "steward", STEWARD_CUSTOMER: "steward", STEWARD_VENDOR: "steward", STEWARD_PRODUCT: "steward", HR_STEWARD: "steward", STORE_STEWARD: "steward" };
 	var byId = function (id) { return function (c) { return c.byId(id); }; };
 
 	var TOURS = {

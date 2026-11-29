@@ -224,8 +224,16 @@ services:
       REPOIO_BOOTSTRAP_ADMIN_PASSWORD: admin
       REPOIO_TRINO_URL: jdbc:trino://trino:8080/lake
     ports:
-    - 127.0.0.1:8585:8585
     - 127.0.0.1:8586:8586
+  repoio-console:
+    image: ghcr.io/moda141/repoio-console:${REPOIO_VERSION:-edge}
+    ports:
+    - 127.0.0.1:8585:8080
+    depends_on:
+      repoio-service:
+        condition: service_started
+      repoio-ingest:
+        condition: service_started
   repoio-ingest:
     image: ghcr.io/moda141/repoio-ingest:${REPOIO_VERSION:-edge}
     environment:

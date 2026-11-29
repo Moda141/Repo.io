@@ -1,0 +1,9 @@
+{
+  "name": "repoio-console-e2e",
+  "private": true,
+  "description": "Browser test of the Repo.io console against the running local stack (scripts/e2e-trial.sh runs first).",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": { "test": "node console.e2e.mjs" },
+  "dependencies": { "playwright": "1.49.1" }
+}

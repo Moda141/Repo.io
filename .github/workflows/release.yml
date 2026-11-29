@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        image: [service, ingest, stream, airflow]  # console joins with M4
+        image: [service, ingest, stream, airflow, console]
     steps:
       - uses: actions/checkout@v4
       - uses: docker/login-action@v3

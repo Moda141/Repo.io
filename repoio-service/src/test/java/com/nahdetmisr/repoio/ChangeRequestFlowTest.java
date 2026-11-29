@@ -210,6 +210,10 @@ class ChangeRequestFlowTest {
     assertThat(requester.get("/api/v1/schemas/vendor").body().path("$id").asText())
         .isEqualTo("https://repoio.io/schemas/entity/vendor.json");
     assertThat(requester.get("/api/v1/schemas/planets").status()).isEqualTo(404);
+    JsonNode resolved = requester.get("/api/v1/schemas/customer?resolved=true").body();
+    assertThat(resolved.at("/properties/salesAreas/items/properties/division").isObject()).isTrue();
+    assertThat(resolved.at("/properties/address/properties/city").isObject()).isTrue();
+    assertThat(resolved.toString()).doesNotContain("../type/");
     JsonNode report = requester.post("/api/v1/entities/employee/validate", Map.of("nameEn", "Mona")).body();
     assertThat(report.path("valid").asBoolean()).isFalse();
     assertThat(requester.get("/api/v1/goldenRecords/vendor/GR-V-000001").status()).isEqualTo(503);
