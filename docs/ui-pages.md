@@ -44,6 +44,12 @@
    listing them, empty optional ones under "Show more"; a banner when a
    change request is open on the record) and a column-level lineage page
    for one customer. Numbers use Latin digits in both languages.
+   Sensitive values (phones, tax numbers, national IDs, email —
+   ADR-0022 amendment) are masked (`010•••••567`) unless the user or
+   their team has access to the repository; a restricted value is shown
+   one at a time with a reason, audited; masked values are not searchable.
+   The repository page lists who has access (*Sensitive data access*,
+   edited by an owner) and each attribute's classification.
 
 3. **Feeds** — the awareness surface; one page, two tabs:
    **Activity** — an event-driven stream for the domains the user can

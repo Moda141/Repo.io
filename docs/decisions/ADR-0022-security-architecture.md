@@ -1,7 +1,9 @@
 # ADR-0022 — Security architecture: RBAC + ABAC, row and column security, masking, service identity, immutable audit, secret rotation
 
 - Status: **accepted** (2026-11-26, Mohamed) — raised by the architecture
-  review (point D). Components chosen in ADR-0024.
+  review (point D). Components chosen in ADR-0024. **Amended** 2026-11-29
+  (Mohamed): unmasking is granted per repository — see
+  [Amendment 2026-11-29](#amendment-2026-11-29--sensitive-data-access-per-repository).
 - Amends:
   - ARCHITECTURE.md (a security section; §2.5 federation access);
   - ADR-0006 (which tables data platforms may read directly);
@@ -196,3 +198,41 @@ default.
 - Retention per audit event type, with Legal (proposed: about 7 years for
   change and approval events, 1–2 years for reads of restricted data;
   checked against Egypt's Personal Data Protection Law, No. 151 of 2020).
+
+## Amendment 2026-11-29 — sensitive data access per repository
+
+Context: customer data owners want sensitive customer values (phones,
+tax numbers, national IDs, email) hidden from everyone except the people
+who work with a given repository — a person granted the Customer domain
+for one business line should not read another line's customer phones.
+
+Decision:
+
+1. **Who sees a sensitive value is part of the repository's access.**
+   Each repository keeps a list of **named users and teams** with
+   *sensitive data access* (never a department, as for template
+   authoring in ADR-0009). The list lives in the control plane; a
+   repository owner adds and removes entries; every change is audited.
+2. **Confidential** fields are shown unmasked to people on the list and
+   masked for everyone else. **Restricted** fields stay masked even for
+   people on the list; they reveal one value with a reason, and each
+   reveal is audited (§4 unchanged).
+3. The rule applies everywhere a value leaves the platform: record pages,
+   lists, comparisons, survivorship and source values, history, lineage,
+   exports, reports, broadcasts, search and MCP tools. Masked values are
+   **not searchable** — a search by phone or national ID finds a record
+   only for people with access to its repository.
+4. Masking still happens in `repoio-service` and Trino before data leaves
+   them (OPA evaluates the repository list with the field's
+   classification); the console never receives the clear value.
+5. Derived attributes inherit the highest classification of their inputs
+   (for example the list of all phone numbers is confidential).
+6. Domain grants are unchanged: they still decide which repositories and
+   records a person sees at all; repository access only decides whether
+   sensitive values in them are masked.
+
+Consequence: the repository page gains a **Sensitive data access** tab
+(classified attributes, who has access, add or remove); the attributes
+tab shows each attribute's classification and masking rule; the
+prototype seeds the lists in `model/users.json` (`sensitiveAccess`).
+

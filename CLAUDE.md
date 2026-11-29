@@ -333,7 +333,9 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   ADR-0020: transactions across the planes — outbox, one writer per
   golden table, optimistic locking, base versions; ADR-0021: write-back
   asynchronous and idempotent, with retries and Failed/Conflict tasks;
-  ADR-0022: security — RBAC + ABAC, row/column security, masking,
+  ADR-0022: security — RBAC + ABAC, row/column security, masking
+  (sensitive values unmasked only for users and teams with access to the
+  repository),
   workload identity, immutable audit, secret rotation; ADR-0023: the
   ontology as the semantic binding layer; ADR-0024: production stack
   additions — Debezium outbox, Polaris catalog, Resilience4j, OPA, Azure
