@@ -48,8 +48,12 @@ sleep 40
 check_golden
 echo "   ok: idempotent"
 
-echo "6. engine matrix: table format version"
-sql "SELECT value FROM lake.golden.\"customer\$properties\" WHERE key = 'format-version'" || true
+echo "6. engine matrix: every table is Iceberg format v3 (Spark 4.0.1 + Iceberg 1.10 write, Trino 483 reads)"
+for t in raw.customer staged.customer quarantine.customer matched.customer_pairs golden.customer golden.customer_xref golden.customer_change_log; do
+  $COMPOSE exec -T trino trino --execute "SHOW CREATE TABLE lake.$t" 2>/dev/null | grep -q "format_version = 3" \
+    || { echo "FAILED: lake.$t is not format version 3"; exit 1; }
+done
+echo "   ok: all 7 tables are Iceberg v3, written by Spark and read by Trino"
 
 echo "7. golden records through the API (Trino)"
 MID=$(sql "SELECT master_id FROM lake.golden.customer WHERE contains(source_keys, 'c4c:E2E-1001')")
