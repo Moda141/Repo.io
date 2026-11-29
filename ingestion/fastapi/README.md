@@ -1,44 +1,19 @@
-# ingestion/fastapi
+# repoio-ingest (ingestion/fastapi)
 
-Push-ingest API for Repo.io, built on **FastAPI** (Python 3.11).
+> Status: **in-progress** — upload and records push work end to end in CI; the C4C pull DAG is written and not yet
+> run against a real tenant.
+> Milestone: M2 · Owner domain: ingestion
 
-Source systems that can push events in real time land here. The service
-validates each payload against the matching JSON Schema from
-`repoio-spec/`, writes it to the Kafka `raw.<entity>` topic, and acks the
-caller. From Kafka onward, `repoio-stream` takes over.
+Push ingest: `POST /ingest/v1/customer/files` (C4C export, .xlsx/.csv, mapped by `repoio_ingest/mappings/c4c_customer.yaml`),
+`POST /ingest/v1/customer/records` (JSON), `GET /ingest/v1/batches[/{id}/errors]`. Every call needs a Repo.io session
+with the STEWARD or ADMIN role. Valid accounts go to the Kafka topic `raw.customer` with provenance and an idempotency
+key; batches and rejected rows are recorded in the control plane (`ingest_batch`).
 
-## Primary callers
-
-- **SAP C4C** — webhook per Business Partner change
-- **Internal apps** — any Nahdet Misr system that wants to publish a
-  master-data event
-- **Outbox consumer** — writes `changes.<entity>` back to SAP C4C
-
-## Endpoints (M2)
-
-```
-POST /v1/ingest/{entity}            # single record
-POST /v1/ingest/{entity}/batch      # up to 1000 records
-GET  /v1/ingest/{entity}/schema     # returns JSON Schema from repoio-spec
-GET  /healthz                       # liveness
-GET  /readyz                        # Kafka + catalog reachable
+```bash
+pip install -e ".[dev]" && pytest -q tests      # tests
+docker build -f docker/ingest.Dockerfile .      # image
 ```
 
-Auth: Entra ID (service principal) in prod; API key in dev.
-
-## Layout (to be filled during M2)
-
-```
-app/
-  main.py                 # FastAPI entrypoint
-  routes/
-    ingest.py
-    health.py
-  core/
-    schema_loader.py      # loads schemas from repoio-spec
-    kafka_producer.py
-    auth.py
-  tests/
-pyproject.toml
-Dockerfile
-```
+The live C4C pull is the Airflow DAG `customer__customer-master__sync__c4c_customer_pull`
+(`ingestion/airflow/dags/customer/customer-master/sync/`), paused until `C4C_BASE_URL`, `C4C_USERNAME` and
+`C4C_PASSWORD` are set.

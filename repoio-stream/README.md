@@ -1,34 +1,50 @@
 # repoio-stream
 
-Apache Spark Structured Streaming jobs for the MDM pipeline.
+> Status: **in-progress** — the customer mastering job runs end to end in CI (upload → raw → staged → Splink match →
+> survivorship → golden in Iceberg, read back through Trino). Open: OR-Tools suggestions, OpenSearch projection,
+> ADR-0011 benchmark at 1 M records, precision/recall on the business owner's labelled pairs.
+> Milestone: M2 (raw) · M3 (mastering)
+> Owner domain: streaming
 
-## Jobs
+## Purpose
 
-| Job            | Input topic         | Output topic          | Iceberg table       |
-|----------------|---------------------|-----------------------|---------------------|
-| `standardise`  | `raw.<entity>`      | `staged.<entity>`     | `staged.<entity>`   |
-| `dq`           | `staged.<entity>`   | `staged.<entity>`     | — (gates bad rows)  |
-| `match`        | `staged.<entity>`   | `matched.<entity>`    | `matched_pairs`     |
-| `survive`      | `matched.<entity>`  | `golden.<entity>`     | `golden.<entity>`   |
-| `change_log`   | `golden.<entity>`   | `changes.<entity>`    | `change_log`        |
+PySpark Structured Streaming (Spark 4.0.1, Iceberg 1.10, Lakekeeper REST catalog) that masters customers:
+`raw.customer` topic → Iceberg `raw.customer` → standardise + Great Expectations gate → `staged.customer` (or
+`quarantine.customer`) → Splink scoring → `matched.customer_pairs` → survivorship → `golden.customer`,
+`golden.customer_xref`, `golden.customer_change_log`, topic `changes.customer`. Approved change requests (M1) are
+applied as steward source records and moved to `Deployed`. It is the only writer of the golden tables (ADR-0020).
 
-- Matching uses **Splink** (probabilistic record linkage)
-- DQ uses **Great Expectations** suites generated from the entity schemas
-- Survivorship rules are configurable per entity (per field: `source priority`,
-  `longest`, `most recent`, `highest confidence`)
+## Entry points
 
-## Layout (to be filled during M3)
+| Entry point | What it is |
+|-------------|------------|
+| `python/repoio_stream/job.py` | the streaming queries (ingest, master, approved-requests timer) |
+| `python/repoio_stream/standardise.py` | Arabic name normalisation, Egyptian phones → E.164, blocking keys |
+| `python/repoio_stream/dq.py` | the customer gate suite on Great Expectations (hold / flag) |
+| `python/repoio_stream/match.py` | Splink settings, incremental scoring, clustering (golden records never auto-merged) |
+| `python/repoio_stream/survivorship.py` | versioned survivorship rules and the change list |
+| `config/customer.yaml` | versioned rules: DQ expectations, Splink thresholds and m/u values, source priority |
 
+## Build / run / test
+
+```bash
+docker build -f docker/stream.Dockerfile .          # image (jars resolved at build time, never at runtime)
+make dev                                            # the whole stack; this job runs in repoio-stream
+cd repoio-stream && PYTHONPATH=python pytest -q python/tests   # unit tests (needs requirements.lock)
+./scripts/e2e-trial.sh                              # end to end against the running stack
 ```
-src/main/
-  python/              # PySpark jobs (preferred for M3)
-  scala/               # Scala jobs (optional, for high-throughput paths)
-  resources/
-    rules/
-      customer-survivorship.yml
-      vendor-survivorship.yml
-    expectations/
-      customer.ge.yml
-docker/
-  spark-worker.Dockerfile
-```
+
+## Configuration
+
+| Variable | Purpose | Default |
+|----------|---------|---------|
+| `REPOIO_KAFKA_BOOTSTRAP` | Kafka | `kafka:9092` |
+| `REPOIO_CATALOG_URI`, `REPOIO_WAREHOUSE` | Iceberg REST catalog | Lakekeeper, `repoio` |
+| `REPOIO_S3_*` | object storage endpoint and keys (Key Vault / ADLS on AKS) | local SeaweedFS |
+| `REPOIO_DB_DSN` | control plane, for approved change requests | — |
+| `REPOIO_ICEBERG_FORMAT_VERSION` | table format | `3` |
+| `REPOIO_SPARK_CORES`, `REPOIO_SPARK_MEMORY`, `REPOIO_MAX_OFFSETS`, `REPOIO_TRIGGER` | sizing | 4, 3g, 20000, 10 s |
+
+## Related specs
+
+`openspec/changes/lakehouse-foundation`, `openspec/changes/mdm-processing-m3`, ADR-0011, ADR-0020, ADR-0027.

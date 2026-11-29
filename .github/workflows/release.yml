@@ -1,10 +1,10 @@
 name: release
 # Publishes the Repo.io images to GitHub Container Registry and the one-file quickstart.
-#   main  → images tagged edge
-#   v*    → images tagged with the version + a GitHub release carrying docker-compose.yml
+#   v* tag           → images tagged with the version + a GitHub release carrying docker-compose.yml
+#   manual dispatch  → images tagged edge
+# Run only on purpose: publishing images and releases is a decision for the repository owner.
 on:
   push:
-    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 permissions:

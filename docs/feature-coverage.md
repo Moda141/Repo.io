@@ -23,7 +23,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done (verified) ·
 
 | # | Area | Page / feature (prototype) | Contract | Backend | Console | Status |
 |---|------|----------------------------|----------|---------|---------|--------|
-| 1 | Access | **Sign-in page**: user name, password, language, forgot / change password, lockout, first-sign-in password change | ADR-0026 | M1 (local accounts) · M5 (Entra ID on the same page) | M4 | 🟨 API done in M1 slice 1 (sign-in, lockout, first-start admin, password change); page in M4 |
+| 1 | Access | **Sign-in page** (console sign-in calls the API — repoio-ui/console): user name, password, language, forgot / change password, lockout, first-sign-in password change | ADR-0026 | M1 (local accounts) · M5 (Entra ID on the same page) | M4 | 🟨 API done in M1 slice 1 (sign-in, lockout, first-start admin, password change); page in M4 |
 | 2 | Home | Counts per domain, my open items, pipeline health, inbox badge, pinned announcement strip, welcome banner | ui-pages §1, J1 | M1 (requests) · M3 (golden counts, health) · M4 (announcements) | M4 | ⬜ |
 | 3 | Home | Guided tours per role, page tours, preview as another role, best-practice guide per page, user guide | prototype shell | M4 (per-user "seen" flags in the profile API) | M4 | ⬜ |
 | 4 | Feeds | Activity stream (permission-filtered), follow domain / record, Announcements tab | ui-pages §3, J13, ADR-0012 | M3 (activity projection over existing events) · M4 | M4 | ⬜ |
@@ -37,7 +37,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done (verified) ·
 | 12 | Domains | Create domain = request to platform admins; Create repository (draft → sources → match model → publish); Add data source | ui-pages §4 | M1 (registry) · M9 (sources) | M4 | ⬜ |
 | 13 | Domains | Repository page (general, attributes with matching role and survivorship, golden records, data sources, tables, **sensitive data access** and classification) | ui-pages §4, ADR-0022 amendment | M1 · M3 · M5 (access) | M4 | ⬜ |
 | 14 | Domains | Source table page (Datasphere pattern: columns, associations, DQ review, dependents, data preview with errors) | ui-pages §4 | M2 | M4 | ⬜ |
-| 15 | Golden records | List per entity: repository choice, KPIs, visual / compact filters, editing-status tabs, compare 2–3 records, open-CR link, "Request a change" | ui-pages §2, J2 | M1 (501 until M3) · M3 (Iceberg reads) | M4 | 🟨 Customer contract + validation done; reads 501 until M3 |
+| 15 | Golden records | List per entity: repository choice, KPIs, visual / compact filters, editing-status tabs, compare 2–3 records, open-CR link, "Request a change" | ui-pages §2, J2 | M1 (501 until M3) · M3 (Iceberg reads) | M4 | 🟨 backend done: list, search, stats, record with sources and change log (Trino); console wiring open |
 | 16 | Golden records | Record object page: one DQ score with rating and match confidence, provenance behind "Show sources", missing required values, open-CR banner, history, relationships, masking with audited reveal | ui-pages §2, ADR-0022 | M3 · M5 (masking, reveal audit) | M4 | ⬜ |
 | 17 | Golden records | Column-level lineage page | ui-pages §2 | M3 | M4 | ⬜ |
 | 18 | Requests | Open change requests: tabs, visual / compact filters, saved views, bulk delegation of my tasks, age, SLA | ui-pages §4, J4, ADR-0019 | M1 (states, filters) · M7 (steps, SLA, delegation) | M4 | 🟨 states, filters (mine, waiting for me), optimistic locking done |
@@ -65,8 +65,8 @@ Status: ⬜ not started · 🟨 in progress · ✅ done (verified) ·
 | 40 | Admin | Audit log: filters, before / after, open object, CSV export | J18 | M1 (append-only tables) · M5 (hash chain, WORM) | M4 | 🟨 append-only request and sign-in audit done |
 | 41 | Integration | Connections: C4C, ERP / HANA, SQL Server, CSV / Excel, custom REST API; token in the secret store, health, used by | ADR-0016 | M9 | M9 | ⬜ |
 | 42 | Integration | API management: catalog, access tokens (Admin only), webhooks, MCP exposure, usage & limits; API reference (Swagger UI) | J16 | M1 (OpenAPI) · M5 | M4 | ⬜ |
-| 43 | Integration | Data sync: configurations, schedules, field mappings | ADR-0007, ADR-0008 | M2 · M9 | M4 | ⬜ |
-| 44 | Integration | Data jobs: runs and streams, run page, consumer lag, replay | J10 | M2 · M3 · M6 | M4 | ⬜ |
+| 43 | Integration | Data sync: configurations, schedules, field mappings | ADR-0007, ADR-0008 | M2 · M9 | M4 | 🟨 C4C mapping (YAML) + C4C pull DAG written, not yet run on a tenant |
+| 44 | Integration | Data jobs: runs and streams, run page, consumer lag, replay | J10 | M2 · M3 · M6 | M4 | 🟨 upload batches + rejected rows API done (`/ingest/v1/batches`); stream status open |
 
 ## Cross-cutting
 
