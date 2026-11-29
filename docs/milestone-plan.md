@@ -356,6 +356,12 @@ and API contracts preserved — demonstrated via the parity checklist.
 - [ ] No unrestricted endpoint (including SPARQL) reachable by agents.
 - [ ] Agent writes follow the governed path (ChangeRequest flow) per the
       approved spec.
+- [ ] `prompt_shield` sidecar in the `repoio-mcp` pod (ADR-0025): every
+      tool response tokenized after OPA and masking, Arabic and English,
+      structured fields and free text; tokens restored server-side only,
+      within the session and for a user OPA allows; the session vault
+      never persisted or logged; fail closed when the shield is down;
+      added latency per call measured.
 - [ ] Template visibility enforced server-side with real identities: a
       user without a domain grant receives no templates for it from the
       API — verified with a direct call, and the template-authoring role
@@ -382,8 +388,9 @@ and API contracts preserved — demonstrated via the parity checklist.
       identities or passwords; link state and validity are enforced.
 - [ ] Roles assigned on Department, Team or User only; effective roles =
       direct ∪ team ∪ department, verified with a direct API call after a
-      team move; sensitive roles (Admin, API access administration,
-      template authoring) rejected on org units by the API.
+      team move; Admin and API access administration rejected on org
+      units by the API, template authoring accepted on a team and
+      rejected on a department (ADR-0009 amendment).
 - [ ] Custom roles (Admin only): permissions only from the server's
       catalog; sensitivity derived from permissions; a change that makes
       a role sensitive is rejected while it sits on an org unit; delivered

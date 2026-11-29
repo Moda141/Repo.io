@@ -31,7 +31,16 @@ description: Use when working on Repo.io AI-agent access — the MCP server, too
 5. **Deny by default.** A tool not explicitly granted to a role is
    unavailable to that role. Registration in the tool registry is not
    authorization.
-6. **Write operations go through governed paths.** Agent writes to golden
+6. **Personal data reaches the model as tokens only** (ADR-0025). Every
+   tool response passes through the `prompt_shield` sidecar after the OPA
+   check and ADR-0022 masking: detected values (phones, national IDs, tax
+   numbers, emails, IBANs, addresses, names in free text — Arabic and
+   English) become session tokens such as `⟦PHONE_3⟧`; tokens in tool
+   arguments are restored inside the pod and the call goes on only if OPA
+   allows that user the value. The token map stays in the shield's memory
+   for the session — never in a database, a log or the audit (which keeps
+   token types and counts). If the shield is down, the tool call fails.
+7. **Write operations go through governed paths.** Agent writes to golden
    records should create ChangeRequests or follow the governed update
    flow — not raw UPDATE semantics, unless the approved spec says
    otherwise for a specific tool.
@@ -59,6 +68,9 @@ description: Use when working on Repo.io AI-agent access — the MCP server, too
   trail with the initiating user identity.
 - No tool in the registry can be invoked without passing the
   authorization layer (enumerate tools and probe each).
+- No MCP response contains a clear classified value or a detected
+  free-text value; a token round-trips only within its session and for a
+  user allowed the value; with the shield stopped, every tool call fails.
 
 ## Common pitfalls
 

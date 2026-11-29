@@ -51,6 +51,7 @@ Migrate screen by screen, but OpenUI5 is the final frontend architecture.
 | UI integrations       | BPMN.js, Monaco Editor, ECharts, Cytoscape.js        | `repoio-ui/` integrations          |
 | Python execution      | Isolated worker containers for workflow Script steps (ADR-0004) | `repoio-python-runtime/` *(new)* |
 | AI agent interface    | **MCP** server (JDK)                                 | `repoio-mcp/`                      |
+| PII shield for agents | **`prompt_shield`** sidecar: detect + tokenize (ADR-0025) | `repoio-mcp/` pod                 |
 | Pipelines             | **Airflow 3.4** DAGs in domain → repository folders (ADR-0005) | `repoio-airflow-apis/`   |
 | Infra                 | **Kubernetes operator** (CRD: `Repository`)          | `repoio-k8s-operator/`             |
 | Distribution          | Docker images + Helm charts                          | `repoio-dist/`, `docker/`          |

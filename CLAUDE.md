@@ -100,6 +100,7 @@ introduce a parallel technology without an approved ADR.
 | Ontology | **Apache Jena** (Fuseki, TDB2, SHACL, bounded reasoning) |
 | Broadcast export rendering | **Node** worker: ECharts server-side rendering, headless Chromium (PDF), `pptxgenjs`, `exceljs` (ADR-0003); mail via corporate SMTP relay |
 | AI agent interface | **MCP** server (JDK) |
+| PII shield for agents | **`prompt_shield`** (team library, sidecar in the `repoio-mcp` pod): detects and tokenizes personal data in every MCP tool response, Arabic and English; values restored server-side only (ADR-0025) |
 | Scheduler | **Apache Airflow 3.4** (patch pinned at M2); DAGs in `dags/<domain>/<repository>/<kind>/` folders (ADR-0005) |
 | Metadata store | Postgres 15 (control plane) + Iceberg (data plane) |
 | Search | **OpenSearch** (pinned, `repoio-shaded-deps`) — metadata + discovery-only golden-record search projection, Arabic analyser (ADR-0014) |
@@ -213,6 +214,9 @@ rule has a reason — understand it, then follow it.
 9. **Agents never bypass authorization.** MCP tools and SPARQL endpoints
    are permission-filtered per user. No unrestricted endpoint may serve an
    AI agent, and no shared "agent identity" replaces per-user scopes.
+   Every MCP response passes through `prompt_shield` (ADR-0025): agents
+   get tokens for personal data, never values, and a call fails rather
+   than skip the shield.
 10. **No invented secrets, hosts, ports or credentials.** Use environment
     placeholders and ask the user for real values.
 11. **When blocked or unsure, stop and ask.** Silently changing an
@@ -339,7 +343,9 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   workload identity, immutable audit, secret rotation; ADR-0023: the
   ontology as the semantic binding layer; ADR-0024: production stack
   additions — Debezium outbox, Polaris catalog, Resilience4j, OPA, Azure
-  Key Vault, Istio ambient). Platform KPIs and their targets:
+  Key Vault, Istio ambient); ADR-0025: `prompt_shield` in the MCP layer —
+  agent tool responses carry tokens, never personal data, and fail
+  closed. Platform KPIs and their targets:
   `docs/architecture/kpis.md`.
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
