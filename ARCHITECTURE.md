@@ -72,6 +72,15 @@ README does not imply that they have already been implemented.
 
 ---
 
+## Architecture at a glance
+
+![Repo.io architecture: serving and governance, ingest, Kafka, the Spark mastering engine, Apache Iceberg, the Postgres control plane and the OpenSearch search projection](docs/readme/architecture.webp)
+
+Source: `docs/readme/architecture.py` (regenerate with
+`python3 docs/readme/architecture.py && node docs/readme/render-architecture.js .`).
+
+---
+
 ## 2. The two reference diagrams, mapped
 
 ### 2.1 Index in Apache Iceberg → `repoio-catalog`

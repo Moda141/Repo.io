@@ -23,7 +23,8 @@ fs.writeFileSync(path.join(work, 'diagrams.html'), html);
   await p.goto('file://' + path.join(work, 'diagrams.html'));
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(400);
-  for (const [id, name] of [['arch', 'architecture'], ['master', 'mastering-funnel'], ['change', 'governed-path'], ['collab', 'collaboration-orbit'], ['sap', 'sap-two-way'], ['iceberg', 'built-on-iceberg-v3'], ['icev3', 'iceberg-v3-speed'], ['conn', 'connections']]) {
+  // The architecture diagram is drawn by architecture.py (render-architecture.js); the #arch board is kept for reference only.
+  for (const [id, name] of [['master', 'mastering-funnel'], ['change', 'governed-path'], ['collab', 'collaboration-orbit'], ['sap', 'sap-two-way'], ['iceberg', 'built-on-iceberg-v3'], ['icev3', 'iceberg-v3-speed'], ['conn', 'connections']]) {
     const png = path.join(work, name + '.png');
     await p.locator('#' + id).screenshot({path: png, omitBackground: true});
     const out = path.join(repo, 'docs/readme', name + '.webp');

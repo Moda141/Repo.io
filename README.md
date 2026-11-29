@@ -49,7 +49,7 @@ workflows.
 
 ## Architecture
 
-<p align="center"><img src="docs/readme/architecture.webp" alt="Repo.io architecture in 8 steps: connect sources, ingest, stream through Kafka, check, match, master into Iceberg, govern from the control plane, and serve applications, AI agents, stewards and BI" width="100%"></p>
+<p align="center"><img src="docs/readme/architecture.webp" alt="Repo.io architecture: stewards, applications, AI agents and BI tools use the serving and governance layer (OpenUI5 console, repoio-service, MCP server, Flowable, OPA, ontology) and Trino; sources are ingested by scheduled pulls and a push API into Kafka, mastered by Spark (standardise, match with Splink, survive) into Apache Iceberg; Postgres is the control plane and OpenSearch the search projection; approved changes are written back to SAP" width="100%"></p>
 
 - **Two planes.** Iceberg is the data plane (raw, staged, matched and golden
   records, change log, audit). Postgres is the control plane (models, rules,
