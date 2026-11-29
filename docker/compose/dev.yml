@@ -208,6 +208,8 @@ services:
       C4C_BASE_URL: ${C4C_BASE_URL:-}
       C4C_USERNAME: ${C4C_USERNAME:-}
       C4C_PASSWORD: ${C4C_PASSWORD:-}
+    # Company root certificates for HTTPS inspection (docker/airflow/entrypoint.sh); the folder may stay empty.
+    volumes: ["${REPOIO_CERTS_DIR:-../../certs}:/opt/repoio/certs:ro"]
     ports: ["127.0.0.1:8081:8080"]
     depends_on:
       postgres: {condition: service_healthy}

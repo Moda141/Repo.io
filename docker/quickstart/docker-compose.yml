@@ -1,10 +1,11 @@
-# Repo.io quickstart edge — one file, one command:
-#   1. Download this file:  curl -sSLO https://github.com/Moda141/Repo.io/releases/download/edge/docker-compose.yml
+# Repo.io quickstart v0.4.2 — one file, one command:
+#   1. Download this file:  curl -sSLO https://github.com/Moda141/Repo.io/releases/download/v0.4.2/docker-compose.yml
 #   2. Start everything:    docker compose up -d        (first start pulls the images; give it a few minutes)
 #   3. Open the console:    http://localhost:8585 and sign in with admin / admin — you are asked for a new password.
 # Needs Docker with about 12 GB of memory. Ports are bound to 127.0.0.1 only. For a laptop trial, not production.
 # Live SAP C4C pull: set C4C_BASE_URL, C4C_USERNAME and C4C_PASSWORD (a read-only technical user) before step 2,
-# then turn on the DAG in Airflow (http://localhost:8081).
+# then turn on the DAG in Airflow (http://localhost:8081). On a company network that inspects HTTPS, put its root
+# certificate (.crt, .pem or .cer) in a certs folder next to this file.
 name: repoio
 x-db:
   REPOIO_DB_USER: ${REPOIO_DB_USER:-repoio}
@@ -212,7 +213,7 @@ services:
       timeout: 5s
       retries: 40
   repoio-service:
-    image: ghcr.io/moda141/repoio-service:${REPOIO_VERSION:-edge}
+    image: ghcr.io/moda141/repoio-service:${REPOIO_VERSION:-v0.4.2}
     depends_on:
       postgres:
         condition: service_healthy
@@ -226,7 +227,7 @@ services:
     ports:
     - 127.0.0.1:8586:8586
   repoio-console:
-    image: ghcr.io/moda141/repoio-console:${REPOIO_VERSION:-edge}
+    image: ghcr.io/moda141/repoio-console:${REPOIO_VERSION:-v0.4.2}
     ports:
     - 127.0.0.1:8585:8080
     depends_on:
@@ -235,7 +236,7 @@ services:
       repoio-ingest:
         condition: service_started
   repoio-ingest:
-    image: ghcr.io/moda141/repoio-ingest:${REPOIO_VERSION:-edge}
+    image: ghcr.io/moda141/repoio-ingest:${REPOIO_VERSION:-v0.4.2}
     environment:
       REPOIO_SERVICE_URL: http://repoio-service:8585
       REPOIO_KAFKA_BOOTSTRAP: kafka:9092
@@ -250,7 +251,7 @@ services:
       repoio-service:
         condition: service_started
   repoio-stream:
-    image: ghcr.io/moda141/repoio-stream:${REPOIO_VERSION:-edge}
+    image: ghcr.io/moda141/repoio-stream:${REPOIO_VERSION:-v0.4.2}
     environment:
       REPOIO_S3_ENDPOINT: http://seaweedfs:8333
       REPOIO_S3_ACCESS_KEY: ${REPOIO_S3_ACCESS_KEY:-repoio-local}
@@ -274,7 +275,7 @@ services:
         condition: service_started
     restart: unless-stopped
   airflow:
-    image: ghcr.io/moda141/repoio-airflow:${REPOIO_VERSION:-edge}
+    image: ghcr.io/moda141/repoio-airflow:${REPOIO_VERSION:-v0.4.2}
     command:
     - standalone
     environment:
@@ -286,6 +287,8 @@ services:
       C4C_BASE_URL: ${C4C_BASE_URL:-}
       C4C_USERNAME: ${C4C_USERNAME:-}
       C4C_PASSWORD: ${C4C_PASSWORD:-}
+    volumes:
+    - ${REPOIO_CERTS_DIR:-./certs}:/opt/repoio/certs:ro
     ports:
     - 127.0.0.1:8081:8080
     depends_on:

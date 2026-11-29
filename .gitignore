@@ -53,3 +53,6 @@ docker/docker-compose-quickstart/docker-volume
 # Logs
 *.log
 logs/
+
+# Company root certificates for the local Docker setup
+/certs/

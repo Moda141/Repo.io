@@ -60,6 +60,15 @@ jobs:
       - run: docker compose -f docker/compose/dev.yml build
       - run: docker compose -f docker/compose/dev.yml up -d
       - run: ./scripts/e2e-trial.sh
+      - name: airflow trusts a company root certificate from the certs folder
+        run: |
+          sudo mkdir -p certs && sudo openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/ci.key -out certs/ci-root.pem -days 1 -subj "/CN=Repo.io CI Inspection Root"
+          docker compose -f docker/compose/dev.yml restart airflow
+          for i in $(seq 1 60); do curl -fsS http://localhost:8081/api/v2/monitor/health >/dev/null 2>&1 && break; sleep 5; done
+          curl -fsS http://localhost:8081/api/v2/monitor/health
+          B=$(docker compose -f docker/compose/dev.yml exec -T airflow sh -c 'tr "\0" "\n" < /proc/1/environ' | sed -n 's/^REQUESTS_CA_BUNDLE=//p')
+          test -n "$B"
+          docker compose -f docker/compose/dev.yml exec -T airflow python -c "import ssl; n=[c for c in ssl.create_default_context(cafile='$B').get_ca_certs() if 'Repo.io CI' in str(c['subject'])]; assert n, 'certificate missing'; print('trusted:', n[0]['subject'])"
       - name: console in the browser (English and Arabic)
         run: |
           cd tests/e2e/console && npm install --no-audit --no-fund && npx playwright install --with-deps chromium

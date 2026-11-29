@@ -39,6 +39,9 @@ curl -sSLO {{REPO}}/releases/download/v0.4.1/docker-compose.yml</code></pre>
 C4C_USERNAME=...
 C4C_PASSWORD=...</code></pre>
 <pre data-lang="bash"><code>docker compose up -d</code></pre>
+<p><code>C4C_BASE_URL</code> takes the tenant address (<code>https://myXXXXXX.crm.ondemand.com</code>) or the OData service root; a collection URL copied from the browser works too.</p>
+<h3>On a company network that inspects HTTPS</h3>
+<p>If the pull fails with <i>the C4C certificate is not trusted</i>, put the network's root certificate (<code>.crt</code>, <code>.pem</code> or <code>.cer</code>, from IT or from the browser's padlock → certificate → the top of the chain → Export) in a <code>certs</code> folder next to <code>docker-compose.yml</code> and run <code>docker compose up -d</code> again. Certificate checks stay on.</p>
 
 <h2>Stop, update or start over</h2>
 <pre data-lang="bash"><code>docker compose down          # stop, keep the data
