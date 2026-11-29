@@ -110,8 +110,8 @@ public class UserStore {
   public void audit(Handle h, String username, UUID userId, String event, boolean success, String detail,
       String client) {
     h.createUpdate("INSERT INTO auth_event (username, user_id, event, success, detail, client_address) "
-            + "VALUES (:u, :id, :e, :s, :d, :c)")
-        .bind("u", username == null ? "" : username.toLowerCase()).bindByType("id", userId, UUID.class).bind("e", event)
+            + "VALUES (:u, CAST(:id AS uuid), :e, :s, :d, :c)")
+        .bind("u", username == null ? "" : username.toLowerCase()).bind("id", userId == null ? null : userId.toString()).bind("e", event)
         .bind("s", success).bind("d", detail).bind("c", client).execute();
   }
 
