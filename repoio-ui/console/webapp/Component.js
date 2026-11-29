@@ -2,8 +2,9 @@ sap.ui.define([
 	"sap/ui/core/UIComponent",
 	"sap/ui/model/json/JSONModel",
 	"sap/ui/Device",
+	"sap/ui/core/ResizeHandler",
 	"repoio/console/util/live"
-], function (UIComponent, JSONModel, Device, Live) {
+], function (UIComponent, JSONModel, Device, ResizeHandler, Live) {
 	"use strict";
 
 	return UIComponent.extend("repoio.console.Component", {
@@ -33,11 +34,33 @@ sap.ui.define([
 
 		/* A page whose backend is not built yet keeps its layout and shows a strip naming the milestone (model/pages.json). */
 		_pending: function (oEvent) {
+			this._fitPages(oEvent.getParameter("view"));
 			var sRoute = oEvent.getParameter("name"), oPages = this.getModel("pages"), vm = this.getModel("view"), B = this.bundle;
 			oPages.dataLoaded().then(function () {
 				var p = (oPages.getProperty("/pending") || {})[sRoute];
 				vm.setProperty("/shell/pending", !p ? "" : p.text ? B.getText(p.text) :
 					B.getText(B.hasText("p.pending." + p.milestone) ? "p.pending." + p.milestone : "p.pending.later", [p.milestone]) + " " + B.getText("p.pending.noSample"));
+			});
+		},
+
+		/* The prototype's pages get their data before the first render; here it arrives from the API afterwards. A
+		   sap.f.DynamicPage decides once, at render time, whether its content fits (white fill, no separation between the
+		   tab strip and the table card) and does not look again when the content grows. Watching the content's size keeps
+		   that decision current, so a page that scrolls looks like the prototype's. */
+		_fitPages: function (oView) {
+			if (!oView) { return; }
+			oView.findAggregatedObjects(true, function (o) { return o.isA("sap.f.DynamicPage"); }).forEach(function (oPage) {
+				if (oPage._repoioFit) { return; }
+				oPage._repoioFit = true;
+				var watch = function () {
+					var oContent = oPage.getContent(), oDom = oContent && oContent.getDomRef();
+					if (oPage._repoioFitId) { ResizeHandler.deregister(oPage._repoioFitId); oPage._repoioFitId = null; }
+					if (oDom && typeof oPage._toggleScrollingStyles === "function") {
+						oPage._repoioFitId = ResizeHandler.register(oDom, function () { oPage._toggleScrollingStyles(); });
+					}
+				};
+				oPage.addEventDelegate({ onAfterRendering: watch });
+				if (oPage.getDomRef()) { watch(); }
 			});
 		},
 
