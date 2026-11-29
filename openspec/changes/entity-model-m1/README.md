@@ -1,6 +1,6 @@
 # Change · Entity model + REST (M1) — slice 1: Customer
 
-Author: Mohamed · Status: **proposed — awaiting review** · Target: M1 (first slice)
+Author: Mohamed · Status: **in review** (decisions below) · Target: M1 (first slice)
 
 ## Summary
 
@@ -83,19 +83,28 @@ in Iceberg with M2/M3.
 
 5. **Dropwizard 4.0.17 service** (Java 17, JDBI3, Jersey, Flyway):
    - Admin health checks: database, migrations applied.
-   - Auth: OIDC bearer tokens verified against a configured issuer and
-     JWKS. Roles from a token claim: `REQUESTER`, `STEWARD`. Entra ID is
-     wired in M5 by configuration only. Locally, a pinned mock OIDC
-     server in the dev compose issues tokens; it never ships in images
-     or Helm.
+   - **Sign-in with local accounts (ADR-0026)**: one sign-in page for
+     every user; Argon2id password hashes; five failed attempts lock the
+     account for 15 minutes with a generic error; server-side sessions
+     in an `HttpOnly` cookie; every attempt audited without the password.
+     On first start the service creates `admin` with the password from
+     `REPOIO_BOOTSTRAP_ADMIN_PASSWORD`; the local Docker files set
+     `admin`, so the first sign-in is **`admin` / `admin`**, followed by
+     a prompt for a new password ("Later" allowed on dev only).
+   - **Users imported from Excel** (`.xlsx`, CSV accepted) by an Admin,
+     validated per row; each new account gets a one-time temporary
+     password shown once in the import result. Roles in this slice:
+     `ADMIN`, `REQUESTER`, `STEWARD`, assigned by an Admin.
+   - Entra ID joins the same page in M5.
 
 6. **OpenAPI 3.1 contract** authored in `repoio-spec`
    (`openapi/repoio-api.yaml`, referencing the JSON Schemas) and
    committed. The service is tested against it. The Java SDK in
    `repoio-sdk` is generated from it at build time.
 
-7. **Local Docker** (`docker/compose/dev.yml`): Postgres 15 (pinned),
-   the mock OIDC server, and the service image (multi-stage build).
+7. **Local Docker** (`docker/compose/dev.yml`): Postgres 15 (pinned)
+   and the service image (multi-stage build), serving the sign-in page
+   and the API.
    `make dev` brings it up; `make test` runs the tests. Kafka, Iceberg
    and OpenSearch are not in this compose; they come with M2.
 
@@ -103,6 +112,8 @@ in Iceberg with M2/M3.
 
 | Method & path | Who |
 |---------------|-----|
+| `POST /api/v1/auth/signin` · `/signout` · `/password` · `GET /api/v1/auth/me` | anyone (sign-in), signed-in user |
+| `POST /api/v1/users/import` (xlsx/csv) · `GET /api/v1/users` · `POST /api/v1/users/{id}/resetPassword` · `PUT /api/v1/users/{id}/roles` | ADMIN |
 | `GET /api/v1/schemas/customer` | any authenticated user |
 | `POST /api/v1/customers/validate` — validate a payload, returns a field-level report, creates nothing | any authenticated user |
 | `GET /api/v1/repositories?domain=customer` · `GET /api/v1/repositories/{name}` | any authenticated user |
@@ -119,9 +130,10 @@ path, the rule and a message in English and Arabic.
 
 ### Control-plane tables (Flyway, forward-only)
 
-`repository`, `change_request` (proposed values as `jsonb`, `version`),
-`change_request_event` (append-only), `cr_number_seq`. No golden-record
-tables.
+`app_user` (password hash, lock state, must-change flag), `user_role`,
+`auth_event` (append-only), `repository`, `change_request` (proposed
+values as `jsonb`, `version`), `change_request_event` (append-only),
+`cr_number_seq`. No golden-record tables.
 
 ### Out (later slices or milestones)
 
@@ -147,6 +159,13 @@ are not reachable from the agent's workspace) and locally with
   duplicate sales area and a missing required field.
 - Migration test: migrations apply to an empty database; the history
   trigger rejects `UPDATE` and `DELETE`.
+- Sign-in tests: `admin` / `admin` works on a new dev database; a
+  wrong password gives the generic error; the sixth attempt within 15
+  minutes is refused while locked; no password in logs or `auth_event`;
+  outside dev the service refuses to start with the password `admin`.
+- Import tests: a valid `.xlsx` creates users with must-change set; a
+  row with a bad e-mail, a duplicate or a missing column is reported and
+  not created; a non-Admin upload gets `403`.
 - Flow tests: every allowed transition; every forbidden one (self
   approval, edit after submit, stale `If-Match`, reject without a
   comment) refused with the right status.
@@ -155,14 +174,16 @@ are not reachable from the agent's workspace) and locally with
 - `docker compose -f docker/compose/dev.yml config` and a smoke script
   (health, create → submit → approve with two tokens) run in CI.
 
-## Open questions for review
+## Decisions (review 2026-11-29)
 
-1. **Auth in local Docker**: a pinned mock OIDC server
-   (`ghcr.io/navikt/mock-oauth2-server`) issuing tokens for test users,
-   or a dev-only header switch? Proposed: the OIDC server, so the same
-   code path runs as with Entra ID.
-2. **Phone format**: accept Egyptian local numbers (`01xxxxxxxxx`,
-   `0xxxxxxxxx`) and E.164 (`+20…`), stored as entered? Proposed: yes,
-   normalisation to E.164 happens in standardisation (M3).
-3. **Request numbers**: `CR-000001` continuing across domains, as in
-   the prototype? Proposed: yes.
+1. **Sign-in**: a sign-in page with local accounts, `admin` / `admin` on
+   first start in local Docker, users imported from Excel — ADR-0026.
+   (Replaces the mock OIDC server proposed earlier.)
+2. **Request numbers**: `CR-<year>-<number>`, as in the prototype
+   (`CR-2026-10560`). One sequence for all domains that never restarts;
+   the year is the year the request was created and only helps reading.
+   The domain is a column, not part of the number. The number is given
+   at creation (Draft) and never reused, even for a withdrawn request.
+3. **Phone format** (proposed, not yet confirmed): accept Egyptian local
+   numbers (`01xxxxxxxxx`, `0xxxxxxxxx`) and E.164 (`+20…`), stored as
+   entered; normalisation to E.164 happens in standardisation (M3).

@@ -104,6 +104,11 @@ request templates + reference data registry.
 - [ ] GoldenRecord API serves reads from the Iceberg path (or a stub
       returning 501 with a tracking issue until M2 lands — never fake
       data).
+- [ ] Sign-in page and local accounts (ADR-0026): Argon2id hashes,
+      lockout after five failures, first start creates `admin` from
+      `REPOIO_BOOTSTRAP_ADMIN_PASSWORD` (`admin` / `admin` on local
+      Docker, change prompted at first sign-in), users imported from
+      Excel by an Admin with per-row validation.
 - [ ] Integration tests run against real Postgres (testcontainers), not
       mocks; `mvn -q verify` green.
 - [ ] Spec under `openspec/changes/` reviewed and approved.
