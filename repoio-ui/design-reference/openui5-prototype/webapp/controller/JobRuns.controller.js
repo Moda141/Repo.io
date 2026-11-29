@@ -32,7 +32,7 @@ sap.ui.define([
 				var oSaved = this.store("repoio-jr-cols");
 				if (oSaved) { Object.keys(oSaved).forEach(function (k) { oCols[k] = !!oSaved[k]; }); }
 				vm.setProperty("/jr", { f: this._emptyFilters(), cols: oCols, rows: [], count: 0, bucket: null, showFolders: this._foldersDefault(),
-					filterMode: "visual", mode: "hybrid", viewBy: "time", chartType: "column", variant: "standard", tokens: [] });
+					filterMode: "compact", mode: "hybrid", viewBy: "time", chartType: "column", variant: "standard", tokens: [] });
 			}
 			this.router().getRoute("jobs").attachPatternMatched(this._onMatched, this);
 		},

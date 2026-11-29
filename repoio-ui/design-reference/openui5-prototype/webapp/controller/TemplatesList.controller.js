@@ -26,7 +26,7 @@ sap.ui.define([
 	return BaseController.extend("repoio.proto.controller.TemplatesList", {
 		STATUS: STATUS,
 		onInit: function () {
-			var m = new JSONModel({ f: EMPTY(), filterMode: "visual", tab: "all", rows: [], opts: {}, active: 0, can: {} });
+			var m = new JSONModel({ f: EMPTY(), filterMode: "compact", tab: "all", rows: [], opts: {}, active: 0, can: {} });
 			this.getView().setModel(m, "tl");
 			// Charts follow the filter mode: drawn when the visual filters show
 			m.attachPropertyChange(function (e) { if (e.getParameter("path") === "/filterMode") { this._charts(); } }, this);

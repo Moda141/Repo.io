@@ -17,7 +17,7 @@ sap.ui.define([
 	   receives. */
 	return BaseController.extend("repoio.proto.controller.TemplatesCatalog", {
 		onInit: function () {
-			var m = new JSONModel({ q: "", f: EMPTY(), opts: {}, rows: [], active: 0, record: null, tab: "all", filterMode: "visual" });
+			var m = new JSONModel({ q: "", f: EMPTY(), opts: {}, rows: [], active: 0, record: null, tab: "all", filterMode: "compact" });
 			this.getView().setModel(m, "cat");
 			m.attachPropertyChange(function (e) { if (e.getParameter("path") === "/filterMode") { this._charts(); } }, this);
 			this.router().getRoute("catalog").attachPatternMatched(this._onMatched, this);

@@ -14,7 +14,7 @@ sap.ui.define([
 	/* J10: Test cases, the list of data quality tests (analytical list layout). */
 	return BaseController.extend("repoio.proto.controller.DqTests", {
 		onInit: function () {
-			this.viewModel().setProperty("/dq", { tab: "all", f: EMPTY(), filterMode: "visual", page: 1, size: 25, rows: [], active: 0 });
+			this.viewModel().setProperty("/dq", { tab: "all", f: EMPTY(), filterMode: "compact", page: 1, size: 25, rows: [], active: 0 });
 			this.router().getRoute("dqTests").attachPatternMatched(this._onMatched, this);
 		},
 		_onMatched: function (oEvent) {

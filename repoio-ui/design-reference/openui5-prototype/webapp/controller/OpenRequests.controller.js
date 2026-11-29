@@ -18,7 +18,7 @@ sap.ui.define([
 	   with each request's workflow step, holder and SLA computed by the workflow service; the page shows them. */
 	return BaseController.extend("repoio.proto.controller.OpenRequests", {
 		onInit: function () {
-			this.getView().setModel(new JSONModel({ tab: "all", q: "", f: EMPTY(), sort: "sla", rows: [], opts: {}, active: 0, sel: [], view: "", filterMode: "visual" }), "or");
+			this.getView().setModel(new JSONModel({ tab: "all", q: "", f: EMPTY(), sort: "sla", rows: [], opts: {}, active: 0, sel: [], view: "", filterMode: "compact" }), "or");
 			// Charts follow the filter mode: drawn when the visual filters show
 			this.getView().getModel("or").attachPropertyChange(function (e) { if (e.getParameter("path") === "/filterMode") { this._charts(); } }, this);
 			this._views();

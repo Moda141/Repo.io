@@ -416,6 +416,9 @@
   automatically. `sap.tnt` and `themelib_sap_horizon` both ship in
   the OpenUI5 distribution (verified in the SAP/openui5 repo) — no
   SAPUI5-only exception needed.
+- **Analytical list filters** — list pages with visual filters open on
+  the compact filter bar; the charts are one click away (visual / compact
+  switch in the title). Analytics reports keep their charts first.
 - **Theme** — **Morning Horizon** = `sap_horizon` (ADR-0010; was Quartz
   Light, `sap_fiori_3`), applied at bootstrap for the whole console,
   shell included; dark mode (Evening Horizon, `sap_horizon_dark`) is not

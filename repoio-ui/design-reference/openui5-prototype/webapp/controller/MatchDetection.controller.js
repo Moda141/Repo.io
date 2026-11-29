@@ -31,7 +31,7 @@ sap.ui.define([
 	   The console sends decisions to the match review API; it never merges records itself. */
 	return BaseController.extend("repoio.proto.controller.MatchDetection", {
 		onInit: function () {
-			this.viewModel().setProperty("/md", { tab: "pairs", layout: "OneColumn", f: { q: "", seg: [], bands: [], age: [], assigned: "" }, filterMode: "visual", onlyDiff: false,
+			this.viewModel().setProperty("/md", { tab: "pairs", layout: "OneColumn", f: { q: "", seg: [], bands: [], age: [], assigned: "" }, filterMode: "compact", onlyDiff: false,
 				count: {}, it: {}, selCount: 0 });
 			this.router().getRoute("matches").attachPatternMatched(this._onMatched, this);
 			this._key = this._onKey.bind(this);

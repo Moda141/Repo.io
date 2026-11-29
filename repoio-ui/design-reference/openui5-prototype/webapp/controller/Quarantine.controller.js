@@ -33,7 +33,7 @@ sap.ui.define([
 	   the console never edits a golden record. */
 	return BaseController.extend("repoio.proto.controller.Quarantine", {
 		onInit: function () {
-			this.viewModel().setProperty("/qa", { layout: "OneColumn", f: { q: "", repo: "", src: [], status: [], severity: "", rules: [] }, filterMode: "visual", it: {}, selCount: 0 });
+			this.viewModel().setProperty("/qa", { layout: "OneColumn", f: { q: "", repo: "", src: [], status: [], severity: "", rules: [] }, filterMode: "compact", it: {}, selCount: 0 });
 			this.router().getRoute("quarantine").attachPatternMatched(this._onMatched, this);
 		},
 		_onMatched: function (oEvent) {
