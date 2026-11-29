@@ -69,13 +69,13 @@ call -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"roles":["REQUE
 call -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"roles":["STEWARD"]}' "$BASE/api/v1/users/$SID/roles" >/dev/null
 call -c "$JAR/r" -H 'Content-Type: application/json' -d "{\"username\":\"req.$TAG@example.com\",\"password\":\"$RPW\"}" "$BASE/api/v1/auth/signin" >/dev/null
 call -c "$JAR/s" -H 'Content-Type: application/json' -d "{\"username\":\"stw.$TAG@example.com\",\"password\":\"$SPW\"}" "$BASE/api/v1/auth/signin" >/dev/null
-CR=$(call -b "$JAR/r" -H 'Content-Type: application/json' -d "{\"type\":\"Change\",\"repository\":\"customer-master\",\"masterId\":\"$MID\",\"payload\":{\"email\":\"steward@shorouk.example\"}}" "$BASE/api/v1/changeRequests")
+CR=$(call -b "$JAR/r" -H 'Content-Type: application/json' -d "{\"type\":\"Change\",\"repository\":\"customer-master\",\"masterId\":\"$MID\",\"payload\":{\"email\":\"steward@shorouk.com.eg\"}}" "$BASE/api/v1/changeRequests")
 CID=$(echo "$CR" | py 'd["id"]')
 call -b "$JAR/r" -H 'If-Match: "1"' -X POST "$BASE/api/v1/changeRequests/$CID/submit" >/dev/null
 call -b "$JAR/s" -H 'If-Match: "2"' -H 'Content-Type: application/json' -d '{"comment":"ok"}' -X POST "$BASE/api/v1/changeRequests/$CID/approve" >/dev/null
 deployed() { call -b "$JAR/r" "$BASE/api/v1/changeRequests/$CID" | grep -q '"state":"Deployed"'; }
 wait_for "request Deployed" 240 deployed
-[ "$(sql "SELECT email FROM lake.golden.customer WHERE master_id = '$MID'")" = "steward@shorouk.example" ]
+[ "$(sql "SELECT email FROM lake.golden.customer WHERE master_id = '$MID'")" = "steward@shorouk.com.eg" ]
 echo "   ok: steward value won"
 
 echo "trial e2e OK"
