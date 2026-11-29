@@ -958,7 +958,8 @@ steps: employees → business users → identity → business roles.
    another role: name (English and Arabic), technical ID, description,
    domain grants and permissions ticked from the server's permission
    catalog. Picking a sensitive permission (lock icon) shows that the
-   role will be user-only. Delivered roles are read-only — *Copy* makes
+   role will be user-only — except template authoring, which keeps the
+   role assignable to users and teams (never a department). Delivered roles are read-only — *Copy* makes
    an editable custom role; a custom role is deleted only when nobody
    holds it.
 8. **Keep the directory clean.** *Review changes* previews what the

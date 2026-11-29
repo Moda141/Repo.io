@@ -1,6 +1,8 @@
 # ADR-0009 — User directory synced from Entra ID or SuccessFactors; roles assigned on Department, Team or User
 
-- Status: **accepted** (2026-11-15, Mohamed)
+- Status: **accepted** (2026-11-15, Mohamed); **amended** 2026-11-29
+  (Mohamed): template authoring may also be assigned to a team — see
+  [Amendment 2026-11-29](#amendment-2026-11-29--template-authoring-on-teams).
 - Amends:
   - `docs/ui-pages.md` (User management, Roles & access);
   - `docs/user-journey.md` J17;
@@ -44,10 +46,12 @@ User, and access should follow it without granting more than needed.
    roles of the user's department. Each role on the user's Assigned
    roles tab shows its source. There is no deny at user level: a user
    who should not inherit a role moves to another team.
-5. **Sensitive roles are never inherited.** Admin, API access
-   administration and template authoring are assigned only to a named
-   user; the console does not offer them on a department or team, and
-   the API rejects such an assignment.
+5. **Sensitive roles are never inherited from a department.** Admin and
+   API access administration are assigned only to a named user; the
+   console does not offer them on a department or team, and the API
+   rejects such an assignment. Template authoring is assigned to a named
+   user or to a **team** (never a department) — amended 2026-11-29,
+   below.
 6. **Two entry points, one assignment.** Roles are assigned from the
    user (Assigned roles tab) or from the role (Assigned users and
    Assigned org units tabs) — the same control-plane record either way.
@@ -105,3 +109,37 @@ User, and access should follow it without granting more than needed.
   store, referenced by the sync settings — never in Postgres.
 - Open point: whether the directory sync runs as an Airflow platform
   DAG or inside `repoio-service` is decided with the M5 spec.
+
+## Amendment 2026-11-29 — template authoring on teams
+
+Context: master data teams (for example Customer data) author templates
+together, and adding each member by name is slow and easy to forget when
+someone joins.
+
+Decision:
+
+1. A permission carries a **maximum assignment level**. `tpl.author`
+   (author and publish request templates) has level **team**; the other
+   sensitive permissions (`users.admin`, `sys.admin`, `conn.admin`,
+   `api.admin`) stay **user**. A role's level is the most restrictive of
+   its permissions: *any* (department, team, user), *team* (team, user)
+   or *user*.
+2. A role at level *team* — the delivered Template author role, or a
+   custom role holding `tpl.author` and no user-level permission — can be
+   assigned to a named user or to a team, and every member of the team
+   inherits it. It is never assigned to a department, so the people who
+   author templates stay a small, named group.
+3. The console offers only teams when adding org units to such a role,
+   and only roles that fit the unit when adding roles to a department or
+   a team; the API rejects any other assignment. Adding a permission to a
+   role that would break an existing unit assignment is refused until the
+   assignment is removed.
+4. Every assignment and removal is written to the audit log, and access
+   reviews cover the team assignment on the team (rule 14 above).
+5. Authoring rules do not change: author, approve and publish remain
+   separate actions (ADR-0015), and a template author still sees only the
+   templates of the domains their roles grant.
+
+Consequence: someone who joins the team can author templates from their
+first sign-in; someone who leaves it loses the role at the next sync. The
+audit log shows both the team move and the resulting role change.

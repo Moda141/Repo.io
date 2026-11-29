@@ -298,7 +298,9 @@
        technical ID, domains, permissions from the server's catalog); a
        role opens on General, **Permissions**, Domain grants, **Assigned
        users** (*Add*) and **Assigned org units** (departments and teams;
-       sensitive roles are user-only). Delivered roles are read-only;
+       admin and API access roles are user-only; template authoring goes
+       on users or teams, never a department — ADR-0009 amendment).
+       Delivered roles are read-only;
        custom roles are edited or deleted (when nobody holds them). A
        role also has a **History** tab (with *Open in audit log*) and
        **Preview access**: the console pages its permissions open, from

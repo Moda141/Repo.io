@@ -309,7 +309,8 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   connection details, not connection records; ADR-0007: S/4HANA change
   capture through ODP / CDS delta over OData; ADR-0008: SQL Server
   change capture through Change Tracking; ADR-0009: user directory synced
-  from Entra ID or SuccessFactors, roles on Department, Team or User;
+  from Entra ID or SuccessFactors, roles on Department, Team or User
+  (template authoring on users or teams only, never a department);
   ADR-0010: console theme Morning Horizon, `sap_horizon`;
   ADR-0011 (proposed): Splink matching is incremental, blocked on
   precomputed equality keys and measured against latency targets;
