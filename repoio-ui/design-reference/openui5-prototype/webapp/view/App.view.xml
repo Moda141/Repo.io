@@ -3,10 +3,40 @@
 	xmlns="sap.m"
 	xmlns:mvc="sap.ui.core.mvc"
 	xmlns:tnt="sap.tnt"
+	xmlns:core="sap.ui.core"
 	displayBlock="true"
 	height="100%">
+	<!-- Sign-in (ADR-0026): local accounts in the prototype and local Docker; Entra ID sign-in is added in M5. The shell stays
+	     hidden until the session is signed in; after sign-in the user lands on the page in the address bar. -->
+	<VBox id="signIn" renderType="Bare" visible="{= !${view>/shell/signedIn}}" class="repoioSignIn">
+		<VBox renderType="Bare" class="repoioSignInHero"/>
+		<VBox renderType="Bare" alignItems="Center" class="repoioSignInBody">
+			<VBox renderType="Bare" width="20rem" class="repoioSignInForm">
+				<Image src="img/logo-tagline.svg" height="3.25rem" alt="repo.io · Trusted Layer" decorative="false" class="repoioSignInLogo"/>
+				<MessageStrip id="siError" text="{view>/signin/error}" type="Error" showIcon="true" visible="{= !!${view>/signin/error}}" class="sapUiSmallMarginBottom"/>
+				<Label text="{i18n>signin.user}" labelFor="siUser" required="true"/>
+				<Input id="siUser" value="{view>/signin/user}" submit=".onSignIn" textDirection="LTR"
+					valueState="{view>/signin/userState}" showValueStateMessage="false" class="repoioSignInField"/>
+				<Label text="{i18n>signin.pass}" labelFor="siPass" required="true"/>
+				<Input id="siPass" type="Password" value="{view>/signin/pass}" submit=".onSignIn" textDirection="LTR"
+					valueState="{view>/signin/passState}" showValueStateMessage="false" class="repoioSignInField"/>
+				<Label text="{i18n>signin.lang}" labelFor="siLang"/>
+				<Select id="siLang" selectedKey="{view>/shell/lang}" change=".onSignInLang" width="100%" class="repoioSignInField">
+					<core:Item key="ar" text="العربية"/>
+					<core:Item key="en" text="English"/>
+				</Select>
+				<Button id="siBtn" text="{i18n>signin.btn}" type="Emphasized" width="100%" press=".onSignIn" enabled="{= !${view>/signin/locked}}" class="repoioSignInBtn"/>
+				<HBox renderType="Bare" justifyContent="Center" class="repoioSignInLinks">
+					<Link text="{i18n>signin.forgot}" press=".onForgotPw"/>
+					<Link text="{i18n>signin.change}" press=".onChangePw"/>
+				</HBox>
+				<Text text="{i18n>signin.protoHint}" textAlign="Center" width="100%" class="repoioSignInHint"/>
+			</VBox>
+		</VBox>
+		<Text text="{i18n>signin.footer}" textAlign="Center" width="100%" class="repoioSignInFoot"/>
+	</VBox>
 	<!-- The side navigation starts collapsed (icons only); the menu button opens it -->
-	<tnt:ToolPage id="toolPage" sideExpanded="false">
+	<tnt:ToolPage id="toolPage" sideExpanded="false" visible="{view>/shell/signedIn}">
 		<tnt:header>
 			<tnt:ToolHeader id="toolHeader">
 				<Button id="menuButton" icon="sap-icon://menu2" type="Transparent" press=".onToggleSide"

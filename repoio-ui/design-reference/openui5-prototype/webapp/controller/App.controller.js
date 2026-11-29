@@ -47,7 +47,10 @@ sap.ui.define([
 		onInit: function () {
 			this.getView().addStyleClass(this.getOwnerComponent().getContentDensityClass());
 			// Shell state lives under /shell; JSONModel.setProperty does not create the parent object, so it exists first
-			this.getOwnerComponent().getModel("view").setProperty("/shell", { lang: this._lang(), pageTour: false, canBack: false, backTip: "" });
+			var bSigned = false;
+			try { bSigned = sessionStorage.getItem("repoio-session") === "1"; } catch (e) { /* storage blocked */ }
+			this.getOwnerComponent().getModel("view").setProperty("/shell", { lang: this._lang(), pageTour: false, canBack: false, backTip: "", signedIn: bSigned });
+			this._resetSignIn();
 			var sLang = this._lang();
 			this.byId("langMenu").getItems().forEach(function (it) { it.setIcon(it.getKey() === sLang ? "sap-icon://accept" : ""); });
 			var oNav = this.getOwnerComponent().getModel("nav");
@@ -56,7 +59,7 @@ sap.ui.define([
 				// Entity pages follow the user's domain grants: rebuild once they are known
 				this.getOwnerComponent().getModel("templates").dataLoaded().then(function () { this._buildNavigation(""); }.bind(this));
 				// First login: the guided tour opens once the shell is on screen (per-user "seen" flag; replay from the user menu)
-				if (!Tour.seen("platform")) { setTimeout(this.onTour.bind(this), 1500); }
+				if (bSigned && !Tour.seen("platform")) { setTimeout(this.onTour.bind(this), 1500); }
 			}.bind(this));
 			this.getOwnerComponent().getRouter().attachRouteMatched(this._onRouteMatched, this);
 			this._watchScrollAreas();
@@ -607,6 +610,109 @@ sap.ui.define([
 		_lang: function () { return sap.ui.getCore().getConfiguration().getLanguage().indexOf("ar") === 0 ? "ar" : "en"; },
 
 		/* Language menu: English (LTR) or Arabic (RTL); the page reloads in the chosen direction. */
+		/* ---------- sign-in (ADR-0026) ----------
+		   One sign-in page for every user. Local Docker starts with one account, admin / admin, and asks for a new password at
+		   the first sign-in; the prototype accepts that account. Five failed attempts lock the
+		   form for 15 minutes; the message never says which of the two values was wrong. In the product the service checks the
+		   password hash, issues the session and audits every attempt. */
+		_SIGNIN_LOCK: "repoio-signin-lock",
+		_resetSignIn: function () {
+			var until = 0;
+			try { until = Number(sessionStorage.getItem(this._SIGNIN_LOCK)) || 0; } catch (e) { /* storage blocked */ }
+			var locked = until > Date.now();
+			var vm = this.getOwnerComponent().getModel("view");
+			vm.setProperty("/signin", { user: "", pass: "", fails: 0, locked: locked, error: "", userState: "None", passState: "None" });
+			if (locked) { this.getOwnerComponent().bundleReady.then(function () { vm.setProperty("/signin/error", this._signInText("signin.locked")); }.bind(this)); }
+		},
+		_signInText: function (k) {
+			var oB = this.getOwnerComponent().bundle;
+			return oB ? oB.getText(k) : "";
+		},
+		onSignIn: function () {
+			var vm = this.getOwnerComponent().getModel("view"), s = vm.getProperty("/signin"), T = this._signInText.bind(this),
+				user = (s.user || "").trim(), pass = s.pass || "";
+			if (s.locked) { return; }
+			vm.setProperty("/signin/userState", user ? "None" : "Error");
+			vm.setProperty("/signin/passState", pass ? "None" : "Error");
+			if (!user || !pass) { vm.setProperty("/signin/error", T("signin.empty")); return; }
+			if (user.toLowerCase() === "admin" && pass === "admin") {
+				try { sessionStorage.setItem("repoio-session", "1"); sessionStorage.removeItem(this._SIGNIN_LOCK); } catch (e) { /* storage blocked */ }
+				this._resetSignIn();
+				vm.setProperty("/shell/signedIn", true);
+				// The initial password is known to everyone who has the Docker files: ask for a new one now ("Later" keeps it)
+				this.onChangePw(true);
+				return;
+			}
+			var n = (s.fails || 0) + 1;
+			vm.setProperty("/signin/fails", n);
+			vm.setProperty("/signin/pass", "");
+			vm.setProperty("/signin/passState", "Error");
+			if (n >= 5) {
+				try { sessionStorage.setItem(this._SIGNIN_LOCK, String(Date.now() + 15 * 60 * 1000)); } catch (e) { /* storage blocked */ }
+				vm.setProperty("/signin/locked", true);
+				vm.setProperty("/signin/error", T("signin.locked"));
+			} else {
+				vm.setProperty("/signin/error", T("signin.bad"));
+			}
+			this.byId("siPass").focus();
+		},
+		onSignInLang: function (oEvent) {
+			var sNext = oEvent.getParameter("selectedItem").getKey();
+			if (sNext === this._lang()) { return; }
+			try { localStorage.setItem("repoio-lang", sNext); } catch (e) { /* storage blocked */ }
+			window.location.reload();
+		},
+		onForgotPw: function () {
+			var T = this._signInText.bind(this);
+			sap.ui.require(["sap/m/MessageBox"], function (MessageBox) {
+				MessageBox.information(T("signin.forgotMsg"), { title: T("signin.forgot") });
+			});
+		},
+		onChangePw: function (bFirst) {
+			bFirst = bFirst === true;
+			var that = this, T = this._signInText.bind(this), vm = this.getOwnerComponent().getModel("view");
+			vm.setProperty("/pw", { user: bFirst ? "admin" : vm.getProperty("/signin/user") || "", cur: bFirst ? "admin" : "", next: "", again: "", error: "" });
+			sap.ui.require(["sap/m/Dialog", "sap/m/Input", "sap/m/Label", "sap/m/MessageStrip", "sap/m/Text"], function (Dialog, Input, Lbl, MessageStrip, Txt) {
+				var inp = function (path, type) { return new Input({ value: "{view>/pw/" + path + "}", type: type || "Password", textDirection: "LTR" }); },
+					oDlg = new Dialog({
+						title: T(bFirst ? "signin.first.title" : "signin.change"), contentWidth: "22rem", draggable: true,
+						content: [new VBox({ renderType: "Bare", items: [
+							new MessageStrip({ text: T("signin.first.note"), type: "Warning", showIcon: true, visible: bFirst }).addStyleClass("sapUiSmallMarginBottom"),
+							new MessageStrip({ text: "{view>/pw/error}", type: "Error", showIcon: true, visible: "{= !!${view>/pw/error}}" }).addStyleClass("sapUiSmallMarginBottom"),
+							new Lbl({ text: T("signin.user"), required: true }), inp("user", "Text"),
+							new Lbl({ text: T("signin.pw.cur"), required: true }), inp("cur"),
+							new Lbl({ text: T("signin.pw.new"), required: true }), inp("next"),
+							new Lbl({ text: T("signin.pw.again"), required: true }), inp("again"),
+							new Txt({ text: T("signin.pw.rules") }).addStyleClass("repoioSignInHint sapUiTinyMarginTop")
+						] }).addStyleClass("sapUiSmallMargin")],
+						beginButton: new Button({ text: T("signin.pw.save"), type: "Emphasized", press: function () {
+							var p = vm.getProperty("/pw"), err = "";
+							if (!p.user.trim() || !p.cur || !p.next || !p.again) { err = T("signin.empty"); }
+							else if (p.user.trim().toLowerCase() !== "admin" || p.cur !== "admin") { err = T("signin.bad"); }
+							else if (p.next.length < 12 || !/[A-Za-z]/.test(p.next) || !/[0-9]/.test(p.next)) { err = T("signin.pw.weak"); }
+							else if (p.next === p.cur) { err = T("signin.pw.same"); }
+							else if (p.next !== p.again) { err = T("signin.pw.mismatch"); }
+							if (err) { vm.setProperty("/pw/error", err); return; }
+							oDlg.close();
+							MessageToast.show(T("signin.pw.done"));
+						} }),
+						endButton: new Button({ text: T(bFirst ? "signin.first.later" : "signin.pw.cancel"), press: function () { oDlg.close(); } }),
+						afterClose: function () {
+							oDlg.destroy(); vm.setProperty("/pw", {});
+							if (bFirst && !Tour.seen("platform")) { setTimeout(that.onTour.bind(that), 600); }
+						}
+					});
+				that.getView().addDependent(oDlg);
+				oDlg.open();
+			});
+		},
+		onSignOut: function () {
+			try { sessionStorage.removeItem("repoio-session"); } catch (e) { /* storage blocked */ }
+			if (this._userPop) { this._userPop.close(); }
+			this._resetSignIn();
+			this.getOwnerComponent().getModel("view").setProperty("/shell/signedIn", false);
+		},
+
 		onLanguage: function (oEvent) {
 			var sNext = oEvent.getParameter("item").getKey();
 			if (sNext === this._lang()) { return; }
@@ -733,7 +839,7 @@ sap.ui.define([
 						new StandardListItem({ title: T("nav.myRequests"), icon: "sap-icon://request", type: "Active", press: function () { nav("myRequests"); } }),
 						new StandardListItem({ title: T("nav.awaitingApproval"), icon: "sap-icon://inbox", type: "Active", press: function () { nav("awaitingApproval"); } }),
 						new StandardListItem({ title: T("shell.uc.profile"), icon: "sap-icon://person-placeholder", type: "Active", press: function () { nav("users", { user: e.id }); } }),
-						new StandardListItem({ title: T("shell.uc.signOut"), icon: "sap-icon://log", type: "Active", press: function () { oPop.close(); MessageToast.show(T("shell.uc.signOutT")); } })
+						new StandardListItem({ title: T("shell.uc.signOut"), icon: "sap-icon://log", type: "Active", press: function () { that.onSignOut(); } })
 					] }).addStyleClass("repoioUserList")
 				] }));
 				oPop.openBy(oSrc);

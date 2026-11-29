@@ -92,16 +92,56 @@ sap.ui.define([
 				return true;
 			} catch (e) { MessageToast.show(this.text("um.t.downloadFail")); return false; }
 		},
+		/* Uploads take Excel (.xlsx, the first sheet) or CSV. Excel is read in the browser with ExcelJS (MIT, pinned 4.4.0,
+		   thirdparty/exceljs.min.js) and turned into the same rows as a CSV, so both go through one validation. In the
+		   product the file goes to the users API, which validates every row again (ADR-0026). */
 		_chooseCsv: function (fnText) {
-			var inp = document.createElement("input");
-			inp.type = "file"; inp.accept = ".csv,text/csv";
+			var that = this, inp = document.createElement("input");
+			inp.type = "file"; inp.accept = ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv";
 			inp.onchange = function () {
 				var f = inp.files && inp.files[0]; if (!f) { return; }
 				var r = new FileReader();
-				r.onload = function () { fnText(f.name, String(r.result || "")); };
-				r.readAsText(f, "utf-8");
+				if (/\.csv$/i.test(f.name)) {
+					r.onload = function () { fnText(f.name, String(r.result || "")); };
+					r.readAsText(f, "utf-8");
+					return;
+				}
+				r.onload = function () {
+					sap.ui.require(["repoio/proto/thirdparty/exceljs.min"], function () {
+						var wb = new window.ExcelJS.Workbook();
+						wb.xlsx.load(r.result).then(function () {
+							var ws = wb.worksheets[0], lines = [],
+								q = function (v) { v = String(v == null ? "" : v).trim(); return /[",\n]/.test(v) ? "\"" + v.replace(/"/g, "\"\"") + "\"" : v; };
+							if (ws) {
+								ws.eachRow({ includeEmpty: false }, function (row) {
+									var vals = [];
+									for (var i = 1; i <= ws.columnCount; i++) { vals.push(q(row.getCell(i).text)); }
+									lines.push(vals.join(","));
+								});
+							}
+							fnText(f.name, lines.join("\n"));
+						}).catch(function () { MessageBox.error(that.text("um.imp.badFile")); });
+					});
+				};
+				r.readAsArrayBuffer(f);
 			};
 			inp.click();
+		},
+		/* Excel template: one sheet with the column names and an example row. */
+		_downloadXlsx: function (sName, aCols, aExample) {
+			var that = this;
+			sap.ui.require(["repoio/proto/thirdparty/exceljs.min"], function () {
+				var wb = new window.ExcelJS.Workbook(), ws = wb.addWorksheet("Users");
+				ws.addRow(aCols).font = { bold: true };
+				ws.addRow(aExample);
+				ws.columns.forEach(function (col) { col.width = 24; });
+				wb.xlsx.writeBuffer().then(function (buf) {
+					var a = document.createElement("a"), url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+					a.href = url; a.download = sName; document.body.appendChild(a); a.click(); a.remove();
+					setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+					MessageToast.show(that.text("um.t.template"));
+				});
+			});
 		},
 
 		_refresh: function () { this._syncHeader(); this._tree(); this._unit(); this._apply(); this._reviews(); },
@@ -413,8 +453,8 @@ sap.ui.define([
 		},
 
 		onTemplate: function () {
-			var csv = CSV_COLS.join(",") + "\nM-0100,اسم الموظف,Employee Name,employee.name@example.com,Job title,المسمى الوظيفي,t-mdm,mohamed@example.com\n";
-			if (this._download("repoio-employees-template.csv", csv)) { MessageToast.show(this.text("um.t.template")); }
+			this._downloadXlsx("repoio-users-template.xlsx", CSV_COLS,
+				["M-0100", "اسم الموظف", "Employee Name", "employee.name@example.com", "Job title", "المسمى الوظيفي", "t-mdm", "mohamed@example.com"]);
 		},
 		_import: function () {
 			this.viewModel().setProperty("/um/imp", { rows: [], fileName: this.text("um.imp.noFile"), valid: 0, btnText: this.text("um.imp.btn", [0]) });
