@@ -1,6 +1,6 @@
 # Change · Entity model + REST (M1) — slice 1: Customer
 
-Author: Mohamed · Status: **in review** (decisions below) · Target: M1 (first slice)
+Author: Mohamed · Status: **approved 2026-11-29 (Mohamed)** · slice 1 implemented on branch `feat/m1-customer-slice` — see *Delivery* · Target: M1 (first slice)
 
 ## Summary
 
@@ -78,8 +78,8 @@ in Iceberg with M2/M3.
 
 4. **Golden record read endpoint**:
    `GET /api/v1/goldenRecords/customer/{masterId}` returns
-   `501 Not Implemented` (problem+json) linking a tracking issue until
-   the Iceberg read path lands. Never fake data.
+   `501 Not Implemented` (problem+json) pointing to the milestone plan
+   until the Iceberg read path lands. Never fake data.
 
 5. **Dropwizard 4.0.17 service** (Java 17, JDBI3, Jersey, Flyway):
    - Admin health checks: database, migrations applied.
@@ -103,8 +103,9 @@ in Iceberg with M2/M3.
    `repoio-sdk` is generated from it at build time.
 
 7. **Local Docker** (`docker/compose/dev.yml`): Postgres 15 (pinned)
-   and the service image (multi-stage build), serving the sign-in page
-   and the API.
+   and the service image (multi-stage build), serving the API. The
+   sign-in **page** is the console's (M4); its design is approved in the
+   prototype, and in this slice sign-in is tested through the API.
    `make dev` brings it up; `make test` runs the tests. Kafka, Iceberg
    and OpenSearch are not in this compose; they come with M2.
 
@@ -187,3 +188,12 @@ are not reachable from the agent's workspace) and locally with
 3. **Phone format** (proposed, not yet confirmed): accept Egyptian local
    numbers (`01xxxxxxxxx`, `0xxxxxxxxx`) and E.164 (`+20…`), stored as
    entered; normalisation to E.164 happens in standardisation (M3).
+
+## Delivery (slice 1, 2026-11-29)
+
+Implemented: items 1–7 above, except the generated Java SDK (item 6,
+`repoio-sdk`), which is still open. Verified in GitHub Actions:
+`mvn -B verify` (spec tests and 24 service tests on a real Postgres 15)
+and the `docker-smoke` job (`make dev` + `scripts/smoke-m1.sh`).
+Open in slice 1: the SDK generation. Next slices: Vendor, Product,
+templates, reference data, role → domain grants.

@@ -48,11 +48,11 @@ request templates + reference data registry.
 - [ ] OpenAPI 3.1 artifact generated from the spec and committed.
 - [ ] `repoio-sdk` regenerated from the spec; generated code compiles and
       is separated from hand-written code.
-- [ ] Flyway migrations apply forward-only to Postgres (control plane
+- [x] Flyway migrations apply forward-only to Postgres (control plane
       only — no golden-record row tables).
 - [ ] Dropwizard app boots locally against Postgres: health endpoint,
       auth wiring, CRUD round-trip per entity.
-- [ ] ChangeRequest API supports its full state flow (draft → review →
+- [x] ChangeRequest API supports its full state flow (draft → review →
       approved/rejected), with transitions audited.
 - [ ] Request-template schema and registry: domain-scoped (one template
       per domain, closed domain enum = Entity list in ARCHITECTURE.md §3 — the
@@ -70,7 +70,7 @@ request templates + reference data registry.
       it, or hides a required field; a test-submit endpoint runs
       request validation and the duplicate check without creating a
       request.
-- [ ] Customer schema models **`salesAreas` as an array** (sales org,
+- [x] Customer schema models **`salesAreas` as an array** (sales org,
       distribution channel, division + per-area customer group, payment
       terms, price list; the combination unique per customer), mapped
       to C4C account sales data and ERP KNVV — not a single division
@@ -110,10 +110,10 @@ request templates + reference data registry.
 - [ ] ChangeRequest creation from a template records the template
       id+version and the user-selected workflow id+version in its audit
       trail.
-- [ ] GoldenRecord API serves reads from the Iceberg path (or a stub
+- [x] *(501 until M2/M3)* GoldenRecord API serves reads from the Iceberg path (or a stub
       returning 501 with a tracking issue until M2 lands — never fake
       data).
-- [ ] Sign-in page and local accounts (ADR-0026): Argon2id hashes,
+- [x] *(API; the page is M4)* Sign-in page and local accounts (ADR-0026): Argon2id hashes,
       lockout after five failures, first start creates `admin` from
       `REPOIO_BOOTSTRAP_ADMIN_PASSWORD` (`admin` / `admin` on local
       Docker, change prompted at first sign-in), users imported from

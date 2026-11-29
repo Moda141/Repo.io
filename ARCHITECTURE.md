@@ -657,7 +657,7 @@ anywhere.
 | M   | Scope                                                                                                | Deliverable                                                       | Status  |
 |-----|------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------|---------|
 | M0  | Scaffold (12 modules, folder tree, pom.xml, Makefile, CI)                                            | repo tree matches OpenMetadata, `make bootstrap` works            | ✅ done |
-| M1  | Entity model + REST — Customer, Vendor, Product, GoldenRecord, ChangeRequest · domain-scoped request templates + reference data registry | Dropwizard app runs locally against Postgres, OpenAPI generated   | next    |
+| M1  | Entity model + REST — Customer, Vendor, Product, GoldenRecord, ChangeRequest · domain-scoped request templates + reference data registry | Dropwizard app runs locally against Postgres, OpenAPI generated   | in progress (slice 1: Customer) |
 | M2  | **Iceberg catalog + raw + staged tables** · **Kafka** · **FastAPI push ingest** for SAP C4C          | `docker-compose up` brings up Kafka+Iceberg; C4C events land raw  |         |
 | M3  | **Spark Structured Streaming** — standardise, DQ (Great Expectations), **Splink match**, survivorship | Golden Customer records written to Iceberg, change_log populated  |         |
 | M4  | UI foundation — incremental migration from React to **OpenUI5**; Dashboard, Entity pages, Golden Record, Change Requests, Pipeline runs, Templates catalog (role-filtered, grouped by domain) + request form with reference lists and duplicate check | OpenUI5 console at `/`; existing features and API contracts preserved | planned |
