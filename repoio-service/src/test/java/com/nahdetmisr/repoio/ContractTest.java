@@ -8,6 +8,8 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.nahdetmisr.repoio.auth.AuthResource;
 import com.nahdetmisr.repoio.entities.EntityResource;
 import com.nahdetmisr.repoio.golden.GoldenRecordResource;
+import com.nahdetmisr.repoio.stewardship.StewardshipResource;
+import com.nahdetmisr.repoio.audit.AuditResource;
 import com.nahdetmisr.repoio.repositories.RepositoryResource;
 import com.nahdetmisr.repoio.requests.ChangeRequestResource;
 import com.nahdetmisr.repoio.users.UserResource;
@@ -60,7 +62,7 @@ class ContractTest {
     }
     Set<String> served = new TreeSet<>();
     for (Class<?> c : List.of(AuthResource.class, UserResource.class, EntityResource.class, RepositoryResource.class,
-        ChangeRequestResource.class, GoldenRecordResource.class)) {
+        ChangeRequestResource.class, GoldenRecordResource.class, StewardshipResource.class, AuditResource.class)) {
       String base = c.getAnnotation(Path.class).value();
       for (Method m : c.getDeclaredMethods()) {
         String verb = m.isAnnotationPresent(GET.class) ? "GET" : m.isAnnotationPresent(POST.class) ? "POST"

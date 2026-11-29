@@ -107,4 +107,12 @@ grep -q '"banks"' "$JAR/gv.json"
 call -b "$JAR/c" "$BASE/api/v1/goldenRecords/product/stats"; echo
 echo "   ok: vendor and product duplicates merged, bank rows united, IDs GR-V / GR-P, read through the API"
 
+echo "10. stewardship queues and audit through the API"
+call -b "$JAR/c" "$BASE/api/v1/stewardship/customer/pairs?status=open" | head -c 200; echo
+call -b "$JAR/c" "$BASE/api/v1/stewardship/vendor/quarantine" | head -c 200; echo
+code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR/c" -H 'Content-Type: application/json' -d '{"action":"discard"}' "$BASE/api/v1/stewardship/vendor/quarantine/excel:NOPE")
+[ "$code" = "404" ] || { echo "FAILED: decision on an unknown record gave $code"; exit 1; }
+call -b "$JAR/c" "$BASE/api/v1/audit?limit=5" | grep -q '"area"'
+echo "   ok: pair and quarantine queues read from Iceberg, unknown targets refused, audit log served"
+
 echo "trial e2e OK"

@@ -16,6 +16,8 @@ tags:
   - name: repositories
   - name: changeRequests
   - name: goldenRecords
+  - name: stewardship
+  - name: audit
 security:
   - session: []
 paths:
@@ -425,6 +427,100 @@ paths:
               schema: {type: object, required: [record, sources, changes]}
         '404': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/stewardship/{domain}/pairs:
+    get:
+      tags: [stewardship]
+      operationId: listPairs
+      description: Possible duplicate pairs from matched.<domain>_pairs (Iceberg, through Trino), each side named, phones masked. STEWARD or ADMIN.
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: status, in: query, schema: {type: string, enum: [open, decided, confirmed, rejected], default: open}}
+        - {name: limit, in: query, schema: {type: integer, default: 200, maximum: 500}}
+      responses:
+        '200':
+          description: Pairs.
+          content:
+            application/json:
+              schema: {type: object, required: [items, total]}
+        '403': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/stewardship/{domain}/pairs/{pairId}:
+    post:
+      tags: [stewardship]
+      operationId: decidePair
+      description: Records a steward decision (confirm = same record, reject = different records); the mastering job applies it.
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: pairId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StewardDecision'}
+      responses:
+        '202':
+          description: Recorded, waiting to be applied.
+          content:
+            application/json:
+              schema: {type: object}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/stewardship/{domain}/quarantine:
+    get:
+      tags: [stewardship]
+      operationId: listQuarantine
+      description: Source records held by the data quality gate (quarantine.<domain>). STEWARD or ADMIN.
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: status, in: query, schema: {type: string, enum: [open, released, discarded], default: open}}
+        - {name: limit, in: query, schema: {type: integer, default: 200, maximum: 500}}
+      responses:
+        '200':
+          description: Held records.
+          content:
+            application/json:
+              schema: {type: object, required: [items, total]}
+        '403': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/stewardship/{domain}/quarantine/{sourceKey}:
+    post:
+      tags: [stewardship]
+      operationId: decideQuarantine
+      description: Release (accept as it is, a comment is required) or discard a held record; the mastering job applies it.
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: sourceKey, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StewardDecision'}
+      responses:
+        '202':
+          description: Recorded, waiting to be applied.
+          content:
+            application/json:
+              schema: {type: object}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/audit:
+    get:
+      tags: [audit]
+      operationId: listAudit
+      description: The append-only sign-in, change request and steward decision records, newest first. ADMIN.
+      parameters:
+        - {name: area, in: query, schema: {type: string, enum: [access, request, stewardship]}}
+        - {name: q, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, default: 200, maximum: 1000}}
+      responses:
+        '200':
+          description: Entries.
+          content:
+            application/json:
+              schema: {type: array, items: {type: object, required: [at, area, action]}}
+        '403': {$ref: '#/components/responses/Problem'}
 components:
   securitySchemes:
     session:
@@ -456,6 +552,12 @@ components:
         application/json:
           schema: {$ref: '../json/schema/entity/changeRequest.json'}
   schemas:
+    StewardDecision:
+      type: object
+      required: [action]
+      properties:
+        action: {type: string, enum: [confirm, reject, release, discard]}
+        comment: {type: string, maxLength: 2000}
     Domain:
       type: string
       enum: [customer, vendor, product, author, employee, store]

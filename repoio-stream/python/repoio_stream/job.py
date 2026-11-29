@@ -296,6 +296,78 @@ def apply_requests(batch: DataFrame, _batch_id: int) -> None:
             conn.commit()
 
 
+# ---------------------------------------------------------------- timer: steward decisions (pairs, quarantine)
+def _master_of(s: SparkSession, d: Domain, uid: str) -> str | None:
+    if uid.startswith("g:"):
+        return uid[2:]
+    rows = s.table(f"lake.golden.{d.name}_xref").where(F.col("source_key") == uid[2:]).select("master_id").collect()
+    return rows[0].master_id if rows else None
+
+
+def apply_steward_actions(batch: DataFrame, _batch_id: int) -> None:
+    """Decisions stewards recorded in the control plane (steward_action): confirm or reject a possible duplicate pair,
+    release or discard a quarantined record. This job is the one writer of the golden tables (ADR-0020)."""
+    if not DB_DSN:
+        return
+    import psycopg
+    s = batch.sparkSession
+    with psycopg.connect(DB_DSN) as conn:
+        acts = conn.execute("SELECT a.id, a.domain, a.kind, a.target, a.action, coalesce(a.comment, ''), u.username FROM steward_action a "
+                            "JOIN app_user u ON u.id = a.actor_id WHERE a.applied_at IS NULL AND a.domain = ANY(%s) ORDER BY a.at LIMIT 100",
+                            (list(D),)).fetchall()
+        for act_id, name, kind, target_raw, action, _comment, who_raw in acts:
+            d, t, outcome = D[name], now(), action
+            target, who = target_raw.replace("'", "''"), who_raw.replace("'", "''")  # SQL string literals
+            try:
+                with GOLDEN_LOCK:
+                    if kind == "pair":
+                        p = s.table(f"lake.matched.{name}_pairs").where(F.col("pair_id") == target_raw).collect()
+                        if not p or p[0].status != "open":
+                            outcome = "skipped: pair not open"
+                        elif action == "reject":
+                            s.sql(f"UPDATE lake.matched.{name}_pairs SET status = 'rejected', decided_at = current_timestamp(), "
+                                  f"decided_by = '{who}' WHERE pair_id = '{target}'")
+                            outcome = "kept apart"
+                        else:
+                            a, b = _master_of(s, d, p[0].left_uid), _master_of(s, d, p[0].right_uid)
+                            survivor = b if p[0].right_uid.startswith("g:") else a if p[0].left_uid.startswith("g:") else min(a or "", b or "")
+                            other = a if survivor == b else b
+                            if not a or not b:
+                                outcome = "skipped: a record of the pair has no master"
+                            elif a != b:
+                                # every source record of the other master now belongs to the survivor; the other is deactivated
+                                s.sql(f"MERGE INTO lake.golden.{name}_xref t USING (SELECT source_key, '{survivor}' AS master_id, 'steward' AS method, "
+                                      f"current_timestamp() AS linked_at FROM lake.golden.{name}_xref WHERE master_id = '{other}') x "
+                                      "ON t.source_key = x.source_key WHEN MATCHED THEN UPDATE SET *")
+                                survive_masters(s, d, [survivor, other], deactivate={other})
+                                outcome = f"merged {other} into {survivor}"
+                            else:
+                                outcome = f"already one record ({survivor})"
+                            s.sql(f"UPDATE lake.matched.{name}_pairs SET status = 'confirmed', decided_at = current_timestamp(), "
+                                  f"decided_by = '{who}' WHERE pair_id = '{target}'")
+                    else:
+                        q = s.table(f"lake.quarantine.{name}").where((F.col("source_key") == target_raw) & (F.col("status") == "open"))
+                        if q.count() == 0:
+                            outcome = "skipped: not held"
+                        else:
+                            if action == "release":
+                                # accepted as it is: into staged, then the match query masters it like any new source record
+                                cols = [f.name for f in s.table(f"lake.staged.{name}").schema.fields]
+                                q.select(*cols).createOrReplaceTempView(f"released_{name}")
+                                s.sql(f"MERGE INTO lake.staged.{name} t USING released_{name} r ON t.source_key = r.source_key "
+                                      "WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *")
+                                s.createDataFrame([(target_raw, target_raw)], "key STRING, value STRING").write.format("kafka") \
+                                    .option("kafka.bootstrap.servers", KAFKA).option("topic", f"staged.{name}").save()
+                            status = "released" if action == "release" else "discarded"
+                            s.sql(f"UPDATE lake.quarantine.{name} SET status = '{status}', resolved_at = current_timestamp(), "
+                                  f"resolved_by = '{who}' WHERE source_key = '{target}' AND status = 'open'")
+                            outcome = status
+            except Exception as e:  # noqa: BLE001 - recorded on the decision, retried by nobody: a steward decides again
+                outcome = f"failed: {str(e)[:200]}"
+            conn.execute("UPDATE steward_action SET applied_at = %s, outcome = %s WHERE id = %s", (t, outcome, act_id))
+            conn.commit()
+
+
 def main() -> None:
     s = SparkSession.builder.appName("repoio-mastering").getOrCreate()
     s.sparkContext.setLogLevel("WARN")
@@ -314,6 +386,9 @@ def main() -> None:
             .option("checkpointLocation", f"{CHECKPOINTS}/{name}/master").trigger(processingTime=trigger).start()
     s.readStream.format("rate").option("rowsPerSecond", 1).load().writeStream.foreachBatch(apply_requests) \
         .queryName("approved-requests").option("checkpointLocation", f"{CHECKPOINTS}/requests") \
+        .trigger(processingTime="20 seconds").start()
+    s.readStream.format("rate").option("rowsPerSecond", 1).load().writeStream.foreachBatch(apply_steward_actions) \
+        .queryName("steward-actions").option("checkpointLocation", f"{CHECKPOINTS}/steward") \
         .trigger(processingTime="20 seconds").start()
     s.streams.awaitAnyTermination()
 
