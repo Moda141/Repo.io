@@ -1,0 +1,119 @@
+<mvc:View controllerName="repoio.console.controller.RefList"
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:t="sap.ui.table" xmlns:rc="repoio.console.control" height="100%">
+	<!-- ADR-0017: one reference list. Values as a tree: under their parent list's values, or by the list's own levels.
+	     Codes per system, status (proposed / approved / retired), rows found in the source column, where the list is used. -->
+	<f:DynamicPage id="rlPage" headerExpanded="true" toggleHeaderOnTitleClick="false" class="repoioEdge repoioRl">
+		<f:title>
+			<f:DynamicPageTitle>
+				<f:breadcrumbs>
+					<Breadcrumbs currentLocationText="{rl>/code}">
+						<Link text="{i18n>nav.referenceData}" press=".onBack"/>
+					</Breadcrumbs>
+				</f:breadcrumbs>
+				<f:heading>
+					<HBox alignItems="Center" renderType="Bare" wrap="Wrap">
+						<Title text="{rl>/name}" level="H1"/>
+						<ObjectStatus text="v{rl>/version}" state="Information" class="repoioTsStatus"/>
+						<ObjectStatus text="{rl>/waitingText}" state="Warning" icon="sap-icon://pending" visible="{= ${rl>/waiting} > 0 }" class="repoioTsStatus"/>
+					</HBox>
+				</f:heading>
+			</f:DynamicPageTitle>
+		</f:title>
+		<f:header>
+			<f:DynamicPageHeader pinnable="false">
+				<VBox renderType="Bare">
+					<FlexBox wrap="Wrap" class="repoioGrFilters repoioRlHead" renderType="Bare">
+						<VBox class="repoioGrFilter"><Label text="{i18n>rd.code}"/><Text text="{rl>/code}" class="repoioMono repoioTsHeadVal" textDirection="LTR"/></VBox>
+						<VBox class="repoioGrFilter"><Label text="{i18n>tl.vf.domain}"/><Text text="{rl>/domainText}" class="repoioTsHeadVal"/></VBox>
+						<VBox class="repoioGrFilter"><Label text="{i18n>tl.vf.system}"/><Text text="{rl>/systemText}" class="repoioTsHeadVal"/></VBox>
+						<VBox class="repoioGrFilter"><Label text="{i18n>rd.own.owner}"/><rc:PersonLink name="{rl>/owner}" showName="true" class="repoioTsHeadVal"/></VBox>
+							<VBox class="repoioGrFilter"><Label text="{i18n>rd.own.backup}"/><rc:PersonLink name="{rl>/backup}" showName="true" class="repoioTsHeadVal"/></VBox>
+						<VBox class="repoioGrFilter"><Label text="{i18n>rd.c.origin}"/>
+								<HBox alignItems="Center" renderType="Bare">
+									<core:Icon src="{= ${rl>/origin} === 'source' ? 'sap-icon://connected' : 'sap-icon://excel-attachment' }" class="repoioRlIcon"/>
+									<Text text="{rl>/originText}" class="repoioTsHeadVal"/>
+								</HBox>
+								<Text text="{= ${rl>/origin} === 'source' ? ${rl>/seedText} : ${rl>/lastText} }" class="repoioUmMuted repoioDqTh" textDirection="{= ${rl>/origin} === 'source' ? 'LTR' : 'Inherit' }"/>
+								<Text text="{rl>/lastText}" class="repoioUmMuted repoioDqTh" visible="{= ${rl>/origin} === 'source' }"/>
+							</VBox>
+					</FlexBox>
+					<!-- The hierarchy this list sits in: parent list → this list → child lists, or its own levels -->
+					<HBox id="rlChain" alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioRlChain"/>
+				</VBox>
+			</f:DynamicPageHeader>
+		</f:header>
+		<f:content>
+			<IconTabBar id="rlTabs" selectedKey="{rl>/tab}" expandable="false" class="repoioRlTabs" stretchContentHeight="false" headerBackgroundDesign="Transparent">
+				<items>
+					<IconTabFilter key="values" text="{i18n>rd.tab.values}" count="{rl>/valueCount}">
+						<VBox renderType="Bare">
+							<MessageStrip text="{rl>/treeHint}" type="Information" showIcon="true" class="repoioRlStrip"/>
+								<MessageStrip text="{rl>/approverHint}" type="Warning" showIcon="true" class="repoioRlStrip" visible="{= !!${rl>/approverHint} &amp;&amp; ${rl>/waiting} > 0 }"/>
+							<t:TreeTable id="rlTree" rows="{path: 'rl>/tree', parameters: {arrayNames: ['nodes'], numberOfExpandedLevels: 1}}"
+								selectionMode="MultiToggle" rowSelectionChange=".onRowSelect" visibleRowCountMode="Auto" minAutoRowCount="14"
+								enableColumnReordering="false" class="repoioRlTree">
+								<t:extension>
+									<OverflowToolbar style="Clear">
+										<Title text="{rl>/treeTitle}" level="H2"/>
+										<ToolbarSpacer/>
+										<SegmentedButton selectedKey="{rl>/show}" selectionChange=".onShow">
+											<items>
+												<SegmentedButtonItem key="active" text="{i18n>rd.show.active}"/>
+												<SegmentedButtonItem key="proposed" text="{i18n>rd.show.proposed}"/>
+												<SegmentedButtonItem key="all" text="{i18n>rd.show.all}"/>
+											</items>
+										</SegmentedButton>
+										<SearchField value="{rl>/q}" liveChange=".onSearch" width="14rem" placeholder="{i18n>common.search}"/>
+										<ToolbarSeparator/>
+										<Button text="{i18n>rd.sync}" icon="sap-icon://synchronize" type="Transparent" press=".onSync" visible="{= ${rl>/origin} === 'source' }"/>
+											<Button text="{i18n>rd.src.addBtn}" icon="sap-icon://add" type="Transparent" press=".onAddSource" visible="{= ${rl>/origin} === 'source' }"/>
+											<Button text="{i18n>rd.x.download}" icon="sap-icon://download" type="Transparent" press=".onDownload"/>
+											<Button text="{i18n>rd.upload}" icon="sap-icon://excel-attachment" type="Transparent" press=".onUpload"/>
+										<Button text="{i18n>ts.approve}" icon="sap-icon://accept" type="Transparent" enabled="{rl>/can/approve}" press=".onApprove"/>
+										<Button text="{i18n>rd.reject}" icon="sap-icon://decline" type="Transparent" enabled="{rl>/can/approve}" press=".onReject"/>
+										<Button text="{i18n>rd.retire}" icon="sap-icon://past" type="Transparent" enabled="{rl>/can/retire}" press=".onRetire"/>
+									</OverflowToolbar>
+								</t:extension>
+								<t:columns>
+									<t:Column width="20rem">
+										<Label text="{i18n>rd.c.value}"/>
+										<t:template>
+											<HBox alignItems="Center" renderType="Bare">
+												<core:Icon src="{rl>icon}" class="repoioRlIcon" color="{rl>iconColor}"/>
+												<Text text="{rl>name}" wrapping="false" class="{= ${rl>ctx} ? 'repoioRlCtx' : ''}"/>
+											</HBox>
+										</t:template>
+									</t:Column>
+									<t:Column width="7rem"><Label text="{i18n>rd.c.master}"/><t:template><Text text="{rl>code}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
+									<t:Column width="6.5rem" visible="{rl>/sys/c4c}"><Label text="SAP C4C"/><t:template><Text text="{rl>c4c}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
+									<t:Column width="6.5rem" visible="{rl>/sys/erp}"><Label text="SAP ERP"/><t:template><Text text="{rl>erp}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
+									<t:Column width="7.5rem" visible="{rl>/sys/org}"><Label text="Orgarise"/><t:template><Text text="{rl>org}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
+									<t:Column width="7.5rem" visible="{rl>/sys/sf}"><Label text="SuccessFactors"/><t:template><Text text="{rl>sf}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
+									<t:Column width="11rem"><Label text="{i18n>tl.c.status}"/><t:template><ObjectStatus text="{rl>statusText}" state="{rl>statusState}" icon="{rl>statusIcon}"/></t:template></t:Column>
+									<t:Column width="8rem" hAlign="End"><Label text="{i18n>rd.c.found}"/><t:template><Text text="{rl>found}" wrapping="false"/></t:template></t:Column>
+									<t:Column width="10rem"><Label text="{i18n>rd.c.children}"/><t:template><Text text="{rl>childText}" wrapping="false"/></t:template></t:Column>
+									<t:Column minWidth="180"><Label text="{i18n>rd.c.note}"/><t:template><Text text="{rl>note}" wrapping="false"/></t:template></t:Column>
+								</t:columns>
+							</t:TreeTable>
+						</VBox>
+					</IconTabFilter>
+					<IconTabFilter key="used" text="{i18n>rd.tab.used}" count="{rl>/usedCount}">
+						<List items="{rl>/usedBy}" noDataText="{i18n>rd.unusedLong}" class="repoioRlUsed">
+							<StandardListItem title="{rl>title}" description="{rl>desc}" icon="{rl>icon}" type="Navigation" press=".onUsedOpen" info="{rl>info}"/>
+						</List>
+					</IconTabFilter>
+					<IconTabFilter key="history" text="{i18n>cd.tab.history}">
+						<List items="{rl>/history}">
+							<CustomListItem>
+								<HBox alignItems="Center" justifyContent="SpaceBetween" class="sapUiSmallMarginBeginEnd sapUiTinyMarginTopBottom" renderType="Bare">
+									<VBox renderType="Bare"><Text text="{rl>text}"/><Text text="{rl>at}" class="repoioUmMuted repoioDqTh"/></VBox>
+									<rc:PersonLink name="{rl>who}" showName="true"/>
+								</HBox>
+							</CustomListItem>
+						</List>
+					</IconTabFilter>
+				</items>
+			</IconTabBar>
+		</f:content>
+	</f:DynamicPage>
+</mvc:View>

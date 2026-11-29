@@ -1,0 +1,50 @@
+sap.ui.define([
+	"repoio/console/controller/BaseController",
+	"repoio/console/util/lineage",
+	"sap/m/MessageToast",
+	"repoio/console/util/sensitive"
+], function (BaseController, Lin, MessageToast, Sens) {
+	"use strict";
+
+	/* J2: full-screen column lineage of one golden record. "?col=node.column" opens with that column traced. */
+	return BaseController.extend("repoio.console.controller.GoldenLineage", {
+		onInit: function () {
+			this.viewModel().setProperty("/gl", {});
+			this.router().getRoute("goldenLineage").attachPatternMatched(this._onMatched, this);
+		},
+		_onMatched: function (oEvent) {
+			var that = this, a = oEvent.getParameter("arguments"), q = a["?query"] || {}, oG = this.getOwnerComponent().getModel("golden"), oR = this.getOwnerComponent().getModel("rules");
+			this._repo = a.repo; this._id = a.id;
+			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null, that.getOwnerComponent().getModel("users").dataLoaded()]).then(function () {
+				var rd = oG.getProperty("/repos/" + a.repo), rec = rd && rd.rows.filter(function (r) { return r.id === a.id; })[0], vm = that.viewModel();
+				if (!rd || !rec || !rd.lineage) { vm.setProperty("/gl", { title: rec ? that.text("gl.title", [rec.name, rec.id]) : that.text("go.notFound"), cols: [] }); return; }
+				// Values as the reader may see them (ADR-0022): masked without access to the repository
+				var C = that.getOwnerComponent(), acc = Sens.hasAccess(C.getModel("users").getData(), a.repo, C.getModel("templates").getProperty("/me")),
+					mv = function (k, v) { return Sens.view(k, v, acc).text; },
+					d0 = rd.details[rec.id], d = { prov: d0.prov.map(function (p) { return Object.assign({}, p, { value: mv(p.col, p.value) }); }),
+						sourceRows: d0.sourceRows.map(function (s) { var o = {}; Object.keys(s.values || {}).forEach(function (k) { o[k] = mv(k, s.values[k]); }); return Object.assign({}, s, { values: o }); }) },
+					L = rd.lineage, lin = that.byId("glLineage"), vals = Lin.values(L, d.prov, d.sourceRows, that.text("gov." + rec.state)),
+					home = L.nodes.filter(function (n) { return n.home; })[0], sel = (q.col || "").split("."),
+					cols = (oR.getProperty("/repoColumns/" + a.repo) || []).reduce(function (m, c) { m[c.col] = that.lang() === "ar" ? c.ar : c.en; return m; }, {});
+				vm.setProperty("/gl", { name: rec.name, title: that.text("gl.title", [rec.name, rec.id]),
+					col: sel.length === 2 && sel[0] === home.key ? sel[1] : "mobile_1",
+					cols: home.cols.map(function (c) { return { key: c[0], text: (cols[c[0]] || c[0]) + " · " + c[0], value: (vals[home.key] || {})[c[0]] || "" }; }) });
+				lin.setNodes(L.nodes); lin.setEdges(L.edges); lin.setTexts(Lin.texts(that)); lin.setValues(vals);
+				lin.setUpLevels(3); lin.setDownLevels(2);
+				lin.setSelected(sel.length === 2 ? { node: sel[0], col: sel[1] } : { node: home.key, col: vm.getProperty("/gl/col") });
+				lin.resetView();
+			});
+		},
+		onCol: function () {
+			var lin = this.byId("glLineage"), home = lin.getNodes().filter(function (n) { return n.home; })[0];
+			lin.setSelected({ node: home.key, col: this.viewModel().getProperty("/gl/col") });
+		},
+		onSelect: function (oEvent) {
+			var n = oEvent.getParameter("node"), home = this.byId("glLineage").getNodes().filter(function (x) { return x.home; })[0];
+			if (n === home.key) { this.viewModel().setProperty("/gl/col", oEvent.getParameter("col")); }
+		},
+		onNode: function (oEvent) { MessageToast.show(this.text("go.t.node", [oEvent.getParameter("node")])); },
+		onList: function () { this.router().navTo("goldenRecords", { repo: this._repo }); },
+		onRecord: function () { this.router().navTo("goldenRecord", { repo: this._repo, id: this._id }); }
+	});
+});

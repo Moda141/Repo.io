@@ -1,0 +1,86 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
+	<!-- ADR-0013 §2: assignment proposal for the review queue (POST /stewardship/assignment-proposals). Grants, out of office,
+	     segregation of duties and capacity are hard constraints; pairs already assigned stay where they are. A steward lead
+	     applies it; nothing here decides a pair. -->
+	<Dialog id="asDlg" title="{i18n>opt.as.title}" contentWidth="60rem" resizable="true" draggable="true" class="repoioOptDlg">
+		<content>
+			<VBox renderType="Bare" class="repoioOptBody">
+				<MessageStrip text="{view>/md/as/intro}" type="Information" showIcon="true"/>
+				<FlexBox wrap="Wrap" renderType="Bare" class="repoioOptKpis">
+					<VBox renderType="Bare" class="repoioOptKpi">
+						<Text text="{i18n>opt.as.toAssign}" class="repoioUmMuted"/>
+						<ObjectNumber number="{view>/md/as/n}" textDirection="LTR" class="repoioOptBig"/>
+						<Text text="{view>/md/as/nText}" class="repoioUmMuted"/>
+					</VBox>
+					<VBox renderType="Bare" class="repoioOptKpi">
+						<Text text="{i18n>opt.as.risk}" class="repoioUmMuted"/>
+						<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine">
+							<ObjectNumber number="{view>/md/as/riskBefore}" state="Error" textDirection="LTR" class="repoioOptBig"/>
+							<core:Icon src="{= ${view>/lang} === 'ar' ? 'sap-icon://arrow-left' : 'sap-icon://arrow-right' }" decorative="true"/>
+							<ObjectNumber number="{view>/md/as/riskAfter}" state="{= ${view>/md/as/riskAfter} > 0 ? 'Warning' : 'Success' }" textDirection="LTR" class="repoioOptBig"/>
+						</HBox>
+						<Text text="{view>/md/as/riskText}" class="repoioUmMuted"/>
+					</VBox>
+					<VBox renderType="Bare" class="repoioOptKpi">
+						<Text text="{i18n>opt.as.left}" class="repoioUmMuted"/>
+						<ObjectNumber number="{view>/md/as/left}" state="{= ${view>/md/as/left} > 0 ? 'Warning' : 'Success' }" textDirection="LTR" class="repoioOptBig"/>
+						<Text text="{i18n>opt.as.leftText}" class="repoioUmMuted"/>
+					</VBox>
+				</FlexBox>
+				<Table items="{path: 'view>/md/as/stewards', templateShareable: false}" class="repoioDenseTable" fixedLayout="false" popinLayout="GridSmall">
+					<headerToolbar><OverflowToolbar style="Clear"><Title text="{i18n>opt.as.load}" level="H3"/></OverflowToolbar></headerToolbar>
+					<columns>
+						<Column><Text text="{i18n>opt.as.steward}"/></Column>
+						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>opt.as.domains}"/></Column>
+						<Column width="14rem"><Text text="{i18n>opt.as.loadCol}"/></Column>
+						<Column minScreenWidth="Tablet" demandPopin="true" width="11rem"><Text text="{i18n>opt.bs.status}"/></Column>
+					</columns>
+					<items>
+						<ColumnListItem>
+							<rc:PersonLink name="{view>name}" showName="true"/>
+							<Text text="{view>domainsText}"/>
+							<VBox renderType="Bare">
+								<HBox alignItems="Baseline" justifyContent="SpaceBetween" renderType="Bare" class="repoioOptLoadHead">
+									<Text text="{view>loadText}" class="repoioOptLoadNum"/>
+									<Text text="{view>addText}" class="repoioUmMuted" visible="{= !!${view>addText} }"/>
+								</HBox>
+								<ProgressIndicator percentValue="{view>pct}" state="{view>state}" showValue="false" displayOnly="true" height="0.5rem" class="repoioOptBar"
+									tooltip="{view>loadText}"/>
+							</VBox>
+							<ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/>
+						</ColumnListItem>
+					</items>
+				</Table>
+				<Table items="{path: 'view>/md/as/rows', templateShareable: false}" class="repoioDenseTable" fixedLayout="false" popinLayout="GridSmall" growing="true" growingThreshold="12">
+					<headerToolbar><OverflowToolbar style="Clear"><Title text="{view>/md/as/rowsTitle}" level="H3"/></OverflowToolbar></headerToolbar>
+					<columns>
+						<Column><Text text="{i18n>md.c.records}"/></Column>
+						<Column minScreenWidth="Tablet" demandPopin="true" width="8rem"><Text text="{i18n>opt.as.waiting}"/></Column>
+						<Column width="12rem"><Text text="{i18n>opt.as.to}"/></Column>
+						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>opt.as.why}"/></Column>
+					</columns>
+					<items>
+						<ColumnListItem highlight="{view>highlight}">
+							<VBox renderType="Bare">
+								<Text text="{view>title}"/>
+								<Text text="{view>sub}" class="repoioUmMuted repoioMono" textDirection="LTR"/>
+							</VBox>
+							<ObjectStatus text="{view>ageText}" state="{view>ageState}"/>
+							<HBox alignItems="Center" renderType="Bare">
+								<rc:PersonLink name="{view>to}" showName="true" visible="{= !!${view>to} }"/>
+								<Text text="{i18n>opt.as.nobody}" visible="{= !${view>to} }" class="repoioUmMuted"/>
+							</HBox>
+							<Text text="{view>why}"/>
+						</ColumnListItem>
+					</items>
+				</Table>
+			</VBox>
+		</content>
+		<beginButton>
+			<Button text="{view>/md/as/applyText}" type="Emphasized" enabled="{= ${view>/md/as/assignable} > 0 }" press=".onAssignApply"/>
+		</beginButton>
+		<endButton>
+			<Button text="{i18n>common.close}" press=".onOptClose"/>
+		</endButton>
+	</Dialog>
+</core:FragmentDefinition>

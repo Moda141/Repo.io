@@ -209,3 +209,5 @@ ingestion/.claude/agents
 test-results/
 
 docs/superpowers/*
+repoio-ui/console/node_modules/
+repoio-ui/console/dist/

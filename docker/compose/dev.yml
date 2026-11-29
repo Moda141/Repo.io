@@ -1,5 +1,6 @@
 # Repo.io local stack (M1–M4 trial). One command: `make dev` (docker compose -f docker/compose/dev.yml up -d --build).
-# Console http://localhost:8585 (M4) · API http://localhost:8585/api · Airflow http://localhost:8081 · Trino :8080
+# API http://localhost:8585/api (the console takes this port in M4) · health :8586/healthcheck
+# Airflow http://localhost:8081 · Trino :8080 · Lakekeeper :8181
 # First sign-in: admin / admin (ADR-0026). Every port is bound to 127.0.0.1. The values below are for a laptop only.
 name: repoio
 
@@ -150,6 +151,9 @@ services:
       REPOIO_BOOTSTRAP_ADMIN_PASSWORD: admin
       REPOIO_TRINO_URL: jdbc:trino://trino:8080/lake
     ports: ["127.0.0.1:8585:8585", "127.0.0.1:8586:8586"]
+
+  # repoio-console (M4) joins here once every page reads the APIs instead of the prototype's sample data:
+  # docker/console.Dockerfile, docker/console/nginx.conf (serves the console on :8585, proxies /api and /ingest).
 
   repoio-ingest:
     build: {context: ../.., dockerfile: docker/ingest.Dockerfile}

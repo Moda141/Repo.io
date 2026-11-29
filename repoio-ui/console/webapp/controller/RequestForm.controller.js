@@ -1,0 +1,272 @@
+sap.ui.define([
+	"repoio/console/controller/TemplateStudio.controller",
+	"repoio/console/util/templates",
+	"repoio/console/util/requests",
+	"sap/ui/model/json/JSONModel",
+	"sap/m/MessageToast",
+	"sap/m/MessageBox",
+	"sap/m/VBox", "sap/m/HBox", "sap/m/Title", "sap/m/Text", "sap/m/Label", "sap/m/Input", "sap/m/Button", "sap/m/Dialog",
+	"sap/m/ObjectStatus", "sap/m/MessagePopover", "sap/m/MessageItem", "sap/ui/core/Icon",
+	"sap/ui/layout/Grid", "sap/ui/layout/GridData"
+], function (TemplateStudio, Tpl, Req, JSONModel, MessageToast, MessageBox, VBox, HBox, Title, Text, Label, Input, Button, Dialog,
+	ObjectStatus, MessagePopover, MessageItem, Icon, Grid, GridData) {
+	"use strict";
+
+	var bare = function (o) { return Object.assign({ renderType: "Bare" }, o || {}); },
+		STEP_ICON = { review: "sap-icon://role", approval: "sap-icon://approvals", apply: "sap-icon://badge", writeback: "sap-icon://upload-to-cloud" };
+
+	/* The request form (J3). It reuses the template studio's renderer — the same widgets, cascades, conditions, tables and
+	   uploads the author previewed — on the published template version. Submitting creates the change request; in the
+	   product the change request API validates again on the server and records template and workflow versions. */
+	return TemplateStudio.extend("repoio.console.controller.RequestForm", {
+		onInit: function () {
+			this._m = new JSONModel({ pLang: this.lang() });
+			this.getView().setModel(this._m, "ts");
+			this.getView().setModel(new JSONModel({ errors: [], dup: { state: "idle" }, flow: [], head: [] }), "rf");
+			this.router().getRoute("newRequest").attachPatternMatched(this._onRfMatched, this);
+		},
+		_rf: function () { return this.getView().getModel("rf"); },
+		_D: function () { return this.getOwnerComponent().getModel("requests").getData(); },
+		_onRfMatched: function (oEvent) {
+			var that = this, a = oEvent.getParameter("arguments"), q = a["?query"] || {}, C = this.getOwnerComponent();
+			Promise.all([C.getModel("templates").dataLoaded(), C.getModel("workflows").dataLoaded(), C.getModel("requests").dataLoaded(), this.data().dataLoaded(), C.bundleReady]).then(function () {
+				var T = that._T(), t = Req.template(T, a.id), wf = t && Req.workflow(T, C.getModel("workflows").getData(), t.id).use;
+				// Only a published template with a published workflow can be requested from (J3 edge case: the catalog explains why not)
+				if (!t || t.status !== "published" || !wf || T.grants.indexOf(t.domain) < 0) { that.router().navTo("catalog", {}, true); return; }
+				that._open(t, wf, q.record);
+			});
+		},
+		_open: function (t, wf, recId) {
+			var T = this._T(), ar = this.lang() === "ar", that = this, w = {};
+			["en", "ar", "descEn", "descAr", "sections", "settings", "domain", "type", "target", "accountType", "origin", "customFields"].forEach(function (k) { w[k] = Tpl.clone(t[k] === undefined ? "" : t[k]); });
+			w.customFields = w.customFields || [];
+			this._t = t; this._w = w; this._wf = wf;
+			this.S = new Tpl.Studio(T, t.domain);
+			this.S.setCustom(w.customFields);
+			this._m.setProperty("/pLang", this.lang());
+			this._resetValues();
+			this._rec = null;
+			var type = T.types.filter(function (x) { return x.key === t.type; })[0] || {}, d = (this.data().getProperty("/domains") || []).filter(function (x) { return x.id === t.domain; })[0],
+				sf = this._scopeField(), m = this._rf();
+			m.setData({
+				name: ar ? t.ar : t.en, desc: ar ? t.descAr : t.descEn, typeIcon: type.icon, errors: [], errCount: "",
+				dupOn: !!t.settings.matchCheck, dup: { state: "idle" },
+				dupScope: this.text("rf.dup.scope", [this.S.scoped(w) && w.accountType ? this._valText(this._scopeList(), w.accountType) : this.text("rf.dup.scopeForm")]),
+				wfText: this.text("rf.flow.sub", [ar ? wf.ar : wf.en, wf.version]),
+				facts: (d ? this.domainName(d) : t.domain) + " · " + this.text("ts.type." + t.type) + " · " + this._sysName(t.target),
+				head: [
+					{ label: this.text("cr.c.domain"), value: d ? this.domainName(d) : t.domain, icon: d && d.icon, state: "None" },
+					{ label: this.text("cat.f.type"), value: this.text("ts.type." + t.type), icon: type.icon, state: "None" },
+					{ label: this.text("rf.target"), value: this._sysName(t.target), icon: "sap-icon://it-system", state: "None" }
+				].concat(sf ? [{ label: this.L(sf), value: this.S.scoped(w) ? (w.accountType ? this._valText(this._scopeList(), w.accountType) : this.text("ts.scopeAll")) : this.text("rf.scopeOnForm"),
+					icon: this.S.scoped(w) ? "sap-icon://locked" : "sap-icon://edit", state: this.S.scoped(w) ? "Information" : "None" }] : []).concat([
+					{ label: this.text("rf.version"), value: "v" + t.version, icon: "sap-icon://history", state: "None" }
+				])
+			});
+			// The steps the request will run, with who acts and their SLA (ADR-0019: the SLA belongs to the step's owner)
+			m.setProperty("/flow", Req.steps(this._D(), t, wf).map(function (s) {
+				var human = Req.isHuman(s);
+				return { icon: STEP_ICON[s.kind], person: human ? s.owner : "", team: human ? "· " + (ar ? s.teamAr : s.teamEn) : "",
+					name: s.kind === "apply" ? that.text("cr.step.apply") : s.kind === "writeback" ? that.text("cr.step.writeback", [that._sysName(s.system)]) : (ar ? s.ar : s.en),
+					sub: human ? that.text("rf.flow.sla", [s.slaH]) : that.text("rf.flow.auto") };
+			}));
+			// Expected duration: the SLAs of the human steps added up (if every step meets its SLA)
+			var slaH = Req.steps(this._D(), t, wf).filter(Req.isHuman).reduce(function (a, s) { return a + (s.slaH || 0); }, 0);
+			m.setProperty("/expected", slaH ? this.text("rf.flow.expected", [slaH < 24 ? this.text("rf.h", [slaH]) : (slaH === 24 ? this.text("rf.d1") : this.text("rf.d", [Math.round(slaH / 24 * 10) / 10]))]) : "");
+			var rec = recId && (T.records[t.domain] || []).filter(function (r) { return r.id === recId; })[0];
+			this._draftKey = "repoio-rf-draft-" + t.id + (recId ? "-" + recId : "");
+			if (rec && type.target) { this._applyRecord(rec); } else { this._renderPreview(); }
+			// A draft saved earlier on this browser for this template (and record) can be restored
+			var dr = this.store(this._draftKey);
+			m.setProperty("/draft", dr && dr.values ? { at: dr.at, text: this.text("rf.draft.found", [dr.at]) } : null);
+			m.setProperty("/savedText", "");
+			this._progress(true);
+			this.byId("rfPage").setHeaderExpanded(true);
+		},
+		/* After every change: how many required fields are left, the draft autosave, and — once every required field is
+		   filled — the duplicate check, which runs by itself (not while the requester is still typing) */
+		_progress: function (noSave) {
+			var that = this, m = this._rf(), res = this.S.testSubmit(this._w, this._pv, this._rec),
+				left = res.errors.filter(function (e) { return ["ts.v.required", "ts.v.target", "ts.v.cell", "ts.v.attach"].indexOf(e.key) > -1; }).length;
+			m.setProperty("/left", left);
+			m.setProperty("/leftText", left ? this.text(left === 1 ? "rf.left1" : "rf.left", [left]) : this.text("rf.leftNone"));
+			m.setProperty("/dupWait", this.text(left === 1 ? "rf.dup.wait1" : "rf.dup.wait", [left]));
+			clearTimeout(this._dupT);
+			if (this._w.settings.matchCheck && !left && m.getProperty("/dup/state") === "idle") {
+				this._dupT = setTimeout(function () { if (!that._rf().getProperty("/left") && that._rf().getProperty("/dup/state") === "idle") { that._dup(); } }, 400);
+			}
+			if (!noSave) {
+				clearTimeout(this._saveT);
+				this._saveT = setTimeout(function () { that._saveDraft(); }, 600);
+			}
+		},
+		_saveDraft: function () {
+			var d = new Date(), at = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+			this.store(this._draftKey, { at: at, values: Tpl.clone(this._pv || {}), record: this._rec ? this._rec.id : null });
+			this._rf().setProperty("/savedText", this.text("rf.draft.saved", [at]));
+			return at;
+		},
+		onDraftRestore: function () {
+			var dr = this.store(this._draftKey);
+			if (dr && dr.values) { this._pv = Tpl.clone(dr.values); this._rf().setProperty("/dup", { state: "idle" }); this._renderPreview(); this._progress(true); }
+			this._rf().setProperty("/draft", null);
+		},
+		onDraftDiscard: function () { try { localStorage.removeItem(this._draftKey); } catch (e) { /* storage blocked */ } this._rf().setProperty("/draft", null); },
+		/* Any change makes an earlier duplicate check stale */
+		_set: function (path, v) {
+			TemplateStudio.prototype._set.apply(this, arguments);
+			if (this._rf().getProperty("/dup/state") !== "idle") { this._rf().setProperty("/dup", { state: "idle" }); }
+			this._progress();
+		},
+		_applyRecord: function (r) {
+			TemplateStudio.prototype._applyRecord.apply(this, arguments);
+			this._rf().setProperty("/dup", { state: "idle" });
+			if (this._draftKey) { this._progress(true); }
+		},
+		/* The form itself: the studio's renderer without the preview chrome */
+		_renderPreview: function () {
+			var that = this, box = this.byId("rfForm"), w = this._w, lang = this._m.getProperty("/pLang"), type = this.S.type[this._t.type] || {};
+			if (!box) { return; }
+			box.destroyItems();
+			var form = new VBox(bare()).addStyleClass("repoioTsForm repoioRfFormInner");
+			if (type.target) {
+				var r = this._rec;
+				form.addItem(new VBox(bare({ items: [
+					new Label({ text: this._pt("ts.pv.target"), required: true }),
+					new Input({ width: "100%", valueHelpOnly: true, showValueHelp: true, value: r ? (lang === "ar" ? r.name : (r.nameEn || r.name)) + " · " + r.id : "",
+						placeholder: this._pt("ts.pv.pick"), valueHelpRequest: this._pickRecord.bind(this) })
+				] })).addStyleClass("repoioTsPvTarget"));
+				if (!r) {
+					form.addItem(new Text({ text: this.text("rf.pickFirst") }).addStyleClass("repoioUmMuted repoioRfPickFirst"));
+					box.addItem(form);
+					return;
+				}
+			}
+			w.sections.forEach(function (s) {
+				if (s.cond && !that.S.isShown(s, that._pv)) { return; }
+				var grid = new Grid({ defaultSpan: "XL6 L6 M12 S12", hSpacing: 1, vSpacing: 0.5 }).addStyleClass("repoioTsPvGrid");
+				s.fields.forEach(function (c) {
+					if (!that.S.isShown(c, that._pv)) { return; }
+					var d = that.S.def(c.path) || {}, wide = ["array", "attachment", "longtext"].indexOf(d.type) >= 0 || that.S.widget(c) === "textarea" || that.S.widget(c) === "radio";
+					var ctl = that._ctl(c, d, null, lang), help = c.help && (lang === "ar" ? c.help.ar : c.help.en);
+					var cell = new VBox(bare({ items: [new Label({ text: that.L(c.path, null, lang), required: that.S.isRequired(c, that._pv), labelFor: ctl.getId ? ctl.getId() : undefined, wrapping: true }), ctl]
+						.concat(help ? [new Text({ text: help }).addStyleClass("repoioMuted repoioTsHelp")] : []) })).addStyleClass("repoioTsPvCell");
+					if (wide) { cell.setLayoutData(new GridData({ span: "XL12 L12 M12 S12" })); }
+					grid.addContent(cell);
+				});
+				if (!grid.getContent().length) { return; }
+				form.addItem(new VBox(bare({ items: [new Title({ text: lang === "ar" ? s.ar : s.en, level: "H4" }), grid] })).addStyleClass("repoioTsPvSec"));
+			});
+			form.addItem(new Text({ text: this.text("rf.note", [this._sysName(w.target)]) }).addStyleClass("repoioMuted repoioTsPvNote"));
+			box.addItem(form);
+		},
+
+		/* ---------- duplicate check ---------- */
+		_dup: function () {
+			var that = this, T = this._T(), res = this.S.testSubmit(this._w, this._pv, this._rec), m = this._rf(), ar = this.lang() === "ar";
+			if (!this._w.settings.matchCheck) { return res; }
+			if (!res.matches.length) { m.setProperty("/dup", { state: "none" }); return res; }
+			var gold = res.matches.filter(function (x) { return !x.request; }), sf = this._scopeField();
+			m.setProperty("/dup", {
+				state: "found", choice: -1, reason: "", reasonState: "None", resolved: false, canChange: gold.length > 0, target: gold.length ? gold[0].id : "",
+				headText: this.text("rf.dup.found", [res.matches.length]),
+				sameText: gold.length ? this.text("rf.dup.same", [gold[0].id]) : this.text("rf.dup.sameNone"),
+				items: res.matches.map(function (x) {
+					var r = !x.request && (T.records[that._t.domain] || []).filter(function (o) { return o.id === x.id; })[0];
+					return { id: x.id, request: !!x.request, name: r ? (ar ? r.name : (r.nameEn || r.name)) : x.name,
+						whyText: that.text("rf.dup.why", [x.why.map(function (k) { return that.L(k); }).join(ar ? "، " : ", ")]),
+						sub: x.request ? that.text("ts.tr.earlierRequest", [x.id, x.date]) : (x.other && sf ? that.text("rf.dup.otherType", [that._valText(that._scopeList(), x.kind)]) : "") };
+				})
+			});
+			return res;
+		},
+		onDupCheck: function () { this._dup(); },
+		onDupChoice: function (oEvent) {
+			var i = oEvent.getParameter("selectedIndex"), m = this._rf(), that = this;
+			m.setProperty("/dup/choice", i);
+			if (i === 1) {
+				var id = m.getProperty("/dup/target");
+				MessageBox.confirm(this.text("rf.dup.switchQ", [id]), { onClose: function (a) {
+					if (a === MessageBox.Action.OK) { that.router().navTo("catalog", { "?query": { record: id } }); } else { m.setProperty("/dup/choice", -1); }
+				} });
+				return;
+			}
+			this.onDupReason();
+		},
+		onDupReason: function () {
+			var m = this._rf(), ok = m.getProperty("/dup/choice") === 0 && (m.getProperty("/dup/reason") || "").trim().length >= 10;
+			m.setProperty("/dup/resolved", ok);
+			m.setProperty("/dup/reasonState", ok || !(m.getProperty("/dup/reason") || "") ? "None" : "Warning");
+		},
+		onDupOpen: function (oEvent) {
+			var o = oEvent.getSource().getBindingContext("rf").getObject();
+			var G = this.getOwnerComponent().getModel("golden").getData() || {}, repos = G.repos || {},
+				repo = !o.request && Object.keys(repos).filter(function (k) { return (repos[k].rows || []).some(function (x) { return x.id === o.id; }); })[0];
+			if (o.request) { this.router().navTo("request", { id: o.id }); } else if (repo) { this.router().navTo("goldenRecord", { repo: repo, id: o.id }); } else { MessageToast.show(this.text("rf.t.recordOpen", [o.id])); }
+		},
+
+		/* ---------- submit ---------- */
+		onErrors: function (oEvent) {
+			var that = this, src = oEvent.getSource();
+			if (this._ePop) { this._ePop.destroy(); }
+			this._ePop = new MessagePopover({ items: this._rf().getProperty("/errors").map(function (e) { return new MessageItem({ type: "Error", title: e }); }) });
+			this.getView().addDependent(this._ePop);
+			setTimeout(function () { that._ePop.openBy(src); }, 0);
+		},
+		onSubmit: function (oEvent) {
+			var that = this, m = this._rf(), res = this.S.testSubmit(this._w, this._pv, this._rec),
+				errs = res.errors.map(function (e) { return that._msg(e); });
+			m.setProperty("/errors", errs);
+			m.setProperty("/errCount", String(errs.length));
+			if (errs.length) {
+				MessageToast.show(this.text("rf.t.errors", [errs.length]));
+				this.onErrors({ getSource: function () { return that.byId("rfPage").getFooter().getContent()[0]; } });
+				return;
+			}
+			// The duplicate check runs on every submit; a flagged match must be resolved first (J3 step 4)
+			if (this._w.settings.matchCheck) {
+				var st = m.getProperty("/dup/state");
+				if (st === "idle") { this._dup(); st = m.getProperty("/dup/state"); }
+				if (st === "found" && !m.getProperty("/dup/resolved")) { MessageToast.show(this.text("rf.t.dupFirst")); return; }
+			}
+			this._create();
+		},
+		_create: function () {
+			var that = this, D = this._D(), T = this._T(), t = this._t, wf = this._wf, now = D.now, me = T.me, rec = this._rec, m = this._rf(),
+				type = this.S.type[t.type] || {}, pv = Tpl.clone(this._pv || {}), dup = m.getProperty("/dup");
+			Object.keys(pv).forEach(function (k) { if (Array.isArray(pv[k])) { pv[k] = pv[k].filter(function (r) { return !r || typeof r !== "object" || !r._block; }).map(function (r) { if (r && typeof r === "object") { delete r._existing; } return r; }); } });
+			if (this.S.scoped(this._w) && this._w.accountType) { pv[this._scopeField()] = this._w.accountType; }
+			var r = { id: Req.newId(D), template: t.id, tplVersion: t.version, workflow: wf.id, wfVersion: wf.version, domain: t.domain, record: rec ? rec.id : null,
+				requester: me, submitted: now, status: "inApproval", step: 0, stepStarted: now, priority: "normal", history: [{ at: now, who: me, ev: "submitted" }] };
+			if (type.target) {
+				r.name = rec.name; r.nameEn = rec.nameEn || rec.name;
+				r.changes = Object.keys(pv).filter(function (k) { return JSON.stringify(pv[k]) !== JSON.stringify(rec[k] === undefined ? null : rec[k]); })
+					.map(function (k) { return { path: k, from: rec[k] === undefined ? null : rec[k], to: pv[k] }; });
+			} else {
+				r.values = pv;
+				r.name = pv.name || (this.lang() === "ar" ? t.ar : t.en); r.nameEn = pv.nameEn || pv.name || t.en;
+			}
+			r.match = !t.settings.matchCheck ? { state: "none" } : dup.state === "found"
+				? { state: "notDuplicate", by: me, note: dup.reason, candidates: dup.items.map(function (x) { return { id: x.id, name: x.name, why: [] }; }) }
+				: { state: "clear" };
+			D.requests.unshift(r);
+			this.onDraftDiscard();
+			this.getOwnerComponent().getModel("requests").refresh(true);
+			var steps = Req.steps(D, t, wf), s = steps[0], due = Req.sla(r, steps, now).due;
+			var dlg = new Dialog({ title: this.text("rf.done.title"), type: "Message", state: "Success", contentWidth: "30rem",
+				content: [new VBox(bare({ items: [
+					new Text({ text: r.id, textDirection: "LTR" }).addStyleClass("repoioRfDoneId"),
+					new Text({ text: this.text("rf.done.text", [this.lang() === "ar" ? wf.ar : wf.en, wf.version]) }),
+					new Text({ text: Req.isHuman(s) ? this.text("rf.done.next", [this.lang() === "ar" ? s.ar : s.en, this.personLabel(s.owner), due]) : this.text("rf.done.auto") }).addStyleClass("sapUiTinyMarginTop"),
+					new Text({ text: this.text("rf.done.audit", [t.id, t.version, wf.id, wf.version]) }).addStyleClass("repoioUmMuted sapUiTinyMarginTop")
+				] }))],
+				beginButton: new Button({ text: this.text("rf.done.open"), type: "Emphasized", press: function () { dlg.close(); that.router().navTo("request", { id: r.id }); } }),
+				endButton: new Button({ text: this.text("rf.done.another"), press: function () { dlg.close(); that.router().navTo("catalog"); } }),
+				afterClose: function () { dlg.destroy(); } });
+			this.getView().addDependent(dlg);
+			dlg.open();
+		},
+		onSaveDraft: function () { this._saveDraft(); MessageToast.show(this.text("rf.t.draft")); },
+		onCancel: function () { this.router().navTo("catalog"); }
+	});
+});

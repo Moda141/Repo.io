@@ -11,3 +11,4 @@ ingestion/*
 !ingestion/fastapi
 !ingestion/airflow
 **/.venv
+repoio-ui/console/dist

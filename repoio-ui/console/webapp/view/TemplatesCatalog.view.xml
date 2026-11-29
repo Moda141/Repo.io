@@ -1,0 +1,162 @@
+<mvc:View controllerName="repoio.console.controller.TemplatesCatalog"
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%">
+	<!-- J3: Templates catalog, the front door of every request, in the analytical list layout of Reference data: visual or
+	     compact filters, tabs, then the templates grouped by domain. The list is what the templates API returns for the caller's
+	     role→domain grants (server-side), published versions only. Each template shows the workflow its requests run (the
+	     published workflow whose Template step names it, ADR-0015 §1e) or why it cannot be used yet. -->
+	<f:DynamicPage id="catPage" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioTc">
+		<f:title>
+			<f:DynamicPageTitle>
+				<f:heading><Title text="{i18n>nav.templatesCatalog}" level="H1"/></f:heading>
+				<f:expandedContent><Text text="{cat>/summary}"/></f:expandedContent>
+				<f:snappedContent><Text text="{cat>/summary}"/></f:snappedContent>
+				<f:actions>
+					<Button text="{cat>/clearText}" type="Transparent" visible="{= ${cat>/active} > 0 }" press=".onClear"/>
+					<SegmentedButton selectedKey="{cat>/filterMode}">
+						<items>
+							<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
+							<SegmentedButtonItem key="visual" icon="sap-icon://filter-analytics" tooltip="{i18n>rp.visual}"/>
+						</items>
+					</SegmentedButton>
+					<Button text="{cat>/mineText}" icon="sap-icon://request" type="Transparent" press=".onMine"/>
+					<Button text="{i18n>nav.openChangeRequests}" icon="sap-icon://inbox" type="Transparent" press=".onOpenRequests"/>
+				</f:actions>
+			</f:DynamicPageTitle>
+		</f:title>
+		<f:header>
+			<f:DynamicPageHeader pinnable="true">
+				<VBox renderType="Bare">
+					<!-- Visual filters: each chart counts the templates the other filters leave; a click toggles a filter -->
+					<HBox class="repoioAlpVisual" visible="{= ${cat>/filterMode} === 'visual' }" renderType="Bare">
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>tl.vf.domain}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfCatDomain" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="domains"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>cat.f.type}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfCatType" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="types"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>cat.f.avail}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfCatAvail" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="avail"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>cat.f.system}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfCatSystem" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="systems"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+					</HBox>
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= ${cat>/filterMode} === 'compact' }">
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>tl.vf.domain}" labelFor="catfDomain"/>
+							<MultiComboBox id="catfDomain" selectedKeys="{cat>/f/domains}" items="{cat>/opts/domains}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{cat>key}" text="{cat>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>cat.f.type}" labelFor="catfType"/>
+							<MultiComboBox id="catfType" selectedKeys="{cat>/f/types}" items="{cat>/opts/types}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{cat>key}" text="{cat>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>cat.f.system}" labelFor="catfSystem"/>
+							<MultiComboBox id="catfSystem" selectedKeys="{cat>/f/systems}" items="{cat>/opts/systems}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{cat>key}" text="{cat>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>cat.f.avail}" labelFor="catfAvail"/>
+							<MultiComboBox id="catfAvail" selectedKeys="{cat>/f/avail}" items="{cat>/opts/avail}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{cat>key}" text="{cat>text}"/>
+							</MultiComboBox>
+						</VBox>
+					</FlexBox>
+				</VBox>
+			</f:DynamicPageHeader>
+		</f:header>
+		<f:content>
+			<VBox renderType="Bare">
+				<!-- "Request a change" on a golden record lands here with the record: only templates that change a record show -->
+				<MessageStrip visible="{= !!${cat>/record} }" text="{cat>/recordText}" type="Information" showIcon="true" class="repoioTcStrip">
+					<link><Link text="{i18n>cat.recordClear}" press=".onClearRecord"/></link>
+				</MessageStrip>
+				<IconTabHeader id="catTabs" selectedKey="{cat>/tab}" select=".onTab" mode="Inline" class="repoioDqTabs">
+					<items>
+						<IconTabFilter key="all" text="{cat>/tabs/all}"/>
+						<IconTabFilter key="fav" text="{cat>/tabs/fav}"/>
+						<IconTabFilter key="recent" text="{cat>/tabs/recent}"/>
+						<IconTabFilter key="gap" text="{cat>/tabs/gap}"/>
+					</items>
+				</IconTabHeader>
+				<Text text="{cat>/tabHint}" class="repoioUmMuted repoioDqTabHint"/>
+				<Table id="catTable" items="{path: 'cat>/rows', sorter: {path: 'domainText', group: true}}" fixedLayout="false" popinLayout="GridSmall"
+					class="repoioDenseTable" noDataText="{i18n>cat.none}" sticky="ColumnHeaders,HeaderToolbar">
+					<headerToolbar>
+						<OverflowToolbar style="Clear">
+							<Title text="{cat>/title}" level="H2"/>
+							<ToolbarSpacer/>
+							<SearchField value="{cat>/q}" liveChange=".onFilter" placeholder="{i18n>cat.searchPh}" width="18rem">
+								<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
+							</SearchField>
+						</OverflowToolbar>
+					</headerToolbar>
+					<columns>
+						<Column><Text text="{i18n>cat.c.template}"/></Column>
+						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>cat.f.type}"/></Column>
+						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>cat.c.target}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>cat.c.checks}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>cat.c.flow}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>cat.c.used}"/></Column>
+						<Column hAlign="End" width="11rem"><Text text=""/></Column>
+					</columns>
+					<items>
+						<ColumnListItem type="{= ${cat>ok} ? 'Navigation' : 'Inactive' }" press=".onStart" highlight="{= ${cat>ok} ? 'None' : 'Warning' }">
+							<VBox renderType="Bare">
+								<Link text="{cat>name}" press=".onStart" wrapping="true" class="repoioDqName"/>
+								<FlexBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioDqIdLine">
+									<Text text="{cat>id}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
+									<ObjectStatus text="{cat>version}" state="Information" class="repoioDqPyTag"/>
+									<ObjectStatus text="{cat>customText}" icon="sap-icon://add-product" state="Indication05" visible="{= !!${cat>customText} }" class="repoioDqPyTag"/>
+								</FlexBox>
+								<Text text="{cat>desc}" class="repoioUmMuted repoioDqTh" maxLines="2"/>
+							</VBox>
+							<HBox alignItems="Center" renderType="Bare">
+								<core:Icon src="{cat>typeIcon}" class="repoioExRowIcon" decorative="true"/>
+								<Text text="{cat>typeText}" wrapping="true"/>
+							</HBox>
+							<VBox renderType="Bare">
+								<Text text="{cat>sysText}" wrapping="false"/>
+								<ObjectStatus text="{cat>scopeText}" icon="{cat>scopeIcon}" state="{cat>scopeState}" visible="{= !!${cat>scopeText} }"/>
+							</VBox>
+							<FlexBox wrap="Wrap" renderType="Bare" items="{path: 'cat>chips', templateShareable: false}" class="repoioTcChips">
+								<ObjectStatus text="{cat>text}" icon="{cat>icon}" state="{cat>state}" class="repoioTcChip"/>
+							</FlexBox>
+							<VBox renderType="Bare">
+								<Text text="{cat>flowText}" visible="{cat>ok}" class="repoioTcFlowText"/>
+								<ObjectStatus text="{i18n>cat.noWorkflow}" icon="sap-icon://message-warning" state="Warning" visible="{= !${cat>ok} }"/>
+								<Text text="{cat>gapText}" visible="{= !${cat>ok} }" class="repoioUmMuted repoioDqTh"/>
+							</VBox>
+							<VBox renderType="Bare" alignItems="End">
+								<Text text="{cat>usedText}" textDirection="LTR"/>
+								<Text text="{i18n>cat.used12}" class="repoioUmMuted repoioDqTh"/>
+							</VBox>
+							<HBox alignItems="Center" justifyContent="End" renderType="Bare">
+								<Button icon="{= ${cat>fav} ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }" type="Transparent" tooltip="{i18n>cat.fav}" press=".onFav"/>
+								<Button text="{i18n>cat.start}" type="{= ${cat>ok} ? 'Emphasized' : 'Default' }" enabled="{cat>ok}" press=".onStart"/>
+							</HBox>
+						</ColumnListItem>
+					</items>
+				</Table>
+				<Text text="{i18n>cat.grantsNote}" class="repoioUmMuted repoioTcGrants"/>
+			</VBox>
+		</f:content>
+	</f:DynamicPage>
+</mvc:View>

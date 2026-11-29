@@ -1,0 +1,243 @@
+<mvc:View controllerName="repoio.console.controller.GoldenRecords"
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
+	<!-- J2: golden records of one entity, in the analytical list layout of Reference data: one page per domain in the
+	     navigation, shown only for the domains the user's role grants. The repository choice (a domain holds one or more,
+	     ADR-0001) and its KPI tags in the title; visual or compact filters (compact: Adapt Filters and Go); tabs by editing
+	     status; then the records table whose columns follow the repository's model. Read only: a golden record changes only
+	     through a change request (J3). -->
+	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="true" headerPinned="false" class="repoioEdge repoioDq repoioGrList">
+		<f:title>
+			<f:DynamicPageTitle areaShrinkRatio="0.4:2:1.6">
+				<f:heading>
+					<HBox alignItems="Center" renderType="Bare">
+					<core:Icon src="{view>/gr/domainIcon}" class="repoioGrEntIcon"/>
+					<Title text="{view>/gr/domainName}" level="H1" class="repoioGrEntTitle"/>
+					<MenuButton text="{view>/gr/variantText}" type="Transparent" class="repoioGrVariant" visible="{= ${view>/gr/state} === 'ok' }">
+						<menu>
+							<Menu items="{view>/gr/variants}" itemSelected=".onVariant">
+								<MenuItem text="{view>text}" key="{view>key}" icon="{= ${view>current} ? 'sap-icon://accept' : '' }"/>
+							</Menu>
+						</menu>
+					</MenuButton>
+					</HBox>
+				</f:heading>
+				<f:expandedContent>
+					<Text text="{view>/gr/sampleNote}" class="repoioUmMuted"/>
+				</f:expandedContent>
+				<!-- KPI tags: the repository's headline numbers (the whole repository, not the sample) -->
+				<f:content>
+					<FlexBox wrap="Wrap" renderType="Bare" items="{view>/gr/kpis}" class="repoioGrKpiTags" visible="{= ${view>/gr/state} === 'ok' }">
+						<GenericTag text="{view>label}" status="{view>state}" design="StatusIconHidden" tooltip="{view>sub}" class="repoioGrKpiTag">
+							<value><ObjectNumber number="{view>value}" unit="{view>unit}" state="{view>state}" emphasized="true"/></value>
+						</GenericTag>
+					</FlexBox>
+				</f:content>
+				<f:snappedContent>
+					<Text text="{view>/gr/filterSummary}" class="repoioUmMuted"/>
+				</f:snappedContent>
+				<f:actions>
+					<Select selectedKey="{view>/gr/repo}" items="{view>/gr/repos}" change=".onRepo" visible="{= ${view>/gr/repos}.length > 1 }" tooltip="{i18n>gr.f.repo}" width="15rem">
+						<core:Item key="{view>key}" text="{view>text}"/>
+					</Select>
+					<SegmentedButton selectedKey="{view>/gr/filterMode}" visible="{= ${view>/gr/state} === 'ok' }">
+						<items>
+							<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
+							<SegmentedButtonItem key="visual" icon="sap-icon://filter-analytics" tooltip="{i18n>rp.visual}"/>
+						</items>
+					</SegmentedButton>
+					<Button text="{i18n>gr.newRequest}" icon="sap-icon://add-document" type="Emphasized" press=".onCreate" visible="{= ${view>/gr/state} === 'ok' }"/>
+					<Button icon="sap-icon://action" type="Transparent" tooltip="{i18n>gr.share}" press=".onShare"/>
+				</f:actions>
+			</f:DynamicPageTitle>
+		</f:title>
+		<f:header>
+			<f:DynamicPageHeader pinnable="true">
+				<VBox renderType="Bare" class="repoioGrFilterBar">
+					<!-- Visual filters: each chart counts the records the other filters leave; a click toggles a filter at once -->
+					<HBox class="repoioAlpVisual" visible="{= ${view>/gr/filterMode} === 'visual' &amp;&amp; ${view>/gr/state} === 'ok' }" renderType="Bare">
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>gr.f.quality}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfGrQ" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="quality"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{view>/gr/h/a}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfGrA" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="a"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{view>/gr/h/c}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfGrC" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="c"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>gr.f.src}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfGrSrc" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="src"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+					</HBox>
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= ${view>/gr/filterMode} === 'compact' || ${view>/gr/state} !== 'ok' }">
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/repos}.length > 0 &amp;&amp; ${view>/gr/state} !== 'ok' }">
+							<Label text="{i18n>gr.f.repo}" labelFor="grRepo"/>
+							<Select id="grRepo" selectedKey="{view>/gr/repo}" items="{view>/gr/repos}" width="100%" change=".onRepo">
+								<core:Item key="{view>key}" text="{view>text}"/>
+							</Select>
+						</VBox>
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/state} === 'ok' }">
+							<Label text="" />
+							<SearchField value="{view>/gr/f/q}" placeholder="{i18n>common.search}" search=".onGo" width="100%"/>
+						</VBox>
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/status} &amp;&amp; ${view>/gr/state} === 'ok' }">
+							<Label text="{i18n>gr.f.status}" labelFor="grStatus"/>
+							<Select id="grStatus" selectedKey="{view>/gr/f/status}" width="100%" change=".onFilterChange">
+								<core:Item key="" text="{i18n>gr.st.all}"/>
+								<core:Item key="unchanged" text="{i18n>gr.st.unchanged}"/>
+								<core:Item key="openCr" text="{i18n>gr.st.openCr}"/>
+								<core:Item key="review" text="{i18n>gr.st.review}"/>
+							</Select>
+						</VBox>
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/id} &amp;&amp; ${view>/gr/state} === 'ok' }">
+							<Label text="{i18n>gr.f.id}" labelFor="grId"/>
+							<Input id="grId" value="{view>/gr/f/id}" showValueHelp="true" valueHelpRequest=".onValueHelp" textDirection="LTR" submit=".onGo" liveChange=".onFilterChange"/>
+						</VBox>
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/name} &amp;&amp; ${view>/gr/state} === 'ok' }">
+							<Label text="{i18n>gr.f.name}" labelFor="grName"/>
+							<Input id="grName" value="{view>/gr/f/name}" submit=".onGo" liveChange=".onFilterChange"/>
+						</VBox>
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/b} &amp;&amp; ${view>/gr/state} === 'ok' }">
+							<Label text="{view>/gr/h/b}" labelFor="grB"/>
+							<Input id="grB" value="{view>/gr/f/b}" textDirection="LTR" submit=".onGo" liveChange=".onFilterChange"/>
+						</VBox>
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/a} &amp;&amp; ${view>/gr/state} === 'ok' }">
+							<Label text="{view>/gr/h/a}" labelFor="grA"/>
+							<MultiComboBox id="grA" selectedKeys="{view>/gr/f/a}" items="{view>/gr/optA}" width="100%" selectionFinish=".onFilterChange">
+								<core:Item key="{view>key}" text="{view>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/c} &amp;&amp; ${view>/gr/state} === 'ok' }">
+							<Label text="{view>/gr/h/c}" labelFor="grC"/>
+							<MultiComboBox id="grC" selectedKeys="{view>/gr/f/c}" items="{view>/gr/optC}" width="100%" selectionFinish=".onFilterChange">
+								<core:Item key="{view>key}" text="{view>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/src} &amp;&amp; ${view>/gr/state} === 'ok' }">
+							<Label text="{i18n>gr.f.src}" labelFor="grSrc"/>
+							<MultiComboBox id="grSrc" selectedKeys="{view>/gr/f/src}" items="{view>/gr/srcs}" width="100%" selectionFinish=".onFilterChange">
+								<core:Item key="{view>key}" text="{view>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/quality} &amp;&amp; ${view>/gr/state} === 'ok' }">
+							<Label text="{i18n>gr.f.quality}" labelFor="grQ"/>
+							<Select id="grQ" selectedKey="{view>/gr/f/quality}" width="100%" change=".onFilterChange">
+								<core:Item key="" text="{i18n>gr.st.all}"/>
+								<core:Item key="low" text="{i18n>gr.q.low}"/>
+								<core:Item key="mid" text="{i18n>gr.q.mid}"/>
+								<core:Item key="high" text="{i18n>gr.q.high}"/>
+							</Select>
+						</VBox>
+						<HBox class="repoioGrFilterBtns" alignItems="Center" renderType="Bare" visible="{= ${view>/gr/state} === 'ok' }">
+							<Button text="{view>/gr/adaptText}" type="Transparent" press=".onAdapt"/>
+							<Button text="{i18n>gr.go}" type="Emphasized" press=".onGo"/>
+						</HBox>
+					</FlexBox>
+				</VBox>
+			</f:DynamicPageHeader>
+		</f:header>
+		<f:content>
+			<VBox renderType="Bare">
+				<MessageStrip text="{i18n>gr.archivedNote}" type="Warning" showIcon="true" visible="{view>/gr/archived}" class="repoioGrStrip"/>
+				<IconTabHeader selectedKey="{view>/gr/tab}" select=".onTab" mode="Inline" class="repoioDqTabs" visible="{= ${view>/gr/state} === 'ok' }">
+					<items>
+						<IconTabFilter key="all" text="{view>/gr/tabs/all}"/>
+						<IconTabFilter key="unchanged" text="{view>/gr/tabs/unchanged}"/>
+						<IconTabFilter key="openCr" text="{view>/gr/tabs/openCr}"/>
+						<IconTabFilter key="review" text="{view>/gr/tabs/review}"/>
+					</items>
+				</IconTabHeader>
+				<Text text="{view>/gr/tabHint}" class="repoioUmMuted repoioDqTabHint" visible="{= ${view>/gr/state} === 'ok' }"/>
+				<MessageStrip text="{view>/gr/staleText}" type="Information" showIcon="true" visible="{view>/gr/stale}" class="repoioGrStrip"/>
+				<!-- No access, no repository yet, or a draft repository: the page says so instead of showing an empty table -->
+				<IllustratedMessage visible="{= ${view>/gr/state} !== 'ok' }" illustrationType="{= ${view>/gr/state} === 'noAccess' ? 'sapIllus-ErrorScreen' : 'sapIllus-NoData' }"
+					title="{view>/gr/emptyTitle}" description="{view>/gr/emptyText}">
+					<additionalContent>
+						<Button text="{i18n>gr.e.openDomain}" visible="{= ${view>/gr/state} !== 'noAccess' }" press=".onDomain"/>
+					</additionalContent>
+				</IllustratedMessage>
+				<MessageStrip text="{view>/gr/maskText}" type="Information" showIcon="true" customIcon="sap-icon://locked" visible="{= ${view>/gr/state} === 'ok' &amp;&amp; ${view>/gr/masked} }" class="sapUiSmallMarginBeginEnd sapUiTinyMarginBottom"/>
+				<Table id="grTable" visible="{= ${view>/gr/state} === 'ok' }" items="{view>/gr/rows}" mode="MultiSelect" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall"
+					class="repoioDenseTable repoioGrTable" noDataText="{view>/gr/noData}" sticky="ColumnHeaders,HeaderToolbar">
+					<headerToolbar>
+						<OverflowToolbar style="Clear">
+							<Title text="{view>/gr/countText}" level="H2"/>
+							<ToolbarSpacer/>
+							<Button text="{i18n>gr.a.create}" type="Transparent" press=".onCreate"/>
+							<Button text="{i18n>gr.a.open}" type="Transparent" enabled="{= !!${view>/gr/sel} }" press=".onOpenSelected"/>
+							<Button text="{i18n>gr.a.copy}" type="Transparent" enabled="{= !!${view>/gr/sel} }" press=".onCopy"/>
+							<Button text="{i18n>gr.a.lineage}" type="Transparent" enabled="{= !!${view>/gr/sel} }" press=".onLineage"/>
+							<Button text="{i18n>gr.a.compare}" icon="sap-icon://compare" type="Transparent" enabled="{= ${view>/gr/selIds}.length &gt; 1 &amp;&amp; ${view>/gr/selIds}.length &lt; 4 }" tooltip="{i18n>gr.a.compareTip}" press=".onCompare"/>
+							<Button icon="sap-icon://action-settings" type="Transparent" tooltip="{i18n>gr.columns}" press=".onColumns"/>
+							<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>gr.export}" press=".onExport"/>
+						</OverflowToolbar>
+					</headerToolbar>
+					<columns>
+						<Column width="4.5rem" visible="{view>/gr/cols/image}"><Text text="{i18n>gr.c.image}"/></Column>
+						<Column><Text text="{i18n>gr.c.name}"/></Column>
+						<Column visible="{view>/gr/cols/a}" minScreenWidth="Tablet" demandPopin="true"><Text text="{view>/gr/h/a}"/></Column>
+						<Column visible="{view>/gr/cols/b}" minScreenWidth="Tablet" demandPopin="true"><Text text="{view>/gr/h/b}"/></Column>
+						<Column visible="{view>/gr/cols/c}" minScreenWidth="Desktop" demandPopin="true"><Text text="{view>/gr/h/c}"/></Column>
+						<Column visible="{= ${view>/gr/cols/d} &amp;&amp; ${view>/gr/hasD} }" minScreenWidth="Desktop" demandPopin="true"><Text text="{view>/gr/h/d}"/></Column>
+						<Column visible="{view>/gr/cols/src}" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>gr.c.src}"/></Column>
+						<Column visible="{view>/gr/cols/quality}" hAlign="End" width="7rem" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>gr.c.quality}"/></Column>
+						<Column visible="{view>/gr/cols/rating}" width="9rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>gr.c.rating}"/></Column>
+						<Column visible="{view>/gr/cols/status}" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>gr.c.status}"/></Column>
+						<Column visible="{view>/gr/cols/changed}" minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>gr.c.changed}"/></Column>
+						<Column width="3rem" hAlign="Center"><Text text="" tooltip="{i18n>gr.c.actions}"/></Column>
+					</columns>
+					<items>
+						<ColumnListItem type="Navigation" press=".onOpen" selected="{view>selected}">
+							<Avatar src="{view>icon}" displayShape="Square" displaySize="S" backgroundColor="{view>color}" class="repoioGrAvatar"/>
+							<VBox renderType="Bare">
+								<Text text="{view>name}" class="repoioGrName" wrapping="false"/>
+								<Text text="{view>id}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
+							</VBox>
+							<VBox renderType="Bare">
+								<Text text="{view>a}" wrapping="false"/>
+								<Text text="{view>aSub}" class="repoioUmMuted" wrapping="false" visible="{= !!${view>aSub} }"/>
+							</VBox>
+							<ObjectStatus text="{view>b}" state="{view>bState}" icon="{= ${view>bMasked} ? 'sap-icon://locked' : '' }" tooltip="{= ${view>bMasked} ? ${view>/gr/maskTip} : '' }" class="repoioMono repoioNoWrap" textDirection="LTR"/>
+							<VBox renderType="Bare">
+								<Text text="{view>c}" wrapping="false"/>
+								<Text text="{view>cSub}" class="repoioUmMuted" textDirection="{view>cDir}" wrapping="false" visible="{= !!${view>cSub} }"/>
+							</VBox>
+							<VBox renderType="Bare">
+								<ObjectStatus text="{view>d}" state="{view>dState}" icon="{view>dIcon}"/>
+								<Text text="{view>dSub}" class="repoioUmMuted" wrapping="false" visible="{= !!${view>dSub} }"/>
+							</VBox>
+							<rc:TokenCell values="{view>srcList}" itemsText="{i18n>gr.srcCount}" title="{i18n>gr.c.src}"/>
+							<GenericTag text="{i18n>tag.dq}" status="{view>qualityState}" design="StatusIconHidden" class="repoioKpiTag"><value><ObjectNumber number="{view>qualityText}" unit="%" state="{view>qualityState}" emphasized="false"/></value></GenericTag>
+							<HBox alignItems="Center" renderType="Bare" class="repoioRtCell">
+								<RatingIndicator value="{view>stars}" maxValue="5" displayOnly="true" iconSize="0.875rem" tooltip="{view>ratingTip}"/>
+								<Button icon="sap-icon://hint" type="Transparent" tooltip="{i18n>rt.why}" press=".onRating" class="repoioRtBtn"/>
+							</HBox>
+							<HBox renderType="Bare">
+								<GenericTag text="{view>statusText}" status="{view>statusState}" design="Full" visible="{= ${view>statusState} === 'Warning' }" class="repoioSitTag"/>
+								<ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}" visible="{= ${view>statusState} !== 'Warning' }"/>
+								<Link text="{view>crId}" tooltip="{view>crTip}" press=".onOpenCr" visible="{= !!${view>crId} }" class="repoioMono sapUiTinyMarginBegin"/>
+							</HBox>
+							<VBox renderType="Bare">
+								<Text text="{view>changed}" textDirection="LTR" wrapping="false"/>
+								<rc:PersonLink name="{view>changedBy}" showName="true"/>
+							</VBox>
+							<Button icon="sap-icon://request" type="Transparent" tooltip="{i18n>go.request}" press=".onRowRequest" enabled="{= !${view>crId} }"/>
+						</ColumnListItem>
+					</items>
+				</Table>
+				<rc:Pager visible="{= ${view>/gr/state} === 'ok' }" total="{view>/gr/count}" page="{view>/gr/page}" pageSize="{view>/gr/size}" change=".onPage"/>
+			</VBox>
+		</f:content>
+	</f:DynamicPage>
+</mvc:View>
