@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://repoio.io/schemas/type/salesArea.json",
+  "title": "SalesArea",
+  "description": "One sales area of a customer: C4C account sales data, ERP KNVV. The (salesOrg, distChannel, division) combination is unique per customer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["salesOrg", "distChannel", "division"],
+  "properties": {
+    "salesOrg": {"type": "string", "minLength": 1, "maxLength": 20, "description": "C4C SalesOrg · ERP VKORG"},
+    "distChannel": {"type": "string", "minLength": 1, "maxLength": 20, "description": "C4C DistributionChannel · ERP VTWEG"},
+    "division": {"type": "string", "minLength": 1, "maxLength": 20, "description": "C4C Division · ERP SPART"},
+    "customerGroup": {"type": "string", "maxLength": 20, "description": "C4C CustomerGroup · ERP KDGRP"},
+    "paymentTerms": {"type": "string", "maxLength": 20, "description": "C4C PaymentTerms · ERP ZTERM"},
+    "priceList": {"type": "string", "maxLength": 20, "description": "C4C PriceList · ERP PLTYP"}
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://repoio.io/schemas/api/problem.json",
+  "title": "Problem",
+  "description": "RFC 9457 problem details, with field errors in English and Arabic.",
+  "type": "object",
+  "required": ["title", "status"],
+  "properties": {
+    "type": {"type": "string"},
+    "title": {"type": "string"},
+    "status": {"type": "integer"},
+    "detail": {"type": "string"},
+    "code": {"type": "string"},
+    "errors": {"type": "array", "items": {"$ref": "fieldError.json"}}
+  }
+}

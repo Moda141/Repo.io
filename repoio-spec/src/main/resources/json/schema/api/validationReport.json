@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://repoio.io/schemas/api/validationReport.json",
+  "title": "ValidationReport",
+  "type": "object",
+  "required": ["valid", "errors", "notes"],
+  "properties": {
+    "valid": {"type": "boolean"},
+    "errors": {"type": "array", "items": {"$ref": "fieldError.json"}},
+    "notes": {"type": "array", "items": {"type": "string"}, "description": "What was not checked, e.g. coded values against reference data."}
+  }
+}

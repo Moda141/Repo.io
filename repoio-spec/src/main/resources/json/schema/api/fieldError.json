@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://repoio.io/schemas/api/fieldError.json",
+  "title": "FieldError",
+  "type": "object",
+  "required": ["path", "rule", "message", "messageAr"],
+  "properties": {
+    "path": {"type": "string", "description": "JSON path of the field, e.g. $.salesAreas[1]"},
+    "rule": {"type": "string", "description": "The rule that failed: required, pattern, unique, …"},
+    "message": {"type": "string"},
+    "messageAr": {"type": "string"}
+  }
+}

@@ -1,2 +1,11 @@
+.git
 docker/development/docker-volume
 docker/docker-compose-quickstart/docker-volume
+**/node_modules
+**/target
+**/dist
+docs
+repoio-ui/design-reference
+repoio-ui/src/main/resources/ui
+ingestion
+**/.venv

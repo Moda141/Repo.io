@@ -1,3 +1,5 @@
+# repoio-service configuration. Deployment values come from environment variables (Helm values on AKS,
+# docker/compose/dev.yml locally); nothing secret is written here (CLAUDE.md rule 10).
 server:
   applicationConnectors:
     - type: http
@@ -8,29 +10,25 @@ server:
 
 database:
   driverClass: org.postgresql.Driver
-  user: ${DB_USER:-repoio}
-  password: ${DB_PASSWORD:-repoio}
-  url: jdbc:postgresql://${DB_HOST:-localhost}:5432/${DB_NAME:-repoio}
+  url: ${REPOIO_DB_URL}
+  user: ${REPOIO_DB_USER}
+  password: ${REPOIO_DB_PASSWORD}
+  maxSize: 16
 
-# Deployment values (ADR-0009, J18). Identity, hosts and secrets are set here
-# through environment variables (Helm values on AKS), never in the console or
-# the database. No defaults: the service must refuse to start when one is
-# missing (wire Dropwizard's EnvironmentVariableSubstitutor in strict mode).
-authentication:
-  provider: entra
-  tenantId: ${ENTRA_TENANT_ID}
-  clientId: ${ENTRA_CLIENT_ID}
-  redirectUri: ${REPOIO_CONSOLE_URL}/auth/callback
-  # Client secret: Azure Key Vault; only the reference is configured.
-  clientSecretRef: ${ENTRA_CLIENT_SECRET_REF}
+# dev = local Docker: "Later" allowed for the first password change, session cookie without Secure (plain http).
+# Any other value: the change is required and the service refuses to start with a weak bootstrap password (ADR-0026).
+environment: ${REPOIO_ENV:-prod}
 
-# Corporate SMTP relay for notifications and broadcasts (ADR-0003).
-# Sender, reply-to and TLS mode are console settings (System configuration).
-mail:
-  host: ${SMTP_RELAY_HOST}
-  port: ${SMTP_RELAY_PORT}
-  # Relay credentials: Azure Key Vault; only the reference is configured.
-  credentialsRef: ${SMTP_RELAY_SECRET_REF}
+# Password of the first account, admin, created only when there is no user yet (ADR-0026).
+bootstrapAdminPassword: ${REPOIO_BOOTSTRAP_ADMIN_PASSWORD:-}
+
+session:
+  idleMinutes: 30
+  absoluteHours: 12
+
+# Entra ID (M5) and the SMTP relay (M5/M10) are configured when those milestones land.
 
 logging:
   level: INFO
+  loggers:
+    org.flywaydb: INFO

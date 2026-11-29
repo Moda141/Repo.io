@@ -1,0 +1,19 @@
+{
+  "name": "مكتبة الشروق",
+  "nameEn": "Al Shorouk Bookshop",
+  "accountType": "02",
+  "segment": "retailer",
+  "taxNumber": "123456789",
+  "nationalId": "29001011234567",
+  "mobile1": "01001234567",
+  "phone": "0223334444",
+  "whatsapp": "+201001234567",
+  "email": "orders@example.com",
+  "address": {"stateId": "01", "city": "Cairo", "street": "12 Talaat Harb", "postalCode": "11511", "salesDistrict": "CAI-N"},
+  "mainTerritoryId": "CAI-N",
+  "finalStages": ["P1", "P2"],
+  "salesAreas": [
+    {"salesOrg": "1000", "distChannel": "10", "division": "01", "customerGroup": "02", "paymentTerms": "Z030", "priceList": "01"},
+    {"salesOrg": "1000", "distChannel": "20", "division": "01"}
+  ]
+}

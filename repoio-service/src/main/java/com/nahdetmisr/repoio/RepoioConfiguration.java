@@ -1,6 +1,51 @@
 package com.nahdetmisr.repoio;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.dropwizard.core.Configuration;
+import io.dropwizard.db.DataSourceFactory;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 
-/** Service configuration; M1 adds the database, auth and API settings. */
-public class RepoioConfiguration extends Configuration {}
+/** Service configuration (config.yml). Secrets and hosts come from environment variables. */
+public class RepoioConfiguration extends Configuration {
+
+  @Valid @NotNull private DataSourceFactory database = new DataSourceFactory();
+
+  /** "dev" on local Docker; anything else is treated as a real environment (ADR-0026). */
+  @NotNull private String environment = "prod";
+
+  /** Password of the first account, admin; used only while the user table is empty. */
+  private String bootstrapAdminPassword = "";
+
+  @Valid @NotNull private SessionSettings session = new SessionSettings();
+
+  @JsonProperty("database")
+  public DataSourceFactory getDataSourceFactory() { return database; }
+
+  @JsonProperty("database")
+  public void setDataSourceFactory(DataSourceFactory f) { this.database = f; }
+
+  @JsonProperty public String getEnvironment() { return environment; }
+  @JsonProperty public void setEnvironment(String e) { this.environment = e == null ? "prod" : e.trim(); }
+
+  @JsonProperty public String getBootstrapAdminPassword() { return bootstrapAdminPassword; }
+  @JsonProperty public void setBootstrapAdminPassword(String p) { this.bootstrapAdminPassword = p == null ? "" : p; }
+
+  @JsonProperty public SessionSettings getSession() { return session; }
+  @JsonProperty public void setSession(SessionSettings s) { this.session = s; }
+
+  public boolean isDev() { return "dev".equalsIgnoreCase(environment); }
+
+  /** Session lifetime: ends after idle minutes without a request, or after absolute hours. */
+  public static class SessionSettings {
+    @Min(1) @Max(480) private int idleMinutes = 30;
+    @Min(1) @Max(72) private int absoluteHours = 12;
+
+    @JsonProperty public int getIdleMinutes() { return idleMinutes; }
+    @JsonProperty public void setIdleMinutes(int v) { this.idleMinutes = v; }
+    @JsonProperty public int getAbsoluteHours() { return absoluteHours; }
+    @JsonProperty public void setAbsoluteHours(int v) { this.absoluteHours = v; }
+  }
+}

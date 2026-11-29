@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://repoio.io/schemas/type/phone.json",
+  "title": "Phone",
+  "description": "Egyptian local number (01xxxxxxxxx mobile, 0xxxxxxxx… landline) or E.164 (+20…). Stored as entered; normalised to E.164 in standardisation (M3).",
+  "type": "string",
+  "pattern": "^(\\+[1-9][0-9]{7,14}|0[0-9]{8,10})$"
+}

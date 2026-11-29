@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://repoio.io/schemas/type/customerAddress.json",
+  "title": "CustomerAddress",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "stateId": {"type": "string", "maxLength": 20, "description": "C4C StateID · ERP REGIO"},
+    "city": {"type": "string", "maxLength": 80},
+    "street": {"type": "string", "maxLength": 200},
+    "postalCode": {"type": "string", "maxLength": 10, "description": "C4C PostalCode · ERP PSTLZ"},
+    "salesDistrict": {"type": "string", "maxLength": 20, "description": "C4C SalesDistrict · ERP BZIRK"}
+  }
+}

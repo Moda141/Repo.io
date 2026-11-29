@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://repoio.io/schemas/type/userRef.json",
+  "title": "UserRef",
+  "type": "object",
+  "required": ["id", "username"],
+  "properties": {
+    "id": {"type": "string", "format": "uuid"},
+    "username": {"type": "string"},
+    "displayName": {"type": ["string", "null"]}
+  }
+}

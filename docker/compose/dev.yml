@@ -1,13 +1,44 @@
+# Local Docker for M1 (openspec/changes/entity-model-m1): Postgres 15 (control plane) and repoio-service.
+# Kafka, Iceberg, Spark, Trino and OpenSearch join in M2/M3 in their own compose files.
+#   make dev        build and start      ·  http://localhost:8585  (API)  ·  http://localhost:8586/healthcheck
+#   make stop       stop and keep data   ·  make reset  stop and delete the database volume
+# Local-only values: the first sign-in is admin / admin (ADR-0026). Never use these files outside a laptop.
+name: repoio-dev
+
 services:
   postgres:
-    image: postgres:15
-    environment: {POSTGRES_USER: repoio, POSTGRES_PASSWORD: repoio, POSTGRES_DB: repoio}
-    ports: ["5432:5432"]
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.14.0
-    environment: {discovery.type: single-node, xpack.security.enabled: "false"}
-    ports: ["9200:9200"]
-  kafka:
-    image: confluentinc/cp-kafka:7.6.0
-    environment: {KAFKA_PROCESS_ROLES: broker, KAFKA_NODE_ID: 1}
-    ports: ["9092:9092"]
+    image: postgres:15.10
+    environment:
+      POSTGRES_DB: repoio
+      POSTGRES_USER: ${REPOIO_DB_USER:-repoio}
+      POSTGRES_PASSWORD: ${REPOIO_DB_PASSWORD:-repoio-local}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d repoio"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  repoio-service:
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+    image: repoio/repoio-service:dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      REPOIO_DB_URL: jdbc:postgresql://postgres:5432/repoio
+      REPOIO_DB_USER: ${REPOIO_DB_USER:-repoio}
+      REPOIO_DB_PASSWORD: ${REPOIO_DB_PASSWORD:-repoio-local}
+      REPOIO_ENV: dev
+      REPOIO_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "127.0.0.1:8585:8585"
+      - "127.0.0.1:8586:8586"
+
+volumes:
+  pgdata:

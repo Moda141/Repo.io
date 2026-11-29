@@ -1,0 +1,480 @@
+openapi: 3.1.0
+info:
+  title: Repo.io API
+  version: 0.1.0-m1
+  description: |
+    Repo.io master data API — M1 slice 1 (Customer, change requests, sign-in, users).
+    Entity schemas are the JSON Schemas in repoio-spec (json/schema/...); this file references them.
+    Authentication: the session cookie `repoio_session` set by POST /api/v1/auth/signin (ADR-0026).
+    Errors: application/problem+json.
+servers:
+  - url: /
+tags:
+  - name: auth
+  - name: users
+  - name: customers
+  - name: repositories
+  - name: changeRequests
+  - name: goldenRecords
+security:
+  - session: []
+paths:
+  /api/v1/auth/signin:
+    post:
+      tags: [auth]
+      operationId: signIn
+      security: []
+      summary: Sign in with a local account
+      description: |
+        Five failed attempts for a user name within 15 minutes lock it for 15 minutes. The error never says
+        whether the user name or the password was wrong.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SignInRequest'}
+      responses:
+        '200':
+          description: Signed in; the session cookie is set.
+          headers:
+            Set-Cookie: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '401': {$ref: '#/components/responses/Problem'}
+  /api/v1/auth/signout:
+    post:
+      tags: [auth]
+      operationId: signOut
+      responses:
+        '204': {description: Signed out; the session is ended.}
+  /api/v1/auth/password:
+    post:
+      tags: [auth]
+      operationId: changePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ChangePasswordRequest'}
+      responses:
+        '204': {description: Password changed.}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+  /api/v1/auth/me:
+    get:
+      tags: [auth]
+      operationId: me
+      responses:
+        '200':
+          description: The signed-in user.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '401': {$ref: '#/components/responses/Problem'}
+  /api/v1/users:
+    get:
+      tags: [users]
+      operationId: listUsers
+      description: ADMIN only.
+      responses:
+        '200':
+          description: Users.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/User'}}
+        '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/users/import:
+    post:
+      tags: [users]
+      operationId: importUsers
+      description: |
+        ADMIN only. Body: the users template as Excel (.xlsx, first sheet) or CSV. Columns: employee_id, name_ar,
+        name_en, email, job_title_en, job_title_ar, team_id, manager_email (optional). Every row is validated first;
+        with commit=false (default) nothing is created. With commit=true the valid rows are created and each gets a
+        one-time temporary password, returned once in this response.
+      parameters:
+        - {name: commit, in: query, schema: {type: boolean, default: false}}
+      requestBody:
+        required: true
+        content:
+          application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+            schema: {type: string, format: binary}
+          text/csv:
+            schema: {type: string}
+      responses:
+        '200':
+          description: Per-row report.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportReport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/users/{id}/roles:
+    put:
+      tags: [users]
+      operationId: setUserRoles
+      description: ADMIN only. Replaces the user's roles.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RolesRequest'}
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/users/{id}/resetPassword:
+    post:
+      tags: [users]
+      operationId: resetPassword
+      description: ADMIN only. Sets a one-time temporary password, shown once; the user must change it at sign-in.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: The temporary password.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemporaryPassword'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/schemas/customer:
+    get:
+      tags: [customers]
+      operationId: customerSchema
+      responses:
+        '200':
+          description: The Customer JSON Schema.
+          content:
+            application/schema+json:
+              schema: {type: object}
+  /api/v1/customers/validate:
+    post:
+      tags: [customers]
+      operationId: validateCustomer
+      description: Validates a customer payload against the schema and the uniqueness rules. Creates nothing.
+      parameters:
+        - name: partial
+          in: query
+          description: true for the changed fields of a Change request (required fields are not demanded).
+          schema: {type: boolean, default: false}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+      responses:
+        '200':
+          description: Validation report.
+          content:
+            application/json:
+              schema: {$ref: '../json/schema/api/validationReport.json'}
+  /api/v1/repositories:
+    get:
+      tags: [repositories]
+      operationId: listRepositories
+      parameters:
+        - {name: domain, in: query, schema: {$ref: '#/components/schemas/Domain'}}
+      responses:
+        '200':
+          description: Repositories.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Repository'}}
+  /api/v1/repositories/{name}:
+    get:
+      tags: [repositories]
+      operationId: getRepository
+      parameters:
+        - {name: name, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: The repository.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Repository'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/changeRequests:
+    get:
+      tags: [changeRequests]
+      operationId: listChangeRequests
+      description: A requester sees their own requests; a STEWARD sees all requests.
+      parameters:
+        - {name: domain, in: query, schema: {$ref: '#/components/schemas/Domain'}}
+        - {name: state, in: query, schema: {type: string}}
+        - {name: mine, in: query, schema: {type: boolean, default: false}}
+        - {name: waitingForMe, in: query, description: Submitted requests of others (STEWARD)., schema: {type: boolean, default: false}}
+      responses:
+        '200':
+          description: Requests, newest first.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '../json/schema/entity/changeRequest.json'}}
+    post:
+      tags: [changeRequests]
+      operationId: createChangeRequest
+      description: REQUESTER only. Creates a Draft; the payload is validated against the domain's schema.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewChangeRequest'}
+      responses:
+        '201':
+          description: Created.
+          headers:
+            ETag: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '../json/schema/entity/changeRequest.json'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/changeRequests/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      tags: [changeRequests]
+      operationId: getChangeRequest
+      responses:
+        '200':
+          description: The request.
+          headers:
+            ETag: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '../json/schema/entity/changeRequest.json'}
+        '404': {$ref: '#/components/responses/Problem'}
+    patch:
+      tags: [changeRequests]
+      operationId: updateChangeRequest
+      description: The requester edits a Draft. Requires If-Match with the current version.
+      parameters:
+        - {$ref: '#/components/parameters/IfMatch'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ChangeRequestUpdate'}
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: {$ref: '../json/schema/entity/changeRequest.json'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '412': {$ref: '#/components/responses/Problem'}
+        '428': {$ref: '#/components/responses/Problem'}
+  /api/v1/changeRequests/{id}/submit:
+    post:
+      tags: [changeRequests]
+      operationId: submitChangeRequest
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: '#/components/parameters/IfMatch'}
+      requestBody: {$ref: '#/components/requestBodies/Transition'}
+      responses: {$ref: '#/components/responses/TransitionResponses'}
+  /api/v1/changeRequests/{id}/withdraw:
+    post:
+      tags: [changeRequests]
+      operationId: withdrawChangeRequest
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: '#/components/parameters/IfMatch'}
+      requestBody: {$ref: '#/components/requestBodies/Transition'}
+      responses: {$ref: '#/components/responses/TransitionResponses'}
+  /api/v1/changeRequests/{id}/approve:
+    post:
+      tags: [changeRequests]
+      operationId: approveChangeRequest
+      description: STEWARD only, never the requester.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: '#/components/parameters/IfMatch'}
+      requestBody: {$ref: '#/components/requestBodies/Transition'}
+      responses: {$ref: '#/components/responses/TransitionResponses'}
+  /api/v1/changeRequests/{id}/reject:
+    post:
+      tags: [changeRequests]
+      operationId: rejectChangeRequest
+      description: STEWARD only, never the requester; a comment is required.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {$ref: '#/components/parameters/IfMatch'}
+      requestBody: {$ref: '#/components/requestBodies/Transition'}
+      responses: {$ref: '#/components/responses/TransitionResponses'}
+  /api/v1/changeRequests/{id}/history:
+    get:
+      tags: [changeRequests]
+      operationId: changeRequestHistory
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Transitions, oldest first. Append-only.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/HistoryEntry'}}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/goldenRecords/customer/{masterId}:
+    get:
+      tags: [goldenRecords]
+      operationId: getGoldenCustomer
+      description: Not implemented until the Iceberg read path lands (M2/M3). Always 501; never data.
+      parameters:
+        - {name: masterId, in: path, required: true, schema: {type: string}}
+      responses:
+        '501': {$ref: '#/components/responses/Problem'}
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: repoio_session
+  parameters:
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: The request's current version, as returned in ETag (e.g. "3").
+      schema: {type: string}
+  requestBodies:
+    Transition:
+      required: false
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/TransitionRequest'}
+  responses:
+    Problem:
+      description: Problem details.
+      content:
+        application/problem+json:
+          schema: {$ref: '../json/schema/api/problem.json'}
+    TransitionResponses:
+      description: The request after the transition (200); 400, 403, 404, 409 (not allowed in this state), 412 (stale), 428 (If-Match missing) as problem details.
+      content:
+        application/json:
+          schema: {$ref: '../json/schema/entity/changeRequest.json'}
+  schemas:
+    Domain:
+      type: string
+      enum: [customer, vendor, product, author, employee, store]
+    Role:
+      type: string
+      enum: [ADMIN, REQUESTER, STEWARD]
+    SignInRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: {type: string}
+        password: {type: string, format: password}
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: {type: string, format: password}
+        newPassword: {type: string, format: password, description: 'At least 12 characters, letters and numbers, different from the current one and from the user name.'}
+    Session:
+      type: object
+      required: [user, roles, mustChangePassword, changeLaterAllowed]
+      properties:
+        user: {$ref: '../json/schema/type/userRef.json'}
+        roles: {type: array, items: {$ref: '#/components/schemas/Role'}}
+        mustChangePassword: {type: boolean}
+        changeLaterAllowed: {type: boolean, description: 'True on local Docker (REPOIO_ENV=dev) only.'}
+    User:
+      type: object
+      required: [id, username, roles, source, active, mustChangePassword]
+      properties:
+        id: {type: string, format: uuid}
+        username: {type: string}
+        email: {type: [string, 'null']}
+        displayName: {type: [string, 'null']}
+        displayNameAr: {type: [string, 'null']}
+        employeeId: {type: [string, 'null']}
+        teamId: {type: [string, 'null']}
+        roles: {type: array, items: {$ref: '#/components/schemas/Role'}}
+        source: {type: string, enum: [bootstrap, import, manual]}
+        active: {type: boolean}
+        mustChangePassword: {type: boolean}
+        lastSignInAt: {type: [string, 'null'], format: date-time}
+    RolesRequest:
+      type: object
+      required: [roles]
+      properties:
+        roles: {type: array, uniqueItems: true, items: {$ref: '#/components/schemas/Role'}}
+    TemporaryPassword:
+      type: object
+      required: [username, temporaryPassword]
+      properties:
+        username: {type: string}
+        temporaryPassword: {type: string}
+    ImportReport:
+      type: object
+      required: [committed, total, valid, invalid, rows]
+      properties:
+        committed: {type: boolean}
+        total: {type: integer}
+        valid: {type: integer}
+        invalid: {type: integer}
+        rows:
+          type: array
+          items:
+            type: object
+            required: [line, status, errors]
+            properties:
+              line: {type: integer}
+              email: {type: [string, 'null']}
+              status: {type: string, enum: [ready, created, error]}
+              errors: {type: array, items: {$ref: '../json/schema/api/fieldError.json'}}
+              userId: {type: [string, 'null'], format: uuid}
+              temporaryPassword: {type: [string, 'null'], description: 'Only when created; shown once.'}
+    Repository:
+      type: object
+      required: [id, name, domain, status]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        domain: {$ref: '#/components/schemas/Domain'}
+        displayName: {type: [string, 'null']}
+        displayNameAr: {type: [string, 'null']}
+        idPrefix: {type: [string, 'null']}
+        status: {type: string, enum: [draft, active, archived]}
+    NewChangeRequest:
+      type: object
+      required: [type, repository]
+      properties:
+        type: {type: string, enum: [Create, Change, Deactivate]}
+        repository: {type: string}
+        masterId: {type: string, description: 'Required for Change and Deactivate.'}
+        priority: {type: string, enum: [Low, Medium, High, Critical]}
+        payload: {type: object}
+        reason: {type: string}
+    ChangeRequestUpdate:
+      type: object
+      properties:
+        priority: {type: string, enum: [Low, Medium, High, Critical]}
+        payload: {type: object}
+        reason: {type: string}
+    TransitionRequest:
+      type: object
+      properties:
+        comment: {type: string, maxLength: 2000}
+    HistoryEntry:
+      type: object
+      required: [at, actor, toState]
+      properties:
+        at: {type: string, format: date-time}
+        actor: {$ref: '../json/schema/type/userRef.json'}
+        fromState: {type: [string, 'null']}
+        toState: {type: string}
+        comment: {type: [string, 'null']}

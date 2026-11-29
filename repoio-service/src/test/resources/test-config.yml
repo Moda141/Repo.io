@@ -1,0 +1,20 @@
+# Test configuration: database values are overridden from the Testcontainers Postgres.
+server:
+  applicationConnectors:
+    - type: http
+      port: 0
+  adminConnectors:
+    - type: http
+      port: 0
+database:
+  driverClass: org.postgresql.Driver
+  url: jdbc:postgresql://overridden/repoio
+  user: overridden
+  password: overridden
+environment: dev
+bootstrapAdminPassword: admin
+session:
+  idleMinutes: 30
+  absoluteHours: 12
+logging:
+  level: WARN
