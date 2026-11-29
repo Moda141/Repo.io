@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.nahdetmisr.repoio.api.FieldError;
 import com.networknt.schema.JsonSchema;
+import com.networknt.schema.PathType;
 import com.networknt.schema.JsonSchemaFactory;
 import com.networknt.schema.SchemaLocation;
 import com.networknt.schema.SchemaValidatorsConfig;
@@ -42,7 +43,7 @@ public class CustomerValidator {
     this.mapper = mapper;
     JsonSchemaFactory factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012,
         b -> b.schemaMappers(m -> m.mapPrefix("https://repoio.io/schemas/", "classpath:json/schema/")));
-    SchemaValidatorsConfig cfg = SchemaValidatorsConfig.builder().formatAssertionsEnabled(true).build();
+    SchemaValidatorsConfig cfg = SchemaValidatorsConfig.builder().formatAssertionsEnabled(true).pathType(PathType.JSON_PATH).build();
     try (InputStream in = CustomerValidator.class.getResourceAsStream("/json/schema/entity/customer.json")) {
       if (in == null) {
         throw new IllegalStateException("customer.json is missing from the classpath (repoio-spec)");
