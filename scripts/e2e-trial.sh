@@ -8,6 +8,9 @@ INGEST=${INGEST:-http://localhost:8000}
 COMPOSE=${COMPOSE:-docker compose -f docker/compose/dev.yml}
 FIXTURE=${FIXTURE:-tests/e2e/fixtures/c4c-accounts-trial.csv}
 JAR=$(mktemp -d); trap 'rm -rf "$JAR"' EXIT
+call() { # curl that prints the API answer on failure
+  local out code; out=$(curl -sS -w '\n%{http_code}' "$@"); code=${out##*$'\n'}; out=${out%$'\n'*}
+  if [ "$code" -ge 400 ]; then echo "HTTP $code from $*: $out" >&2; return 1; fi; printf '%s' "$out"; }
 sql() { $COMPOSE exec -T trino trino --output-format TSV --execute "$1" 2>/dev/null | tail -1; }
 wait_for() { # wait_for <description> <seconds> <command...>
   local what=$1 secs=$2; shift 2
@@ -58,19 +61,19 @@ curl -sS --fail-with-body -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer/stats
 echo "8. an approved change request reaches the golden record"
 TAG=$(date +%s)
 printf 'employee_id,name_ar,name_en,email,job_title_en,job_title_ar,team_id,manager_email\nE2E-%s-1,طالب,Requester,req.%s@example.com,,,,\nE2E-%s-2,أمين,Steward,stw.%s@example.com,,,,\n' "$TAG" "$TAG" "$TAG" "$TAG" > "$JAR/u.csv"
-R=$(curl -sS --fail-with-body -b "$JAR/c" -H 'Content-Type: text/csv' --data-binary @"$JAR/u.csv" "$BASE/api/v1/users/import?commit=true")
+R=$(call -b "$JAR/c" -H 'Content-Type: text/csv' --data-binary @"$JAR/u.csv" "$BASE/api/v1/users/import?commit=true")
 py() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1]))" "$1"; }
 RID=$(echo "$R" | py 'd["rows"][0]["userId"]'); RPW=$(echo "$R" | py 'd["rows"][0]["temporaryPassword"]')
 SID=$(echo "$R" | py 'd["rows"][1]["userId"]'); SPW=$(echo "$R" | py 'd["rows"][1]["temporaryPassword"]')
-curl -sS --fail-with-body -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"roles":["REQUESTER"]}' "$BASE/api/v1/users/$RID/roles" >/dev/null
-curl -sS --fail-with-body -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"roles":["STEWARD"]}' "$BASE/api/v1/users/$SID/roles" >/dev/null
-curl -sS --fail-with-body -c "$JAR/r" -H 'Content-Type: application/json' -d "{\"username\":\"req.$TAG@example.com\",\"password\":\"$RPW\"}" "$BASE/api/v1/auth/signin" >/dev/null
-curl -sS --fail-with-body -c "$JAR/s" -H 'Content-Type: application/json' -d "{\"username\":\"stw.$TAG@example.com\",\"password\":\"$SPW\"}" "$BASE/api/v1/auth/signin" >/dev/null
-CR=$(curl -sS --fail-with-body -b "$JAR/r" -H 'Content-Type: application/json' -d "{\"type\":\"Change\",\"repository\":\"customer-master\",\"masterId\":\"$MID\",\"payload\":{\"email\":\"steward@shorouk.example\"}}" "$BASE/api/v1/changeRequests")
+call -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"roles":["REQUESTER"]}' "$BASE/api/v1/users/$RID/roles" >/dev/null
+call -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"roles":["STEWARD"]}' "$BASE/api/v1/users/$SID/roles" >/dev/null
+call -c "$JAR/r" -H 'Content-Type: application/json' -d "{\"username\":\"req.$TAG@example.com\",\"password\":\"$RPW\"}" "$BASE/api/v1/auth/signin" >/dev/null
+call -c "$JAR/s" -H 'Content-Type: application/json' -d "{\"username\":\"stw.$TAG@example.com\",\"password\":\"$SPW\"}" "$BASE/api/v1/auth/signin" >/dev/null
+CR=$(call -b "$JAR/r" -H 'Content-Type: application/json' -d "{\"type\":\"Change\",\"repository\":\"customer-master\",\"masterId\":\"$MID\",\"payload\":{\"email\":\"steward@shorouk.example\"}}" "$BASE/api/v1/changeRequests")
 CID=$(echo "$CR" | py 'd["id"]')
-curl -sS --fail-with-body -b "$JAR/r" -H 'If-Match: "1"' -X POST "$BASE/api/v1/changeRequests/$CID/submit" >/dev/null
-curl -sS --fail-with-body -b "$JAR/s" -H 'If-Match: "2"' -H 'Content-Type: application/json' -d '{"comment":"ok"}' -X POST "$BASE/api/v1/changeRequests/$CID/approve" >/dev/null
-deployed() { curl -sS --fail-with-body -b "$JAR/r" "$BASE/api/v1/changeRequests/$CID" | grep -q '"state":"Deployed"'; }
+call -b "$JAR/r" -H 'If-Match: "1"' -X POST "$BASE/api/v1/changeRequests/$CID/submit" >/dev/null
+call -b "$JAR/s" -H 'If-Match: "2"' -H 'Content-Type: application/json' -d '{"comment":"ok"}' -X POST "$BASE/api/v1/changeRequests/$CID/approve" >/dev/null
+deployed() { call -b "$JAR/r" "$BASE/api/v1/changeRequests/$CID" | grep -q '"state":"Deployed"'; }
 wait_for "request Deployed" 240 deployed
 [ "$(sql "SELECT email FROM lake.golden.customer WHERE master_id = '$MID'")" = "steward@shorouk.example" ]
 echo "   ok: steward value won"
