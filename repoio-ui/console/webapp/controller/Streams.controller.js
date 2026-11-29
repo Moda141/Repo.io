@@ -55,6 +55,7 @@ sap.ui.define([
 				oldest = rows.reduce(function (m, r) { return r.checkpoint < m.checkpoint ? r : m; }, rows[0]),
 				hot = rows.filter(function (r) { return r.dlqAlert; });
 			vm.setProperty("/st/rows", rows);
+			if (!rows.length) { vm.setProperty("/st/titleN", this.text("st.titleN", [0])); vm.setProperty("/st/kpis", []); return; }
 			vm.setProperty("/st/titleN", this.text("st.titleN", [rows.length]));
 			vm.setProperty("/st/kpis", [
 				{ label: this.text("st.k.running"), value: running + " / " + rows.length, unit: "", state: running < rows.length ? "Error" : "Success", hint: this.text("st.k.runningHint") },

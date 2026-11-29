@@ -18,6 +18,7 @@ sap.ui.define([
 			var that = this, oM = this.getOwnerComponent().getModel("apidocs"), sId = oEvent.getParameter("arguments").api;
 			oM.dataLoaded().then(function () {
 				that._docs = oM.getProperty("/docs");
+				if (!that._docs.length) { return; } // the published API documents arrive with API management (M4/M5)
 				that._select(sId || that._docs[0]["x-repoio"].id);
 			});
 		},

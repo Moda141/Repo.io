@@ -37,10 +37,11 @@ sap.ui.define([
 	"sap/m/ToggleButton",
 	"sap/m/MenuButton",
 	"sap/m/Menu",
-	"sap/m/MenuItem"
+	"sap/m/MenuItem",
+	"repoio/console/util/live"
 ], function (Controller, NavigationListItem, NavigationListGroup, ResponsivePopover, VBox, HBox, Avatar, Title, Text, Label, ObjectStatus, List,
 	StandardListItem, MessageToast, Tour, Access, BaseController, HashChanger, NotificationList, NotificationListGroup, NotificationListItem,
-	Button, Bar, IllustratedMessage, people, PersonLink, Icon, Link, FlexBox, SuggestionItem, Search, Popover, CustomListItem, GroupHeaderListItem, FormattedText, ToggleButton, MenuButton, Menu, MenuItem) {
+	Button, Bar, IllustratedMessage, people, PersonLink, Icon, Link, FlexBox, SuggestionItem, Search, Popover, CustomListItem, GroupHeaderListItem, FormattedText, ToggleButton, MenuButton, Menu, MenuItem, Live) {
 	"use strict";
 
 	return Controller.extend("repoio.console.controller.App", {
@@ -635,6 +636,12 @@ sap.ui.define([
 		},
 		_session: function (me) {
 			var vm = this.getOwnerComponent().getModel("view");
+			if ((vm.getProperty("/me/user") || {}).id !== (me.user || {}).id) {
+				// A new session: read everything again and re-open the current page with the new user's data
+				Live.reset();
+				var R = this.getOwnerComponent().getRouter();
+				if (vm.getProperty("/shell/signedIn") === false) { setTimeout(function () { R.parse(HashChanger.getInstance().getHash()); }, 0); }
+			}
 			vm.setProperty("/me", me);
 			vm.setProperty("/shell/signedIn", true);
 			this._inbox();
@@ -728,6 +735,7 @@ sap.ui.define([
 			var that = this;
 			if (this._userPop) { this._userPop.close(); }
 			clearInterval(this._inboxTimer);
+			Live.reset();
 			this._api("POST", "api/v1/auth/signout").finally(function () {
 				that._resetSignIn();
 				that.getOwnerComponent().getModel("view").setProperty("/shell/signedIn", false);

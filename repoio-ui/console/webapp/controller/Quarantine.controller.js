@@ -1,4 +1,5 @@
 sap.ui.define([
+	"repoio/console/util/live",
 	"repoio/console/controller/BaseController",
 	"repoio/console/util/audit",
 	"repoio/console/util/visualFilter",
@@ -13,7 +14,7 @@ sap.ui.define([
 	"sap/m/Text",
 	"sap/ui/layout/form/SimpleForm",
 	"repoio/console/util/semantic"
-], function (BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Input, TextArea, CheckBox, Text, SimpleForm, Sem) {
+], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Input, TextArea, CheckBox, Text, SimpleForm, Sem) {
 	"use strict";
 
 	var LTR = ["mobile_1", "mobile_2", "whatsapp", "email", "account_type", "state_id", "main_territory_id", "territory_1_id", "national_id", "tax_number", "changed"],
@@ -50,7 +51,7 @@ sap.ui.define([
 		_ar: function () { return this.lang() === "ar"; },
 		_t: function (o) { return o ? (this._ar() ? o.ar || o.en : o.en || o.ar) : ""; },
 		_me: function () { return this._cfg.me; },
-		_rule: function (k) { return this._cfg.rules.filter(function (r) { return r.key === k; })[0]; },
+		_rule: function (k) { return (this._cfg.rules || []).filter(function (r) { return r.key === k; })[0] || { key: k, col: "" }; },
 		_srcName: function (id) { var s = (this.data().getProperty("/sources") || {})[id]; return s ? s.name : id; },
 		_repoName: function (id) { var r = (this.data().getProperty("/repos") || {})[id]; return r ? r.name : id; },
 		_col: function (repo, k) {
@@ -67,7 +68,7 @@ sap.ui.define([
 			var rows = this._q.filter(function (x) { return that._match(x); }).map(function (x) {
 				var r = that._rule(x.rule), st = that._status(x);
 				return { id: x.id, name: x.record.name || T("qa.noName"), src: that._srcName(x.source) + " · " + x.sourceKey + " · " + that._repoName(x.repo),
-					ruleText: T("go.dq." + x.rule), more: x.also.length ? T("qa.more", [x.also.length]) : "", col: r.col, value: x.record[r.col] || T("qa.empty"),
+					ruleText: that.getOwnerComponent().bundle.hasText("go.dq." + x.rule) ? T("go.dq." + x.rule) : x.rule, more: x.also.length ? T("qa.more", [x.also.length]) : "", col: r.col, value: x.record[r.col] || T("qa.empty"),
 					run: x.run, statusText: T("qa.st." + x.status), statusState: st[0], statusIcon: st[1], held: T("qa.heldAt", [x.held]),
 					highlight: x.status === "held" ? "None" : st[0], checked: !!checked[x.id], navigated: x.id === that._openId,
 					short: T("go.dq." + x.rule) + " · " + (x.record[r.col] || T("qa.empty")), statusShort: T("qa.stShort." + that._statusKey(x)) };
@@ -207,6 +208,7 @@ sap.ui.define([
 			return false;
 		},
 		onReprocess: function () {
+			if (this.getOwnerComponent().getModel("stewardship").getProperty("/quarantine").some(function (q) { return q.domain; })) { MessageToast.show(this.text("p.qa.later")); return; }
 			var x = this._find(this._openId), ok = this._reprocess(x);
 			MessageToast.show(this.text(ok ? "qa.t.passed" : "qa.t.stillFails", [x.id, this.text("go.dq." + x.rule)]));
 			if (ok) { this._next(x.id); } else { this._show(x); this._refresh(); }
@@ -219,11 +221,13 @@ sap.ui.define([
 			if (this._openId && !this._find(this._openId)) { this.onClose(); } else { this._refresh(); if (this._openId) { this._show(this._find(this._openId)); } }
 		},
 		onReprocessSelected: function () {
+			if (this.getOwnerComponent().getModel("stewardship").getProperty("/quarantine").some(function (q) { return q.domain; })) { MessageToast.show(this.text("p.qa.later")); return; }
 			var that = this;
 			this._batch(Object.keys(this._checked || {}).filter(function (k) { return that._checked[k]; }).map(function (k) { return that._find(k); }).filter(Boolean));
 		},
 		/* After a rule or a reference list was fixed, reprocess everything that rule held. */
 		onReprocessRule: function () {
+			if (this.getOwnerComponent().getModel("stewardship").getProperty("/quarantine").some(function (q) { return q.domain; })) { MessageToast.show(this.text("p.qa.later")); return; }
 			var that = this, k = this.viewModel().getProperty("/qa/f/rules")[0], list = this._q.filter(function (x) { return x.rule === k; });
 			MessageBox.confirm(this.text("qa.ruleConfirm", [list.length, this.text("go.dq." + k)]), { onClose: function (a) {
 				if (a !== MessageBox.Action.OK) { return; }
@@ -234,6 +238,7 @@ sap.ui.define([
 		/* Correct and reprocess: the steward's value is recorded as a manual correction with a reason (audited); it can also
 		   start the write-back workflow so the source system gets the same fix, or the next sync brings the bad value back. */
 		onCorrect: function () {
+			if (this.getOwnerComponent().getModel("stewardship").getProperty("/quarantine").some(function (q) { return q.domain; })) { MessageToast.show(this.text("p.qa.later")); return; }
 			var that = this, x = this._find(this._openId), rules = [x.rule].concat(x.also), cols = rules.map(function (k) { return that._rule(k).col; }), inputs = {},
 				content = [], canWrite = x.source !== "csv";
 			cols.forEach(function (c, i) {
@@ -287,6 +292,16 @@ sap.ui.define([
 		},
 		_toSecond: function (status) {
 			var that = this, x = this._find(this._openId);
+			if (x && x.domain) {
+				// Release (accept as it is) or discard, through the stewardship API; the mastering job applies it
+				this._ask(this.text(status === "pendingWaive" ? "qa.a.waive" : "qa.a.discard"), function (note) {
+					Live.steward(x.domain, "quarantine", x.sourceKey, status === "pendingWaive" ? "release" : "discard", note).then(function () {
+						MessageToast.show(that.text(status === "pendingWaive" ? "qa.t.waived" : "qa.t.discarded", [x.id]));
+						that._next ? that._next(x.id) : that._refresh();
+					}).catch(function (e) { sap.ui.require(["sap/m/MessageBox"], function (MB) { MB.error((e && e.detail) || that.text("p.rf.failed")); }); });
+				});
+				return;
+			}
 			this._ask(this.text(status === "pendingWaive" ? "qa.a.waive" : "qa.a.discard"), function (note) {
 				x.status = status;
 				x.first = { by: that._me(), at: "2026-11-16 " + new Date().toTimeString().slice(0, 5), note: note };

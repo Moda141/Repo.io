@@ -99,7 +99,14 @@
 		</tnt:sideContent>
 		<tnt:mainContents>
 			<!-- autoFocus off: UI5 otherwise focuses the first title or breadcrumb on every navigation, which shows a focus ring as if it were selected. Keyboard users start with Tab. -->
-			<NavContainer id="pageContainer" autoFocus="false"/>
+			<!-- Pages whose backend is not built yet keep the approved layout and show no sample data; this strip names the
+			     milestone that brings their data (model/pages.json). -->
+			<FlexBox direction="Column" height="100%" renderType="Bare" class="repoioMainCol">
+				<MessageStrip id="pendingStrip" text="{view>/shell/pending}" type="Information" showIcon="true" visible="{= !!${view>/shell/pending} }" class="repoioPendingStrip"/>
+				<NavContainer id="pageContainer" autoFocus="false" height="100%">
+					<layoutData><FlexItemData growFactor="1" minHeight="0"/></layoutData>
+				</NavContainer>
+			</FlexBox>
 		</tnt:mainContents>
 	</tnt:ToolPage>
 </mvc:View>

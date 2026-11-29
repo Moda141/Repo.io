@@ -1,0 +1,82 @@
+{
+ "_comment": "Configuration kept from the prototype's rules.json by tools/split_config.py; no sample records.",
+ "methods": {
+  "jw": {
+   "en": "Similarity (Jaro-Winkler)",
+   "ar": "تشابه (Jaro-Winkler)",
+   "splink": "JaroWinklerAtThresholds",
+   "kinds": [
+    "text"
+   ],
+   "levels": true
+  },
+  "exact": {
+   "en": "Exact match",
+   "ar": "تطابق تام",
+   "splink": "ExactMatch",
+   "kinds": [
+    "text",
+    "code"
+   ]
+  },
+  "lev": {
+   "en": "Typing distance (Levenshtein)",
+   "ar": "فرق الكتابة (Levenshtein)",
+   "splink": "LevenshteinAtThresholds",
+   "kinds": [
+    "text"
+   ],
+   "levels": true
+  },
+  "array": {
+   "en": "Any value in common",
+   "ar": "أي قيمة مشتركة",
+   "splink": "ArrayIntersectAtSizes",
+   "kinds": [
+    "array"
+   ]
+  },
+  "overlap": {
+   "en": "Shared values in detail",
+   "ar": "القيم المشتركة بالتفصيل",
+   "splink": "CustomComparison",
+   "kinds": [
+    "array"
+   ]
+  }
+ },
+ "checkCatalog": [
+  {
+   "key": "phoneGolden",
+   "against": "golden",
+   "kind": "exact"
+  },
+  {
+   "key": "phoneOpenCr",
+   "against": "openCr",
+   "kind": "exact"
+  },
+  {
+   "key": "similarGolden",
+   "against": "golden",
+   "kind": "score"
+  },
+  {
+   "key": "nationalId",
+   "against": "both",
+   "kind": "exact",
+   "needs": "national_id"
+  },
+  {
+   "key": "taxNumber",
+   "against": "both",
+   "kind": "exact",
+   "needs": "tax_number"
+  },
+  {
+   "key": "similarOpenCr",
+   "against": "openCr",
+   "kind": "score"
+  }
+ ]
+}

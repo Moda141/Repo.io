@@ -1,0 +1,9 @@
+{
+ "_comment": "Configuration kept from the prototype's refdata.json by tools/split_config.py; no sample records.",
+ "systemNames": {
+  "c4c": "SAP C4C",
+  "erp": "SAP ERP",
+  "org": "Orgarise",
+  "sf": "SAP SuccessFactors"
+ }
+}

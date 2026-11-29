@@ -1,0 +1,14 @@
+{
+ "_comment": "Configuration kept from the prototype's golden.json by tools/split_config.py; no sample records.",
+ "editingStatus": [
+  "unchanged",
+  "openCr",
+  "review"
+ ],
+ "variants": [
+  "standard",
+  "teachers",
+  "review",
+  "lowQuality"
+ ]
+}

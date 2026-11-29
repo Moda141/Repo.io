@@ -49,6 +49,7 @@ sap.ui.define([
 				that._src = oM.getData();
 				if (!that._w) { that._reset(); }
 				var ok = that._w.models.some(function (m) { return m.key === sKey; });
+				if (!that._w.models.length) { return; }
 				that._sel = ok ? sKey : that._sel || that._w.models[0].key;
 				that._refresh();
 			});

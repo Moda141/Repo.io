@@ -1,0 +1,113 @@
+{
+ "_comment": "Configuration kept from the prototype's users.json by tools/split_config.py; no sample records.",
+ "permissions": [
+  {
+   "id": "gr.read",
+   "group": "data",
+   "en": "Read golden records",
+   "ar": "قراءة السجلات الذهبية"
+  },
+  {
+   "id": "cr.create",
+   "group": "data",
+   "en": "Create change requests",
+   "ar": "إنشاء طلبات التغيير"
+  },
+  {
+   "id": "cr.approve",
+   "group": "data",
+   "en": "Approve change requests",
+   "ar": "اعتماد طلبات التغيير"
+  },
+  {
+   "id": "match.review",
+   "group": "data",
+   "en": "Review potential matches",
+   "ar": "مراجعة التطابقات المحتملة"
+  },
+  {
+   "id": "rel.edit",
+   "group": "data",
+   "en": "Edit relationships",
+   "ar": "تعديل العلاقات"
+  },
+  {
+   "id": "dq.manage",
+   "group": "data",
+   "en": "Manage data quality rules",
+   "ar": "إدارة قواعد جودة البيانات"
+  },
+  {
+   "id": "wf.design",
+   "group": "process",
+   "en": "Design and publish workflows",
+   "ar": "تصميم ونشر سير العمل"
+  },
+  {
+   "id": "tpl.author",
+   "group": "process",
+   "en": "Author and publish request templates",
+   "ar": "تأليف ونشر قوالب الطلبات",
+   "sensitive": true,
+   "maxLevel": "team"
+  },
+  {
+   "id": "sync.manage",
+   "group": "integration",
+   "en": "Configure data syncs",
+   "ar": "ضبط مزامنة البيانات"
+  },
+  {
+   "id": "jobs.monitor",
+   "group": "integration",
+   "en": "Monitor data jobs and streams",
+   "ar": "متابعة مهام البيانات والتدفقات"
+  },
+  {
+   "id": "conn.admin",
+   "group": "integration",
+   "en": "Administer connections",
+   "ar": "إدارة الاتصالات",
+   "sensitive": true
+  },
+  {
+   "id": "api.admin",
+   "group": "integration",
+   "en": "Administer API access (tokens, apps, webhooks)",
+   "ar": "إدارة الوصول للـ API (الرموز والتطبيقات والـ webhooks)",
+   "sensitive": true
+  },
+  {
+   "id": "rpt.build",
+   "group": "analytics",
+   "en": "Build reports and stories",
+   "ar": "بناء التقارير والقصص"
+  },
+  {
+   "id": "rpt.broadcast",
+   "group": "analytics",
+   "en": "Schedule broadcasts",
+   "ar": "جدولة البث"
+  },
+  {
+   "id": "ann.publish",
+   "group": "admin",
+   "en": "Publish announcements",
+   "ar": "نشر الإعلانات"
+  },
+  {
+   "id": "users.admin",
+   "group": "admin",
+   "en": "Administer users and roles",
+   "ar": "إدارة المستخدمين والأدوار",
+   "sensitive": true
+  },
+  {
+   "id": "sys.admin",
+   "group": "admin",
+   "en": "System configuration",
+   "ar": "إعدادات النظام",
+   "sensitive": true
+  }
+ ]
+}

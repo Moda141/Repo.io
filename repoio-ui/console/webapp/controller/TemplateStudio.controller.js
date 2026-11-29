@@ -100,7 +100,7 @@ sap.ui.define([
 			var that = this;
 			return this.text(o.key, (o.args || []).map(function (a) { return that._anyLabel(a, lang); }));
 		},
-		_sysName: function (k) { return (this._T().systemNames || {})[k] || k; },
+		_sysName: function (k) { return k ? (this._T().systemNames || {})[k] || k : this.text("p.noTarget"); },
 		_scopeField: function () { return this.S.scopeField(this._w.target); },
 		_scopeList: function () { var d = this.S.def(this._scopeField()); return d && d.list; },
 		_valText: function (list, code, lang) {

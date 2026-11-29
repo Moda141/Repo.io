@@ -43,7 +43,7 @@ sap.ui.define([
 			var d = (this.data().getProperty("/domains") || []).filter(function (x) { return x.id === id; })[0];
 			return this.domainName(d) || id;
 		},
-		_sysName: function (k) { return (this._T().systemNames || {})[k] || k; },
+		_sysName: function (k) { return k ? (this._T().systemNames || {})[k] || k : this.text("p.noTarget"); },
 		/* Rejected requests over the last 12 weeks: high ≥ 10 %, medium ≥ 5 %, low, or no requests */
 		_rej: function (t) {
 			var u = t.usage, r = u.requests ? u.rejected / u.requests * 100 : null;

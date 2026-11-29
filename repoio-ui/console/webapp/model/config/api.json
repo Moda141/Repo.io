@@ -1,0 +1,193 @@
+{
+ "_comment": "Configuration kept from the prototype's api.json by tools/split_config.py; no sample records.",
+ "apis": [
+  {
+   "id": "golden-customer",
+   "en": "Customer golden records",
+   "ar": "السجلات الذهبية للعملاء",
+   "kind": "rest",
+   "domain": "customers",
+   "version": "v1",
+   "status": "planned",
+   "base": "${REPOIO_API_BASE_URL}/v1/customers",
+   "ops": [
+    {
+     "m": "GET",
+     "p": "/customers",
+     "en": "List golden customers (paged, filtered)",
+     "ar": "عرض العملاء الذهبيين (صفحات وفلاتر)"
+    },
+    {
+     "m": "GET",
+     "p": "/customers/{masterId}",
+     "en": "Get one golden customer",
+     "ar": "جلب عميل ذهبي واحد"
+    },
+    {
+     "m": "GET",
+     "p": "/customers/{masterId}/sources",
+     "en": "Source records behind a golden record",
+     "ar": "سجلات المصادر وراء السجل الذهبي"
+    },
+    {
+     "m": "GET",
+     "p": "/customers/{masterId}/history",
+     "en": "Change history",
+     "ar": "سجل التغييرات"
+    },
+    {
+     "m": "POST",
+     "p": "/change-requests",
+     "en": "Submit a change request (governed write path)",
+     "ar": "تقديم طلب تغيير (مسار الكتابة المحكوم)"
+    }
+   ],
+   "milestone": "M1"
+  },
+  {
+   "id": "golden-vendor",
+   "en": "Vendor golden records",
+   "ar": "السجلات الذهبية للموردين",
+   "kind": "rest",
+   "domain": "vendors",
+   "version": "v1",
+   "status": "planned",
+   "base": "${REPOIO_API_BASE_URL}/v1/vendors",
+   "ops": [
+    {
+     "m": "GET",
+     "p": "/vendors",
+     "en": "List golden vendors",
+     "ar": "عرض الموردين الذهبيين"
+    },
+    {
+     "m": "GET",
+     "p": "/vendors/{masterId}",
+     "en": "Get one golden vendor",
+     "ar": "جلب مورد ذهبي واحد"
+    },
+    {
+     "m": "POST",
+     "p": "/change-requests",
+     "en": "Submit a change request",
+     "ar": "تقديم طلب تغيير"
+    }
+   ],
+   "milestone": "M1"
+  },
+  {
+   "id": "golden-product",
+   "en": "Book catalog golden records",
+   "ar": "السجلات الذهبية لكتالوج الكتب",
+   "kind": "rest",
+   "domain": "products",
+   "version": "v1",
+   "status": "planned",
+   "base": "${REPOIO_API_BASE_URL}/v1/products",
+   "ops": [
+    {
+     "m": "GET",
+     "p": "/products",
+     "en": "List golden products",
+     "ar": "عرض المنتجات الذهبية"
+    },
+    {
+     "m": "GET",
+     "p": "/products/{masterId}",
+     "en": "Get one golden product",
+     "ar": "جلب منتج ذهبي واحد"
+    }
+   ],
+   "milestone": "M1"
+  },
+  {
+   "id": "golden-customer-v0",
+   "en": "Customer lookup (legacy)",
+   "ar": "بحث العملاء (قديم)",
+   "kind": "rest",
+   "domain": "customers",
+   "version": "v0",
+   "status": "deprecated",
+   "sunset": "2027-03-31",
+   "base": "${REPOIO_API_BASE_URL}/v0/customer-lookup",
+   "ops": [
+    {
+     "m": "GET",
+     "p": "/customer-lookup?code={code}",
+     "en": "Look up by source code — replaced by /v1/customers",
+     "ar": "بحث بكود المصدر — استُبدل بـ /v1/customers"
+    }
+   ],
+   "milestone": "M1"
+  },
+  {
+   "id": "graphql",
+   "en": "Golden records graph",
+   "ar": "رسم السجلات الذهبية",
+   "kind": "graphql",
+   "domain": "",
+   "version": "v1",
+   "status": "planned",
+   "base": "${REPOIO_API_BASE_URL}/graphql",
+   "ops": [
+    {
+     "m": "QUERY",
+     "p": "customer(masterId) { … relationships { … } }",
+     "en": "Golden record with its governed relationships",
+     "ar": "السجل الذهبي مع علاقاته المحكومة"
+    },
+    {
+     "m": "QUERY",
+     "p": "search(entity, text) { … }",
+     "en": "Search across permitted domains",
+     "ar": "بحث في الدومينات المسموحة"
+    }
+   ],
+   "milestone": "M4"
+  },
+  {
+   "id": "sql",
+   "en": "SQL endpoint (Trino)",
+   "ar": "نقطة SQL (Trino)",
+   "kind": "sql",
+   "domain": "",
+   "version": "—",
+   "status": "planned",
+   "base": "jdbc:trino://${REPOIO_SQL_HOST}:${REPOIO_SQL_PORT}/iceberg",
+   "ops": [
+    {
+     "m": "SQL",
+     "p": "SELECT … FROM golden.customer",
+     "en": "Golden tables, row and column grants enforced by Trino",
+     "ar": "الجداول الذهبية، وTrino بيطبّق صلاحيات الصفوف والأعمدة"
+    }
+   ],
+   "milestone": "M2"
+  },
+  {
+   "id": "mcp",
+   "en": "MCP server for AI agents",
+   "ar": "خادم MCP للـ AI agents",
+   "kind": "mcp",
+   "domain": "",
+   "version": "2026-06",
+   "status": "planned",
+   "base": "${REPOIO_MCP_URL}",
+   "ops": [
+    {
+     "m": "TOOL",
+     "p": "search_golden_records",
+     "en": "Search golden records within the user's grants",
+     "ar": "بحث في السجلات الذهبية في حدود صلاحيات المستخدم"
+    },
+    {
+     "m": "TOOL",
+     "p": "create_change_request",
+     "en": "Draft a change request (never a direct write)",
+     "ar": "إنشاء مسودة طلب تغيير (مش كتابة مباشرة)"
+    }
+   ],
+   "milestone": "M5"
+  }
+ ]
+}

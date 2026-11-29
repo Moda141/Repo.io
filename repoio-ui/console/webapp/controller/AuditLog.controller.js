@@ -70,7 +70,8 @@ sap.ui.define([
 			vm.setProperty("/au/actors", actors);
 			vm.setProperty("/au/rows", this._rows.map(this._row.bind(this)));
 			vm.setProperty("/au/title", this.text("au.title", [this._rows.length]));
-			vm.setProperty("/au/retText", this.text("au.retention", [this._a.system.retention.auditYears]));
+			var ret = (this._a.system.retention || {}).auditYears;
+			vm.setProperty("/au/retText", ret ? this.text("au.retention", [ret]) : this.text("p.au.retention"));
 		},
 		onFilter: function () { this._apply(); },
 		onClear: function () {

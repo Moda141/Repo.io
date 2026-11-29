@@ -1,73 +1,181 @@
 <mvc:View controllerName="repoio.console.controller.OpenRequests"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" height="100%">
-	<!-- J4: change requests from GET /api/v1/changeRequests. What the API returns is what the caller may see (requester:
-	     their own; steward: all). Tabs: All · Mine · Waiting for me. Filters: domain, state, search. -->
-	<f:DynamicPage id="orPage" headerExpanded="true" class="repoioEdge repoioDq repoioOr">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%">
+	<!-- J4: Open change requests, the domain-wide queue of requests in flight, including write-back conflict reviews
+	     (ADR-0021). What the change request API returns for the caller's granted domains. Each row says where the request is,
+	     who holds it and the SLA of the current task; the SLA owner stays with the step's owner on delegation (ADR-0019). -->
+	<f:DynamicPage id="orPage" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioOr">
 		<f:title>
 			<f:DynamicPageTitle>
-				<f:heading><Title text="{i18n>nav.openChangeRequests}" level="H1"/></f:heading>
+				<f:heading>
+					<HBox alignItems="Center" renderType="Bare">
+						<Title text="{i18n>nav.openChangeRequests}" level="H1"/>
+						<MenuButton id="orViews" text="{or>/viewText}" type="Transparent" class="repoioGrVariant"/>
+					</HBox>
+				</f:heading>
 				<f:expandedContent><Text text="{or>/summary}"/></f:expandedContent>
+				<f:snappedContent><Text text="{or>/summary}"/></f:snappedContent>
 				<f:actions>
-					<Button text="{i18n>p.or.new}" icon="sap-icon://add" type="Emphasized" press=".onNew"/>
-					<Button icon="sap-icon://refresh" type="Transparent" tooltip="{i18n>p.refresh}" press=".onRefresh"/>
+					<Button text="{or>/clearText}" type="Transparent" visible="{= ${or>/active} > 0 }" press=".onClear"/>
+					<SegmentedButton selectedKey="{or>/filterMode}">
+						<items>
+							<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
+							<SegmentedButtonItem key="visual" icon="sap-icon://filter-analytics" tooltip="{i18n>rp.visual}"/>
+						</items>
+					</SegmentedButton>
+					<Button text="{i18n>or.new}" icon="sap-icon://add" type="Emphasized" press=".onNew"/>
 				</f:actions>
 			</f:DynamicPageTitle>
 		</f:title>
 		<f:header>
 			<f:DynamicPageHeader pinnable="true">
-				<HBox renderType="Bare" wrap="Wrap" alignItems="End">
-					<VBox renderType="Bare" class="sapUiSmallMarginEnd">
-						<Label text="{i18n>p.search}" labelFor="orSearch"/>
-						<SearchField id="orSearch" value="{or>/q}" width="18rem" liveChange=".onFilter" placeholder="{i18n>p.or.searchHint}"/>
-					</VBox>
-					<VBox renderType="Bare" class="sapUiSmallMarginEnd">
-						<Label text="{i18n>p.or.domain}" labelFor="orDomain"/>
-						<Select id="orDomain" selectedKey="{or>/domain}" change=".onRefresh" width="12rem" items="{or>/domains}">
-							<core:Item key="{or>key}" text="{or>text}"/>
-						</Select>
-					</VBox>
-					<VBox renderType="Bare" class="sapUiSmallMarginEnd">
-						<Label text="{i18n>p.or.state}" labelFor="orState"/>
-						<Select id="orState" selectedKey="{or>/state}" change=".onRefresh" width="12rem" items="{or>/states}">
-							<core:Item key="{or>key}" text="{or>text}"/>
-						</Select>
-					</VBox>
-				</HBox>
+				<VBox renderType="Bare">
+					<!-- Visual filters, like the other list pages: each chart counts the requests the other filters leave; a click toggles a filter -->
+					<HBox class="repoioAlpVisual" visible="{= ${or>/filterMode} === 'visual' }" renderType="Bare">
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>or.f.status}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfOrStatus" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="status"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>or.f.sla}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfOrSla" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="sla"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>tl.vf.domain}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfOrDomain" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="domains"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+						<VBox class="repoioAlpVf" renderType="Bare">
+							<Title text="{i18n>cat.f.system}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfOrSystem" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="systems"/></rc:customData>
+							</rc:EChart>
+						</VBox>
+					</HBox>
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= ${or>/filterMode} === 'compact' }">
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>tl.vf.domain}" labelFor="orfDomain"/>
+							<MultiComboBox id="orfDomain" selectedKeys="{or>/f/domains}" items="{or>/opts/domains}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{or>key}" text="{or>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>cat.f.type}" labelFor="orfType"/>
+							<MultiComboBox id="orfType" selectedKeys="{or>/f/types}" items="{or>/opts/types}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{or>key}" text="{or>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>or.f.status}" labelFor="orfStatus"/>
+							<MultiComboBox id="orfStatus" selectedKeys="{or>/f/status}" items="{or>/opts/status}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{or>key}" text="{or>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>or.f.sla}" labelFor="orfSla"/>
+							<MultiComboBox id="orfSla" selectedKeys="{or>/f/sla}" items="{or>/opts/sla}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{or>key}" text="{or>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>cat.f.system}" labelFor="orfSystem"/>
+							<MultiComboBox id="orfSystem" selectedKeys="{or>/f/systems}" items="{or>/opts/systems}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{or>key}" text="{or>text}"/>
+							</MultiComboBox>
+						</VBox>
+						<VBox class="repoioGrFilter">
+							<Label text="{i18n>or.f.requester}" labelFor="orfReq"/>
+							<MultiComboBox id="orfReq" selectedKeys="{or>/f/requesters}" items="{or>/opts/requesters}" width="100%" selectionFinish=".onFilter">
+								<core:Item key="{or>key}" text="{or>text}"/>
+							</MultiComboBox>
+						</VBox>
+					</FlexBox>
+				</VBox>
 			</f:DynamicPageHeader>
 		</f:header>
 		<f:content>
 			<VBox renderType="Bare">
-				<MessageStrip text="{or>/error}" type="Error" showIcon="true" visible="{= !!${or>/error} }" class="sapUiSmallMarginBottom"/>
-				<IconTabBar id="orTabs" selectedKey="{or>/tab}" select=".onRefresh" expandable="false" headerMode="Inline">
+				<IconTabHeader id="orTabs" selectedKey="{or>/tab}" select=".onTab" mode="Inline" class="repoioDqTabs">
 					<items>
-						<IconTabFilter key="all" text="{i18n>p.or.tab.all}"/>
-						<IconTabFilter key="mine" text="{i18n>p.or.tab.mine}"/>
-						<IconTabFilter key="waiting" text="{i18n>p.or.tab.waiting}"/>
+						<IconTabFilter key="all" text="{or>/tabs/all}"/>
+						<IconTabFilter key="forMe" text="{or>/tabs/forMe}"/>
+						<IconTabFilter key="mine" text="{or>/tabs/mine}"/>
+						<IconTabFilter key="attention" text="{or>/tabs/attention}"/>
+						<IconTabFilter key="applying" text="{or>/tabs/applying}"/>
+						<IconTabSeparator/>
+						<IconTabFilter key="closed" text="{or>/tabs/closed}"/>
 					</items>
-				</IconTabBar>
-				<Table items="{or>/shown}" busy="{or>/busy}" growing="true" growingThreshold="50" sticky="ColumnHeaders" noDataText="{i18n>p.or.noData}">
+				</IconTabHeader>
+				<Text text="{or>/tabHint}" class="repoioUmMuted repoioDqTabHint"/>
+				<Table id="orTable" items="{or>/rows}" mode="MultiSelect" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall" growing="true" growingThreshold="25"
+					class="repoioDenseTable" noDataText="{or>/noData}" sticky="ColumnHeaders,HeaderToolbar">
+					<headerToolbar>
+						<OverflowToolbar style="Clear">
+							<Title text="{or>/title}" level="H2"/>
+							<ToolbarSpacer/>
+							<SearchField value="{or>/q}" liveChange=".onFilter" placeholder="{i18n>or.search}" width="18rem">
+								<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
+							</SearchField>
+							<Button text="{i18n>or.b.delegate}" icon="sap-icon://forward" type="Transparent" enabled="{= ${or>/sel}.length > 0 }" tooltip="{i18n>or.b.tip}" press=".onBulkDelegate"/>
+							<Select selectedKey="{or>/sort}" change=".onFilter" width="13rem">
+								<core:Item key="sla" text="{i18n>or.sort.sla}"/>
+								<core:Item key="newest" text="{i18n>or.sort.newest}"/>
+								<core:Item key="oldest" text="{i18n>or.sort.oldest}"/>
+							</Select>
+						</OverflowToolbar>
+					</headerToolbar>
 					<columns>
-						<Column width="10rem"><Text text="{i18n>p.or.number}"/></Column>
-						<Column width="7rem"><Text text="{i18n>p.or.type}"/></Column>
-						<Column><Text text="{i18n>p.or.subject}"/></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>p.or.domain}"/></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>p.or.requester}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true" width="7rem"><Text text="{i18n>p.rf.priority}"/></Column>
-						<Column width="8rem"><Text text="{i18n>p.or.state}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true" width="6rem" hAlign="End"><Text text="{i18n>p.or.age}"/></Column>
+						<Column><Text text="{i18n>or.c.request}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>or.c.type}"/></Column>
+						<Column><Text text="{i18n>or.c.status}"/></Column>
+						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>or.c.with}"/></Column>
+						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>or.c.sla}"/></Column>
+						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>or.c.age}"/></Column>
+						<Column minScreenWidth="1400px" demandPopin="true"><Text text="{i18n>or.c.submitted}"/></Column>
 					</columns>
 					<items>
-						<ColumnListItem type="Navigation" press=".onOpen">
-							<cells>
-								<Text text="{or>crNumber}" textDirection="LTR"/>
-								<Text text="{or>typeText}"/>
-								<ObjectIdentifier title="{or>subject}" text="{or>masterId}"/>
-								<Text text="{or>domainText}"/>
-								<Text text="{or>requesterName}"/>
-								<ObjectStatus text="{or>priorityText}" state="{or>priorityState}"/>
-								<ObjectStatus text="{or>stateText}" state="{or>stateState}"/>
-								<Text text="{or>age}"/>
-							</cells>
+						<ColumnListItem type="Navigation" press=".onOpen" highlight="{or>highlight}" selected="{or>selected}">
+							<VBox renderType="Bare">
+								<Link text="{or>name}" press=".onOpen" wrapping="true" class="repoioDqName"/>
+								<FlexBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioDqIdLine">
+									<Text text="{or>id}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
+									<ObjectStatus text="{or>recordText}" icon="sap-icon://badge" state="None" visible="{= !!${or>recordText} }" class="repoioDqPyTag"/>
+									<ObjectStatus text="{i18n>or.high}" icon="sap-icon://high-priority" state="Error" visible="{or>high}" class="repoioDqPyTag"/>
+								</FlexBox>
+							</VBox>
+							<HBox alignItems="Center" renderType="Bare">
+								<core:Icon src="{or>typeIcon}" class="repoioExRowIcon" decorative="true"/>
+								<VBox renderType="Bare">
+									<Text text="{or>tplText}" wrapping="true"/>
+									<Text text="{or>whereText}" class="repoioUmMuted" wrapping="false"/>
+								</VBox>
+							</HBox>
+							<VBox renderType="Bare">
+								<ObjectStatus text="{or>statusText}" state="{or>statusState}" icon="{or>statusIcon}"/>
+								<Text text="{or>stepText}" class="repoioUmMuted repoioDqTh"/>
+							</VBox>
+							<VBox renderType="Bare">
+								<HBox alignItems="Center" renderType="Bare" visible="{= !!${or>holder} }" class="repoioPersonLine">
+									<rc:PersonLink name="{or>holder}" showName="true"/>
+								</HBox>
+								<Text text="{or>holderSub}" class="repoioUmMuted repoioDqTh" visible="{= !!${or>holderSub} }"/>
+								<ObjectStatus text="{or>sodText}" icon="sap-icon://locked" state="Warning" visible="{= !!${or>sodText} }"/>
+							</VBox>
+							<VBox renderType="Bare">
+								<ObjectStatus text="{or>slaText}" state="{or>slaState}" icon="{or>slaIcon}"/>
+								<Text text="{or>slaSub}" class="repoioUmMuted repoioDqTh" textDirection="LTR" visible="{= !!${or>slaSub} }"/>
+							</VBox>
+							<ObjectStatus text="{or>ageText}" state="{or>ageState}" class="repoioNoWrap"/>
+							<VBox renderType="Bare">
+								<Text text="{or>submitted}" textDirection="LTR"/>
+								<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine">
+									<rc:PersonLink name="{or>requester}" showName="true"/>
+								</HBox>
+							</VBox>
 						</ColumnListItem>
 					</items>
 				</Table>

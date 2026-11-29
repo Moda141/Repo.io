@@ -43,6 +43,8 @@ sap.ui.define([
 			var that = this, oData = this.data();
 			var fnStart = function () {
 				that._o = JSON.parse(JSON.stringify(oData.getProperty("/ontology")));
+				// No ontology published yet (ontology track): an empty draft so the explorer opens
+				if (!that._o.versions.length) { that._o.versions = [{ key: "—", state: "draft", date: "", by: "" }]; }
 				that._o.relations.forEach(function (r) { r.tech = /_same_as$/.test(r.id) ? "same_as" : r.id; });
 				that._changes = {};
 				that.viewModel().setProperty("/onto", {

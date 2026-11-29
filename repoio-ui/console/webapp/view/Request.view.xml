@@ -1,65 +1,252 @@
 <mvc:View controllerName="repoio.console.controller.Request"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core">
-	<!-- The request page (J4): GET /api/v1/changeRequests/{id} and /history. Actions follow the API's rules (only the
-	     requester edits a Draft, submits or withdraws; a steward who is not the requester approves or rejects; a rejection
-	     needs a comment); the API refuses anything else, so the buttons only mirror what it will accept. If-Match carries
-	     the version the page loaded. -->
-	<f:DynamicPage id="page" class="repoioEdge repoioPad repoioRq" busy="{rq>/busy}">
-		<f:title>
-			<f:DynamicPageTitle>
-				<f:heading><Title text="{rq>/title}" level="H1" wrapping="true"/></f:heading>
-				<f:expandedContent><Text text="{rq>/subtitle}" textDirection="Inherit"/></f:expandedContent>
-				<f:content>
-					<HBox renderType="Bare" alignItems="Center">
-						<ObjectStatus text="{rq>/stateText}" state="{rq>/stateState}" inverted="true" class="sapUiSmallMarginEnd"/>
-						<ObjectStatus text="{rq>/priorityText}" state="{rq>/priorityState}"/>
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:uxap="sap.uxap" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%">
+	<!-- J4: a change request. Where it is in its workflow and who holds it (SLA owner kept on delegation, ADR-0019); what it
+	     changes; the duplicate check outcome; the write-back to the target system with its conflict review (ADR-0021 §4);
+	     and the audit, which records the template and workflow versions (J3 step 7). Actions follow the holder and
+	     segregation of duties: nobody approves their own request (ADR-0022 §5). -->
+	<uxap:ObjectPageLayout id="rqOp" upperCaseAnchorBar="false" showFooter="false" headerContentPinnable="true" toggleHeaderOnTitleClick="true"
+		subSectionLayout="TitleOnTop" class="repoioRq">
+		<uxap:headerTitle>
+			<uxap:ObjectPageDynamicHeaderTitle>
+				<uxap:breadcrumbs>
+					<Breadcrumbs currentLocationText="{rq>/id}">
+						<Link text="{i18n>nav.openChangeRequests}" press=".onBackToList"/>
+					</Breadcrumbs>
+				</uxap:breadcrumbs>
+				<uxap:heading>
+					<HBox alignItems="Baseline" wrap="Wrap" renderType="Bare">
+						<Title text="{rq>/name}" level="H1" wrapping="true" class="sapUiSmallMarginEnd"/>
+						<Text text="{rq>/id}" class="repoioGrIdTag" textDirection="LTR"/>
 					</HBox>
-				</f:content>
-				<f:actions>
-					<Button text="{i18n>p.rq.submit}" type="Emphasized" press=".onSubmit" visible="{rq>/canSubmit}"/>
-					<Button text="{i18n>p.rq.approve}" type="Accept" icon="sap-icon://accept" press=".onApprove" visible="{rq>/canDecide}"/>
-					<Button text="{i18n>p.rq.reject}" type="Reject" icon="sap-icon://decline" press=".onReject" visible="{rq>/canDecide}"/>
-					<Button text="{i18n>p.rq.withdraw}" press=".onWithdraw" visible="{rq>/canWithdraw}"/>
-				</f:actions>
-			</f:DynamicPageTitle>
-		</f:title>
-		<f:content>
+				</uxap:heading>
+				<uxap:snappedHeading>
+					<Title text="{rq>/name}" level="H1" wrapping="false"/>
+				</uxap:snappedHeading>
+				<uxap:expandedContent>
+					<ObjectStatus text="{rq>/statusText}" state="{rq>/statusState}" icon="{rq>/statusIcon}" class="repoioRqStatus"/>
+				</uxap:expandedContent>
+				<uxap:snappedContent>
+					<ObjectStatus text="{rq>/statusText}" state="{rq>/statusState}" icon="{rq>/statusIcon}"/>
+				</uxap:snappedContent>
+				<uxap:actions>
+					<Button text="{i18n>rq.approve}" type="Emphasized" icon="sap-icon://accept" visible="{rq>/can/approve}" enabled="{= !${rq>/sod} }" press=".onApprove"/>
+					<Button text="{i18n>rq.sendBack}" icon="sap-icon://undo" visible="{rq>/can/approve}" enabled="{= !${rq>/sod} }" press=".onSendBack"/>
+					<Button text="{i18n>rq.delegate}" icon="sap-icon://forward" visible="{rq>/can/delegate}" press=".onDelegate"/>
+					<Button text="{i18n>rq.reject}" type="Reject" icon="sap-icon://decline" visible="{rq>/can/approve}" enabled="{= !${rq>/sod} }" press=".onReject"/>
+					<Button text="{i18n>rq.resubmit}" type="Emphasized" icon="sap-icon://redo" visible="{rq>/can/resubmit}" press=".onResubmit"/>
+					<Button text="{i18n>rq.withdraw}" type="Transparent" visible="{rq>/can/withdraw}" press=".onWithdraw"/>
+					<Button text="{i18n>rq.openRecord}" type="Transparent" icon="sap-icon://badge" visible="{= !!${rq>/record} }" press=".onRecord"/>
+				</uxap:actions>
+				<uxap:navigationActions>
+					<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>go.close}" press=".onBackToList"/>
+				</uxap:navigationActions>
+			</uxap:ObjectPageDynamicHeaderTitle>
+		</uxap:headerTitle>
+
+		<uxap:headerContent>
 			<VBox renderType="Bare">
-				<MessageStrip text="{rq>/error}" type="Error" showIcon="true" visible="{= !!${rq>/error} }" class="sapUiSmallMarginBottom"/>
-				<MessageStrip text="{rq>/deployedNote}" type="Success" showIcon="true" visible="{= !!${rq>/deployedNote} }" class="sapUiSmallMarginBottom"/>
-				<Panel headerText="{i18n>p.rq.what}" class="sapUiNoContentPadding">
-					<Table items="{rq>/changes}" noDataText="{rq>/noChanges}">
-						<columns>
-							<Column><Text text="{i18n>p.rec.ch.field}"/></Column>
-							<Column><Text text="{i18n>p.rq.proposed}"/></Column>
-						</columns>
-						<items>
-							<ColumnListItem>
-								<cells>
-									<Text text="{rq>label}"/>
-									<Text text="{rq>value}" wrapping="true"/>
-								</cells>
-							</ColumnListItem>
-						</items>
-					</Table>
-				</Panel>
-				<Panel headerText="{i18n>p.rq.facts}" class="sapUiSmallMarginTop">
-					<HBox renderType="Bare" wrap="Wrap">
-						<VBox renderType="Bare" class="sapUiMediumMarginEnd sapUiSmallMarginBottom"><Label text="{i18n>p.or.domain}"/><Text text="{rq>/domainText}"/></VBox>
-						<VBox renderType="Bare" class="sapUiMediumMarginEnd sapUiSmallMarginBottom"><Label text="{i18n>p.rf.repository}"/><Text text="{rq>/repository}"/></VBox>
-						<VBox renderType="Bare" class="sapUiMediumMarginEnd sapUiSmallMarginBottom"><Label text="{i18n>p.gr.masterId}"/><Link text="{rq>/masterId}" press=".onOpenRecord" enabled="{= !!${rq>/masterId} }"/></VBox>
-						<VBox renderType="Bare" class="sapUiMediumMarginEnd sapUiSmallMarginBottom"><Label text="{i18n>p.or.requester}"/><Text text="{rq>/requesterName}"/></VBox>
-						<VBox renderType="Bare" class="sapUiMediumMarginEnd sapUiSmallMarginBottom"><Label text="{i18n>p.rq.created}"/><Text text="{rq>/created}" textDirection="LTR"/></VBox>
-						<VBox renderType="Bare" class="sapUiMediumMarginEnd sapUiSmallMarginBottom"><Label text="{i18n>p.rq.baseVersion}"/><Text text="{rq>/baseVersionText}"/></VBox>
-						<VBox renderType="Bare" class="sapUiMediumMarginEnd sapUiSmallMarginBottom"><Label text="{i18n>p.rf.reason}"/><Text text="{rq>/reasonText}"/></VBox>
-					</HBox>
-				</Panel>
-				<Panel headerText="{i18n>p.rq.history}" class="sapUiSmallMarginTop">
-					<List items="{rq>/history}" noDataText="—">
-						<StandardListItem title="{rq>title}" description="{rq>comment}" info="{rq>at}" infoTextDirection="LTR" icon="{rq>icon}"/>
-					</List>
-				</Panel>
+				<MessageStrip visible="{rq>/sod}" text="{i18n>rq.sod}" type="Warning" showIcon="true" customIcon="sap-icon://locked" class="repoioRqStrip"/>
+				<MessageStrip visible="{= !!${rq>/banner} }" text="{rq>/banner}" type="{rq>/bannerType}" showIcon="true" class="repoioRqStrip"/>
+				<FlexBox wrap="Wrap" alignItems="Start" renderType="Bare" class="repoioRqFacets">
+					<VBox renderType="Bare" class="repoioRqFacet">
+						<Label text="{i18n>rq.f.with}"/>
+						<HBox alignItems="Center" renderType="Bare" visible="{= !!${rq>/holder} }" class="repoioPersonLine">
+							<rc:PersonLink name="{rq>/holder}" showName="true"/>
+						</HBox>
+						<Text text="{rq>/holderText}" visible="{= !${rq>/holder} }"/>
+						<Text text="{rq>/holderSub}" class="repoioUmMuted" visible="{= !!${rq>/holderSub} }"/>
+					</VBox>
+					<VBox renderType="Bare" class="repoioRqFacet">
+						<Label text="{i18n>or.c.sla}"/>
+						<ObjectStatus text="{rq>/slaText}" state="{rq>/slaState}" icon="{rq>/slaIcon}"/>
+						<Text text="{rq>/slaSub}" class="repoioUmMuted" textDirection="LTR" visible="{= !!${rq>/slaSub} }"/>
+					</VBox>
+					<VBox renderType="Bare" class="repoioRqFacet">
+						<Label text="{i18n>rq.f.template}"/>
+						<Text text="{rq>/tplText}"/>
+						<Text text="{rq>/whereText}" class="repoioUmMuted"/>
+					</VBox>
+					<VBox renderType="Bare" class="repoioRqFacet">
+						<Label text="{i18n>rq.f.workflow}"/>
+						<Text text="{rq>/wfText}"/>
+						<Text text="{rq>/wfSub}" class="repoioUmMuted"/>
+					</VBox>
+					<VBox renderType="Bare" class="repoioRqFacet">
+						<Label text="{i18n>rq.f.requester}"/>
+						<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine">
+							<rc:PersonLink name="{rq>/requester}" showName="true"/>
+						</HBox>
+						<Text text="{rq>/submittedText}" class="repoioUmMuted" textDirection="LTR"/>
+					</VBox>
+				</FlexBox>
 			</VBox>
-		</f:content>
-	</f:DynamicPage>
+		</uxap:headerContent>
+
+		<uxap:sections>
+			<uxap:ObjectPageSection title="{i18n>rq.s.progress}" titleUppercase="false">
+				<uxap:subSections>
+					<uxap:ObjectPageSubSection title="{i18n>rq.s.progress}" titleUppercase="false">
+						<!-- The request as a process flow: a lane per workflow step, a card per step with who acted and when -->
+						<VBox renderType="Bare">
+							<ScrollContainer horizontal="true" vertical="false" width="100%">
+								<rc:ProcessFlow lanes="{rq>/pfLanes}" nodes="{rq>/pfNodes}"/>
+							</ScrollContainer>
+							<!-- What the approver decides on, without leaving the progress -->
+							<VBox renderType="Bare" class="repoioRqSum" visible="{= ${rq>/summary}.length > 0 }">
+								<Title text="{rq>/summaryTitle}" level="H4"/>
+								<FlexBox wrap="Wrap" renderType="Bare" items="{rq>/summary}" class="repoioRqSumList">
+									<VBox renderType="Bare" class="repoioRqSumItem">
+										<Label text="{rq>label}"/>
+										<HBox alignItems="Center" wrap="Wrap" renderType="Bare">
+											<Text text="{rq>from}" visible="{= !!${rq>from} }" class="repoioRqSumFrom"/>
+											<core:Icon src="sap-icon://arrow-right" visible="{= !!${rq>from} }" class="repoioRqSumArrow"/>
+											<Text text="{rq>to}" class="repoioRqSumTo"/>
+											<ObjectStatus text="{i18n>rq.sum.added}" state="Information" visible="{rq>added}" class="sapUiTinyMarginBegin"/>
+										</HBox>
+									</VBox>
+								</FlexBox>
+								<Text text="{rq>/summaryMore}" visible="{= !!${rq>/summaryMore} }" class="repoioUmMuted"/>
+							</VBox>
+						</VBox>
+					</uxap:ObjectPageSubSection>
+				</uxap:subSections>
+			</uxap:ObjectPageSection>
+
+			<uxap:ObjectPageSection title="{rq>/valuesTitle}" titleUppercase="false">
+				<uxap:subSections>
+					<uxap:ObjectPageSubSection title="{rq>/valuesTitle}" titleUppercase="false">
+						<VBox renderType="Bare">
+							<Text text="{rq>/valuesHint}" class="repoioUmMuted sapUiTinyMarginBottom"/>
+							<Table items="{rq>/values}" fixedLayout="false" class="repoioDenseTable repoioRqValues" popinLayout="GridSmall">
+								<columns>
+									<Column width="30%"><Text text="{i18n>rq.c.field}"/></Column>
+									<Column visible="{rq>/isChange}" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>rq.c.current}"/></Column>
+									<Column><Text text="{rq>/newCol}"/></Column>
+								</columns>
+								<items>
+									<ColumnListItem highlight="{rq>highlight}">
+										<VBox renderType="Bare">
+											<Text text="{rq>label}"/>
+											<Text text="{rq>tag}" class="repoioUmMuted" visible="{= !!${rq>tag} }"/>
+										</VBox>
+										<Text text="{rq>from}" class="repoioRqFrom"/>
+										<Text text="{rq>to}" class="repoioRqTo"/>
+									</ColumnListItem>
+								</items>
+							</Table>
+						</VBox>
+					</uxap:ObjectPageSubSection>
+				</uxap:subSections>
+			</uxap:ObjectPageSection>
+
+			<uxap:ObjectPageSection title="{i18n>rf.dup.title}" titleUppercase="false" visible="{rq>/dupOn}">
+				<uxap:subSections>
+					<uxap:ObjectPageSubSection title="{i18n>rf.dup.title}" titleUppercase="false">
+						<VBox renderType="Bare" class="repoioRqDup">
+							<ObjectStatus text="{rq>/dupText}" state="{rq>/dupState}" icon="{rq>/dupIcon}"/>
+							<Text text="{rq>/dupNote}" visible="{= !!${rq>/dupNote} }" class="repoioRqQuote"/>
+							<List items="{rq>/dupItems}" showSeparators="Inner" visible="{= ${rq>/dupItems}.length > 0 }" class="sapUiTinyMarginTop">
+								<StandardListItem title="{rq>name}" description="{rq>id}" info="{rq>why}" infoState="Warning" icon="sap-icon://duplicate"/>
+							</List>
+						</VBox>
+					</uxap:ObjectPageSubSection>
+				</uxap:subSections>
+			</uxap:ObjectPageSection>
+
+			<uxap:ObjectPageSection title="{i18n>rq.s.wb}" titleUppercase="false" visible="{rq>/wbOn}">
+				<uxap:subSections>
+					<uxap:ObjectPageSubSection title="{rq>/wbTitle}" titleUppercase="false">
+						<VBox renderType="Bare" class="repoioRqWb">
+							<ObjectStatus text="{rq>/wbText}" state="{rq>/wbState}" icon="{rq>/wbIcon}"/>
+							<Text text="{rq>/wbSub}" class="repoioUmMuted" visible="{= !!${rq>/wbSub} }"/>
+							<!-- Business error from the target system: not retried (ADR-0021 §3) -->
+							<MessageStrip visible="{= ${rq>/status} === 'failed' }" text="{rq>/wbMessage}" type="Error" showIcon="true" class="repoioRqStrip"/>
+							<!-- Temporary outage: waits and resumes on a green health check -->
+							<MessageStrip visible="{= ${rq>/status} === 'waiting' }" text="{rq>/wbMessage}" type="Warning" showIcon="true" class="repoioRqStrip">
+								<link><Link text="{i18n>rq.wb.connection}" press=".onConnections"/></link>
+							</MessageStrip>
+							<!-- Conflict: three values per field, nothing written until someone decides (ADR-0021 §4) -->
+							<VBox renderType="Bare" visible="{= ${rq>/status} === 'conflict' }">
+								<MessageStrip text="{rq>/wbMessage}" type="Error" showIcon="true" class="repoioRqStrip"/>
+								<Table items="{rq>/conflict}" fixedLayout="false" class="repoioDenseTable repoioRqConflict" popinLayout="GridSmall">
+									<columns>
+										<Column><Text text="{i18n>rq.c.field}"/></Column>
+										<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>rq.c.read}"/></Column>
+										<Column><Text text="{rq>/nowCol}"/></Column>
+										<Column><Text text="{i18n>rq.c.approved}"/></Column>
+									</columns>
+									<items>
+										<ColumnListItem highlight="Error">
+											<Text text="{rq>label}"/>
+											<Text text="{rq>read}" class="repoioRqFrom"/>
+											<Text text="{rq>now}" class="repoioRqNow"/>
+											<Text text="{rq>approved}" class="repoioRqTo"/>
+										</ColumnListItem>
+									</items>
+								</Table>
+							</VBox>
+							<HBox renderType="Bare" wrap="Wrap" visible="{rq>/can/conflict}" class="repoioRqWbActions">
+								<Button text="{i18n>rq.wb.write}" type="Emphasized" press=".onConflict"><customData><core:CustomData key="choice" value="write"/></customData></Button>
+								<Button text="{rq>/keepText}" press=".onConflict"><customData><core:CustomData key="choice" value="keep"/></customData></Button>
+								<Button text="{i18n>rq.sendBack}" type="Transparent" press=".onConflict"><customData><core:CustomData key="choice" value="back"/></customData></Button>
+							</HBox>
+							<HBox renderType="Bare" wrap="Wrap" visible="{rq>/can/failed}" class="repoioRqWbActions">
+								<Button text="{i18n>rq.wb.retry}" type="Emphasized" press=".onFailed"><customData><core:CustomData key="choice" value="retry"/></customData></Button>
+								<Button text="{i18n>rq.wb.cancel}" press=".onFailed"><customData><core:CustomData key="choice" value="cancel"/></customData></Button>
+							</HBox>
+						</VBox>
+					</uxap:ObjectPageSubSection>
+				</uxap:subSections>
+			</uxap:ObjectPageSection>
+
+			<uxap:ObjectPageSection title="{i18n>rq.s.discussion}" titleUppercase="false">
+				<uxap:subSections>
+					<uxap:ObjectPageSubSection title="{rq>/commentsTitle}" titleUppercase="false">
+						<VBox renderType="Bare">
+							<Text text="{i18n>rq.cm.hint}" class="repoioUmMuted sapUiTinyMarginBottom"/>
+							<List items="{rq>/comments}" showSeparators="Inner" noDataText="{i18n>rq.cm.none}" class="repoioRqHistory">
+								<CustomListItem>
+									<HBox renderType="Bare" class="repoioRqEv">
+										<core:Icon src="sap-icon://comment" class="repoioRqEvIcon"/>
+										<VBox renderType="Bare" class="repoioRqEvBody">
+											<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine"><rc:PersonLink name="{rq>who}" showName="true"/></HBox>
+											<Text text="{rq>text}"/>
+											<Text text="{rq>at}" class="repoioUmMuted" textDirection="LTR"/>
+										</VBox>
+									</HBox>
+								</CustomListItem>
+							</List>
+							<FeedInput post=".onComment" placeholder="{i18n>rq.cm.ph}" showIcon="false" class="sapUiSmallMarginTop"/>
+						</VBox>
+					</uxap:ObjectPageSubSection>
+				</uxap:subSections>
+			</uxap:ObjectPageSection>
+
+			<uxap:ObjectPageSection title="{i18n>rq.s.activity}" titleUppercase="false">
+				<uxap:subSections>
+					<uxap:ObjectPageSubSection title="{i18n>rq.s.activity}" titleUppercase="false">
+						<VBox renderType="Bare">
+							<Text text="{rq>/auditLine}" class="repoioUmMuted repoioMono sapUiTinyMarginBottom" textDirection="LTR"/>
+							<List items="{rq>/history}" showSeparators="Inner" class="repoioRqHistory">
+								<CustomListItem>
+									<HBox renderType="Bare" class="repoioRqEv">
+										<core:Icon src="{rq>icon}" class="repoioRqEvIcon"/>
+										<VBox renderType="Bare" class="repoioRqEvBody">
+											<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
+												<rc:PersonLink name="{rq>who}" showName="true" visible="{= ${rq>who} !== 'system' }"/>
+												<Text text="{i18n>rq.system}" visible="{= ${rq>who} === 'system' }" class="repoioRqSys"/>
+												<Text text="{rq>text}" class="sapUiTinyMarginBegin"/>
+											</HBox>
+											<Text text="{rq>note}" visible="{= !!${rq>note} }" class="repoioRqQuote"/>
+											<Text text="{rq>at}" class="repoioUmMuted" textDirection="LTR"/>
+										</VBox>
+									</HBox>
+								</CustomListItem>
+							</List>
+						</VBox>
+					</uxap:ObjectPageSubSection>
+				</uxap:subSections>
+			</uxap:ObjectPageSection>
+		</uxap:sections>
+	</uxap:ObjectPageLayout>
 </mvc:View>

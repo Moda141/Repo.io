@@ -1,4 +1,5 @@
 sap.ui.define([
+	"repoio/console/util/live",
 	"repoio/console/controller/BaseController",
 	"repoio/console/util/audit",
 	"repoio/console/util/visualFilter",
@@ -15,7 +16,7 @@ sap.ui.define([
 	"sap/ui/core/Fragment",
 	"repoio/console/util/optimise",
 	"repoio/console/util/people"
-], function (BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people) {
+], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people) {
 	"use strict";
 
 	var FIELDS = ["name", "mobile_1", "mobile_2", "whatsapp", "email", "account_type", "state_id", "main_territory_id", "territory_1_id", "final_subject",
@@ -82,7 +83,10 @@ sap.ui.define([
 			return v;
 		},
 		_band: function (it) {
-			var s = this._seg(it.segment), m = this._model(), auto = (s && s.own && s.own.autoMerge) || m.consolidation.autoMerge;
+			var s = this._seg(it.segment), m = this._model();
+			// Pairs the platform queued for review sit between its review and auto-merge thresholds
+			if (!m || !m.consolidation) { return "mid"; }
+			var auto = (s && s.own && s.own.autoMerge) || m.consolidation.autoMerge;
 			return it.prob >= this._cfg.batch.minProb ? "hi" : it.prob >= (auto + ((s && s.own && s.own.review) || m.consolidation.review)) / 2 ? "mid" : "lo";
 		},
 		_eligible: function (it) { return it.kind === "pair" && it.prob >= this._cfg.batch.minProb && !(it.risks || []).length; },
@@ -614,8 +618,23 @@ sap.ui.define([
 			nxt = nxt && left.some(function (r) { return r.id === nxt.id; }) ? nxt : left[0];
 			if (nxt) { this.router().navTo("matches", { id: nxt.id }, true); } else { this.onClose(); }
 		},
+		/* The decision goes to the stewardship API; the mastering job applies it (confirm: same record, reject: different records) */
+		_apiDecide: function (it, action, note, toastKey, toastArg) {
+			var that = this;
+			Live.steward(it.domain, "pair", it.id, action, note).then(function () {
+				MessageToast.show(that.text(toastKey, [toastArg]));
+				that._q = that.getOwnerComponent().getModel("stewardship").getData();
+				that._next(it.id);
+			}).catch(function (e) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
+		},
 		onMerge: function () {
-			var that = this, f = this._find(this._openId), it = f.it, second = this._needsSecond(it);
+			var that = this, f = this._find(this._openId), it = f.it;
+			if (it.domain) {
+				this._reasonDialog(this.text("md.a.merge"), null, false, function (r, note) { that._apiDecide(it, "confirm", note, "md.t.merged", it.records[it.survivor].id); },
+					new Text({ text: this.text("md.mergeConfirm", [it.records[it.survivor].id]) }));
+				return;
+			}
+			var second = this._needsSecond(it);
 			this._reasonDialog(this.text(second ? "md.a.mergeSecond" : "md.a.merge"), null, second, function (r, note) {
 				if (second) { that._toSecond(it, f.list, "merge", note); MessageToast.show(that.text("md.t.sentSecond", [it.id])); }
 				else { that._decide(it, f.list, "merge", note); MessageToast.show(that.text("md.t.merged", [it.records[it.survivor].id])); }
@@ -625,6 +644,7 @@ sap.ui.define([
 		onDistinct: function () {
 			var that = this, f = this._find(this._openId), it = f.it;
 			this._reasonDialog(this.text("md.a.distinct"), ["differentPerson", "siblings", "sameNameOnly", "other"], false, function (r, note) {
+				if (it.domain) { that._apiDecide(it, "reject", that.text("md.reason." + r) + (note ? " · " + note : ""), "md.t.distinct", it.id); return; }
 				that._decide(it, f.list, "distinct", that.text("md.reason." + r) + (note ? " · " + note : ""));
 				MessageToast.show(that.text("md.t.distinct", [it.id]));
 				that._next(it.id);

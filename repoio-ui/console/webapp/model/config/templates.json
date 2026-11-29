@@ -1,0 +1,2056 @@
+{
+ "_comment": "Configuration kept from the prototype's templates.json by tools/split_config.py; no sample records.",
+ "systemNames": {
+  "c4c": "SAP C4C",
+  "erp": "SAP ERP",
+  "org": "Orgarise",
+  "sf": "SAP SuccessFactors"
+ },
+ "systems": {
+  "customers": [
+   "c4c",
+   "erp"
+  ],
+  "vendors": [
+   "erp"
+  ],
+  "products": [
+   "erp"
+  ],
+  "employees": [
+   "org",
+   "sf"
+  ]
+ },
+ "scope": {
+  "customers": {
+   "c4c": "accountType",
+   "erp": "accountGroup"
+  },
+  "vendors": {
+   "erp": "vendorGroup"
+  },
+  "products": {
+   "erp": "materialType"
+  },
+  "employees": {
+   "org": "employeeClass",
+   "sf": "employeeClass"
+  }
+ },
+ "scopeSystems": [
+  "c4c"
+ ],
+ "identifiers": [
+  "mobile",
+  "phone2",
+  "taxNumber",
+  "nationalId",
+  "isbn"
+ ],
+ "schema": {
+  "customers": [
+   {
+    "key": "identity",
+    "en": "Identity",
+    "ar": "الهوية",
+    "fields": [
+     {
+      "path": "name",
+      "en": "Name (Arabic)",
+      "ar": "الاسم (عربي)",
+      "type": "text",
+      "required": true,
+      "src": {
+       "c4c": "sales.customer.CustomerName",
+       "erp": "sd.kna1.NAME1"
+      }
+     },
+     {
+      "path": "nameEn",
+      "en": "Name (English)",
+      "ar": "الاسم (إنجليزي)",
+      "type": "text",
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.CustomerNameEN",
+       "erp": "sd.kna1.NAME2"
+      }
+     },
+     {
+      "path": "accountType",
+      "en": "Account type",
+      "ar": "نوع الحساب",
+      "type": "ref",
+      "required": true,
+      "list": "ACCOUNT_TYPE",
+      "src": {
+       "c4c": "sales.customer.AccountType"
+      }
+     },
+     {
+      "path": "accountGroup",
+      "en": "Account group",
+      "ar": "مجموعة الحسابات",
+      "type": "ref",
+      "required": true,
+      "list": "ACCOUNT_GROUP",
+      "src": {
+       "erp": "sd.kna1.KTOKD"
+      }
+     },
+     {
+      "path": "segment",
+      "en": "Segment",
+      "ar": "الشريحة",
+      "type": "ref",
+      "required": false,
+      "list": "SEGMENT",
+      "src": {
+       "c4c": "sales.customer.Industry",
+       "erp": "sd.kna1.BRSCH"
+      }
+     },
+     {
+      "path": "nationalId",
+      "en": "National ID",
+      "ar": "الرقم القومي",
+      "type": "nid",
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.NationalID"
+      }
+     },
+     {
+      "path": "taxNumber",
+      "en": "Tax registration number",
+      "ar": "رقم التسجيل الضريبي",
+      "type": "text",
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.TaxID",
+       "erp": "sd.kna1.STCD1"
+      }
+     },
+     {
+      "path": "commercialRegister",
+      "en": "Commercial register",
+      "ar": "السجل التجاري",
+      "type": "text",
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.CommercialRegister",
+       "erp": "sd.kna1.STCD2"
+      }
+     },
+     {
+      "path": "parentAccount",
+      "en": "Parent account",
+      "ar": "الحساب الرئيسي",
+      "type": "record",
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.ParentAccountID",
+       "erp": "sd.kna1.KONZS"
+      }
+     },
+     {
+      "path": "taxExempt",
+      "en": "Tax exempt",
+      "ar": "معفى من الضريبة",
+      "type": "bool",
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.TaxExempt",
+       "erp": "sd.kna1.STKZU"
+      }
+     }
+    ]
+   },
+   {
+    "key": "contact",
+    "en": "Contact",
+    "ar": "الاتصال",
+    "fields": [
+     {
+      "path": "mobile",
+      "en": "Mobile",
+      "ar": "الهاتف المحمول",
+      "type": "phone",
+      "required": true,
+      "src": {
+       "c4c": "sales.customer.Phone",
+       "erp": "sd.kna1.TELF1"
+      }
+     },
+     {
+      "path": "phone2",
+      "en": "Landline",
+      "ar": "الهاتف الأرضي",
+      "type": "phone",
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.Landline",
+       "erp": "sd.kna1.TELF2"
+      }
+     },
+     {
+      "path": "email",
+      "en": "Email",
+      "ar": "البريد الإلكتروني",
+      "type": "email",
+      "required": false,
+      "src": {
+       "c4c": "sales.customer.Email",
+       "erp": "sd.adr6.SMTP_ADDR"
+      }
+     },
+     {
+      "path": "contacts",
+      "en": "Contact persons",
+      "ar": "جهات الاتصال",
+      "type": "array",
+      "required": false,
+      "columns": [
+       {
+        "path": "contactName",
+        "en": "Name",
+        "ar": "الاسم",
+        "type": "text",
+        "required": true,
+        "src": {
+         "c4c": "FirstName",
+         "erp": "NAME1"
+        }
+       },
+       {
+        "path": "contactRole",
+        "en": "Role",
+        "ar": "الدور",
+        "type": "ref",
+        "required": false,
+        "list": "CONTACT_ROLE",
+        "src": {
+         "c4c": "Role",
+         "erp": "PAFKT"
+        }
+       },
+       {
+        "path": "contactMobile",
+        "en": "Mobile",
+        "ar": "المحمول",
+        "type": "phone",
+        "required": false,
+        "src": {
+         "c4c": "Mobile",
+         "erp": "TELF1"
+        }
+       },
+       {
+        "path": "contactEmail",
+        "en": "Email",
+        "ar": "البريد",
+        "type": "email",
+        "required": false,
+        "src": {
+         "c4c": "Email",
+         "erp": "SMTP_ADDR"
+        }
+       }
+      ],
+      "src": {
+       "c4c": "sales.contact_person",
+       "erp": "sd.knvk"
+      }
+     }
+    ]
+   },
+   {
+    "key": "address",
+    "en": "Address",
+    "ar": "العنوان",
+    "fields": [
+     {
+      "path": "state",
+      "en": "Governorate",
+      "ar": "المحافظة",
+      "type": "ref",
+      "required": true,
+      "list": "GOVERNORATE",
+      "src": {
+       "c4c": "sales.customer_address.Governorate",
+       "erp": "sd.kna1.REGIO"
+      }
+     },
+     {
+      "path": "territory",
+      "en": "Territory",
+      "ar": "المنطقة البيعية",
+      "type": "ref",
+      "required": false,
+      "list": "TERRITORY",
+      "parent": "state",
+      "src": {
+       "c4c": "sales.customer_address.Territory"
+      }
+     },
+     {
+      "path": "city",
+      "en": "City",
+      "ar": "المدينة",
+      "type": "text",
+      "required": false,
+      "src": {
+       "c4c": "sales.customer_address.City",
+       "erp": "sd.kna1.ORT01"
+      }
+     },
+     {
+      "path": "street",
+      "en": "Street and building",
+      "ar": "الشارع والمبنى",
+      "type": "text",
+      "required": false,
+      "src": {
+       "c4c": "sales.customer_address.Street",
+       "erp": "sd.kna1.STRAS"
+      }
+     },
+     {
+      "path": "postalCode",
+      "en": "Postal code",
+      "ar": "الرمز البريدي",
+      "type": "text",
+      "required": false,
+      "src": {
+       "c4c": "sales.customer_address.PostalCode",
+       "erp": "sd.kna1.PSTLZ"
+      }
+     }
+    ]
+   },
+   {
+    "key": "sales",
+    "en": "Sales",
+    "ar": "المبيعات",
+    "fields": [
+     {
+      "path": "salesAreas",
+      "en": "Sales areas",
+      "ar": "مناطق المبيعات",
+      "type": "array",
+      "required": true,
+      "columns": [
+       {
+        "path": "salesOrg",
+        "en": "Sales organisation",
+        "ar": "مؤسسة المبيعات",
+        "type": "ref",
+        "required": true,
+        "list": "SALES_ORG",
+        "src": {
+         "c4c": "SalesOrg",
+         "erp": "VKORG"
+        }
+       },
+       {
+        "path": "distChannel",
+        "en": "Distribution channel",
+        "ar": "قناة التوزيع",
+        "type": "ref",
+        "required": true,
+        "list": "DIST_CHANNEL",
+        "parent": "salesOrg",
+        "src": {
+         "c4c": "DistributionChannel",
+         "erp": "VTWEG"
+        }
+       },
+       {
+        "path": "division",
+        "en": "Division",
+        "ar": "القسم",
+        "type": "ref",
+        "required": true,
+        "list": "DIVISION",
+        "parent": "salesOrg",
+        "src": {
+         "c4c": "Division",
+         "erp": "SPART"
+        }
+       },
+       {
+        "path": "customerGroup",
+        "en": "Customer group",
+        "ar": "مجموعة العملاء",
+        "type": "ref",
+        "required": false,
+        "list": "CUSTOMER_GROUP",
+        "src": {
+         "c4c": "CustomerGroup",
+         "erp": "KDGRP"
+        }
+       },
+       {
+        "path": "paymentTerms",
+        "en": "Payment terms",
+        "ar": "شروط الدفع",
+        "type": "ref",
+        "required": false,
+        "list": "PAYMENT_TERMS",
+        "src": {
+         "c4c": "PaymentTerms",
+         "erp": "ZTERM"
+        }
+       },
+       {
+        "path": "priceList",
+        "en": "Price list",
+        "ar": "قائمة الأسعار",
+        "type": "ref",
+        "required": false,
+        "list": "PRICE_LIST",
+        "src": {
+         "c4c": "PriceList",
+         "erp": "PLTYP"
+        }
+       }
+      ],
+      "minItems": 1,
+      "help": {
+       "en": "One row per sales organisation, distribution channel and division. Each row is written back to its own sales area.",
+       "ar": "صف لكل مؤسسة مبيعات وقناة توزيع وقسم. يُكتب كل صف عكسياً إلى منطقة المبيعات الخاصة به."
+      },
+      "src": {
+       "c4c": "sales.customer_sales_area",
+       "erp": "sd.knvv"
+      }
+     },
+     {
+      "path": "creditLimit",
+      "en": "Credit limit (EGP)",
+      "ar": "حد الائتمان (ج.م)",
+      "type": "number",
+      "required": false,
+      "src": {
+       "erp": "fi.ukmbp_cms_sgm.CREDIT_LIMIT"
+      }
+     },
+     {
+      "path": "salesChannels",
+      "en": "Preferred channels",
+      "ar": "القنوات المفضلة",
+      "type": "refMulti",
+      "required": false,
+      "list": "CHANNEL",
+      "src": {
+       "c4c": "sales.customer.PreferredChannels"
+      }
+     }
+    ]
+   },
+   {
+    "key": "status",
+    "en": "Status",
+    "ar": "الحالة",
+    "fields": [
+     {
+      "path": "blockStatus",
+      "en": "Status",
+      "ar": "الحالة",
+      "type": "ref",
+      "required": false,
+      "list": "BLOCK_STATUS",
+      "src": {
+       "c4c": "sales.customer.Status",
+       "erp": "sd.kna1.SPERR"
+      }
+     },
+     {
+      "path": "blockReason",
+      "en": "Reason",
+      "ar": "السبب",
+      "type": "ref",
+      "required": false,
+      "list": "BLOCK_REASON",
+      "src": {
+       "c4c": "request",
+       "erp": "request"
+      }
+     },
+     {
+      "path": "effectiveDate",
+      "en": "Effective date",
+      "ar": "تاريخ السريان",
+      "type": "date",
+      "required": false,
+      "src": {
+       "c4c": "request",
+       "erp": "request"
+      }
+     },
+     {
+      "path": "comment",
+      "en": "Comment",
+      "ar": "ملاحظات",
+      "type": "longtext",
+      "required": false,
+      "src": {
+       "c4c": "request",
+       "erp": "request"
+      }
+     }
+    ]
+   },
+   {
+    "key": "relation",
+    "en": "Relationship",
+    "ar": "العلاقة",
+    "fields": [
+     {
+      "path": "relType",
+      "en": "Relationship type",
+      "ar": "نوع العلاقة",
+      "type": "ref",
+      "required": false,
+      "list": "REL_TYPE",
+      "src": {
+       "c4c": "sales.relationship.RelationshipType",
+       "erp": "sd.knvp.PARVW"
+      }
+     },
+     {
+      "path": "relTarget",
+      "en": "Related record",
+      "ar": "السجل المرتبط",
+      "type": "record",
+      "required": false,
+      "src": {
+       "c4c": "sales.relationship.RelatedCustomerID",
+       "erp": "sd.knvp.KUNN2"
+      }
+     },
+     {
+      "path": "relFrom",
+      "en": "Valid from",
+      "ar": "ساري من",
+      "type": "date",
+      "required": false,
+      "src": {
+       "c4c": "sales.relationship.ValidFrom"
+      }
+     }
+    ]
+   },
+   {
+    "key": "docs",
+    "en": "Documents",
+    "ar": "المستندات",
+    "fields": [
+     {
+      "path": "attachments",
+      "en": "Attachments",
+      "ar": "المرفقات",
+      "type": "attachment",
+      "required": false,
+      "src": {
+       "c4c": "request",
+       "erp": "request"
+      }
+     }
+    ]
+   }
+  ],
+  "vendors": [
+   {
+    "key": "identity",
+    "en": "Identity",
+    "ar": "الهوية",
+    "fields": [
+     {
+      "path": "name",
+      "en": "Name (Arabic)",
+      "ar": "الاسم (عربي)",
+      "type": "text",
+      "required": true,
+      "src": {
+       "erp": "mm.lfa1.NAME1"
+      }
+     },
+     {
+      "path": "nameEn",
+      "en": "Name (English)",
+      "ar": "الاسم (إنجليزي)",
+      "type": "text",
+      "required": false,
+      "src": {
+       "erp": "mm.lfa1.NAME2"
+      }
+     },
+     {
+      "path": "vendorGroup",
+      "en": "Account group",
+      "ar": "مجموعة الحسابات",
+      "type": "ref",
+      "required": true,
+      "list": "VENDOR_GROUP",
+      "src": {
+       "erp": "mm.lfa1.KTOKK"
+      }
+     },
+     {
+      "path": "taxNumber",
+      "en": "Tax registration number",
+      "ar": "رقم التسجيل الضريبي",
+      "type": "text",
+      "required": true,
+      "src": {
+       "erp": "mm.lfa1.STCD1"
+      }
+     },
+     {
+      "path": "commercialRegister",
+      "en": "Commercial register",
+      "ar": "السجل التجاري",
+      "type": "text",
+      "required": false,
+      "src": {
+       "erp": "mm.lfa1.STCD2"
+      }
+     }
+    ]
+   },
+   {
+    "key": "contact",
+    "en": "Contact",
+    "ar": "الاتصال",
+    "fields": [
+     {
+      "path": "mobile",
+      "en": "Mobile",
+      "ar": "الهاتف المحمول",
+      "type": "phone",
+      "required": true,
+      "src": {
+       "erp": "mm.lfa1.TELF1"
+      }
+     },
+     {
+      "path": "email",
+      "en": "Email",
+      "ar": "البريد الإلكتروني",
+      "type": "email",
+      "required": false,
+      "src": {
+       "erp": "mm.adr6.SMTP_ADDR"
+      }
+     }
+    ]
+   },
+   {
+    "key": "address",
+    "en": "Address",
+    "ar": "العنوان",
+    "fields": [
+     {
+      "path": "state",
+      "en": "Governorate",
+      "ar": "المحافظة",
+      "type": "ref",
+      "required": true,
+      "list": "GOVERNORATE",
+      "src": {
+       "erp": "mm.lfa1.REGIO"
+      }
+     },
+     {
+      "path": "city",
+      "en": "City",
+      "ar": "المدينة",
+      "type": "text",
+      "required": false,
+      "src": {
+       "erp": "mm.lfa1.ORT01"
+      }
+     },
+     {
+      "path": "street",
+      "en": "Street and building",
+      "ar": "الشارع والمبنى",
+      "type": "text",
+      "required": false,
+      "src": {
+       "erp": "mm.lfa1.STRAS"
+      }
+     }
+    ]
+   },
+   {
+    "key": "payment",
+    "en": "Payment",
+    "ar": "الدفع",
+    "fields": [
+     {
+      "path": "bankAccounts",
+      "en": "Bank accounts",
+      "ar": "الحسابات البنكية",
+      "type": "array",
+      "required": false,
+      "columns": [
+       {
+        "path": "bank",
+        "en": "Bank",
+        "ar": "البنك",
+        "type": "ref",
+        "required": true,
+        "list": "BANK",
+        "src": {
+         "erp": "BANKL"
+        }
+       },
+       {
+        "path": "iban",
+        "en": "IBAN",
+        "ar": "رقم الحساب الدولي (IBAN)",
+        "type": "iban",
+        "required": true,
+        "src": {
+         "erp": "IBAN"
+        }
+       },
+       {
+        "path": "holder",
+        "en": "Account holder",
+        "ar": "صاحب الحساب",
+        "type": "text",
+        "required": true,
+        "src": {
+         "erp": "KOINH"
+        }
+       },
+       {
+        "path": "currency",
+        "en": "Currency",
+        "ar": "العملة",
+        "type": "ref",
+        "required": false,
+        "list": "CURRENCY",
+        "src": {
+         "erp": "WAERS"
+        }
+       }
+      ],
+      "src": {
+       "erp": "mm.lfbk"
+      }
+     },
+     {
+      "path": "paymentTerms",
+      "en": "Payment terms",
+      "ar": "شروط الدفع",
+      "type": "ref",
+      "required": false,
+      "list": "PAYMENT_TERMS",
+      "src": {
+       "erp": "mm.lfb1.ZTERM"
+      }
+     },
+     {
+      "path": "purchasingOrg",
+      "en": "Purchasing organisation",
+      "ar": "مؤسسة المشتريات",
+      "type": "ref",
+      "required": false,
+      "list": "PURCH_ORG",
+      "src": {
+       "erp": "mm.lfm1.EKORG"
+      }
+     }
+    ]
+   },
+   {
+    "key": "status",
+    "en": "Status",
+    "ar": "الحالة",
+    "fields": [
+     {
+      "path": "blockStatus",
+      "en": "Status",
+      "ar": "الحالة",
+      "type": "ref",
+      "required": false,
+      "list": "BLOCK_STATUS",
+      "src": {
+       "erp": "mm.lfa1.SPERR"
+      }
+     },
+     {
+      "path": "blockReason",
+      "en": "Reason",
+      "ar": "السبب",
+      "type": "ref",
+      "required": false,
+      "list": "BLOCK_REASON",
+      "src": {
+       "erp": "request"
+      }
+     },
+     {
+      "path": "effectiveDate",
+      "en": "Effective date",
+      "ar": "تاريخ السريان",
+      "type": "date",
+      "required": false,
+      "src": {
+       "erp": "request"
+      }
+     },
+     {
+      "path": "comment",
+      "en": "Comment",
+      "ar": "ملاحظات",
+      "type": "longtext",
+      "required": false,
+      "src": {
+       "erp": "request"
+      }
+     }
+    ]
+   },
+   {
+    "key": "docs",
+    "en": "Documents",
+    "ar": "المستندات",
+    "fields": [
+     {
+      "path": "attachments",
+      "en": "Attachments",
+      "ar": "المرفقات",
+      "type": "attachment",
+      "required": false,
+      "src": {
+       "erp": "request"
+      }
+     }
+    ]
+   }
+  ],
+  "products": [
+   {
+    "key": "identity",
+    "en": "Product",
+    "ar": "المنتج",
+    "fields": [
+     {
+      "path": "name",
+      "en": "Product name (Arabic)",
+      "ar": "اسم المنتج (عربي)",
+      "type": "text",
+      "required": true,
+      "src": {
+       "erp": "mm.makt.MAKTX"
+      }
+     },
+     {
+      "path": "nameEn",
+      "en": "Product name (English)",
+      "ar": "اسم المنتج (إنجليزي)",
+      "type": "text",
+      "required": false,
+      "src": {
+       "erp": "mm.makt.MAKTX_EN"
+      }
+     },
+     {
+      "path": "materialType",
+      "en": "Material type",
+      "ar": "نوع المادة",
+      "type": "ref",
+      "required": true,
+      "list": "MATERIAL_TYPE",
+      "src": {
+       "erp": "mm.mara.MTART"
+      }
+     },
+     {
+      "path": "materialGroup",
+      "en": "Product group",
+      "ar": "مجموعة المنتجات",
+      "type": "ref",
+      "required": true,
+      "list": "MATERIAL_GROUP",
+      "src": {
+       "erp": "mm.mara.MATKL"
+      }
+     },
+     {
+      "path": "baseUnit",
+      "en": "Base unit",
+      "ar": "وحدة القياس الأساسية",
+      "type": "ref",
+      "required": true,
+      "list": "UNIT",
+      "src": {
+       "erp": "mm.mara.MEINS"
+      }
+     },
+     {
+      "path": "ean",
+      "en": "Barcode (EAN)",
+      "ar": "الباركود (EAN)",
+      "type": "text",
+      "required": false,
+      "src": {
+       "erp": "mm.mara.EAN11"
+      }
+     }
+    ]
+   },
+   {
+    "key": "book",
+    "en": "Book details",
+    "ar": "بيانات الكتاب",
+    "fields": [
+     {
+      "path": "isbn",
+      "en": "ISBN",
+      "ar": "الرقم الدولي (ISBN)",
+      "type": "isbn",
+      "required": false,
+      "src": {
+       "erp": "mm.mara.ZZISBN"
+      }
+     },
+     {
+      "path": "authorName",
+      "en": "Author (as printed)",
+      "ar": "المؤلف (كما في الكتاب)",
+      "type": "text",
+      "required": false,
+      "src": {
+       "erp": "mm.mara.ZZAUTHOR"
+      }
+     },
+     {
+      "path": "edition",
+      "en": "Edition",
+      "ar": "الطبعة",
+      "type": "number",
+      "required": false,
+      "src": {
+       "erp": "mm.mara.ZZEDITION"
+      }
+     },
+     {
+      "path": "pages",
+      "en": "Pages",
+      "ar": "عدد الصفحات",
+      "type": "number",
+      "required": false,
+      "src": {
+       "erp": "mm.mara.ZZPAGES"
+      }
+     },
+     {
+      "path": "weight",
+      "en": "Weight (kg)",
+      "ar": "الوزن (كجم)",
+      "type": "number",
+      "required": false,
+      "src": {
+       "erp": "mm.mara.BRGEW"
+      }
+     },
+     {
+      "path": "gradeLevels",
+      "en": "Grade levels",
+      "ar": "المراحل الدراسية",
+      "type": "refMulti",
+      "required": false,
+      "list": "GRADE",
+      "src": {
+       "erp": "mm.mara.ZZGRADES"
+      }
+     }
+    ]
+   },
+   {
+    "key": "sales",
+    "en": "Sales",
+    "ar": "المبيعات",
+    "fields": [
+     {
+      "path": "price",
+      "en": "Price (EGP)",
+      "ar": "السعر (ج.م)",
+      "type": "number",
+      "required": true,
+      "src": {
+       "erp": "sd.a004.KBETR"
+      }
+     },
+     {
+      "path": "plants",
+      "en": "Plants",
+      "ar": "المصانع والمخازن",
+      "type": "array",
+      "required": false,
+      "columns": [
+       {
+        "path": "plant",
+        "en": "Plant",
+        "ar": "المصنع / المخزن",
+        "type": "ref",
+        "required": true,
+        "list": "PLANT",
+        "src": {
+         "erp": "WERKS"
+        }
+       },
+       {
+        "path": "plantStatus",
+        "en": "Plant status",
+        "ar": "حالة المادة في المصنع",
+        "type": "ref",
+        "required": false,
+        "list": "PLANT_STATUS",
+        "src": {
+         "erp": "MMSTA"
+        }
+       },
+       {
+        "path": "reorderPoint",
+        "en": "Reorder point",
+        "ar": "حد إعادة الطلب",
+        "type": "number",
+        "required": false,
+        "src": {
+         "erp": "MINBE"
+        }
+       }
+      ],
+      "src": {
+       "erp": "mm.marc"
+      }
+     }
+    ]
+   },
+   {
+    "key": "status",
+    "en": "Status",
+    "ar": "الحالة",
+    "fields": [
+     {
+      "path": "blockStatus",
+      "en": "Sales status",
+      "ar": "حالة البيع",
+      "type": "ref",
+      "required": false,
+      "list": "SALES_STATUS",
+      "src": {
+       "erp": "mm.mvke.VMSTA"
+      }
+     },
+     {
+      "path": "blockReason",
+      "en": "Reason",
+      "ar": "السبب",
+      "type": "ref",
+      "required": false,
+      "list": "PRODUCT_REASON",
+      "src": {
+       "erp": "request"
+      }
+     },
+     {
+      "path": "effectiveDate",
+      "en": "Effective date",
+      "ar": "تاريخ السريان",
+      "type": "date",
+      "required": false,
+      "src": {
+       "erp": "request"
+      }
+     },
+     {
+      "path": "comment",
+      "en": "Comment",
+      "ar": "ملاحظات",
+      "type": "longtext",
+      "required": false,
+      "src": {
+       "erp": "request"
+      }
+     }
+    ]
+   },
+   {
+    "key": "docs",
+    "en": "Documents",
+    "ar": "المستندات",
+    "fields": [
+     {
+      "path": "attachments",
+      "en": "Attachments",
+      "ar": "المرفقات",
+      "type": "attachment",
+      "required": false,
+      "src": {
+       "erp": "request"
+      }
+     }
+    ]
+   }
+  ],
+  "employees": [
+   {
+    "key": "identity",
+    "en": "Person",
+    "ar": "الشخص",
+    "fields": [
+     {
+      "path": "name",
+      "en": "Full name (Arabic)",
+      "ar": "الاسم الكامل (عربي)",
+      "type": "text",
+      "required": true,
+      "src": {
+       "org": "employee.name_ar",
+       "sf": "PerPersonal.displayName_ar"
+      }
+     },
+     {
+      "path": "nameEn",
+      "en": "Full name (English)",
+      "ar": "الاسم الكامل (إنجليزي)",
+      "type": "text",
+      "required": true,
+      "src": {
+       "org": "employee.name_en",
+       "sf": "PerPersonal.displayName"
+      }
+     },
+     {
+      "path": "nationalId",
+      "en": "National ID",
+      "ar": "الرقم القومي",
+      "type": "nid",
+      "required": true,
+      "src": {
+       "org": "employee.national_id",
+       "sf": "PerNationalId.nationalId"
+      }
+     },
+     {
+      "path": "birthDate",
+      "en": "Date of birth",
+      "ar": "تاريخ الميلاد",
+      "type": "date",
+      "required": false,
+      "src": {
+       "org": "employee.birth_date",
+       "sf": "PerPerson.dateOfBirth"
+      }
+     },
+     {
+      "path": "mobile",
+      "en": "Mobile",
+      "ar": "الهاتف المحمول",
+      "type": "phone",
+      "required": true,
+      "src": {
+       "org": "employee.mobile",
+       "sf": "PerPhone.phoneNumber"
+      }
+     },
+     {
+      "path": "email",
+      "en": "Work email",
+      "ar": "البريد الإلكتروني للعمل",
+      "type": "email",
+      "required": false,
+      "src": {
+       "org": "employee.email",
+       "sf": "PerEmail.emailAddress"
+      }
+     },
+     {
+      "path": "state",
+      "en": "Governorate",
+      "ar": "المحافظة",
+      "type": "ref",
+      "required": false,
+      "list": "GOVERNORATE",
+      "src": {
+       "org": "employee.governorate",
+       "sf": "PerAddressDEFLT.province"
+      }
+     }
+    ]
+   },
+   {
+    "key": "job",
+    "en": "Job",
+    "ar": "الوظيفة",
+    "fields": [
+     {
+      "path": "employeeClass",
+      "en": "Employee class",
+      "ar": "فئة الموظف",
+      "type": "ref",
+      "required": true,
+      "list": "EMP_CLASS",
+      "src": {
+       "org": "employee_job.contract_type",
+       "sf": "EmpJob.employeeClass"
+      }
+     },
+     {
+      "path": "department",
+      "en": "Department",
+      "ar": "الإدارة",
+      "type": "ref",
+      "required": true,
+      "list": "DEPARTMENT",
+      "src": {
+       "org": "employee_job.department",
+       "sf": "EmpJob.department"
+      }
+     },
+     {
+      "path": "jobTitle",
+      "en": "Job title",
+      "ar": "المسمى الوظيفي",
+      "type": "ref",
+      "required": true,
+      "list": "JOB_TITLE",
+      "parent": "department",
+      "src": {
+       "org": "employee_job.job_title",
+       "sf": "EmpJob.jobCode"
+      }
+     },
+     {
+      "path": "location",
+      "en": "Location",
+      "ar": "مقر العمل",
+      "type": "ref",
+      "required": true,
+      "list": "LOCATION",
+      "src": {
+       "org": "employee_job.location",
+       "sf": "EmpJob.location"
+      }
+     },
+     {
+      "path": "manager",
+      "en": "Manager",
+      "ar": "المدير المباشر",
+      "type": "record",
+      "required": false,
+      "src": {
+       "org": "employee_job.manager_id",
+       "sf": "EmpJob.managerId"
+      }
+     },
+     {
+      "path": "hireDate",
+      "en": "Hire date",
+      "ar": "تاريخ التعيين",
+      "type": "date",
+      "required": true,
+      "src": {
+       "org": "employee.hire_date",
+       "sf": "EmpEmployment.startDate"
+      }
+     }
+    ]
+   },
+   {
+    "key": "payroll",
+    "en": "Payroll",
+    "ar": "الرواتب",
+    "fields": [
+     {
+      "path": "bankAccounts",
+      "en": "Payroll bank account",
+      "ar": "الحساب البنكي للراتب",
+      "type": "array",
+      "required": false,
+      "columns": [
+       {
+        "path": "bank",
+        "en": "Bank",
+        "ar": "البنك",
+        "type": "ref",
+        "required": true,
+        "list": "BANK",
+        "src": {
+         "org": "bank",
+         "sf": "bank"
+        }
+       },
+       {
+        "path": "iban",
+        "en": "IBAN",
+        "ar": "رقم الحساب الدولي (IBAN)",
+        "type": "iban",
+        "required": true,
+        "src": {
+         "org": "iban",
+         "sf": "iban"
+        }
+       },
+       {
+        "path": "holder",
+        "en": "Account holder",
+        "ar": "صاحب الحساب",
+        "type": "text",
+        "required": true,
+        "src": {
+         "org": "account_holder",
+         "sf": "accountOwner"
+        }
+       }
+      ],
+      "src": {
+       "org": "employee_bank",
+       "sf": "PaymentInformationDetailV3"
+      }
+     }
+    ]
+   },
+   {
+    "key": "status",
+    "en": "Leaving",
+    "ar": "انتهاء الخدمة",
+    "fields": [
+     {
+      "path": "blockStatus",
+      "en": "Employment status",
+      "ar": "حالة التوظيف",
+      "type": "ref",
+      "required": false,
+      "list": "EMP_STATUS",
+      "src": {
+       "org": "employee.status",
+       "sf": "EmpJob.emplStatus"
+      }
+     },
+     {
+      "path": "blockReason",
+      "en": "Reason for leaving",
+      "ar": "سبب انتهاء الخدمة",
+      "type": "ref",
+      "required": false,
+      "list": "EXIT_REASON",
+      "src": {
+       "org": "employee.status_reason",
+       "sf": "EmpJob.eventReason"
+      }
+     },
+     {
+      "path": "effectiveDate",
+      "en": "Last working day",
+      "ar": "آخر يوم عمل",
+      "type": "date",
+      "required": false,
+      "src": {
+       "org": "employee.end_date",
+       "sf": "EmpEmploymentTermination.endDate"
+      }
+     },
+     {
+      "path": "comment",
+      "en": "Comment",
+      "ar": "ملاحظات",
+      "type": "longtext",
+      "required": false,
+      "src": {
+       "org": "request",
+       "sf": "request"
+      }
+     }
+    ]
+   },
+   {
+    "key": "docs",
+    "en": "Documents",
+    "ar": "المستندات",
+    "fields": [
+     {
+      "path": "attachments",
+      "en": "Attachments",
+      "ar": "المرفقات",
+      "type": "attachment",
+      "required": false,
+      "src": {
+       "org": "request",
+       "sf": "request"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "widgets": {
+  "text": [
+   "input",
+   "textarea"
+  ],
+  "longtext": [
+   "textarea",
+   "input"
+  ],
+  "phone": [
+   "phone"
+  ],
+  "email": [
+   "email"
+  ],
+  "nid": [
+   "nid"
+  ],
+  "iban": [
+   "iban"
+  ],
+  "ref": [
+   "select",
+   "combo",
+   "radio",
+   "valueHelp"
+  ],
+  "refMulti": [
+   "multiCombo",
+   "valueHelpMulti"
+  ],
+  "number": [
+   "number",
+   "step"
+  ],
+  "date": [
+   "date"
+  ],
+  "bool": [
+   "switch",
+   "checkbox"
+  ],
+  "array": [
+   "table",
+   "cards"
+  ],
+  "record": [
+   "recordPicker"
+  ],
+  "attachment": [
+   "upload"
+  ],
+  "isbn": [
+   "isbn"
+  ]
+ },
+ "types": [
+  {
+   "key": "create",
+   "icon": "sap-icon://add-document",
+   "needs": [],
+   "allRequired": true,
+   "matchDefault": true
+  },
+  {
+   "key": "change",
+   "icon": "sap-icon://edit",
+   "needs": [],
+   "target": true,
+   "matchDefault": false
+  },
+  {
+   "key": "status",
+   "icon": "sap-icon://locked",
+   "needs": [
+    "blockStatus",
+    "blockReason"
+   ],
+   "target": true,
+   "matchDefault": false
+  },
+  {
+   "key": "sensitive",
+   "icon": "sap-icon://shield",
+   "needs": [
+    "attachments"
+   ],
+   "target": true,
+   "secondApproval": true,
+   "matchDefault": false
+  },
+  {
+   "key": "link",
+   "icon": "sap-icon://chain-link",
+   "needs": [
+    "relType",
+    "relTarget"
+   ],
+   "target": true,
+   "matchDefault": false
+  }
+ ],
+ "starters": {
+  "customers": {
+   "create": [
+    {
+     "id": "s1",
+     "en": "Identity",
+     "ar": "الهوية",
+     "fields": [
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "segment"
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Contact",
+     "ar": "الاتصال",
+     "fields": [
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "email"
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "en": "Address",
+     "ar": "العنوان",
+     "fields": [
+      {
+       "path": "state"
+      },
+      {
+       "path": "territory",
+       "cascade": true
+      },
+      {
+       "path": "city"
+      },
+      {
+       "path": "street"
+      }
+     ]
+    },
+    {
+     "id": "s4",
+     "en": "Sales areas",
+     "ar": "مناطق المبيعات",
+     "fields": [
+      {
+       "path": "salesAreas",
+       "minRows": 1,
+       "unique": [
+        "salesOrg",
+        "distChannel",
+        "division"
+       ]
+      }
+     ]
+    }
+   ],
+   "change": [
+    {
+     "id": "s1",
+     "en": "What changes",
+     "ar": "ما الذي سيتغير",
+     "fields": [
+      {
+       "path": "mobile",
+       "prefill": true
+      },
+      {
+       "path": "email",
+       "prefill": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Why",
+     "ar": "السبب",
+     "fields": [
+      {
+       "path": "comment",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "status": [
+    {
+     "id": "s1",
+     "en": "Status",
+     "ar": "الحالة",
+     "fields": [
+      {
+       "path": "blockStatus",
+       "required": true,
+       "prefill": true
+      },
+      {
+       "path": "blockReason",
+       "required": true
+      },
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "comment"
+      }
+     ]
+    }
+   ],
+   "sensitive": [
+    {
+     "id": "s1",
+     "en": "Tax and registration",
+     "ar": "الضريبة والسجل",
+     "fields": [
+      {
+       "path": "taxNumber",
+       "required": true,
+       "prefill": true
+      },
+      {
+       "path": "commercialRegister",
+       "prefill": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Evidence",
+     "ar": "المستندات المؤيدة",
+     "fields": [
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "link": [
+    {
+     "id": "s1",
+     "en": "Relationship",
+     "ar": "العلاقة",
+     "fields": [
+      {
+       "path": "relType",
+       "required": true
+      },
+      {
+       "path": "relTarget",
+       "required": true
+      },
+      {
+       "path": "relFrom"
+      }
+     ]
+    }
+   ]
+  },
+  "vendors": {
+   "create": [
+    {
+     "id": "s1",
+     "en": "Identity",
+     "ar": "الهوية",
+     "fields": [
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "taxNumber"
+      },
+      {
+       "path": "commercialRegister"
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Contact and address",
+     "ar": "الاتصال والعنوان",
+     "fields": [
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "email"
+      },
+      {
+       "path": "state"
+      },
+      {
+       "path": "city"
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "en": "Payment",
+     "ar": "الدفع",
+     "fields": [
+      {
+       "path": "paymentTerms"
+      },
+      {
+       "path": "bankAccounts",
+       "minRows": 1,
+       "maxRows": 3,
+       "unique": [
+        "iban"
+       ]
+      }
+     ]
+    }
+   ],
+   "change": [
+    {
+     "id": "s1",
+     "en": "What changes",
+     "ar": "ما الذي سيتغير",
+     "fields": [
+      {
+       "path": "mobile",
+       "prefill": true
+      },
+      {
+       "path": "email",
+       "prefill": true
+      },
+      {
+       "path": "street",
+       "prefill": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Why",
+     "ar": "السبب",
+     "fields": [
+      {
+       "path": "comment",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "status": [
+    {
+     "id": "s1",
+     "en": "Status",
+     "ar": "الحالة",
+     "fields": [
+      {
+       "path": "blockStatus",
+       "required": true,
+       "prefill": true
+      },
+      {
+       "path": "blockReason",
+       "required": true
+      },
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "comment"
+      }
+     ]
+    }
+   ],
+   "sensitive": [
+    {
+     "id": "s1",
+     "en": "Bank accounts",
+     "ar": "الحسابات البنكية",
+     "fields": [
+      {
+       "path": "bankAccounts",
+       "prefill": true,
+       "minRows": 1,
+       "maxRows": 3,
+       "unique": [
+        "iban"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Evidence",
+     "ar": "المستندات المؤيدة",
+     "fields": [
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "link": []
+  },
+  "products": {
+   "create": [
+    {
+     "id": "s1",
+     "en": "Product",
+     "ar": "المنتج",
+     "fields": [
+      {
+       "path": "materialType"
+      },
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "materialGroup"
+      },
+      {
+       "path": "baseUnit"
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Sales",
+     "ar": "المبيعات",
+     "fields": [
+      {
+       "path": "price"
+      },
+      {
+       "path": "plants",
+       "minRows": 1,
+       "unique": [
+        "plant"
+       ]
+      }
+     ]
+    }
+   ],
+   "change": [
+    {
+     "id": "s1",
+     "en": "What changes",
+     "ar": "ما الذي سيتغير",
+     "fields": [
+      {
+       "path": "price",
+       "prefill": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Why",
+     "ar": "السبب",
+     "fields": [
+      {
+       "path": "comment",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "status": [
+    {
+     "id": "s1",
+     "en": "Status",
+     "ar": "الحالة",
+     "fields": [
+      {
+       "path": "blockStatus",
+       "required": true,
+       "prefill": true
+      },
+      {
+       "path": "blockReason",
+       "required": true
+      },
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "comment"
+      }
+     ]
+    }
+   ],
+   "sensitive": [],
+   "link": []
+  },
+  "employees": {
+   "create": [
+    {
+     "id": "s1",
+     "en": "Person",
+     "ar": "الشخص",
+     "fields": [
+      {
+       "path": "name"
+      },
+      {
+       "path": "nameEn"
+      },
+      {
+       "path": "nationalId"
+      },
+      {
+       "path": "mobile"
+      },
+      {
+       "path": "email"
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Job",
+     "ar": "الوظيفة",
+     "fields": [
+      {
+       "path": "employeeClass"
+      },
+      {
+       "path": "department"
+      },
+      {
+       "path": "jobTitle",
+       "cascade": true
+      },
+      {
+       "path": "location"
+      },
+      {
+       "path": "manager"
+      },
+      {
+       "path": "hireDate"
+      }
+     ]
+    }
+   ],
+   "change": [
+    {
+     "id": "s1",
+     "en": "Job",
+     "ar": "الوظيفة",
+     "fields": [
+      {
+       "path": "department",
+       "prefill": true
+      },
+      {
+       "path": "jobTitle",
+       "prefill": true,
+       "cascade": true
+      },
+      {
+       "path": "location",
+       "prefill": true
+      },
+      {
+       "path": "manager",
+       "prefill": true
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "When",
+     "ar": "متى",
+     "fields": [
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "comment"
+      }
+     ]
+    }
+   ],
+   "status": [
+    {
+     "id": "s1",
+     "en": "Leaving",
+     "ar": "انتهاء الخدمة",
+     "fields": [
+      {
+       "path": "blockStatus",
+       "required": true,
+       "prefill": true
+      },
+      {
+       "path": "blockReason",
+       "required": true
+      },
+      {
+       "path": "effectiveDate",
+       "required": true
+      },
+      {
+       "path": "comment"
+      }
+     ]
+    }
+   ],
+   "sensitive": [
+    {
+     "id": "s1",
+     "en": "Payroll bank account",
+     "ar": "الحساب البنكي للراتب",
+     "fields": [
+      {
+       "path": "bankAccounts",
+       "prefill": true,
+       "minRows": 1,
+       "maxRows": 1
+      }
+     ]
+    },
+    {
+     "id": "s2",
+     "en": "Evidence",
+     "ar": "المستندات المؤيدة",
+     "fields": [
+      {
+       "path": "attachments",
+       "required": true
+      }
+     ]
+    }
+   ],
+   "link": []
+  }
+ }
+}

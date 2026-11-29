@@ -1,0 +1,71 @@
+{
+ "_comment": "Configuration kept from the prototype's home.json by tools/split_config.py; no sample records.",
+ "links": [
+  {
+   "key": "templatesCatalog",
+   "icon": "sap-icon://add-document"
+  },
+  {
+   "key": "matchDetection",
+   "icon": "sap-icon://compare"
+  },
+  {
+   "key": "testCases",
+   "icon": "sap-icon://quality-issue"
+  },
+  {
+   "key": "domains",
+   "icon": "sap-icon://database"
+  },
+  {
+   "key": "modelsRules",
+   "icon": "sap-icon://shield"
+  },
+  {
+   "key": "auditLog",
+   "icon": "sap-icon://history"
+  }
+ ],
+ "actions": [
+  {
+   "key": "templatesCatalog",
+   "icon": "sap-icon://add-document"
+  },
+  {
+   "key": "matchDetection",
+   "icon": "sap-icon://compare"
+  },
+  {
+   "key": "connections",
+   "icon": "sap-icon://connected"
+  },
+  {
+   "key": "testCases",
+   "icon": "sap-icon://quality-issue"
+  },
+  {
+   "key": "dataJobs",
+   "icon": "sap-icon://process"
+  }
+ ],
+ "steps": [
+  {
+   "n": "1",
+   "key": "domain",
+   "nav": "domains",
+   "done": true
+  },
+  {
+   "n": "2",
+   "key": "sources",
+   "nav": "connections",
+   "done": true
+  },
+  {
+   "n": "3",
+   "key": "golden",
+   "nav": "matchDetection",
+   "done": false
+  }
+ ]
+}

@@ -65,13 +65,45 @@
 				"type": "sap.ui.model.json.JSONModel",
 				"uri": "model/navigation.json"
 			},
+			"users": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/config/users.json"
+			},
+			"api": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/config/api.json"
+			},
+			"rules": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/config/rules.json"
+			},
+			"golden": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/config/golden.json"
+			},
 			"guides": {
 				"type": "sap.ui.model.json.JSONModel",
 				"uri": "model/guides.json"
 			},
+			"dq": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/config/dq.json"
+			},
+			"templates": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/config/templates.json"
+			},
+			"refdata": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/config/refdata.json"
+			},
 			"pages": {
 				"type": "sap.ui.model.json.JSONModel",
 				"uri": "model/pages.json"
+			},
+			"home": {
+				"type": "sap.ui.model.json.JSONModel",
+				"uri": "model/config/home.json"
 			}
 		},
 		"resources": {
@@ -103,17 +135,17 @@
 				{
 					"name": "domain",
 					"pattern": "domains/domain/{domain}",
-					"target": "placeholder"
+					"target": "domain"
 				},
 				{
 					"name": "repository",
 					"pattern": "domains/repository/{repo}",
-					"target": "placeholder"
+					"target": "repository"
 				},
 				{
 					"name": "table",
 					"pattern": "domains/table/{source}/{schema}/{table}",
-					"target": "placeholder"
+					"target": "table"
 				},
 				{
 					"name": "domains",
@@ -123,22 +155,22 @@
 				{
 					"name": "connections",
 					"pattern": "connections/:conn:",
-					"target": "placeholder"
+					"target": "connections"
 				},
 				{
 					"name": "ontology",
 					"pattern": "ontology",
-					"target": "placeholder"
+					"target": "ontology"
 				},
 				{
 					"name": "workflows",
 					"pattern": "workflows",
-					"target": "placeholder"
+					"target": "workflows"
 				},
 				{
 					"name": "workflow",
 					"pattern": "workflows/new",
-					"target": "placeholder"
+					"target": "workflow"
 				},
 				{
 					"name": "jobs",
@@ -148,52 +180,52 @@
 				{
 					"name": "streams",
 					"pattern": "jobs/streams",
-					"target": "placeholder"
+					"target": "streams"
 				},
 				{
 					"name": "jobRun",
 					"pattern": "jobs/runs/{runId}",
-					"target": "placeholder"
+					"target": "jobRun"
 				},
 				{
 					"name": "reports",
 					"pattern": "analytics/reports",
-					"target": "placeholder"
+					"target": "reports"
 				},
 				{
 					"name": "report",
 					"pattern": "analytics/reports/{id}",
-					"target": "placeholder"
+					"target": "report"
 				},
 				{
 					"name": "studio",
 					"pattern": "analytics/studio/{id}/:mode:",
-					"target": "placeholder"
+					"target": "studio"
 				},
 				{
 					"name": "broadcasts",
 					"pattern": "analytics/broadcasts:?query:",
-					"target": "placeholder"
+					"target": "broadcasts"
 				},
 				{
 					"name": "dataSync",
 					"pattern": "integration/sync",
-					"target": "placeholder"
+					"target": "dataSync"
 				},
 				{
 					"name": "dataSyncFlow",
 					"pattern": "integration/sync/{id}",
-					"target": "placeholder"
+					"target": "dataSyncFlow"
 				},
 				{
 					"name": "apiReference",
 					"pattern": "integration/api/reference/:api:",
-					"target": "placeholder"
+					"target": "apiReference"
 				},
 				{
 					"name": "apiManagement",
 					"pattern": "integration/api",
-					"target": "placeholder"
+					"target": "apiManagement"
 				},
 				{
 					"name": "users",
@@ -203,32 +235,32 @@
 				{
 					"name": "roles",
 					"pattern": "admin/roles/:role:",
-					"target": "placeholder"
+					"target": "roles"
 				},
 				{
 					"name": "system",
 					"pattern": "admin/system/:section:",
-					"target": "placeholder"
+					"target": "system"
 				},
 				{
 					"name": "announcements",
 					"pattern": "admin/announcements/:id:",
-					"target": "placeholder"
+					"target": "announcements"
 				},
 				{
 					"name": "audit",
 					"pattern": "admin/audit:?query:",
-					"target": "placeholder"
+					"target": "audit"
 				},
 				{
 					"name": "models",
 					"pattern": "stewardship/models/:model:",
-					"target": "placeholder"
+					"target": "models"
 				},
 				{
 					"name": "goldenLineage",
 					"pattern": "golden-records/{repo}/{id}/lineage:?query:",
-					"target": "placeholder"
+					"target": "goldenLineage"
 				},
 				{
 					"name": "goldenRecord",
@@ -248,57 +280,57 @@
 				{
 					"name": "matches",
 					"pattern": "stewardship/matches/:id::?query:",
-					"target": "placeholder"
+					"target": "matches"
 				},
 				{
 					"name": "quarantine",
 					"pattern": "stewardship/quarantine/:id:",
-					"target": "placeholder"
+					"target": "quarantine"
 				},
 				{
 					"name": "dqTests",
 					"pattern": "data-quality/tests:?query:",
-					"target": "placeholder"
+					"target": "dqTests"
 				},
 				{
 					"name": "dqEdit",
 					"pattern": "data-quality/tests/{id}/edit:?query:",
-					"target": "placeholder"
+					"target": "dqEdit"
 				},
 				{
 					"name": "dqTest",
 					"pattern": "data-quality/tests/{id}",
-					"target": "placeholder"
+					"target": "dqTest"
 				},
 				{
 					"name": "dqAlerts",
 					"pattern": "data-quality/alerts/:tab:",
-					"target": "placeholder"
+					"target": "dqAlerts"
 				},
 				{
 					"name": "feeds",
 					"pattern": "feeds/:view:",
-					"target": "placeholder"
+					"target": "feeds"
 				},
 				{
 					"name": "templates",
 					"pattern": "requests/templates",
-					"target": "placeholder"
+					"target": "templates"
 				},
 				{
 					"name": "template",
 					"pattern": "requests/templates/{id}:?query:",
-					"target": "placeholder"
+					"target": "template"
 				},
 				{
 					"name": "refdata",
 					"pattern": "requests/reference-data",
-					"target": "placeholder"
+					"target": "refdata"
 				},
 				{
 					"name": "refList",
 					"pattern": "requests/reference-data/{id}",
-					"target": "placeholder"
+					"target": "refList"
 				},
 				{
 					"name": "newRequest",

@@ -35,8 +35,8 @@ sap.ui.define([], function () {
 		getWithTag: function (path) { return call("GET", path); },
 		/* A file as the raw request body (users import): the content type tells the API how to read it. */
 		upload: function (path, file) {
-			var xlsx = /\.xlsx$/i.test(file.name || "");
-			return call("POST", path, file, { "Content-Type": xlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv" });
+			var xlsx = /\.xlsx$/i.test(file.name || "") || /spreadsheetml/.test(file.type || "");
+			return call("POST", path, file, { "Content-Type": xlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv; charset=utf-8" });
 		},
 		post: function (path, body, headers) { return call("POST", path, body, headers); },
 		put: function (path, body, headers) { return call("PUT", path, body, headers); },

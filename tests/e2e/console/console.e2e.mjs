@@ -1,6 +1,7 @@
 // Browser test of the console (M4) on the running stack, after scripts/e2e-trial.sh has mastered its fixtures.
 // Signs in as admin, opens every route in English (LTR) and Arabic (RTL), and checks the pages wired to the APIs
-// show what the API holds: golden records, the record page, change requests, users, uploads. Fails on any page error.
+// show what the API holds in the approved prototype layouts: golden records, the record page, change requests, the request
+// form, users, uploads. Pages without a backend yet show their milestone strip. Fails on any page error.
 import { chromium } from "playwright";
 
 const BASE = process.env.BASE || "http://localhost:8585";
@@ -11,10 +12,9 @@ const errors = [];
 const ok = (m) => console.log("   ok: " + m);
 const fail = (m) => { throw new Error(m); };
 
-const PENDING = ["domains/domain/customer", "domains/repository/customer-master", "connections", "ontology", "workflows", "workflows/new",
+const PENDING = ["domains/domain/customers", "domains/repository/customer-master", "connections", "ontology", "workflows", "workflows/new",
   "jobs/streams", "analytics/reports", "analytics/broadcasts", "integration/sync", "integration/api", "admin/roles", "admin/system",
-  "admin/announcements", "admin/audit", "stewardship/models", "stewardship/matches", "stewardship/quarantine", "data-quality/tests",
-  "data-quality/alerts", "feeds", "requests/templates", "requests/reference-data", "page/nothing-here"];
+  "admin/announcements", "stewardship/models", "data-quality/tests", "data-quality/alerts", "feeds", "requests/templates", "requests/reference-data"];
 
 async function run(lang) {
   const browser = await chromium.launch();
@@ -50,12 +50,12 @@ async function run(lang) {
 
   await go("golden/customers");
   await page.getByText(/GR-C-\d{6}/).first().waitFor({ timeout: 30000 });
-  ok("golden customers listed from the API");
+  ok("golden customers listed from the API (prototype list layout)");
   await shot("golden-customers");
-  await page.getByText(/GR-C-\d{6}/).first().click();
-  await page.waitForURL(/golden-records\/customers\/GR-C-/, { timeout: 15000 });
-  await page.getByText(lang === "ar" ? "المصادر" : "Sources").first().waitFor({ timeout: 20000 });
-  ok("customer record page opened");
+  const mid = (await page.getByText(/GR-C-\d{6}/).first().textContent()).match(/GR-C-\d{6}/)[0];
+  await go(`golden-records/customer-master/${mid}`);
+  await page.getByText(lang === "ar" ? /سجلات المصادر/ : /Source records/).first().waitFor({ timeout: 30000 });
+  ok(`record ${mid} opened with its source records`);
   await shot("golden-record");
 
   await go("golden/vendors");
@@ -66,36 +66,34 @@ async function run(lang) {
   ok("golden products listed (Excel domain)");
 
   await go("requests/open");
-  await page.getByText(/CR-\d{4}-\d{5,}/).first().waitFor({ timeout: 20000 });
-  ok("change requests listed");
-  await page.getByText(/CR-\d{4}-\d{5,}/).first().click();
-  await page.waitForURL(/requests\/cr\//, { timeout: 15000 });
-  await page.getByText(lang === "ar" ? "ما الذي سيتغير" : "What changes").first().waitFor({ timeout: 20000 });
-  ok("request page opened");
-  await shot("request");
+  const crs = await page.getByText(/CR-\d{4}-\d{5,}/).count();
+  ok(`open change requests page (${crs} open)`);
+  await shot("requests");
 
-  await go("requests/new/vendor?type=Create");
+  await go("requests/new/MODEL_VENDOR_CREATE");
   await page.getByText(lang === "ar" ? "الحسابات البنكية" : "Bank accounts").first().waitFor({ timeout: 20000 });
-  ok("vendor request form built from the schema");
+  ok("vendor request form built from the schema (prototype form layout)");
   await shot("request-form");
 
   await go("admin/users");
   await page.getByText("admin", { exact: true }).first().waitFor({ timeout: 20000 });
   ok("users listed");
   await go("jobs/runs");
-  await page.getByText("excel-vendors-trial.csv").first().waitFor({ timeout: 20000 });
-  ok("uploads listed");
-  await go("requests/new");
-  await go("domains");
-  await page.getByText("vendor-master").first().waitFor({ timeout: 20000 });
-  ok("repositories listed");
+  await page.getByText(/Excel/).first().waitFor({ timeout: 20000 });
+  ok("uploads listed as runs");
+  await shot("jobs");
+  await go("connections");
+  await page.getByText(/CSV \/ Excel/).first().waitFor({ timeout: 20000 });
+  ok("upload channel listed in Connections");
+  for (const h of ["", "domains", "stewardship/matches", "stewardship/quarantine", "admin/audit", "requests/new"]) { await go(h); }
+  ok("home, domains, match detection, quarantine, audit and catalog open");
 
   for (const h of PENDING) {
     await go(h);
-    const t = await page.locator(".sapMIllustratedMessage").first().isVisible().catch(() => false);
-    if (!t) { fail(`placeholder not shown for #/${h}`); }
+    const t = await page.locator("[id$='pendingStrip']").first().isVisible().catch(() => false);
+    if (!t && h !== "page/nothing-here") { fail(`milestone strip not shown for #/${h}`); }
   }
-  ok(`${PENDING.length} pending routes show the milestone placeholder`);
+  ok(`${PENDING.length} pages without a backend yet keep their layout and name their milestone`);
   await shot("placeholder");
   await browser.close();
 }

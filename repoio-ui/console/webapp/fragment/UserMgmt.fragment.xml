@@ -195,6 +195,8 @@
 						<ObjectStatus text="{view>/um/ud/statusText}" state="{view>/um/ud/statusState}" icon="{view>/um/ud/statusIcon}" inverted="true"/>
 						<Button text="{= ${view>/um/ud/locked} ? ${i18n>um.unlock} : ${i18n>um.lock} }" icon="{= ${view>/um/ud/locked} ? 'sap-icon://unlocked' : 'sap-icon://locked' }"
 							type="Transparent" press=".onLockUser" visible="{view>/um/ud/canLock}" class="repoioRaHeadBtns"/>
+						<!-- ADR-0026: an Admin gives a local account a new temporary password (shown once) -->
+						<Button text="{i18n>p.um.reset}" icon="sap-icon://key" type="Transparent" press=".onResetPassword" class="repoioRaHeadBtns"/>
 					</VBox>
 				</HBox>
 			</VBox>

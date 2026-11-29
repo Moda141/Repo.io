@@ -1,0 +1,153 @@
+{
+ "_comment": "Configuration kept from the prototype's dq.json by tools/split_config.py; no sample records.",
+ "dims": [
+  "completeness",
+  "uniqueness",
+  "validity",
+  "accuracy",
+  "consistency",
+  "timeliness"
+ ],
+ "checks": [
+  {
+   "key": "notNull",
+   "ge": "expect_column_values_to_not_be_null",
+   "dim": "completeness",
+   "icon": "sap-icon://border",
+   "params": [],
+   "level": "column"
+  },
+  {
+   "key": "requiredWhen",
+   "ge": "expect_column_values_to_not_be_null + row_condition",
+   "dim": "completeness",
+   "icon": "sap-icon://chain-link",
+   "params": [
+    "whenCol",
+    "whenVal"
+   ],
+   "level": "column"
+  },
+  {
+   "key": "rowCount",
+   "ge": "expect_table_row_count_to_be_between",
+   "dim": "completeness",
+   "icon": "sap-icon://table-view",
+   "params": [
+    "min",
+    "max"
+   ],
+   "level": "table"
+  },
+  {
+   "key": "unique",
+   "ge": "expect_column_values_to_be_unique",
+   "dim": "uniqueness",
+   "icon": "sap-icon://key",
+   "params": [],
+   "level": "column"
+  },
+  {
+   "key": "inList",
+   "ge": "expect_column_values_to_be_in_set",
+   "dim": "validity",
+   "icon": "sap-icon://list",
+   "params": [
+    "list"
+   ],
+   "level": "column"
+  },
+  {
+   "key": "pattern",
+   "ge": "expect_column_values_to_match_regex",
+   "dim": "validity",
+   "icon": "sap-icon://text-formatting",
+   "params": [
+    "preset",
+    "regex"
+   ],
+   "level": "column"
+  },
+  {
+   "key": "length",
+   "ge": "expect_column_value_lengths_to_be_between",
+   "dim": "validity",
+   "icon": "sap-icon://text-align-justified",
+   "params": [
+    "min",
+    "max"
+   ],
+   "level": "column"
+  },
+  {
+   "key": "range",
+   "ge": "expect_column_values_to_be_between",
+   "dim": "accuracy",
+   "icon": "sap-icon://measure",
+   "params": [
+    "min",
+    "max"
+   ],
+   "level": "column"
+  },
+  {
+   "key": "notFuture",
+   "ge": "expect_column_values_to_be_between (max = today)",
+   "dim": "accuracy",
+   "icon": "sap-icon://appointment-2",
+   "params": [],
+   "level": "column"
+  },
+  {
+   "key": "fresh",
+   "ge": "expect_column_max_to_be_between (changed date)",
+   "dim": "timeliness",
+   "icon": "sap-icon://history",
+   "params": [
+    "hours"
+   ],
+   "level": "table"
+  },
+  {
+   "key": "python",
+   "ge": "custom expectation (Python)",
+   "dim": "consistency",
+   "icon": "sap-icon://syntax",
+   "params": [],
+   "level": "any"
+  }
+ ],
+ "presets": [
+  {
+   "key": "egPhone",
+   "regex": "^01[0125][0-9]{8}$"
+  },
+  {
+   "key": "egLandline",
+   "regex": "^0[2-9][0-9]{7,8}$"
+  },
+  {
+   "key": "email",
+   "regex": "^[^@ ]+@[^@ ]+\\.[^@ ]+$"
+  },
+  {
+   "key": "tax9",
+   "regex": "^[0-9]{9}$"
+  },
+  {
+   "key": "isbn13",
+   "regex": "^97[89][0-9]{10}$"
+  },
+  {
+   "key": "custom",
+   "regex": ""
+  }
+ ],
+ "pythonTemplate": "from repoio_dq import column_check\n\n\n@column_check(name=\"expect_my_rule\", column=\"COLUMN\")\ndef my_rule(value, ref):\n    \"\"\"Describe the rule in one line. Return True when the value passes.\"\"\"\n    return value is not None\n",
+ "allowedPackages": [
+  "great_expectations==1.3.5",
+  "pandas==2.2.3",
+  "python-stdnum==1.20",
+  "repoio_dq (platform helper)"
+ ]
+}

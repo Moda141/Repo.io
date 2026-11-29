@@ -2215,9 +2215,6 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioSignInHint { color: var(--sapContent_LabelColor); font-size: var(--sapFontSmallSize); margin-top: 1.25rem; }
 .repoioSignInFoot { color: var(--sapContent_LabelColor); font-size: var(--sapFontSmallSize); padding: 0 1rem 1rem; }
 
-/* Production console (M4): pages with forms and panels keep a content margin; full-width table pages keep repoioEdge.
-   Messages on edge-to-edge pages get the same inset as the tables' toolbars. */
-.repoioEdge.repoioPad .sapFDynamicPageContent { padding: 1rem 2rem !important; }
-.repoioEdge:not(.repoioPad) .sapFDynamicPageContent .sapMMsgStrip { margin: 0.75rem 1rem 0.5rem; }
-.repoioEdge:not(.repoioPad) .repoioGrFilterBar { padding-block: 0.25rem; }
-.repoioHomeTiles .sapMGT { width: 13rem; }
+/* Production console (M4): the strip naming the milestone of a page whose data is not available yet */
+.repoioMainCol > .repoioPendingStrip { margin: 0; border-radius: 0; flex: none; }
+.repoioMainCol > .sapMNav { min-height: 0; }
