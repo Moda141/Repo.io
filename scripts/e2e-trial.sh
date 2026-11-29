@@ -16,15 +16,15 @@ wait_for() { # wait_for <description> <seconds> <command...>
 }
 
 echo "1. services up"
-wait_for "service health" 300 curl -fsS http://localhost:8586/healthcheck
-wait_for "ingest health" 120 curl -fsS "$INGEST/ingest/health"
-wait_for "trino" 300 curl -fsS http://localhost:8080/v1/info
+wait_for "service health" 300 curl -sS --fail-with-body http://localhost:8586/healthcheck
+wait_for "ingest health" 120 curl -sS --fail-with-body "$INGEST/ingest/health"
+wait_for "trino" 300 curl -sS --fail-with-body http://localhost:8080/v1/info
 
 echo "2. sign in admin / admin"
-curl -fsS -c "$JAR/c" -H 'Content-Type: application/json' -d '{"username":"admin","password":"admin"}' "$BASE/api/v1/auth/signin" >/dev/null
+curl -sS --fail-with-body -c "$JAR/c" -H 'Content-Type: application/json' -d '{"username":"admin","password":"admin"}' "$BASE/api/v1/auth/signin" >/dev/null
 
 echo "3. upload the C4C export"
-curl -fsS -b "$JAR/c" -F "file=@$FIXTURE;type=text/csv" "$INGEST/ingest/v1/customer/files" | tee "$JAR/r1.json"; echo
+curl -sS --fail-with-body -b "$JAR/c" -F "file=@$FIXTURE;type=text/csv" "$INGEST/ingest/v1/customer/files" | tee "$JAR/r1.json"; echo
 grep -q '"accounts":4' "$JAR/r1.json"
 
 echo "4. golden records appear (4 accounts → 3 golden: one known duplicate)"
@@ -39,7 +39,7 @@ wait_for "3 golden customers" 600 check_golden
 echo "   ok: duplicate merged, distinct kept apart, sales areas united, phone standardised, change log written"
 
 echo "5. replay creates nothing new"
-curl -fsS -b "$JAR/c" -F "file=@$FIXTURE;type=text/csv" "$INGEST/ingest/v1/customer/files" >/dev/null
+curl -sS --fail-with-body -b "$JAR/c" -F "file=@$FIXTURE;type=text/csv" "$INGEST/ingest/v1/customer/files" >/dev/null
 sleep 40
 [ "$(sql "SELECT count(*) FROM lake.raw.customer WHERE source_id LIKE 'E2E-%'")" = "4" ]
 check_golden
@@ -50,27 +50,27 @@ sql "SELECT value FROM lake.golden.\"customer\$properties\" WHERE key = 'format-
 
 echo "7. golden records through the API (Trino)"
 MID=$(sql "SELECT master_id FROM lake.golden.customer WHERE contains(source_keys, 'c4c:E2E-1001')")
-curl -fsS -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer?q=E2E" >/dev/null
-curl -fsS -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer/$MID" | tee "$JAR/g.json" | head -c 400; echo
+curl -sS --fail-with-body -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer?q=E2E" >/dev/null
+curl -sS --fail-with-body -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer/$MID" | tee "$JAR/g.json" | head -c 400; echo
 grep -q '"sources"' "$JAR/g.json" && grep -q "$MID" "$JAR/g.json"
-curl -fsS -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer/stats"; echo
+curl -sS --fail-with-body -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer/stats"; echo
 
 echo "8. an approved change request reaches the golden record"
 TAG=$(date +%s)
 printf 'employee_id,name_ar,name_en,email,job_title_en,job_title_ar,team_id,manager_email\nE2E-%s-1,طالب,Requester,req.%s@example.com,,,,\nE2E-%s-2,أمين,Steward,stw.%s@example.com,,,,\n' "$TAG" "$TAG" "$TAG" "$TAG" > "$JAR/u.csv"
-R=$(curl -fsS -b "$JAR/c" -H 'Content-Type: text/csv' --data-binary @"$JAR/u.csv" "$BASE/api/v1/users/import?commit=true")
+R=$(curl -sS --fail-with-body -b "$JAR/c" -H 'Content-Type: text/csv' --data-binary @"$JAR/u.csv" "$BASE/api/v1/users/import?commit=true")
 py() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1]))" "$1"; }
 RID=$(echo "$R" | py 'd["rows"][0]["userId"]'); RPW=$(echo "$R" | py 'd["rows"][0]["temporaryPassword"]')
 SID=$(echo "$R" | py 'd["rows"][1]["userId"]'); SPW=$(echo "$R" | py 'd["rows"][1]["temporaryPassword"]')
-curl -fsS -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"roles":["REQUESTER"]}' "$BASE/api/v1/users/$RID/roles" >/dev/null
-curl -fsS -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"roles":["STEWARD"]}' "$BASE/api/v1/users/$SID/roles" >/dev/null
-curl -fsS -c "$JAR/r" -H 'Content-Type: application/json' -d "{\"username\":\"req.$TAG@example.com\",\"password\":\"$RPW\"}" "$BASE/api/v1/auth/signin" >/dev/null
-curl -fsS -c "$JAR/s" -H 'Content-Type: application/json' -d "{\"username\":\"stw.$TAG@example.com\",\"password\":\"$SPW\"}" "$BASE/api/v1/auth/signin" >/dev/null
-CR=$(curl -fsS -b "$JAR/r" -H 'Content-Type: application/json' -d "{\"type\":\"Change\",\"repository\":\"customer-master\",\"masterId\":\"$MID\",\"payload\":{\"email\":\"steward@shorouk.example\"}}" "$BASE/api/v1/changeRequests")
+curl -sS --fail-with-body -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"roles":["REQUESTER"]}' "$BASE/api/v1/users/$RID/roles" >/dev/null
+curl -sS --fail-with-body -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"roles":["STEWARD"]}' "$BASE/api/v1/users/$SID/roles" >/dev/null
+curl -sS --fail-with-body -c "$JAR/r" -H 'Content-Type: application/json' -d "{\"username\":\"req.$TAG@example.com\",\"password\":\"$RPW\"}" "$BASE/api/v1/auth/signin" >/dev/null
+curl -sS --fail-with-body -c "$JAR/s" -H 'Content-Type: application/json' -d "{\"username\":\"stw.$TAG@example.com\",\"password\":\"$SPW\"}" "$BASE/api/v1/auth/signin" >/dev/null
+CR=$(curl -sS --fail-with-body -b "$JAR/r" -H 'Content-Type: application/json' -d "{\"type\":\"Change\",\"repository\":\"customer-master\",\"masterId\":\"$MID\",\"payload\":{\"email\":\"steward@shorouk.example\"}}" "$BASE/api/v1/changeRequests")
 CID=$(echo "$CR" | py 'd["id"]')
-curl -fsS -b "$JAR/r" -H 'If-Match: "1"' -X POST "$BASE/api/v1/changeRequests/$CID/submit" >/dev/null
-curl -fsS -b "$JAR/s" -H 'If-Match: "2"' -H 'Content-Type: application/json' -d '{"comment":"ok"}' -X POST "$BASE/api/v1/changeRequests/$CID/approve" >/dev/null
-deployed() { curl -fsS -b "$JAR/r" "$BASE/api/v1/changeRequests/$CID" | grep -q '"state":"Deployed"'; }
+curl -sS --fail-with-body -b "$JAR/r" -H 'If-Match: "1"' -X POST "$BASE/api/v1/changeRequests/$CID/submit" >/dev/null
+curl -sS --fail-with-body -b "$JAR/s" -H 'If-Match: "2"' -H 'Content-Type: application/json' -d '{"comment":"ok"}' -X POST "$BASE/api/v1/changeRequests/$CID/approve" >/dev/null
+deployed() { curl -sS --fail-with-body -b "$JAR/r" "$BASE/api/v1/changeRequests/$CID" | grep -q '"state":"Deployed"'; }
 wait_for "request Deployed" 240 deployed
 [ "$(sql "SELECT email FROM lake.golden.customer WHERE master_id = '$MID'")" = "steward@shorouk.example" ]
 echo "   ok: steward value won"
