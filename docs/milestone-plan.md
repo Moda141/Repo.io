@@ -20,6 +20,15 @@ name.
 
 ---
 
+## Feature coverage — nothing is dropped
+
+Every page and feature of the approved prototype is listed in
+[`docs/feature-coverage.md`](feature-coverage.md) with the milestone
+that builds its backend and its console screen. A milestone is not done
+while one of its rows there is open, and a feature leaves that list
+only by a written decision (2026-11-29, Mohamed). Deferred today:
+Relationships list and builder, and the Favorites pages.
+
 ## M0 — Scaffold ✅ (context, already complete)
 
 12 modules, folder tree mirroring OpenMetadata, `pom.xml`, `Makefile`, CI.
@@ -583,6 +592,17 @@ exist first, since write-back is workflow-driven)
 store) from the admin UI; approved ChangeRequests write back to C4C/ERP
 only via workflows containing a Write-back Task — demonstrated with the
 happy path, the no-node negative path, and the conflict path.
+
+---
+
+## M10 — Analytics & broadcasts *(proposed 2026-11-29, needs confirmation)*
+
+**Scope:** reports list, report page and report studio over golden data
+and platform metrics (ARCHITECTURE.md §2.8); broadcasts with schedules
+and recipients; the Node export worker (ECharts SSR, PDF, PPTX, XLSX —
+ADR-0003). Rows 34–35 of `docs/feature-coverage.md`.
+
+- [ ] Spec under `openspec/changes/` reviewed and approved.
 
 ---
 

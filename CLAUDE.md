@@ -350,6 +350,10 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   variable, `admin` / `admin` on local Docker only) and users imported
   from Excel; Entra ID joins the same page in M5. Platform KPIs and their targets:
   `docs/architecture/kpis.md`.
+- **Feature coverage:** every page and feature of the approved prototype
+  has a row in `docs/feature-coverage.md` with its milestone; a
+  milestone is not done while one of its rows is open, and nothing is
+  dropped without a written decision. Update the row in the same change.
 - **Docs:** every module gets a README following
   `docs/module-readme-template.md` — update it when adding entry points,
   config or commands.
