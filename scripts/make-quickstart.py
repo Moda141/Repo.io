@@ -14,16 +14,14 @@ for name, svc in doc["services"].items():
     img = svc.get("image", "")
     if img.startswith("ghcr.io/moda141/repoio-"):
         svc["image"] = img.rsplit(":", 1)[0] + ":${REPOIO_VERSION:-" + version + "}"
-# Next to the downloaded file, the certs folder is ./certs
-doc["services"]["airflow"]["volumes"] = ["${REPOIO_CERTS_DIR:-./certs}:/opt/repoio/certs:ro"]
 header = f"""# Repo.io quickstart {version} — one file, one command:
 #   1. Download this file:  curl -sSLO https://github.com/Moda141/Repo.io/releases/download/{version}/docker-compose.yml
 #   2. Start everything:    docker compose up -d        (first start pulls the images; give it a few minutes)
 #   3. Open the console:    http://localhost:8585 and sign in with admin / admin — you are asked for a new password.
 # Needs Docker with about 12 GB of memory. Ports are bound to 127.0.0.1 only. For a laptop trial, not production.
 # Live SAP C4C pull: set C4C_BASE_URL, C4C_USERNAME and C4C_PASSWORD (a read-only technical user) before step 2,
-# then turn on the DAG in Airflow (http://localhost:8081). On a company network that inspects HTTPS, put its root
-# certificate (.crt, .pem or .cer) in a certs folder next to this file.
+# then turn on the DAG in Airflow (http://localhost:8081). On a company network that inspects HTTPS, also set
+# C4C_CA_CERTIFICATE to the network's root certificate.
 """
 out = root / "docker/quickstart/docker-compose.yml"
 out.write_text(header + yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")

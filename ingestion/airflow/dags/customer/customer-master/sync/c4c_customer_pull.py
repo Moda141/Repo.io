@@ -26,7 +26,7 @@ def c4c_customer_pull():
     @task
     def pull() -> dict:
         from confluent_kafka import Producer
-        from repoio_ingest.c4c import odata_root
+        from repoio_ingest.c4c import ca_bundle, odata_root
         from repoio_ingest.mapping import envelope, load_mapping, map_rows
 
         # The tenant address, the service root or a pasted collection URL all work.
@@ -42,14 +42,18 @@ def c4c_customer_pull():
         rows, header = [], None
         session = requests.Session()
         session.auth = (user, password)
+        # Certificate checks always on; on a network that inspects HTTPS the connection carries its root certificate.
+        bundle = ca_bundle(os.environ.get("C4C_CA_CERTIFICATE", ""))
+        if bundle:
+            session.verify = bundle
         while url:
             try:
                 r = session.get(url, timeout=120)
             except requests.exceptions.SSLError as e:
                 raise RuntimeError(
-                    "The C4C certificate is not trusted from inside the container. On a company network that inspects "
-                    "HTTPS, put the network's root certificate (.crt, .pem or .cer, from IT or the browser's padlock) "
-                    "in the certs folder next to docker-compose.yml and run docker compose up -d again.") from e
+                    "The C4C certificate is not trusted. On a company network that inspects HTTPS, set C4C_CA_CERTIFICATE "
+                    "in .env to the network's root certificate (from IT, or the browser's padlock: the top of the "
+                    "certificate chain, exported as Base-64) and run docker compose up -d again.") from e
             if r.status_code == 401:
                 raise RuntimeError("C4C refused the sign-in: check C4C_USERNAME and C4C_PASSWORD.")
             r.raise_for_status()
