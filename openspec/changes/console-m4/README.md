@@ -23,3 +23,21 @@ by an API call.
 - Production build in Docker; Playwright run in CI signs in, uploads a C4C export, waits for golden records, opens a
   record, creates and approves a change request — in Arabic and English.
 - Every route of the prototype opens in the console without a console error.
+
+## Delivery (2026-11-29, in progress)
+
+Decision (Mohamed, 2026-11-29): the console looks exactly like the approved prototype. Every prototype page, view and
+control is kept unchanged; only the data source changes.
+
+- `util/live.js` fills the prototype's models from the APIs; configuration kept from the prototype is in
+  `model/config` (`tools/split_config.py`); no sample record is shipped.
+- Pages on the APIs: sign-in, Home, Domain management, Golden records list and record (six domains), Templates
+  catalog and request form (model templates per domain until the template studio slice), Open change requests,
+  Request page, Match detection, Quarantine, User management, Audit log, Data jobs (uploads), Connections (the
+  upload channel and the C4C pull only; the hub is M9).
+- New APIs for these pages: `GET /api/v1/schemas/{domain}?resolved=true`, `/api/v1/stewardship/{domain}/pairs|quarantine`
+  (list, decide; applied by the mastering job from `steward_action`, Flyway V4), `GET /api/v1/audit`.
+- Every other page keeps its layout, starts empty and shows a strip with its milestone (`model/pages.json`).
+- Verified in CI (`trial-e2e`): the Playwright run signs in and opens every page in English and Arabic on the
+  running stack with no page error, reading golden records of three domains, the record page, requests, the
+  request form, users, uploads and Connections.
