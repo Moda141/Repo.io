@@ -23,7 +23,8 @@ from pyspark.sql import functions as F
 from .domain import DOMAINS, Domain
 from .dq import Gate
 from .match import blocking_values, cluster, match_cols, score
-from .model import effective, to_record
+from .model import attributes, effective, extend, names, to_record
+from .model import model_domain as typed_domain
 from .survivorship import changes, survive
 
 ENV = os.environ.get
@@ -114,8 +115,21 @@ def _gate(st: dict) -> Gate:
 
 
 def model_domain(d: Domain, st: dict) -> Domain:
-    """The domain with the model's configuration (columns and tables stay those of the whole contract)."""
-    return Domain(name=d.name, cfg=st["cfg"], prefix=d.prefix, scalars=d.scalars, lists=d.lists, structs=d.structs)
+    """The domain with the model's configuration and attribute types (the tables keep every column ever added)."""
+    return typed_domain(d, st["cfg"], st["cfg"]["attributes"])
+
+
+def evolve(s: SparkSession, d: Domain) -> list[str]:
+    """Adds the columns of new attributes to the staged, quarantine and golden tables (Iceberg schema evolution: a
+    metadata change). Columns are never dropped (openspec/changes/repository-attributes, rule 7)."""
+    added = []
+    for table in (f"lake.staged.{d.name}", f"lake.quarantine.{d.name}", f"lake.golden.{d.name}"):
+        have = {f.name for f in s.table(table).schema.fields}
+        missing = [c for c in d.scalar_cols if c not in have]
+        if missing:
+            s.sql(f"ALTER TABLE {table} ADD COLUMNS ({', '.join(f'{c} STRING' for c in missing)})")
+            added += [f"{table}.{c}" for c in missing]
+    return added
 
 
 def restrict(d: Domain, values: dict) -> dict:
@@ -505,9 +519,14 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
                 started.add(name)
                 print(f"repoio: {name} has a repository; its queries started", flush=True)
             old = SETUP.get(name) or {}
-            if new.get("model"):
+            if new.get("model") and new.get("stamp") != old.get("stamp"):
+                extend(D[name], attributes(D[name], new["model"]))
+                with GOLDEN_LOCK:  # after a restart too: the columns of the model's attributes exist before staging
+                    added = evolve(s, D[name])
+                if added:
+                    print(f"repoio: {name} tables gained columns {', '.join(added)}", flush=True)
                 new["cfg"] = effective(D[name], new["model"])
-                new["attributes"] = new["model"]["attributes"]
+                new["attributes"] = names(new["cfg"]["attributes"])
             if new.get("stamp") != old.get("stamp"):
                 SETUP[name] = new
                 if new.get("cfg"):

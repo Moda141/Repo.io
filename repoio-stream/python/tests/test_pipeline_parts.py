@@ -105,18 +105,22 @@ def test_survivorship_priority_change_log_and_spark_shapes():
     assert not [x for x in changes(dict(g, final_stages=np.array(["P1"])), g, C) if x[0] == "final_stages"]
 
 
-# ---------------------------------------------------------------- the user's model (model-driven-mastering)
-from repoio_stream.model import catalogue, effective, to_record, validate  # noqa: E402
+# ---------------------------------------------------------------- the user's model (model-driven-mastering, ADR-0028)
+from repoio_stream.model import (attributes, effective, extend, model_domain, names, suggestions,  # noqa: E402
+                                 to_record, validate)
 
+# A model saved before ADR-0028: attribute paths, read as the suggestions of the same columns
 MODEL = {"name": "Customers", "version": 1, "attributes": ["name", "mobile1", "address.stateId"],
          "required": ["address.stateId"], "comparisons": ["name_norm", "phone_key", "state_id", "email"],
          "autoMerge": 0.9, "review": 0.7, "sourcePriority": ["c4c", "excel"]}
 
 
-def test_catalogue_lists_contract_attributes_with_their_paths():
-    paths = {a["path"] for a in catalogue(C)}
-    assert {"name", "mobile1", "address.stateId", "finalStages"} <= paths
-    assert "salesAreas" not in paths  # struct lists are not mappable in this change
+def test_suggestions_are_the_contract_fields_with_their_type_and_sensitivity():
+    sug = {a["name"]: a for a in suggestions(C)}
+    assert {"name", "mobile1", "state_id"} <= set(sug) and "sales_areas" not in sug
+    assert sug["name"]["type"] == "name" and sug["state_id"]["path"] == "address.stateId"
+    assert sug["national_id"]["sensitivity"] == "restricted" and sug["mobile1"]["sensitivity"] == "confidential"
+    assert sug["mobile1"]["mask"] == "phone" and sug["name"]["sensitivity"] == "none"
 
 
 def test_effective_config_follows_the_model():
@@ -131,8 +135,8 @@ def test_effective_config_follows_the_model():
 
 def test_a_raw_c4c_record_becomes_the_models_record():
     raw = {"ObjectID": "00163E", "Name": "مكتبة الشروق", "Mobile": "01001234567", "StateCode": "01", "Fax": "x", "Email": "a@b.co"}
-    mapping = {"name": "Name", "mobile1": "Mobile", "address.stateId": "StateCode", "email": "Email"}
-    rec = to_record(C, raw, mapping, MODEL["attributes"])
+    mapping = {"name": "Name", "mobile1": "Mobile", "address.stateId": "StateCode", "email": "Email"}  # a flow saved by path
+    rec = to_record(C, raw, mapping, names(attributes(C, MODEL)))
     assert rec == {"name": "مكتبة الشروق", "mobile1": "01001234567", "address": {"stateId": "01"}}  # email not in the model
     s = C.standardise(rec)
     assert s["state_id"] == "01" and s["phone_key"] == "+201001234567" and s["email"] is None
@@ -141,9 +145,46 @@ def test_a_raw_c4c_record_becomes_the_models_record():
 def test_validate_refuses_models_that_cannot_master():
     assert validate(C, MODEL) == []
     assert any("name attribute" in p for p in validate(C, dict(MODEL, attributes=["mobile1"])))
-    assert any("Unknown attribute" in p for p in validate(C, dict(MODEL, attributes=["name", "shoeSize"])))
     assert any("below" in p for p in validate(C, dict(MODEL, review=0.95)))
     assert any("comparison" in p for p in validate(C, dict(MODEL, comparisons=["email"])))
+
+
+# The user's own attributes: names, types and sensitivity he chose (openspec/changes/repository-attributes)
+OWN = {"name": "Mine", "version": 2, "required": ["governorate"], "comparisons": [], "autoMerge": 0.9, "review": 0.7,
+       "attributes": [
+           {"name": "customer_name", "en": "Customer", "ar": "العميل", "type": "name", "sensitivity": "none", "mask": "full"},
+           {"name": "governorate", "en": "Governorate", "ar": "المحافظة", "type": "code", "sensitivity": "none", "mask": "full"},
+           {"name": "tax_no", "en": "Tax no.", "ar": "الرقم الضريبي", "type": "digits", "sensitivity": "restricted", "mask": "last4"},
+           {"name": "mobile1", "en": "Mobile", "ar": "موبايل", "type": "text", "sensitivity": "none", "mask": "full"}]}
+
+
+def test_the_users_own_attributes_master_records():
+    d = Domain.load("customer", CONFIG)
+    assert validate(d, OWN) == []
+    assert sorted(extend(d, attributes(d, OWN))) == ["customer_name", "governorate", "tax_no"]  # mobile1 is a contract column
+    cfg = effective(d, OWN)
+    assert cfg["name_field"] == "customer_name" and cfg["block_field"] is None
+    cmp_ = {c["column"] for c in cfg["match"]["comparisons"]}
+    assert cmp_ == {"name_norm", "governorate", "tax_no"}  # mobile1 is text here: no phone comparison
+    assert {"name_block", "tax_no"} <= set(cfg["match"]["blocking"]) and "phone_key" not in cfg["match"]["blocking"]
+    assert {e["column"] for e in cfg["dq"]["expectations"] if e["severity"] == "hold"} == {"customer_name", "governorate"}
+    raw = {"id": "7", "Client": "مكتبة النور", "Gov": "01", "Tax": "123-456-789", "Mob": "01001234567"}
+    rec = to_record(d, raw, {"customer_name": "Client", "governorate": "Gov", "tax_no": "Tax", "mobile1": "Mob"},
+                    names(cfg["attributes"]))
+    assert rec == {"customer_name": "مكتبة النور", "governorate": "01", "tax_no": "123-456-789", "mobile1": "01001234567"}
+    out = model_domain(d, cfg, cfg["attributes"]).standardise(rec)
+    assert out["tax_no"] == "123456789" and out["mobile1"] == "01001234567" and out["phone_key"] is None
+    assert out["name_norm"] and out["name"] is None
+
+
+def test_validate_checks_the_users_attribute_definitions():
+    bad = lambda **kw: dict(OWN, attributes=OWN["attributes"][:1] + [dict(OWN["attributes"][1], **kw)])  # noqa: E731
+    assert any("Technical name" in p for p in validate(C, bad(name="Gov Name")))
+    assert any("used by the platform" in p for p in validate(C, bad(name="master_id")))
+    assert any("unknown type" in p for p in validate(C, bad(type="money")))
+    assert any("unknown sensitivity" in p for p in validate(C, bad(sensitivity="secret")))
+    assert any("Only one attribute can be the name" in p for p in validate(C, bad(type="name")))
+    assert any("Two attributes" in p for p in validate(C, bad(name="customer_name")))
 
 
 # ---------------------------------------------------------------- bounded matching (golden records read by blocking key)
