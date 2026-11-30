@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 
 import pendulum
 import requests
-from airflow.sdk import Variable, dag, get_current_context, task
+from airflow.sdk import Param, Variable, dag, get_current_context, task
 
 WATERMARK = "c4c_customer_pull_watermark"
 RESUME = "c4c_customer_pull_resume"
@@ -26,13 +26,16 @@ SOURCE = "c4c"
 
 @dag(dag_id=DAG_ID, schedule=timedelta(minutes=15),
      start_date=pendulum.datetime(2026, 11, 1, tz="UTC"), catchup=False, max_active_runs=1,
-     is_paused_upon_creation=True, tags=["domain:customer", "kind:sync", "source:c4c"])
+     is_paused_upon_creation=True, tags=["domain:customer", "kind:sync", "source:c4c"],
+     # Optional: "Trigger DAG" asks for it; empty reads every changed account. C4C_MAX_RECORDS sets it for scheduled runs.
+     params={"max_records": Param(None, type=["null", "integer"], minimum=0, title="Number of records",
+                                  description="Read at most this many accounts in this run (empty: all of them).")})
 def c4c_customer_pull():
     @task
     def pull() -> dict:
         import psycopg
         from confluent_kafka import Producer
-        from repoio_ingest.c4c import ca_bundle, collection_pages, odata_root
+        from repoio_ingest.c4c import ca_bundle, collection_pages, odata_root, record_limit
         from repoio_ingest.raw import RowError, add_progress, envelope, has_repository, note, record_fields, start_batch
 
         # The tenant address, the service root or a pasted collection URL all work.
@@ -52,6 +55,11 @@ def c4c_customer_pull():
         # An interrupted pull continues where it stopped, with the same window and batch.
         resume = json.loads(Variable.get(RESUME, default="null") or "null")
         ctx = get_current_context()
+        # An optional cap for this run (trigger form), else for every run (C4C_MAX_RECORDS); a capped run is a sample:
+        # it does not move the watermark, so the next full run still reads everything.
+        limit = record_limit((ctx.get("params") or {}).get("max_records")) or record_limit(os.environ.get("C4C_MAX_RECORDS"))
+        if limit:
+            page_size = min(page_size, limit)
         run_url = (os.environ.get("REPOIO_AIRFLOW_URL", "http://localhost:8081").rstrip("/")
                    + f"/dags/{DAG_ID}/runs/{ctx['run_id']}")
         if resume:
@@ -64,7 +72,8 @@ def c4c_customer_pull():
             started = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             skip, batch = 0, str(uuid.uuid4())
             with psycopg.connect(dsn, autocommit=True) as conn:
-                start_batch(conn, batch, "customer", SOURCE, "pull", "airflow", run_url=run_url)
+                start_batch(conn, batch, "customer", SOURCE, "pull", "airflow", run_url=run_url,
+                            file_name=f"first {limit} records" if limit else None)
         session = requests.Session()
         session.auth = (user, password)
         # Certificate checks always on; on a network that inspects HTTPS the connection carries its root certificate.
@@ -91,8 +100,12 @@ def c4c_customer_pull():
         try:
             # Every page is published on its own, so 950K accounts never sit in memory at once; after each page the
             # position is saved, and the watermark moves only when the whole collection was read.
+            read = skip
             for next_skip, items in collection_pages(get, base, "CorporateAccountCollection",
                                                      f"{changed_field} ge datetimeoffset'{since}'", page_size, skip):
+                if limit and read + len(items) > limit:
+                    items = items[: max(0, limit - read)]
+                read += len(items)
                 fields: dict[str, str] = {}
                 errors: list[RowError] = []
                 published = 0
@@ -118,15 +131,18 @@ def c4c_customer_pull():
                     add_progress(conn, batch, len(items), published, errors)
                     record_fields(conn, "customer", SOURCE, fields)
                 Variable.set(RESUME, json.dumps({"since": since, "started": started, "skip": next_skip, "batch": batch}))
+                if limit and read >= limit:
+                    break
         except Exception:
             with psycopg.connect(dsn, autocommit=True) as conn:
                 conn.execute("UPDATE ingest_batch SET status = 'failed', finished_at = now() WHERE id = %s", (batch,))
             raise
-        Variable.set(WATERMARK, started)
+        if not limit:
+            Variable.set(WATERMARK, started)
         Variable.set(RESUME, "null")
         with psycopg.connect(dsn, autocommit=True) as conn:
             conn.execute("UPDATE ingest_batch SET status = 'published', finished_at = now() WHERE id = %s", (batch,))
-        return {"accounts": accounts, "batchId": batch}
+        return {"accounts": accounts, "batchId": batch, "limit": limit}
 
     pull()
 

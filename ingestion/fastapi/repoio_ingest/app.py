@@ -109,16 +109,19 @@ def _check(domain: str, source: str) -> None:
 
 
 @app.post("/ingest/v1/{domain}/files")
-async def upload_file(domain: str, source: str = "excel", key: str | None = None, file: UploadFile = File(...),
-                      me: dict = Depends(current_user)):
+async def upload_file(domain: str, source: str = "excel", key: str | None = None, limit: int | None = None,
+                      file: UploadFile = File(...), me: dict = Depends(current_user)):
     """A sheet (.xlsx/.csv) as it is: every column kept under its own name. `key` names the column that identifies a
-    record (default: the first column); `source` names the source system (default excel)."""
+record (default: the first column); `source` names the source system (default excel); `limit`, optional, keeps
+    only the first rows."""
+    if limit is not None and limit < 0:
+        raise Problem(400, "bad_limit", "The number of records cannot be negative.")
     _check(domain, source)
     content = await file.read(MAX_BYTES + 1)
     if len(content) > MAX_BYTES:
         raise Problem(413, "file_too_large", f"The file is larger than {MAX_BYTES // (1024 * 1024)} MB.")
     try:
-        recs = from_rows(read_table(content, file.filename or ""), key)
+        recs = from_rows(read_table(content, file.filename or ""), key, limit or None)
     except (UnreadableFile, BadKey) as e:
         raise Problem(400, "bad_file", str(e)) from e
     return _publish(recs, str(uuid.uuid4()), "upload", source, file.filename, me["user"]["username"], domain)

@@ -34,7 +34,7 @@ sap.ui.define([
 
 		var m = new JSONModel({
 			fileName: "", kind: "", replace: false, header: true, missing: "null", delimiter: "auto", other: "", encoding: "utf-8",
-			sheets: [], sheet: "", domain: withRepo[0] || "", source: "excel", key: 0, table: withRepo[0] ? "raw." + withRepo[0] : "", showing: "", detected: "",
+			sheets: [], sheet: "", domain: withRepo[0] || "", source: "excel", key: 0, limit: "", table: withRepo[0] ? "raw." + withRepo[0] : "", showing: "", detected: "",
 			total: 0, cols: [], rows: [], ready: false, issues: withRepo.length ? "" : T("p.imp.noRepo"), busy: false
 		});
 		var state = { buffer: null, text: "", xlsx: null, matrix: [] };
@@ -63,6 +63,7 @@ sap.ui.define([
 			var cols = m.getProperty("/cols"), issues = [];
 			if (!m.getProperty("/domain")) { issues.push(T("p.imp.noRepo")); }
 			if (!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(m.getProperty("/source") || "")) { issues.push(T("p.imp.badSource")); }
+			if (!/^\d*$/.test(String(m.getProperty("/limit") || "").trim())) { issues.push(T("p.imp.badLimit")); }
 			m.setProperty("/issues", issues.join(" "));
 			m.setProperty("/ready", cols.length > 0 && m.getProperty("/total") > 0 && !issues.length);
 		};
@@ -147,7 +148,7 @@ sap.ui.define([
 				file = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" });
 			m.setProperty("/busy", true);
 			sap.ui.require(["repoio/console/util/live"], function (Live) {
-				Live.upload(d, m.getProperty("/source"), file, name, cols[m.getProperty("/key")].name).then(function (b) {
+				Live.upload(d, m.getProperty("/source"), file, name, cols[m.getProperty("/key")].name, parseInt(m.getProperty("/limit"), 10) || null).then(function (b) {
 					m.setProperty("/busy", false);
 					oDlg.close();
 					var errs = (b.errors || []).slice(0, 8).map(function (e) { return T("p.imp.err", [e.line, e.field || "", ar && e.messageAr ? e.messageAr : e.message]); }).join("\n");
@@ -179,6 +180,8 @@ sap.ui.define([
 				return new Item({ key: d, text: x ? (ar ? x.name : x.en) : d });
 			}) });
 		var oSource = new Input({ width: "9rem", value: "{imp>/source}", valueLiveUpdate: true, liveChange: validate, placeholder: "excel" }).addStyleClass("repoioMono");
+		// Optional: only the first rows (a sample); empty sends every row
+		var oLimit = new Input({ width: "7rem", value: "{imp>/limit}", valueLiveUpdate: true, liveChange: validate, type: "Number", placeholder: T("p.imp.allRows") });
 
 		var oDlg = new Dialog({
 			title: T("imp.title"), contentWidth: "64rem", resizable: true, draggable: true, busy: "{imp>/busy}", busyIndicatorDelay: 0,
@@ -197,7 +200,8 @@ sap.ui.define([
 					new HBox({ alignItems: "Center", visible: "{= ${imp>/kind} === 'xlsx' }", items: [lbl("imp.sheet", oSheet), oSheet] }).addStyleClass("repoioImpOpt"),
 					new HBox({ alignItems: "Center", items: [lbl("imp.target", oDomain), oDomain,
 						new Text({ text: "→ {imp>/table}" }).addStyleClass("repoioMono sapUiTinyMarginBegin")] }).addStyleClass("repoioImpOpt"),
-					new HBox({ alignItems: "Center", items: [lbl("p.imp.source", oSource), oSource] }).addStyleClass("repoioImpOpt")
+					new HBox({ alignItems: "Center", items: [lbl("p.imp.source", oSource), oSource] }).addStyleClass("repoioImpOpt"),
+					new HBox({ alignItems: "Center", items: [lbl("p.imp.limit", oLimit), oLimit] }).addStyleClass("repoioImpOpt")
 				] }).addStyleClass("sapUiSmallMarginTop"),
 				new HBox({ alignItems: "Center", justifyContent: "SpaceBetween", items: [
 					new Label({ text: T("imp.preview"), showColon: true }),

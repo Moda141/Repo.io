@@ -80,3 +80,16 @@ def collection_pages(get, base: str, collection: str, odata_filter: str, page_si
             url = d.get("__next")
         if window < page_size:
             return
+
+
+def record_limit(value) -> int | None:
+    """An optional cap on how many records one run reads (a test, a first look). Empty or 0 means no cap."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    try:
+        n = int(str(value).strip())
+    except ValueError as e:
+        raise ValueError(f"The number of records must be a whole number, not {value!r}.") from e
+    if n < 0:
+        raise ValueError("The number of records cannot be negative.")
+    return n or None

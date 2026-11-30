@@ -60,6 +60,11 @@ jobs:
       - run: docker compose -f docker/compose/dev.yml build
       - run: docker compose -f docker/compose/dev.yml up -d
       - run: ./scripts/e2e-trial.sh
+      - name: the C4C pull DAG loads in Airflow (no import errors)
+        run: |
+          docker compose -f docker/compose/dev.yml exec -T airflow airflow dags list-import-errors -o plain | tee /tmp/dag-errors.txt
+          ! grep -q "c4c_customer_pull" /tmp/dag-errors.txt
+          docker compose -f docker/compose/dev.yml exec -T airflow airflow dags list -o plain | grep -q c4c_customer_pull
       - name: memory the stack uses after the trial (the quick start asks for 8 GB)
         run: |
           docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}'

@@ -29,3 +29,18 @@ def test_the_same_record_twice_has_the_same_idempotency_key():
     a = envelope("excel", "1001", {"Name": "x"}, "b1", "upload", "t1", "customer")
     b = envelope("excel", "1001", {"Name": "x"}, "b2", "upload", "t2", "customer")
     assert a["idempotencyKey"] == b["idempotencyKey"] and a["sourceKey"] == "excel:1001"
+
+
+def test_an_optional_limit_keeps_only_the_first_rows():
+    r = from_rows(ROWS, limit=2)
+    assert r.total_rows == 2 and list(r.records) == ["1001"] and [e.line for e in r.errors] == [3]
+    assert from_rows(ROWS, limit=None).total_rows == 3
+
+
+def test_the_record_limit_is_optional_and_checked():
+    from repoio_ingest.c4c import record_limit
+    assert record_limit(None) is None and record_limit("") is None and record_limit(0) is None
+    assert record_limit("500") == 500 and record_limit(20) == 20
+    for bad in ("ten", -1):
+        with pytest.raises(ValueError):
+            record_limit(bad)

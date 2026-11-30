@@ -36,8 +36,9 @@ class BadKey(ValueError):
     pass
 
 
-def from_rows(rows: list[list[str]], key: str | None = None) -> Records:
-    """A table (first row = header) → one record per key, every column kept under its own name."""
+def from_rows(rows: list[list[str]], key: str | None = None, limit: int | None = None) -> Records:
+    """A table (first row = header) → one record per key, every column kept under its own name. `limit` keeps only the
+    first data rows (an optional cap for a test)."""
     if not rows or not any(h.strip() for h in rows[0]):
         raise BadKey("The file has no header row.")
     header = [h.strip() for h in rows[0]]
@@ -46,6 +47,10 @@ def from_rows(rows: list[list[str]], key: str | None = None) -> Records:
     if want not in names:
         raise BadKey(f"The file has no column named {key!r}. Columns: {', '.join(h for h in header if h)}.")
     k = names.index(want)
+    body = [r for r in rows[1:] if any(str(c).strip() for c in r)]
+    if limit:
+        body = body[:limit]
+    rows = [rows[0], *body]
     out = Records(total_rows=len(rows) - 1, key=header[k])
     for n, row in enumerate(rows[1:], start=2):
         if not any(str(c).strip() for c in row):

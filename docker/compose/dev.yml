@@ -220,6 +220,8 @@ services:
       C4C_PASSWORD: ${C4C_PASSWORD:-}
       # Root certificate of a network that inspects HTTPS (PEM text or a file path); checks stay on.
       C4C_CA_CERTIFICATE: ${C4C_CA_CERTIFICATE:-}
+      # Optional: read at most this many accounts per run (a sample); empty reads every changed account
+      C4C_MAX_RECORDS: ${C4C_MAX_RECORDS:-}
     ports: ["127.0.0.1:8081:8080"]
     depends_on:
       postgres: {condition: service_healthy}

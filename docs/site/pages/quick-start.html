@@ -23,7 +23,7 @@ curl -sSLO {{REPO}}/releases/download/v0.5.1/docker-compose.yml</code></pre>
 <li><b>Create its model</b>
 <p>Open <b>Models &amp; rules</b> and <b>Create model</b> for the repository. On <b>Attributes</b>, tick the attributes the golden records keep and the ones that are required; on <b>Match</b>, switch the comparisons on or off.</p></li>
 <li><b>Load a source as it is</b>
-<p>Open <b>Connections</b>, select <b>CSV / Excel uploads</b> and choose <b>Upload</b>. Pick the domain, mark the column that identifies a record and name the source (for example <code>excel</code>). Every column is kept under its own name. A SAP C4C pull arrives the same way (see below).</p></li>
+<p>Open <b>Connections</b>, select <b>CSV / Excel uploads</b> and choose <b>Upload</b>. Pick the domain, mark the column that identifies a record and name the source (for example <code>excel</code>). Every column is kept under its own name. <b>Number of records</b> is optional: fill it to send only the first rows as a sample, leave it empty to send them all. A SAP C4C pull arrives the same way (see below).</p></li>
 <li><b>Map the source and publish</b>
 <p>Open <b>Data sync</b>, create a flow from the source into the repository, map each attribute to a source field in the projection and <b>Deploy</b>. Back in <b>Models &amp; rules</b>, <b>Submit</b> publishes the model and assigns it to the repository. The records already received are merged; a minute or two later the golden records appear under <b>Golden records</b> with exactly the model's attributes.</p></li>
 </ol>
@@ -45,6 +45,7 @@ curl -sSLO {{REPO}}/releases/download/v0.5.1/docker-compose.yml</code></pre>
 C4C_USERNAME=...
 C4C_PASSWORD=...</code></pre>
 <pre data-lang="bash"><code>docker compose up -d</code></pre>
+<p>To read only a sample, add <code>C4C_MAX_RECORDS=1000</code> to <code>.env</code> (every run reads at most that many accounts), or in Airflow choose <b>Trigger</b> on the DAG and fill <b>Number of records</b> for that run only. Leave it empty to read every account. A run with a number does not move the pull's starting point, so the next full run still reads everything.</p>
 <p>The pull needs a repository in the customer domain. Each run is listed under <b>Data jobs</b> with a link to its Airflow run, and the C4C fields it saw are offered in <b>Data sync</b> as <code>customer.c4c</code>.</p>
 <p><code>C4C_BASE_URL</code> takes the tenant address (<code>https://myXXXXXX.crm.ondemand.com</code>) or the OData service root; a collection URL copied from the browser works too.</p>
 <h3>On a company network that inspects HTTPS</h3>
