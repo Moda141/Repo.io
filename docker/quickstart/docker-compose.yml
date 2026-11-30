@@ -1,5 +1,5 @@
-# Repo.io quickstart v0.5.0 — one file, one command:
-#   1. Download this file:  curl -sSLO https://github.com/Moda141/Repo.io/releases/download/v0.5.0/docker-compose.yml
+# Repo.io quickstart v0.5.2 — one file, one command:
+#   1. Download this file:  curl -sSLO https://github.com/Moda141/Repo.io/releases/download/v0.5.2/docker-compose.yml
 #   2. Start everything:    docker compose up -d        (first start pulls the images; give it a few minutes)
 #   3. Open the console:    http://localhost:8585 and sign in with admin / admin — you are asked for a new password.
 # Needs Docker with about 12 GB of memory. Ports are bound to 127.0.0.1 only. For a laptop trial, not production.
@@ -215,7 +215,7 @@ services:
       timeout: 5s
       retries: 40
   repoio-service:
-    image: ghcr.io/moda141/repoio-service:${REPOIO_VERSION:-v0.5.0}
+    image: ghcr.io/moda141/repoio-service:${REPOIO_VERSION:-v0.5.2}
     depends_on:
       postgres:
         condition: service_healthy
@@ -230,7 +230,7 @@ services:
     ports:
     - 127.0.0.1:8586:8586
   repoio-console:
-    image: ghcr.io/moda141/repoio-console:${REPOIO_VERSION:-v0.5.0}
+    image: ghcr.io/moda141/repoio-console:${REPOIO_VERSION:-v0.5.2}
     ports:
     - 127.0.0.1:8585:8080
     depends_on:
@@ -239,7 +239,7 @@ services:
       repoio-ingest:
         condition: service_started
   repoio-ingest:
-    image: ghcr.io/moda141/repoio-ingest:${REPOIO_VERSION:-v0.5.0}
+    image: ghcr.io/moda141/repoio-ingest:${REPOIO_VERSION:-v0.5.2}
     environment:
       REPOIO_SERVICE_URL: http://repoio-service:8585
       REPOIO_KAFKA_BOOTSTRAP: kafka:9092
@@ -254,7 +254,7 @@ services:
       repoio-service:
         condition: service_started
   repoio-stream:
-    image: ghcr.io/moda141/repoio-stream:${REPOIO_VERSION:-v0.5.0}
+    image: ghcr.io/moda141/repoio-stream:${REPOIO_VERSION:-v0.5.2}
     environment:
       REPOIO_S3_ENDPOINT: http://seaweedfs:8333
       REPOIO_S3_ACCESS_KEY: ${REPOIO_S3_ACCESS_KEY:-repoio-local}
@@ -279,7 +279,7 @@ services:
         condition: service_started
     restart: unless-stopped
   airflow:
-    image: ghcr.io/moda141/repoio-airflow:${REPOIO_VERSION:-v0.5.0}
+    image: ghcr.io/moda141/repoio-airflow:${REPOIO_VERSION:-v0.5.2}
     command:
     - standalone
     environment:
@@ -287,7 +287,8 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: 'False'
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__PARALLELISM: '4'
-      AIRFLOW__API__WORKERS: '1'
+      AIRFLOW__API__WORKERS: '2'
+      AIRFLOW__WORKERS__EXECUTION_API_TIMEOUT: '60'
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: 'True'
       REPOIO_KAFKA_BOOTSTRAP: kafka:9092
       REPOIO_DB_DSN: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/repoio
@@ -295,6 +296,7 @@ services:
       C4C_USERNAME: ${C4C_USERNAME:-}
       C4C_PASSWORD: ${C4C_PASSWORD:-}
       C4C_CA_CERTIFICATE: ${C4C_CA_CERTIFICATE:-}
+      C4C_MAX_RECORDS: ${C4C_MAX_RECORDS:-}
     ports:
     - 127.0.0.1:8081:8080
     depends_on:

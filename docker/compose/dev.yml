@@ -210,7 +210,10 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__PARALLELISM: "4"
-      AIRFLOW__API__WORKERS: "1"
+      # Two API workers: one serves the web UI, the other answers running tasks (heartbeats, Variables); with one,
+      # a busy UI on a laptop made tasks time out at the 5 s default ("Could not reach the Execution API server").
+      AIRFLOW__API__WORKERS: "2"
+      AIRFLOW__WORKERS__EXECUTION_API_TIMEOUT: "60"
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
       REPOIO_KAFKA_BOOTSTRAP: kafka:9092
       # Pull runs and the source fields they saw are recorded in the control plane (Data jobs, Data sync)
