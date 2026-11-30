@@ -1,8 +1,8 @@
 # Change · Customer production: the full cycle for one domain
 
-Author: Mohamed · Status: **proposed 2026-11-30** — scope decided by Mohamed ("هنبني الـ production على scale الـ
+Author: Mohamed · Status: **approved 2026-11-30** — scope and decisions by Mohamed ("هنبني الـ production على scale الـ
 customer بس الـ full cycle، بعد ما نخلص الـ test على Docker"; write-back to C4C included; on-premises Kubernetes or
-AKS; Entra ID from the start). Open decisions are listed at the end and need confirmation before their part is built.
+AKS; Entra ID from the start; decisions below).
 Target: the Customer slices of M2, M3, M5, M6, M7 and M9.
 
 ## Goal
@@ -54,17 +54,25 @@ measured.
 The other domains in production, the MCP server and AI agents, the workflow designer and custom workflows (M7
 beyond the approval flow), write-back to ERP, analytics (M10), the ontology.
 
-## Open decisions (need confirmation)
+## Decisions (Mohamed, 2026-11-30)
 
-1. **Where it runs:** on-premises Kubernetes or AKS — the chart supports both; the secret store and storage class
-   follow the choice. Needed before track 6.
-2. **Object storage in production:** SeaweedFS on premises, or Azure Blob / ADLS on AKS.
-3. **C4C write access:** a technical user with write rights on accounts, and which fields Repo.io may write
-   (the model's attributes, or a narrower list). Needed before track 5.
-4. **Match quality target:** the precision and recall the data owner accepts for automatic merges. Needed before
-   go-live.
-5. **Who besides Claude works on it** (developers, IT for the cluster, stewards for labelling): it sets the order of
-   tracks and the dates.
+1. **Both targets are supported** by the same Helm chart: on-premises Kubernetes (SeaweedFS for objects, the
+   cluster's secret store) and AKS (Azure Blob / ADLS Gen2, Azure Key Vault). **Recommended for production: AKS**
+   with Blob/ADLS, Key Vault and Entra ID workload identity — the identity and secrets are native there, storage and
+   backups are managed, and the operational weight on the team is lower (CLAUDE.md §9). On premises stays a supported
+   install for sites that need it. IT confirms against cost and data-residency policy.
+2. **The fields Repo.io writes to C4C are chosen by the user in the write-back flow**, per flow, from the model's
+   attributes; nothing else is written. IT provides a C4C technical user with write rights on accounts; its
+   password lives in the secret store.
+3. **The auto-merge and review thresholds are set by the user on the model** (Models & rules), as they are today.
+   The platform reports the precision and recall each model version reaches on the labelled pairs, so the
+   threshold is chosen on evidence.
+
+## Needed from outside the code
+
+People, not code, block these steps: IT for the cluster (AKS or on premises), the Entra ID app registration and Key
+Vault access, and the C4C technical user with write rights; stewards to label C4C pairs (track 1). The tracks are
+ordered so that the code waits on them as little as possible.
 
 ## Order
 
