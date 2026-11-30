@@ -101,7 +101,7 @@ async function run(lang) {
   await go("stewardship/models/customer-master");
   await seen(page, lang === "ar" ? /السمات/ : /Attributes/).waitFor({ timeout: 20000 });
   ok("Models & rules lists the model with its attributes tab");
-  await page.locator(".sapMITBText", { hasText: lang === "ar" ? "السمات" : "Attributes" }).first().click();
+  await page.getByRole("tab", { name: lang === "ar" ? /السمات/ : /Attributes/ }).first().click();
   await seen(page, /governorate/).waitFor({ timeout: 20000 });
   await seen(page, lang === "ar" ? /مقيدة/ : /Restricted/).waitFor({ timeout: 20000 });
   ok("the repository's own attribute and an attribute's sensitivity are listed (ADR-0028)");
