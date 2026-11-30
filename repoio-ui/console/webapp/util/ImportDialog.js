@@ -1,25 +1,22 @@
 /*
- * "Import CSV / Excel file" dialog — SAP Datasphere "Import CSV File" layout:
- * file picker, upload options, delimiter, and a data preview whose column headers carry the
- * source name and a target-field mapping. Import sends one batch to raw.<entity>; the server
- * validates every row (rejected rows never enter the batch) — the browser only previews.
+ * "Import CSV / Excel file" dialog — SAP Datasphere "Import CSV File" layout: file picker, upload options, delimiter and
+ * a data preview. The file is kept as it is (openspec/changes/model-driven-mastering): every column under its own
+ * name; the user marks the column that identifies a record and names the source. Fields are mapped to the model in
+ * Data sync. Import sends one batch to raw.<entity>; the server checks every row — the browser only previews.
  */
 sap.ui.define([
 	"sap/m/Dialog", "sap/m/Button", "sap/m/Label", "sap/m/Input", "sap/m/Select", "sap/m/CheckBox", "sap/m/Text",
 	"sap/m/HBox", "sap/m/VBox", "sap/m/Table", "sap/m/Column", "sap/m/ColumnListItem", "sap/m/ScrollContainer",
-	"sap/m/MessageStrip", "sap/m/MessageBox", "sap/ui/core/Item", "sap/ui/unified/FileUploader", "sap/ui/model/json/JSONModel",
+	"sap/m/MessageStrip", "sap/m/MessageBox", "sap/m/RadioButton", "sap/ui/core/Item", "sap/ui/unified/FileUploader", "sap/ui/model/json/JSONModel",
 	"repoio/console/util/tabular"
 ], function (Dialog, Button, Label, Input, Select, CheckBox, Text, HBox, VBox, Table, Column, ColumnListItem, ScrollContainer,
-	MessageStrip, MessageBox, Item, FileUploader, JSONModel, tabular) {
+	MessageStrip, MessageBox, RadioButton, Item, FileUploader, JSONModel, tabular) {
 	"use strict";
 
 	var PREVIEW_ROWS = 50;
-	// The upload targets: an Excel sheet for every domain, and the SAP C4C account export for customers (ingest mappings)
-	var DOMAINS = ["Customer", "CustomerC4C", "Vendor", "Product", "Author", "Employee", "Store"];
-	/* A few common header spellings, so typical files map without clicks. Anything else maps by normalised name. */
-	var SYNONYMS = { name: "business_name", customername: "business_name", accountname: "business_name", vendorname: "business_name",
-		title: "business_name", partnerid: "customer_id", accountid: "customer_id", customerno: "customer_id", supplierid: "vendor_id",
-		vat: "tax_number", taxid: "tax_number", taxno: "tax_number", countrycode: "country", sku: "product_id", itemcode: "product_id" };
+	var DOMAINS = ["customer", "vendor", "product", "author", "employee", "store"];
+	/* Columns that usually identify a record, so the key is pre-selected; the user can pick another. */
+	var KEYS = /^(sourceid|objectid|accountid|id|code|customerid|vendorid|productid|employeeid|storecode|isbn)$/;
 	var norm = function (s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
 
 	/**
@@ -27,28 +24,18 @@ sap.ui.define([
 	 * @param {object} oConn  the file connection entry
 	 * @param {function} fnDone  called with the import summary after a successful import
 	 */
-	function open(oCtrl, oConn, fnDone, oCols) {
+	function open(oCtrl, oConn, fnDone) {
 		var T = oCtrl.text.bind(oCtrl), ar = oCtrl.lang() === "ar";
-		var concepts = oCtrl.data().getProperty("/ontology/concepts") || [];
-		var concept = function (id) { return concepts.filter(function (c) { return c.id === id; })[0]; };
 		var maxMb = parseInt((oConn.props || {}).maxSize, 10) || 25;
-
-		/* Target fields: the business name plus the domain concept's data properties (master_id is assigned by Repo.io). */
-		var targetFields = function (domain) {
-			if (oCols) {
-				// The domain's Excel columns from the ingest API: sourceId and the name are required; a C4C export is mapped on the server
-				if (domain === "CustomerC4C") { return []; }
-				var t = oCols[domain.toLowerCase()] || { columns: [] }, nameKey = domain === "Product" ? "title" : "name";
-				return (t.columns || []).map(function (k) { return { key: k, req: k === "sourceId" || k === nameKey }; });
-			}
-			var c = concept(domain);
-			return [{ key: "business_name", req: true }].concat((c ? c.props : []).filter(function (p) { return p.name !== "master_id"; })
-				.map(function (p) { return { key: p.name, req: !!p.req }; }));
-		};
+		// Only domains with a repository take records (the ingest API refuses the others)
+		var repos = oCtrl.data().getProperty("/repos") || {}, withRepo = DOMAINS.filter(function (d) {
+			return Object.keys(repos).some(function (k) { return repos[k].domainId === d + "s"; });
+		});
 
 		var m = new JSONModel({
 			fileName: "", kind: "", replace: false, header: true, missing: "null", delimiter: "auto", other: "", encoding: "utf-8",
-			sheets: [], sheet: "", domain: "Customer", table: "raw.customer", showing: "", detected: "", total: 0, cols: [], rows: [], targets: [], ready: false, issues: "", busy: false
+			sheets: [], sheet: "", domain: withRepo[0] || "", source: "excel", key: 0, table: withRepo[0] ? "raw." + withRepo[0] : "", showing: "", detected: "",
+			total: 0, cols: [], rows: [], ready: false, issues: withRepo.length ? "" : T("p.imp.noRepo"), busy: false
 		});
 		var state = { buffer: null, text: "", xlsx: null, matrix: [] };
 
@@ -57,17 +44,14 @@ sap.ui.define([
 		oTable.setModel(m, "imp");
 
 		var rebuildTable = function () {
-			var cols = m.getProperty("/cols"), targets = m.getProperty("/targets");
+			var cols = m.getProperty("/cols");
 			oTable.destroyColumns(); oTable.unbindItems();
 			oTable.setWidth(Math.max(cols.length, 1) * 11 + "rem");
 			cols.forEach(function (c, i) {
-				var oSel = new Select({ width: "100%", selectedKey: "{imp>/cols/" + i + "/map}", change: validate,
-					items: [new Item({ key: "", text: T("imp.skip") })].concat(targets.map(function (t) {
-						return new Item({ key: t.key, text: t.key + (t.req ? " *" : "") });
-					})) });
 				oTable.addColumn(new Column({ width: "11rem", header: new VBox({ items: [
 					new Input({ value: c.name, editable: false, width: "100%" }).addStyleClass("repoioImpSrc"),
-					oSel
+					new RadioButton({ groupName: "repoioImpKey", text: T("p.imp.key"), selected: m.getProperty("/key") === i,
+						select: function (e) { if (e.getParameter("selected")) { m.setProperty("/key", i); validate(); } } })
 				] }).addStyleClass("repoioImpHead") }));
 			});
 			oTable.bindItems({ path: "imp>/rows", template: new ColumnListItem({ cells: cols.map(function (c, i) {
@@ -76,12 +60,9 @@ sap.ui.define([
 		};
 
 		var validate = function () {
-			var cols = m.getProperty("/cols"), targets = m.getProperty("/targets"), used = {}, dup = [];
-			cols.forEach(function (c) { if (c.map) { if (used[c.map]) { dup.push(c.map); } used[c.map] = true; } });
-			var missing = targets.filter(function (t) { return t.req && !used[t.key]; }).map(function (t) { return t.key; });
-			var issues = [];
-			if (missing.length) { issues.push(T("imp.missingReq", [missing.join(", ")])); }
-			if (dup.length) { issues.push(T("imp.dupMap", [dup.join(", ")])); }
+			var cols = m.getProperty("/cols"), issues = [];
+			if (!m.getProperty("/domain")) { issues.push(T("p.imp.noRepo")); }
+			if (!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(m.getProperty("/source") || "")) { issues.push(T("p.imp.badSource")); }
 			m.setProperty("/issues", issues.join(" "));
 			m.setProperty("/ready", cols.length > 0 && m.getProperty("/total") > 0 && !issues.length);
 		};
@@ -89,22 +70,18 @@ sap.ui.define([
 		/* Turn the parsed matrix into header + preview rows, and auto-map columns to target fields. */
 		var applyMatrix = function () {
 			var mx = state.matrix, header = m.getProperty("/header"), width = mx.reduce(function (n, r) { return Math.max(n, r.length); }, 0);
-			var head = header && mx.length ? mx[0] : [], body = header ? mx.slice(1) : mx, targets = targetFields(m.getProperty("/domain"));
-			var taken = {};
-			var cols = [];
+			var head = header && mx.length ? mx[0] : [], body = header ? mx.slice(1) : mx;
+			var cols = [], key = 0;
 			for (var i = 0; i < width; i++) {
 				var name = header ? (String(head[i] || "").trim() || T("imp.column", [i + 1])) : T("imp.column", [i + 1]);
-				var n = norm(name), hit = targets.filter(function (t) { return norm(t.key) === n; })[0];
-				var map = hit ? hit.key : (SYNONYMS[n] && targets.some(function (t) { return t.key === SYNONYMS[n]; }) ? SYNONYMS[n] : "");
-				if (map && taken[map]) { map = ""; }
-				if (map) { taken[map] = true; }
-				cols.push({ name: name, map: map });
+				if (!key && KEYS.test(norm(name))) { key = i; }
+				cols.push({ name: name });
 			}
 			var nul = m.getProperty("/missing") === "null" ? "NULL" : "";
-			m.setProperty("/targets", targets);
 			m.setProperty("/cols", cols);
+			m.setProperty("/key", key);
 			m.setProperty("/total", body.length);
-			m.setProperty("/table", "raw." + m.getProperty("/domain").toLowerCase().replace("c4c", ""));
+			m.setProperty("/table", m.getProperty("/domain") ? "raw." + m.getProperty("/domain") : "");
 			m.setProperty("/showing", body.length ? T("imp.showing", [Math.min(body.length, PREVIEW_ROWS), body.length]) : "");
 			m.setProperty("/rows", body.slice(0, PREVIEW_ROWS).map(function (r) {
 				var o = {};
@@ -160,27 +137,21 @@ sap.ui.define([
 			}
 		});
 
-		/* Send the file to the ingest API. An Excel / CSV sheet goes as CSV with the mapped column names (unmapped columns are
-		   left out); a C4C export goes as it is. The server checks every row and answers with the batch. */
+		/* Send the sheet to the ingest API as CSV with every column under its own name (the sheet, delimiter and encoding
+		   chosen here), the key column and the source name. The server checks every row and answers with the batch. */
 		var send = function () {
-			var dom = m.getProperty("/domain"), c4c = dom === "CustomerC4C", d = c4c ? "customer" : dom.toLowerCase(), file, name = m.getProperty("/fileName");
-			if (c4c) {
-				file = new Blob([state.buffer]);
-			} else {
-				var cols = m.getProperty("/cols"), keep = [], mx = state.matrix, header = m.getProperty("/header"), body = header ? mx.slice(1) : mx,
-					q = function (v) { v = v === undefined || v === null ? "" : String(v); return /[",\n\r]/.test(v) ? "\"" + v.replace(/"/g, "\"\"") + "\"" : v; };
-				cols.forEach(function (c, i) { if (c.map) { keep.push(i); } });
-				var lines = [keep.map(function (i) { return q(cols[i].map); }).join(",")].concat(body.map(function (r) { return keep.map(function (i) { return q(r[i]); }).join(","); }));
+			var d = m.getProperty("/domain"), name = m.getProperty("/fileName").replace(/\.[^.]+$/, "") + ".csv",
+				cols = m.getProperty("/cols"), mx = state.matrix, header = m.getProperty("/header"), body = header ? mx.slice(1) : mx,
+				q = function (v) { v = v === undefined || v === null ? "" : String(v); return /[",\n\r]/.test(v) ? "\"" + v.replace(/"/g, "\"\"") + "\"" : v; },
+				lines = [cols.map(function (c) { return q(c.name); }).join(",")].concat(body.map(function (r) { return cols.map(function (c, i) { return q(r[i]); }).join(","); })),
 				file = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" });
-				name = name.replace(/\.[^.]+$/, "") + ".csv";
-			}
 			m.setProperty("/busy", true);
 			sap.ui.require(["repoio/console/util/live"], function (Live) {
-				Live.upload(d, c4c ? "c4c" : "excel", file, name).then(function (b) {
+				Live.upload(d, m.getProperty("/source"), file, name, cols[m.getProperty("/key")].name).then(function (b) {
 					m.setProperty("/busy", false);
 					oDlg.close();
 					var errs = (b.errors || []).slice(0, 8).map(function (e) { return T("p.imp.err", [e.line, e.field || "", ar && e.messageAr ? e.messageAr : e.message]); }).join("\n");
-					MessageBox[b.rejectedRows ? "warning" : "success"](T("p.imp.done", [b.totalRows, b.accounts, b.rejectedRows, "raw." + d]) + (errs ? "\n\n" + errs : ""), { title: T("imp.title") });
+					MessageBox[b.rejectedRows ? "warning" : "success"](T("p.imp.done2", [b.totalRows, b.records, b.rejectedRows, "raw." + d, (b.fields || []).length]) + (errs ? "\n\n" + errs : ""), { title: T("imp.title") });
 					if (fnDone) { fnDone({ rows: b.totalRows, table: "raw." + d, batch: b.batchId, file: name }); }
 				}).catch(function (e) {
 					m.setProperty("/busy", false);
@@ -202,11 +173,12 @@ sap.ui.define([
 				new Item({ key: "iso-8859-1", text: "ISO-8859-1" })] });
 		var oSheet = new Select({ width: "11rem", selectedKey: "{imp>/sheet}", items: { path: "imp>/sheets", template: new Item({ key: "{imp>key}", text: "{imp>key}" }) },
 			change: parse });
-		var oDomain = new Select({ width: "11rem", selectedKey: "{imp>/domain}", change: applyMatrix,
-			items: DOMAINS.filter(function (d) { return oCols || d !== "CustomerC4C"; }).map(function (d) {
-				var c = concept(d);
-				return new Item({ key: d, text: d === "CustomerC4C" ? T("p.imp.c4c") : c ? (ar ? c.nameAr : c.nameEn) : oCols ? T("p.imp.excel", [T("nav.golden" + d + "s")]) : d });
+		var oDomain = new Select({ width: "11rem", selectedKey: "{imp>/domain}", change: function () { m.setProperty("/table", "raw." + m.getProperty("/domain")); validate(); },
+			items: withRepo.map(function (d) {
+				var x = (oCtrl.data().getProperty("/domains") || []).filter(function (y) { return y.key === d; })[0];
+				return new Item({ key: d, text: x ? (ar ? x.name : x.en) : d });
 			}) });
+		var oSource = new Input({ width: "9rem", value: "{imp>/source}", valueLiveUpdate: true, liveChange: validate, placeholder: "excel" }).addStyleClass("repoioMono");
 
 		var oDlg = new Dialog({
 			title: T("imp.title"), contentWidth: "64rem", resizable: true, draggable: true, busy: "{imp>/busy}", busyIndicatorDelay: 0,
@@ -224,7 +196,8 @@ sap.ui.define([
 					new HBox({ alignItems: "Center", visible: "{= ${imp>/kind} !== 'xlsx' }", items: [lbl("imp.encoding", oEnc), oEnc] }).addStyleClass("repoioImpOpt"),
 					new HBox({ alignItems: "Center", visible: "{= ${imp>/kind} === 'xlsx' }", items: [lbl("imp.sheet", oSheet), oSheet] }).addStyleClass("repoioImpOpt"),
 					new HBox({ alignItems: "Center", items: [lbl("imp.target", oDomain), oDomain,
-						new Text({ text: "→ {imp>/table}" }).addStyleClass("repoioMono sapUiTinyMarginBegin")] }).addStyleClass("repoioImpOpt")
+						new Text({ text: "→ {imp>/table}" }).addStyleClass("repoioMono sapUiTinyMarginBegin")] }).addStyleClass("repoioImpOpt"),
+					new HBox({ alignItems: "Center", items: [lbl("p.imp.source", oSource), oSource] }).addStyleClass("repoioImpOpt")
 				] }).addStyleClass("sapUiSmallMarginTop"),
 				new HBox({ alignItems: "Center", justifyContent: "SpaceBetween", items: [
 					new Label({ text: T("imp.preview"), showColon: true }),
@@ -232,16 +205,9 @@ sap.ui.define([
 				] }).addStyleClass("sapUiSmallMarginTop"),
 				new ScrollContainer({ horizontal: true, vertical: true, height: "19rem", width: "100%", content: [oTable] }).addStyleClass("repoioImpScroll"),
 				new MessageStrip({ text: "{imp>/issues}", type: "Warning", showIcon: true, visible: "{= !!${imp>/issues} }" }).addStyleClass("sapUiTinyMarginTop"),
-				new Text({ text: T("imp.serverNote") }).addStyleClass("repoioHint sapUiTinyMarginTop")
+				new Text({ text: T("p.imp.asIs") }).addStyleClass("repoioHint sapUiTinyMarginTop")
 			] }).addStyleClass("sapUiSmallMargin repoioImp")],
-			beginButton: new Button({ text: T("imp.import"), type: "Emphasized", enabled: "{imp>/ready}", press: function () {
-				if (oCols) { send(); return; }
-				var d = m.getProperty("/domain").toLowerCase(), n = m.getProperty("/total"), stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-				var batch = "B-" + stamp + "-" + String(Math.floor(Math.random() * 900) + 100);
-				oDlg.close();
-				MessageBox.success(T("imp.done", [n, "raw." + d, batch]), { title: T("imp.title") });
-				if (fnDone) { fnDone({ rows: n, table: "raw." + d, batch: batch, file: m.getProperty("/fileName") }); }
-			} }),
+			beginButton: new Button({ text: T("imp.import"), type: "Emphasized", enabled: "{imp>/ready}", press: send }),
 			endButton: new Button({ text: T("common.cancel"), press: function () { oDlg.close(); } }),
 			afterClose: function () { oDlg.destroy(); }
 		});

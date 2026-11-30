@@ -21,7 +21,7 @@ sap.ui.define([
 
 	/* Empty shapes: every list empty, every lookup empty — what the pages read before (or without) data */
 	var SHAPES = {
-		data: function () { return { domains: [], repos: {}, sources: {}, connections: [], trend: [], target: null, ontology: { nameEn: "", nameAr: "", prefix: "", ns: "", versions: [], concepts: [], relations: [], records: [], links: [] }, workflow: { templates: [], rules: [] } }; },
+data: function () { return { domains: [], repos: {}, sources: {}, connections: [], lastRun: {}, trend: [], target: null, ontology: { nameEn: "", nameAr: "", prefix: "", ns: "", versions: [], concepts: [], relations: [], records: [], links: [] }, workflow: { templates: [], rules: [] } }; },
 		golden: function () { return { repos: {} }; },
 		/* Attribute labels per repository, from the domain schemas (GET /api/v1/schemas/{domain}?resolved=true) */
 		rules: function () {
@@ -57,7 +57,7 @@ sap.ui.define([
 		admin: function () { return { now: nowText(), system: { auth: {}, mail: {}, regional: { language: "ar", timezone: "Africa/Cairo" }, retention: {}, dataQuality: { repoTargets: [] }, customProps: [] }, announcements: [], audit: [] }; },
 		workflows: function () { return { workflows: [] }; },
 		analytics: function () { return { reports: [], alp: {}, story: {}, broadcasts: [] }; },
-		sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, containers: {}, entitiesByDomain: {} }; },
+sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, containers: {}, entitiesByDomain: {}, catalogues: {} }; },
 		api: function () { return { apis: [], apps: [], tokens: [], webhooks: [], events: [], mcp: { version: 0, changed: "", changedBy: "", roles: [], tools: [], sessions: [] }, usage: { days: [], clients: [], log: [] } }; },
 		apidocs: function () { return { docs: [] }; },
 		rules: function () { return { methods: {}, samples: [], models: [], checkCatalog: [], repoColumns: {}, rules: [], preview: {} }; },
@@ -73,7 +73,11 @@ sap.ui.define([
 	function minute(iso) { return iso ? String(iso).replace("T", " ").slice(0, 16) : ""; }
 	function snake(k) { return String(k).replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase(); }
 	function sourceOf(key) { return key ? String(key).split(":")[0] : ""; }
-	function repoName(d) { return d + "-master"; }
+/* The repository of a domain the pages show: the one a published model is assigned to, else the domain's first */
+	function repoName(d) {
+		var repos = (C && C.getModel("data").getProperty("/repos")) || {}, keys = Object.keys(repos).filter(function (k) { return repos[k].domainKey === d; });
+		return keys.filter(function (k) { return repos[k].modelId; })[0] || keys[0] || "";
+	}
 	function nameField(d) { return NAME_FIELD[d] || "name"; }
 	function pct(x) { return x === null || x === undefined ? null : Math.round(x * 1000) / 10; }
 	function qState(q) { return q === null ? "None" : q >= 90 ? "Success" : q >= 75 ? "Warning" : "Error"; }
@@ -90,38 +94,92 @@ sap.ui.define([
 		data: function () {
 			return Promise.all([api.get("api/v1/repositories"), Promise.all(DOMAINS.map(function (d) {
 				return api.get("api/v1/goldenRecords/" + d + "/stats").catch(function () { return null; });
-			}))]).then(function (r) {
-				var repos = {}, byDomain = {};
+			})), api.get("api/v1/models").catch(function () { return []; }), api.get("api/v1/flows").catch(function () { return []; }),
+				api.get("ingest/v1/batches").catch(function () { return []; })]).then(function (r) {
+				var repos = {}, byDomain = {}, models = {}, flows = {}, lastRun = {};
+				(r[2] || []).forEach(function (m) { models[m.id] = m; });
+				(r[3] || []).forEach(function (f) { (flows[f.repositoryId] = flows[f.repositoryId] || []).push(f); });
+				(r[4] || []).forEach(function (b) { var k = b.domain + ":" + b.source_system; if (!lastRun[k]) { lastRun[k] = b; } });
 				(r[0] || []).forEach(function (x) {
-					var s = r[1][DOMAINS.indexOf(x.domain)] || {}, q = pct(s.avgQuality);
+					var active = x.status === "active", s = active ? r[1][DOMAINS.indexOf(x.domain)] || {} : {}, q = pct(s.avgQuality), m = models[x.modelId],
+						draft = (r[2] || []).filter(function (y) { return y.repositoryId === x.id && y.status === "draft"; })[0], fl = flows[x.id] || [];
 					byDomain[x.domain] = (byDomain[x.domain] || []).concat([x.name]);
-					repos[x.name] = { id: x.name, domainId: PLURAL(x.domain), domainName: NAME[x.domain][0], name: x.displayName || x.name, nameAr: x.displayNameAr,
-						code: x.name.toUpperCase().replace(/-/g, "_"), status: x.status === "active" ? "Deployed" : x.status, statusKey: x.status === "active" ? "deployed" : x.status,
-						healthState: s.quarantined ? "Warning" : "Success", healthKey: s.quarantined ? "attention" : "healthy", owners: [], tags: [], model: "",
-						golden: s.total || 0, quality: q, qualityState: qState(q), deployed: "", sourceIds: x.domain === "customer" ? ["c4c", "excel"] : ["excel"],
-						cap: 0, pipes: 2, flow: [], goldenRecords: [], sourceRows: [], idPrefix: x.idPrefix, lastChange: minute(s.lastChange), stats: s };
+					repos[x.name] = { id: x.name, apiId: x.id, domainKey: x.domain, domainId: PLURAL(x.domain), domainName: NAME[x.domain][0], name: x.displayName || x.name, nameAr: x.displayNameAr,
+						code: x.name.toUpperCase().replace(/-/g, "_"), status: active ? "Deployed" : "Draft", statusKey: active ? "deployed" : "draft",
+						healthState: !active ? "None" : s.quarantined ? "Warning" : "Success", healthKey: !active ? "draft" : s.quarantined ? "attention" : "healthy",
+						owners: x.owner ? [{ name: x.owner, initials: initials(x.owner) }] : [], tags: [], modelId: x.modelId, model: m ? m.name + " v" + m.version : draft ? draft.name + " v" + draft.version + " · draft" : "—",
+						modelApi: m || null, draftModel: draft || null, desc: x.description || "", descAr: x.description || "",
+						golden: s.total || 0, quality: q, qualityState: qState(q), deployed: m ? day(m.publishedAt) : "",
+						sourceIds: fl.map(function (f) { return f.sourceSystem; }), flows: fl,
+						cap: 0, pipes: fl.length, flow: [], goldenRecords: [], sourceRows: [], idPrefix: x.idPrefix, lastChange: minute(s.lastChange), stats: s, created: day(x.createdAt) };
 				});
 				var domains = DOMAINS.map(function (d, i) {
-					var s = r[1][i] || {}, q = pct(s.avgQuality), names = byDomain[d] || [];
+					var s = r[1][i] || {}, q = pct(s.avgQuality), names = byDomain[d] || [], live = names.filter(function (n) { return repos[n].modelId; });
 					return { id: PLURAL(d), key: d, name: NAME[d][0], en: NAME[d][1], nameEn: NAME[d][1], color: COLOR[d], icon: ICON[d], desc: "", descEn: "", owner: "",
-						team: "", teamAr: "", updated: day(s.lastChange), repos: names, repoCount: names.length, golden: s.total || 0, quality: q, qualityState: qState(q),
-						sourceCount: d === "customer" ? 2 : 1, statusCounts: { deployed: names.length, draft: 0, archived: 0 },
+						team: "", teamAr: "", updated: day(s.lastChange), repos: names, repoCount: names.length, golden: live.length ? s.total || 0 : 0, quality: live.length ? q : null,
+						qualityState: qState(live.length ? q : null),
+						sourceCount: names.reduce(function (a, n) { return a + repos[n].sourceIds.length; }, 0),
+						statusCounts: { deployed: live.length, draft: names.length - live.length, archived: 0 },
 						repoNames: names.map(function (n) { return { id: n, name: repos[n].name, healthState: repos[n].healthState, healthKey: repos[n].healthKey, golden: repos[n].golden }; }) };
 				});
 				var sources = {};
 				Object.keys(SOURCE_NAMES).forEach(function (k) { sources[k] = { id: k, name: SOURCE_NAMES[k], tables: [], schemas: 0 }; });
+				(r[4] || []).forEach(function (b) { if (!sources[b.source_system]) { sources[b.source_system] = { id: b.source_system, name: b.source_system, tables: [], schemas: 0 }; } });
+				var c4c = (r[4] || []).filter(function (b) { return b.channel === "pull"; })[0], upl = (r[4] || []).filter(function (b) { return b.channel === "upload"; })[0];
 				// The two channels that exist before the connections hub (M9): console uploads (CSV / Excel) and the SAP C4C pull
 				var connections = [
-					{ id: "FILE_UPLOADS", name: "رفع ملفات CSV / Excel", nameEn: "CSV / Excel uploads", type: "file", owner: "", changed: "", state: "active", lastSync: "", syncState: "None",
+					{ id: "FILE_UPLOADS", name: "رفع ملفات CSV / Excel", nameEn: "CSV / Excel uploads", type: "file", owner: "", changed: "", state: "active",
+						lastSync: upl ? minute(upl.submitted_at) : "", syncState: upl ? (upl.status === "failed" ? "Error" : "Success") : "None",
 						props: { format: "csv", delimiter: "comma", encoding: "utf8", header: true, method: "console", maxSize: "100" },
-						desc: "Source records uploaded from the console: an Excel sheet for every domain, a C4C account export for customers.",
-						descAr: "سجلات مصدر تُرفع من الواجهة: ملف Excel لكل المجالات، وملف تصدير حسابات C4C للعملاء.", health: { checked: "", ok: true, ms: 0 }, history: [] },
-					{ id: "C4C", name: "SAP C4C", nameEn: "SAP C4C", type: "c4c", owner: "", changed: "", state: "active", lastSync: "", syncState: "None",
+						desc: "Source records uploaded from the console, kept as they are: every column under its own name. Map them to a model in Data sync.",
+						descAr: "سجلات مصدر تُرفع من الواجهة كما هي: كل عمود باسمه. اربطها بنموذج في مزامنة البيانات.", health: { checked: "", ok: true, ms: 0 }, history: [] },
+					{ id: "C4C", name: "SAP C4C", nameEn: "SAP C4C", type: "c4c", owner: "", changed: "", state: "active",
+						lastSync: c4c ? minute(c4c.submitted_at) : "", syncState: c4c ? (c4c.status === "failed" ? "Error" : c4c.status === "running" ? "Warning" : "Success") : "None",
 						props: { url: "${C4C_BASE_URL}", service: "c4codataapi", auth: "basic", user: "${C4C_USERNAME}", mode: "pull", schedule: "airflow", writeback: false },
-						desc: "Customer accounts pulled by the Airflow DAG once C4C_BASE_URL, C4C_USERNAME and C4C_PASSWORD are set (Docker environment).",
-						descAr: "حسابات العملاء تُسحب بواسطة Airflow بعد ضبط C4C_BASE_URL وC4C_USERNAME وC4C_PASSWORD (بيئة Docker).", health: { checked: "", ok: null, ms: 0 }, history: [] }
+						desc: "Customer accounts pulled as they are by the Airflow DAG once C4C_BASE_URL, C4C_USERNAME and C4C_PASSWORD are set (Docker environment).",
+						descAr: "حسابات العملاء تُسحب كما هي بواسطة Airflow بعد ضبط C4C_BASE_URL وC4C_USERNAME وC4C_PASSWORD (بيئة Docker).", health: { checked: "", ok: null, ms: 0 }, history: [] }
 				];
-				setData("data", { domains: domains, repos: repos, sources: sources, connections: connections });
+				setData("data", { domains: domains, repos: repos, sources: sources, connections: connections, lastRun: lastRun });
+			});
+		},
+		/* Data sync (openspec/changes/model-driven-mastering): flows from the API in the prototype's shape. A source object is
+		   "<domain>.<source system>"; its fields are the ones ingest saw; a domain's target fields are its model's attributes. */
+		sync: function () {
+			var catalogs = {};
+			return C.getModel("data").dataLoaded().then(function () {
+				var D = C.getModel("data").getData(), domains = DOMAINS.filter(function (d) { return Object.keys(D.repos).some(function (k) { return D.repos[k].domainKey === d; }); });
+				return Promise.all([Promise.all(domains.map(function (d) { return api.get("api/v1/domains/" + d + "/attributes").catch(function () { return null; }); })),
+					Promise.all(domains.map(function (d) { return api.get("api/v1/domains/" + d + "/source-fields").catch(function () { return []; }); }))]).then(function (r) {
+					var source = {}, entities = {}, catalog = { C4C: [], FILE_UPLOADS: [] }, byDomain = {}, flows = [];
+					domains.forEach(function (d, i) {
+						var cat = r[0][i], repo = D.repos[repoName(d)] || {}, m = repo.draftModel || repo.modelApi, attrs = m ? m.attributes : cat ? cat.attributes.map(function (a) { return a.path; }) : [];
+						catalogs[d] = cat;
+						entities[d] = attrs.map(function (a) {
+							var c = cat && cat.attributes.filter(function (x) { return x.path === a; })[0];
+							return { name: a, type: c ? c.kind : "string", key: false, req: !!cat && (a === cat.nameAttribute || (!!m && (m.required || []).indexOf(a) > -1)),
+								codeList: !!c && c.kind === "code", label: a };
+						});
+						byDomain[PLURAL(d)] = [d];
+						(r[1][i] || []).forEach(function (f) {
+							var obj = d + "." + f.sourceSystem;
+							if (!source[obj]) { source[obj] = []; (f.sourceSystem === "c4c" ? catalog.C4C : catalog.FILE_UPLOADS).push(obj); }
+							source[obj].push({ name: f.field, label: f.field, type: "string", key: false, sample: f.sample || "" });
+						});
+					});
+					Object.keys(D.repos).forEach(function (k) {
+						(D.repos[k].flows || []).forEach(function (f) {
+							var obj = f.domain + "." + f.sourceSystem, b = (D.lastRun || {})[f.domain + ":" + f.sourceSystem];
+							flows.push({ id: f.id, apiId: f.id, en: f.name, ar: f.name, conn: f.sourceSystem === "c4c" ? "C4C" : "FILE_UPLOADS", container: f.sourceSystem === "c4c" ? "c4codataapi" : "uploads",
+								repo: k, status: f.status === "deployed" ? "deployed" : f.deployedAt ? "changed" : "draft", interval: f.sourceSystem === "c4c" ? "15m" : "upload", owner: f.createdBy,
+								changed: minute(f.updatedAt), job: "", lastRun: b ? minute(b.submitted_at) : "",
+								lastState: b ? (b.status === "failed" ? "failed" : b.status === "running" ? "running" : b.rejected_rows ? "succeededWithFailures" : "succeeded") : "",
+								objects: [{ id: obj, source: obj, entity: f.domain, load: f.sourceSystem === "c4c" ? "delta" : "initial", truncate: false, projection: true, filters: [],
+									mapping: Object.assign({}, f.mapping), last: {}, rows: b ? b.total_rows : null, keyField: f.keyField }] });
+						});
+					});
+					setData("sync", { flows: flows, source: source, entities: entities, catalog: catalog, entitiesByDomain: byDomain, catalogues: catalogs,
+						containers: { C4C: [["c4codataapi", "OData v2"]], FILE_UPLOADS: [["uploads", "Console uploads"]] } });
+				});
 			});
 		},
 		golden: function () {
@@ -133,8 +191,8 @@ sap.ui.define([
 				var g = C.getModel("golden"), repos = Object.assign({}, g.getProperty("/repos") || {}),
 					open = openByRecord(), dataRepos = C.getModel("data").getProperty("/repos") || {};
 				DOMAINS.forEach(function (d, i) {
-					var r = lists[i], name = repoName(d), prev = repos[name] || {}, s = (dataRepos[name] || {}).stats || {};
-					if (!r) { return; }
+var r = lists[i], name = repoName(d), prev = repos[name] || {}, s = (dataRepos[name] || {}).stats || {};
+						if (!r || !name) { return; }
 					var multi = (r.items || []).filter(function (x) { return (x.sourceKeys || []).length > 1; }).length;
 					repos[name] = { total: r.total, details: prev.details || {}, lineage: null,
 						rows: (r.items || []).map(function (x) { return row(d, x, open); }),
@@ -190,10 +248,13 @@ sap.ui.define([
 		},
 		/* Sensitive values (ADR-0022): until repository access lands (M5) the API unmasks them for stewards and admins, so the
 		   pages give those roles the same access the API gave them */
-		users: function () {
-			return session().then(function (m) {
+users: function () {
+			return Promise.all([session(), C.getModel("data").dataLoaded()]).then(function (rr) {
+				var m = rr[0];
 				var name = m ? m.user.displayName || m.user.username : "", roles = m ? m.roles || [] : [], access = {};
-				if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) { DOMAINS.forEach(function (d) { access[repoName(d)] = { users: [name], teams: [] }; }); }
+if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
+					Object.keys(C.getModel("data").getProperty("/repos") || {}).forEach(function (k) { access[k] = { users: [name], teams: [] }; });
+				}
 				// The user list is an Admin API; everyone else keeps the empty directory
 				return (roles.indexOf("ADMIN") > -1 ? api.get("api/v1/users").catch(function () { return []; }) : Promise.resolve([])).then(function (list) {
 					var teams = {}, employees = [], users = [];
@@ -238,24 +299,34 @@ sap.ui.define([
 				setData("admin", { now: nowText(), audit: (list || []).map(audit) });
 			}).catch(function () { setData("admin", { audit: [] }); });
 		},
-		/* Attribute labels per repository, from the domain schemas (GET /api/v1/schemas/{domain}?resolved=true) */
+		/* Models & rules: the API's models in the prototype's shape, and the attribute labels per repository */
 		rules: function () {
-			return Promise.all([C.bundleReady].concat(DOMAINS.map(function (d) { return api.get("api/v1/schemas/" + d, { resolved: true }).catch(function () { return null; }); })))
-				.then(function (r) {
-					var B = r[0], cols = {}, label = function (k) { return B.hasText("p.f." + k) ? B.getText("p.f." + k) : k; };
-					DOMAINS.forEach(function (d, i) {
-						var sc = r[i + 1], out = [];
-						if (!sc) { return; }
-						Object.keys(sc.properties || {}).forEach(function (k) {
-							var p = sc.properties[k];
-							if (p.type === "object" && p.properties) {
-								Object.keys(p.properties).forEach(function (c) { out.push({ col: snake(c), en: label(c), ar: label(c), group: k, path: k + "." + c }); });
-							} else { out.push({ col: snake(k), en: label(k), ar: label(k), path: k, readOnly: !!p.readOnly, cls: p["x-repoio-classification"] || "" }); }
-						});
-						cols[repoName(d)] = out;
+			return Promise.all([C.bundleReady, C.getModel("data").dataLoaded(), C.getModel("sync").dataLoaded()].concat(DOMAINS.map(function (d) {
+				return api.get("api/v1/schemas/" + d, { resolved: true }).catch(function () { return null; });
+			}))).then(function (r) {
+				var B = r[0], D = C.getModel("data").getData(), S = C.getModel("sync").getData(), cols = {}, models = [],
+					label = function (k) { return B.hasText("p.f." + k) ? B.getText("p.f." + k) : k; };
+				DOMAINS.forEach(function (d, i) {
+					var sc = r[i + 3], out = [];
+					if (!sc) { return; }
+					Object.keys(sc.properties || {}).forEach(function (k) {
+						var p = sc.properties[k];
+						if (p.type === "object" && p.properties) {
+							Object.keys(p.properties).forEach(function (c) { out.push({ col: snake(c), en: label(c), ar: label(c), group: k, path: k + "." + c }); });
+						} else { out.push({ col: snake(k), en: label(k), ar: label(k), path: k, readOnly: !!p.readOnly, cls: p["x-repoio-classification"] || "" }); }
 					});
-					setData("rules", { repoColumns: cols });
+					var cat = (S.catalogues || {})[d];
+					if (cat) {
+						cat.comparisons.forEach(function (c) { if (!out.some(function (x) { return x.col === c.column; })) { out.push({ col: c.column, en: label(c.column), ar: label(c.column), derived: true }); } });
+					}
+					Object.keys(D.repos).filter(function (k) { return D.repos[k].domainKey === d; }).forEach(function (k) {
+						cols[k] = out;
+						var repo = D.repos[k], m = repo.draftModel || repo.modelApi;
+						if (m) { models.push(modelShape(d, k, m, cat, repo)); }
+					});
 				});
+				setData("rules", { repoColumns: cols, models: models });
+			});
 		},
 		home: function () {
 			return Promise.all([C.getModel("data").dataLoaded(), C.getModel("requests").dataLoaded(), session()]).then(function (r) {
@@ -380,30 +451,52 @@ sap.ui.define([
 			sourceKeys: x.sourceKeys || [], quality: pct(x.qualityScore), prob: null,
 			status: open[x.masterId] ? "openCr" : "unchanged", lifecycle: x.status, changed: day(x.changedAt), changedBy: "", since: day(x.createdAt), image: "", rating: null, _api: x });
 	}
-	/* A source upload as an orchestrator run of the domain's upload job (Data jobs) */
-	function run(b) {
-		var at = String(b.submitted_at || "").replace("T", " ").slice(0, 19);
-		return { id: String(b.id).slice(0, 8).toUpperCase(), batchId: b.id, job: jobId(b), start: at, end: at, sec: 0,
-			status: b.status === "failed" ? "failed" : b.status !== "published" ? "running" : b.rejected_rows ? "succeededWithFailures" : "succeeded", launched: "manual", runAs: b.submitted_by,
-			error: b.rejected_rows ? b.rejected_rows + " rows rejected" : "", runType: "upload", params: { file: b.file_name || "" }, dagRunId: "",
-			tasks: [{ id: "read_file", status: "succeeded", start: at, sec: 0 }, { id: "validate_rows", status: b.rejected_rows ? "succeededWithFailures" : "succeeded", start: at, sec: 0 },
+/* An API model (openspec/changes/model-driven-mastering) in the shape Models & rules reads. Comparisons and blocking keys
+	   come from the domain's catalogue; Splink weights are trained by the mastering job, not shown here yet. */
+	function modelShape(d, repoKey, m, cat, repo) {
+		var on = m.comparisons || [];
+		return { key: repoKey, apiId: m.id, apiStatus: m.status, en: m.name, ar: m.nameAr || m.name, icon: ICON[d], domain: PLURAL(d), repo: repoKey,
+			descEn: m.description || "", descAr: m.description || "", status: m.status === "published" ? "active" : "draft", version: String(m.version),
+			changed: day(m.updatedAt), owner: m.createdBy, published: repo && repo.modelApi ? repo.modelApi.version : null,
+			attributes: (m.attributes || []).slice(), required: (m.required || []).slice(),
+			comparisons: (cat ? cat.comparisons : []).map(function (c) { return { field: c.column, method: c.kind === "jw" ? "jw" : "exact", weight: null, on: on.indexOf(c.column) > -1 }; }),
+			blocking: (cat ? cat.blocking || [] : []).map(function (b) { return { fields: [b] }; }),
+			training: { run: "", pairs: 0, stewardPairs: 0, since: 0, gate: { precision: null, recall: null }, eval: {} },
+			segmentBy: "", segments: [],
+			consolidation: { auto: true, autoMerge: m.autoMerge, review: m.review, learn: false },
+			requestCheck: { stop: 0.9, review: 0.8, checks: [], staged: false },
+survivorship: { priority: (m.sourcePriority || []).slice(), dqGate: true, stewardLock: true, tieBreak: "recent", backfill: false, groups: [], rules: [] },
+			stats: { golden: repo ? repo.golden : 0, pairs: [], requests: [] }, impact: {} };
+	}
+	/* A source upload or a pull run as an orchestrator run of its job (Data jobs) */
+function run(b) {
+		var at = String(b.submitted_at || "").replace("T", " ").slice(0, 19), end = b.finished_at ? String(b.finished_at).replace("T", " ").slice(0, 19) : at,
+			pull = b.channel === "pull", status = b.status === "failed" ? "failed" : b.status !== "published" ? "running" : b.rejected_rows ? "succeededWithFailures" : "succeeded";
+		return { id: String(b.id).slice(0, 8).toUpperCase(), batchId: b.id, job: jobId(b), start: at, end: end,
+			sec: b.finished_at ? Math.max(0, Math.round((Date.parse(b.finished_at) - Date.parse(b.submitted_at)) / 1000)) : 0,
+			status: status, launched: pull ? "schedule" : "manual", runAs: b.submitted_by,
+			error: b.rejected_rows ? b.rejected_rows + " rows rejected" : "", runType: pull ? "pull" : "upload", params: { file: b.file_name || "" },
+			dagRunId: b.run_url || "", logUrl: b.run_url || "",
+			tasks: pull ? [{ id: "pull_pages", status: status, start: at, sec: 0 }, { id: "publish_raw_kafka", status: status, start: at, sec: 0 }] :
+				[{ id: "read_file", status: "succeeded", start: at, sec: 0 }, { id: "validate_rows", status: b.rejected_rows ? "succeededWithFailures" : "succeeded", start: at, sec: 0 },
 				{ id: "publish_raw_kafka", status: b.status === "published" ? "succeeded" : "failed", start: at, sec: 0 }],
 			objects: [{ src: b.file_name || b.channel, tgt: "raw." + b.domain, load: "upload", status: b.status === "published" ? "succeeded" : "failed", last: at,
 				initOps: b.accepted_rows || 0, deltaOps: 0, rows: b.total_rows, rejected: b.rejected_rows }],
 			rows: b.total_rows, accepted: b.accepted_rows, rejected: b.rejected_rows, file: b.file_name || "" };
 	}
-	function jobId(b) { return b.domain + "_" + b.source_system + "_upload"; }
+function jobId(b) { return b.domain + "_" + b.source_system + "_" + (b.channel === "pull" ? "pull" : "upload"); }
+	/* One job per (domain, source, channel) that has run: console uploads and the C4C pull DAG */
 	function jobs(list) {
 		var seen = {};
-		DOMAINS.forEach(function (d) {
-			(d === "customer" ? ["c4c", "excel"] : ["excel"]).forEach(function (src) {
-				var k = d + "_" + src + "_upload";
-				seen[k] = { id: k, kind: "ingest", orch: "upload", entity: d, title_en: NAME[d][1] + " · " + SOURCE_NAMES[src] + " upload", title_ar: NAME[d][0] + " · رفع " + SOURCE_NAMES[src],
-					source: SOURCE_NAMES[src], conn: "", srcObj: src === "c4c" ? "C4C account export" : "Excel sheet", target: "raw." + d, topic: "raw." + d, cron: "", freq_en: "On upload",
-					freq_ar: "عند الرفع", delta: "", owner: "", exp: 60, dagId: "", repo: repoName(d), folder: d + "/" + repoName(d).replace("-", "_") + "/upload" };
-			});
+		list.forEach(function (b) {
+			var k = jobId(b), d = b.domain, src = b.source_system, pull = b.channel === "pull", name = SOURCE_NAMES[src] || src, repo = repoName(d);
+			if (seen[k]) { return; }
+			seen[k] = { id: k, kind: "ingest", orch: pull ? "airflow" : "upload", entity: d, title_en: NAME[d][1] + " · " + name + (pull ? " pull" : " upload"),
+				title_ar: NAME[d][0] + " · " + (pull ? "سحب " : "رفع ") + name, source: name, conn: pull ? "C4C" : "FILE_UPLOADS",
+				srcObj: pull ? "CorporateAccountCollection" : "Sheet", target: "raw." + d, topic: "raw." + d, cron: pull ? "*/15 * * * *" : "", freq_en: pull ? "Every 15 minutes" : "On upload",
+				freq_ar: pull ? "كل 15 دقيقة" : "عند الرفع", delta: pull ? "ChangedOn" : "", owner: "", exp: 60,
+				dagId: pull ? "customer__customer-master__sync__c4c_customer_pull" : "", repo: repo, folder: d + "/" + (repo || d).replace(/-/g, "_") + (pull ? "/sync" : "/upload") };
 		});
-		void list;
 		return Object.keys(seen).map(function (k) { return seen[k]; });
 	}
 	/* A possible duplicate pair (matched.<domain>_pairs) as the review queue's item */
@@ -478,6 +571,8 @@ sap.ui.define([
 		return api.get("api/v1/auth/me").then(function (m) { me = m; return m; }).catch(function () { return null; });
 	}
 
+function refresh(names) { return Promise.all(names.map(function (n) { return load(n, true); })); }
+
 	function load(name, force) {
 		var s = state[name] || (state[name] = {});
 		if (!LOAD[name]) { return Promise.resolve(); }
@@ -508,7 +603,8 @@ sap.ui.define([
 		/* A request from a template form (util/templates values) → POST /api/v1/changeRequests, then submit */
 		createRequest: function (tpl, values, recordId, submit) {
 			var d = String(tpl.domain).replace(/s$/, ""), type = { create: "Create", change: "Change", status: "Deactivate" }[tpl.type] || "Create",
-				body = { type: type, repository: repoName(d), priority: "Medium", payload: type === "Deactivate" ? {} : nest(values) };
+body = { type: type, repository: repoName(d), priority: "Medium", payload: type === "Deactivate" ? {} : nest(values) };
+			if (!body.repository) { return Promise.reject({ detail: C.bundle.getText("p.noRepo") }); }
 			if (recordId) { body.masterId = recordId; }
 			if (type === "Deactivate") { body.reason = values["c:reason"] || ""; }
 			return api.post("api/v1/changeRequests", body).then(function (r) {
@@ -517,19 +613,38 @@ sap.ui.define([
 					.then(function () { return load("requests", true); }).then(function () { return cr; });
 			});
 		},
-		/* The Excel columns of every domain (GET /ingest/v1/{domain}/template), for the upload dialog's mapping */
-		uploadColumns: function () {
-			if (state._cols) { return state._cols; }
-			state._cols = Promise.all(DOMAINS.map(function (d) {
-				return api.get("ingest/v1/" + d + "/template").then(function (t) { return t; }).catch(function () { return { domain: d, columns: [] }; });
-			})).then(function (list) { var out = {}; list.forEach(function (t, i) { out[DOMAINS[i]] = t; }); return out; });
-			return state._cols;
-		},
-		/* One file to /ingest/v1/{domain}/files: source "excel" (every domain) or "c4c" (customer account export) */
-		upload: function (domain, source, file, name) {
+/* One file to /ingest/v1/{domain}/files as it is: the source system's name and the column that identifies a record */
+		upload: function (domain, source, file, name, key) {
 			var fd = new FormData();
 			fd.append("file", file, name);
-			return api.post("ingest/v1/" + domain + "/files?source=" + source, fd).then(function (r) { load("runs", true); return r.body; });
+			return api.post("ingest/v1/" + domain + "/files?source=" + encodeURIComponent(source) + (key ? "&key=" + encodeURIComponent(key) : ""), fd)
+				.then(function (r) { return refresh(["runs", "data", "sync"]).then(function () { return r.body; }); });
+		},
+		/* The user's configuration (openspec/changes/model-driven-mastering): repositories, models, Data sync flows */
+		createRepository: function (body) {
+			return api.post("api/v1/repositories", body).then(function (r) { return refresh(["data", "sync", "rules"]).then(function () { return r.body; }); });
+		},
+		/* Save a model from Models & rules: a draft is updated, a published model gets version N+1; publish assigns it */
+		saveModel: function (m, publish) {
+			var D = C.getModel("data").getProperty("/repos") || {}, repo = D[m.repo] || {}, body = { repositoryId: repo.apiId, name: m.en, nameAr: m.ar, description: m.descEn,
+				attributes: m.attributes, required: m.required, comparisons: (m.comparisons || []).filter(function (c) { return c.on; }).map(function (c) { return c.field; }),
+				autoMerge: m.consolidation.autoMerge, review: m.consolidation.review, sourcePriority: (m.survivorship || {}).priority || [] };
+			var save = m.apiId && m.apiStatus === "draft" ? api.put("api/v1/models/" + m.apiId, body) : api.post("api/v1/models", body);
+			return save.then(function (r) {
+				return publish ? api.post("api/v1/models/" + r.body.id + "/publish", {}) : r;
+			}).then(function (r) { return refresh(["data", "sync", "rules", "golden"]).then(function () { return r.body; }); });
+		},
+		/* Save a Data sync flow (one source object per flow), then optionally deploy it */
+		saveFlow: function (f, deploy) {
+			var D = C.getModel("data").getProperty("/repos") || {}, repo = D[f.repo] || {}, o = f.objects[0] || {},
+				body = { repositoryId: repo.apiId, name: f.en || f.ar, sourceSystem: String(o.source || "").split(".").slice(1).join("."), keyField: o.keyField || null, mapping: o.mapping || {} };
+			var save = f.apiId ? api.put("api/v1/flows/" + f.apiId, body) : api.post("api/v1/flows", body);
+			return save.then(function (r) {
+				return deploy ? api.post("api/v1/flows/" + r.body.id + "/deploy", {}) : r;
+			}).then(function (r) { return refresh(["data", "sync", "rules"]).then(function () { return r.body; }); });
+		},
+		deployFlow: function (apiId) {
+			return api.post("api/v1/flows/" + apiId + "/deploy", {}).then(function (r) { return refresh(["data", "sync"]).then(function () { return r.body; }); });
 		},
 		/* A steward decision on a pair (confirm | reject) or a quarantined record (release | discard), applied by the mastering job */
 		steward: function (domain, kind, target, action, comment) {
@@ -565,7 +680,7 @@ sap.ui.define([
 				}));
 			}).catch(function () { /* keep what is shown */ });
 		},
-		domainOfRepo: function (repo) { return String(repo || "").replace(/-master$/, ""); },
+domainOfRepo: function (repo) { var r = (C.getModel("data").getProperty("/repos") || {})[repo]; return r ? r.domainKey : String(repo || "").replace(/-master$/, ""); },
 		repoOfDomain: repoName,
 		singular: function (plural) { return String(plural || "").replace(/s$/, ""); }
 	};

@@ -7,8 +7,7 @@ sap.ui.define([
 ], function (BaseController, S, Fld, MessageToast, MessageBox) {
 	"use strict";
 
-	var ME = "محمد",
-		COLL = [["all", "sap-icon://world"], ["mine", "sap-icon://employee"], ["attention", "sap-icon://alert"]];
+	var COLL = [["all", "sap-icon://world"], ["mine", "sap-icon://employee"], ["attention", "sap-icon://alert"]];
 
 	/* Data sync list (J9b): replication flows from a connection into a repository's raw layer. */
 	return BaseController.extend("repoio.console.controller.DataSyncList", {
@@ -33,7 +32,7 @@ sap.ui.define([
 				q = (vm.getProperty("/ds/q") || "").trim().toLowerCase(), sel = this._sel;
 			var fk = vm.getProperty("/ds/folder"), val = function (f, k) { return f[k]; };
 			var match = function (f, skip) {
-				if (!(c === "all" || (c === "mine" && f.owner === ME) || (c === "attention" && that._attention(f)))) { return false; }
+				if (!(c === "all" || (c === "mine" && f.owner === ((that.viewModel().getProperty("/me") || {}).user || {}).username) || (c === "attention" && that._attention(f)))) { return false; }
 				if (!Fld.inFolder(that._seg(f), fk)) { return false; }
 				if (q && [f.id, f.en, f.ar, f.conn, f.repo].join(" ").toLowerCase().indexOf(q) < 0) { return false; }
 				return Object.keys(sel).every(function (k) { return k === skip || !Object.keys(sel[k]).length || sel[k][val(f, k)]; });
@@ -132,17 +131,20 @@ sap.ui.define([
 			var that = this, s = this._selected(), sync = this.getOwnerComponent().getModel("sync").getData(),
 				bad = s.filter(function (f) { return S.validate(that, f, sync).some(function (m) { return m.type === "Error"; }); });
 			if (bad.length) { MessageBox.error(this.text("ds.t.deployBlocked", [bad.map(function (f) { return f.id; }).join(", ")])); return; }
-			s.forEach(function (f) { f.status = "deployed"; });
-			MessageToast.show(this.text("ds.t.deployed", [s.length]));
-			this._apply(false);
+sap.ui.require(["repoio/console/util/live"], function (Live) {
+				s.reduce(function (p, f) { return p.then(function () { return Live.deployFlow(f.apiId); }); }, Promise.resolve()).then(function () {
+					MessageToast.show(that.text("ds.t.deployed", [s.length]));
+					that._all = that.getOwnerComponent().getModel("sync").getProperty("/flows");
+					that._apply(false);
+				}, function (e) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
+			});
 		},
-		onRun: function () {
-			var s = this._selected();
-			s.forEach(function (f) { f.lastState = "running"; f.lastRun = "2026-11-11 13:50"; });
-			MessageToast.show(this.text("ds.t.runStarted", [s.length]));
-			this._apply(false);
+		/* Records arrive by an upload (Connections) or by the C4C pull on its Airflow schedule: the console does not start runs */
+		onRun: function () { MessageBox.information(this.text("p.ds.runInfo")); },
+onDelete: function () {
+			MessageBox.information(this.text("p.ds.noDelete"));
 		},
-		onDelete: function () {
+		_deleteLocal: function () {
 			var that = this, s = this._selected();
 			MessageBox.warning(this.text("ds.deleteConfirm", [s.length]), {
 				actions: [MessageBox.Action.DELETE, MessageBox.Action.CANCEL], emphasizedAction: MessageBox.Action.DELETE,

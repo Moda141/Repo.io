@@ -98,7 +98,8 @@ sap.ui.define([
 					info: m.dirty ? that.text("mr.st.changed") : m.pending ? that.text("mr.st.pending") : that.text("mr.st." + m.status, [m.version]),
 					infoState: m.dirty || m.pending ? "Warning" : m.status === "active" ? "Success" : "None", selected: m.key === that._sel };
 			}));
-			this._show();
+this._show();
+			this._attrs();
 			var n = this._w.models.filter(function (m) { return m.dirty; }).length;
 			vm.setProperty("/mr/dirtyCount", n);
 			vm.setProperty("/mr/dirtyText", this.text("mr.dirtyText", [n]));
@@ -412,6 +413,28 @@ sap.ui.define([
 		},
 
 		/* ---------- create, edit and delete a model: one per repository ---------- */
+/* ---------- attributes (openspec/changes/model-driven-mastering) ---------- */
+		_catalogue: function (m) {
+			var d = m ? String(m.domain).replace(/s$/, "") : "";
+			return this.getOwnerComponent().getModel("sync").getProperty("/catalogues/" + d) || null;
+		},
+		_attrs: function () {
+			var that = this, m = this._model(), cat = this._catalogue(m), vm = this.viewModel();
+			if (!m || !cat) { vm.setProperty("/mr/attrs", []); vm.setProperty("/mr/attrCount", ""); return; }
+			var inM = m.attributes || [], req = m.required || [];
+			vm.setProperty("/mr/attrs", cat.attributes.map(function (a) {
+				var f = that._field(a.column, m);
+				return { path: a.path, label: that._t(f) || a.path, kind: a.kind, in: inM.indexOf(a.path) > -1, req: req.indexOf(a.path) > -1, isName: a.path === cat.nameAttribute };
+			}));
+			vm.setProperty("/mr/attrCount", String(inM.length));
+		},
+		onAttrToggle: function () {
+			var m = this._model(), rows = this.viewModel().getProperty("/mr/attrs") || [];
+			m.attributes = rows.filter(function (r) { return r.in || r.isName; }).map(function (r) { return r.path; });
+			m.required = rows.filter(function (r) { return r.in && r.req; }).map(function (r) { return r.path; });
+			m.dirty = true;
+			this._refresh();
+		},
 		onCreate: function () { this._modelDialog(null); },
 		onEditModel: function () { this._modelDialog(this._model()); },
 		_modelDialog: function (oModel) {
@@ -463,8 +486,8 @@ sap.ui.define([
 					} else {
 						oModel = that._newModel(en, ar, oDomain.getSelectedKey(), oRepo.getSelectedKey(), desc);
 						that._w.models.push(oModel);
-						that._sel = oModel.key;
-						that.viewModel().setProperty("/mr/tab", "match");
+that._sel = oModel.key;
+						that.viewModel().setProperty("/mr/tab", "attributes");
 						MessageToast.show(that.text("mr.t.created", [that._t(oModel)]));
 					}
 					oDlg.close();
@@ -479,7 +502,18 @@ sap.ui.define([
 		},
 		/* A new model starts from the repository's columns: the name and phone comparisons, one blocking rule, the default
 		   bands, and source priority for every column. Weights come from the first training run. */
-		_newModel: function (en, ar, domain, repo, desc) {
+_newModel: function (en, ar, domain, repo, desc) {
+			var cat = this._catalogue({ domain: domain });
+			if (cat) {
+				return { key: repo, en: en, ar: ar, domain: domain, repo: repo, descEn: desc, descAr: desc, status: "draft", version: "1", changed: "", owner: "",
+					icon: DOMAIN_ICON[domain], dirty: true, apiId: null, apiStatus: null, attributes: [cat.nameAttribute], required: [],
+					comparisons: cat.comparisons.map(function (c) { return { field: c.column, method: c.kind === "jw" ? "jw" : "exact", weight: null, on: true }; }),
+					blocking: (cat.blocking || []).map(function (b) { return { fields: [b] }; }),
+					training: { run: "", pairs: 0, stewardPairs: 0, since: 0, gate: { precision: null, recall: null }, eval: {} }, segmentBy: "", segments: [],
+					consolidation: { auto: true, autoMerge: 0.95, review: 0.8, learn: false }, requestCheck: { stop: 0.9, review: 0.8, checks: [], staged: false },
+survivorship: { priority: ((this._repo(repo) || {}).sourceIds || []).slice(), dqGate: true, stewardLock: true, tieBreak: "recent", backfill: false, groups: [], rules: [] },
+					stats: { golden: 0, pairs: [], requests: [] }, impact: {} };
+			}
 			var cols = this._cols({ repo: repo }), has = function (k) { return cols.some(function (c) { return c.col === k; }); },
 				first = FIRST_TOKEN.filter(has)[0], name = ["name_std", "title_std"].filter(has)[0], fields = cols.map(function (c) { return c.col; }),
 				r = this._repo(repo) || {};
@@ -917,15 +951,21 @@ sap.ui.define([
 				MessageBox.error(this.text(p[1], [this._t(bad)]));
 				return;
 			}
-			changed.forEach(function (m) {
-				var v = m.status === "active" ? Number(m.version) + 1 : Number(m.version);
-				Audit.log(that, { area: "data", action: m.status === "active" ? "update" : "create", type: "setting", object: that._t(m) + " · " + that.text("mr.ver.short", [v]),
-					en: "Match model submitted for approval", ar: "إرسال نموذج المطابقة للموافقة", ref: { route: "models", args: { model: m.key } } });
-				m.dirty = false;
-				m.pending = true;
+// Publish through the API: the model is validated, versioned and assigned to its repository; the mastering job then
+			// merges the domain's raw records with it (openspec/changes/model-driven-mastering)
+			sap.ui.require(["repoio/console/util/live"], function (Live) {
+				that.getView().setBusy(true);
+				changed.reduce(function (p, m) { return p.then(function () { return Live.saveModel(m, true); }); }, Promise.resolve()).then(function () {
+					that.getView().setBusy(false);
+					that._src = that.getOwnerComponent().getModel("rules").getData();
+					that._reset();
+					MessageToast.show(that.text("p.mr.published", [changed.length]));
+					that._refresh();
+				}, function (e) {
+					that.getView().setBusy(false);
+					MessageBox.error((e && e.detail) || that.text("p.rf.failed"));
+				});
 			});
-			MessageToast.show(this.text("mr.t.submitted", [changed.length]));
-			this._refresh();
 		}
 	});
 });

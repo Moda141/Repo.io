@@ -98,7 +98,7 @@ sap.ui.define([
 			var T = ctrl.text.bind(ctrl), D = ctrl.data(), repos = D.getProperty("/repos"),
 				d = D.getProperty("/domains").filter(function (x) { return x.id === domainId; })[0],
 				codes = Object.keys(repos).map(function (k) { return repos[k].code; }),
-				m = new JSONModel({ name: "", code: "", desc: "", owners: [d.owner], prefix: "GR-" + domainId.charAt(0).toUpperCase() + "-", cap: 100000,
+m = new JSONModel({ name: "", code: "", desc: "", owners: d.owner ? [d.owner] : [], prefix: "GR-" + domainId.charAt(0).toUpperCase() + "-", cap: 100000,
 					tags: [], vs: {}, people: people(ctrl), domainText: ctrl.domainName(d),
 					tagOpts: ["PII", "Tier 1", "Tier 2", "Tier 3"].map(function (t) { return { key: t, text: t }; }) });
 			var auto = true, setCode = function (name) {
@@ -117,7 +117,7 @@ sap.ui.define([
 						new Label({ text: T("dsp.technicalName"), required: true }),
 						new Input({ value: "{d>/code}", valueState: "{d>/vs/code}", valueStateText: T("crepo.v.code"), textDirection: "LTR",
 							liveChange: function () { auto = false; } }).addStyleClass("repoioMono"),
-						new Label({ text: T("repo.owners"), required: true }),
+						new Label({ text: T("repo.owners") }),
 						new MultiComboBox({ selectedKeys: "{d>/owners}", valueState: "{d>/vs/owners}", width: "100%",
 							items: { path: "d>/people", template: new Item({ key: "{d>key}", text: "{d>text}" }) } }),
 						new Label({ text: T("crepo.prefix") }),
@@ -131,23 +131,19 @@ sap.ui.define([
 					] })
 				],
 				beginButton: new Button({ text: T("crepo.create"), type: "Emphasized", press: function () {
-					var v = m.getData(), ok = [vs(m, "name", !!v.name.trim()), vs(m, "code", /^[A-Z][A-Z0-9_]{2,40}$/.test(v.code) && codes.indexOf(v.code) < 0),
-						vs(m, "owners", v.owners.length > 0)].every(Boolean);
+var v = m.getData(), ok = [vs(m, "name", !!v.name.trim()), vs(m, "code", /^[A-Z][A-Z0-9_]{1,58}$/.test(v.code) && codes.indexOf(v.code) < 0)].every(Boolean);
 					if (!ok) { return; }
-					var id = v.code.toLowerCase().replace(/_/g, "-");
-					while (repos[id]) { id += "-2"; }
-					repos[id] = { id: id, domainId: d.id, domainName: d.name, name: v.name.trim(), code: v.code, status: "Draft", statusKey: "draft",
-						healthState: "Information", healthKey: "draft", desc: v.desc, prefix: v.prefix,
-						owners: v.owners.map(function (n) { return { name: n, initials: (People.get(n) || {}).initials || n.slice(0, 2) }; }),
-						tags: v.tags, model: "—", golden: 0, quality: null, qualityState: "None", deployed: "", sourceIds: [], cap: v.cap, pipes: 0, flow: [],
-						sourceRows: [], goldenRecords: [] };
-					d.repos.push(id);
-					d.repoCount = d.repos.length;
-					d.repoNames = (d.repoNames || []).concat([{ id: id, name: v.name.trim(), healthState: "Information", healthKey: "draft", golden: 0 }]);
-					D.refresh(true);
-					oDlg.close();
-					MessageToast.show(T("crepo.t.created", [v.name.trim()]));
-					if (onDone) { onDone(id); }
+					// The repository is created by the API (a draft until a model is published into it); the technical name is its id
+					oDlg.setBusy(true);
+					sap.ui.require(["repoio/console/util/live", "sap/m/MessageBox"], function (Live, MessageBox) {
+						Live.createRepository({ name: v.code.toLowerCase().replace(/_/g, "-"), domain: d.key, displayName: v.name.trim(), description: v.desc || null })
+							.then(function (r) {
+								oDlg.setBusy(false);
+								oDlg.close();
+								MessageToast.show(T("crepo.t.created", [v.name.trim()]));
+								if (onDone) { onDone(r.name); }
+							}, function (e) { oDlg.setBusy(false); MessageBox.error((e && e.detail) || T("p.rf.failed")); });
+					});
 				} }),
 				endButton: new Button({ text: T("common.cancel"), press: function () { oDlg.close(); } })
 			});

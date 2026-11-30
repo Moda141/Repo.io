@@ -2200,7 +2200,7 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 
 /* ---------- Sign-in (ADR-0026) ----------
    Hero band with the approved brand photo, the form on white below a slanted edge, as in the SAP sign-in pages. */
-.repoioSignIn { position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: #ffffff; display: flex; flex-direction: column; }
+.repoioSignIn { position: fixed; inset: 0; z-index: 1; overflow-y: auto; background: #ffffff; display: flex; flex-direction: column; }
 .repoioSignInHero {
 	flex: 0 0 auto; height: 38vh; min-height: 13rem; max-height: 22rem;
 	background:

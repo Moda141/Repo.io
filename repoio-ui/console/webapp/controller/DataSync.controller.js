@@ -23,7 +23,7 @@ sap.ui.define([
 	SimpleForm, MessageToast, MessageBox, Fld) {
 	"use strict";
 
-	var NOW = "2026-11-11 14:10",
+	var NOW = new Date().toISOString().slice(0, 16).replace("T", " "),
 		CONTAINER_TYPE = { c4c: "sap-icon://cloud", hana: "sap-icon://database", mssql: "sap-icon://database", file: "sap-icon://folder-blank" };
 
 	function techName(s) { return "SYNC_" + String(s || "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40); }
@@ -43,7 +43,7 @@ sap.ui.define([
 				that._orig = id === "new" ? null : that._sync.flows.filter(function (f) { return f.id === id; })[0];
 				that._f = that._orig ? JSON.parse(JSON.stringify(that._orig)) :
 					{ id: "", en: "", ar: "", conn: "", container: "", repo: "", status: "draft", interval: "1h", at: "02:00",
-						owner: "محمد", changed: NOW, job: "", lastRun: "", lastState: "", objects: [] };
+						owner: "", changed: NOW, job: "", lastRun: "", lastState: "", objects: [] };
 				var vm = that.viewModel();
 				vm.setProperty("/sf/isNew", !that._orig);
 				vm.setProperty("/sf/dirty", false);
@@ -226,7 +226,8 @@ sap.ui.define([
 			var that = this, vm = this.viewModel(), f = this._f;
 			if (!f.repo) { MessageToast.show(this.text("ds.t.targetFirst")); this.onPickTarget(); return; }
 			var have = f.objects.map(function (o) { return o.source; });
-			this._aoAll = (this._sync.catalog[f.conn] || []).filter(function (t) { return have.indexOf(t) < 0; }).map(function (t) {
+var dom = (S.repo(this, f.repo) || {}).domainKey;
+			this._aoAll = (this._sync.catalog[f.conn] || []).filter(function (t) { return have.indexOf(t) < 0 && (!dom || t.indexOf(dom + ".") === 0); }).map(function (t) {
 				var known = (that._sync.flows.map(function (x) { return x.objects; }).reduce(function (a, b) { return a.concat(b); }, []).filter(function (o) { return o.source === t && o.rows; })[0] || {}).rows;
 				return { name: t, cols: (that._sync.source[t] || []).length, rows: known ? that.fmt.num(known) : "—", type: that.text("ds.ot." + S.conn(that, f.conn).type) };
 			});
@@ -461,6 +462,29 @@ sap.ui.define([
 			}
 			this._mp.openBy(this.byId("sfMsgBtn"));
 		},
+/* Saves the flow through the API (one source object per flow): the mapping is attribute ← source field */
+		_persist: function (deploy) {
+			var that = this;
+			if (this._f.objects.length !== 1) { MessageBox.error(this.text("p.ds.oneObject")); return Promise.reject(); }
+			this.getView().setBusy(true);
+			return new Promise(function (resolve, reject) {
+				sap.ui.require(["repoio/console/util/live"], function (Live) {
+					Live.saveFlow(that._f, deploy).then(function (r) {
+						that.getView().setBusy(false);
+						that._f.apiId = r.id;
+						that._f.id = r.id;
+						that._f.status = r.status === "deployed" ? "deployed" : "draft";
+						that._commit();
+						that._refresh();
+						resolve(r);
+					}, function (e) {
+						that.getView().setBusy(false);
+						MessageBox.error((e && e.detail) || that.text("p.rf.failed"));
+						reject(e);
+					});
+				});
+			});
+		},
 		_commit: function () {
 			this._f.changed = NOW;
 			if (this._orig) { Object.assign(this._orig, JSON.parse(JSON.stringify(this._f))); }
@@ -470,17 +494,17 @@ sap.ui.define([
 		/* Save: a new flow asks for its name first; the technical name is fixed after the first save (Datasphere). */
 		onSave: function () {
 			var that = this;
-			if (this._orig) { this._commit(); this._refresh(); MessageToast.show(this.text(this._f.status === "changed" ? "ds.t.savedChanged" : "ds.t.saved", [this._f.id])); return; }
+if (this._orig) {
+				this._persist(false).then(function () { MessageToast.show(that.text("ds.t.saved", [that._f.en || that._f.id])); }, function () {});
+				return;
+			}
 			var oName = new Input({ value: this.viewModel().getProperty("/sf/name"), valueLiveUpdate: true, liveChange: function (e) { oTech.setValue(techName(e.getParameter("value"))); oOk.setEnabled(!!e.getParameter("value").trim()); } }),
 				oTech = new Input({ value: techName(oName.getValue()) }).addStyleClass("repoioMono"),
 				oOk = new Button({ text: this.text("common.save"), type: "Emphasized", enabled: !!oName.getValue().trim(), press: function () {
 					that._f[that.lang() === "ar" ? "ar" : "en"] = oName.getValue();
 					if (!that._f.en) { that._f.en = oName.getValue(); }
-					that._f.id = oTech.getValue();
-					oDlg.close();
-					that._commit();
-					that._refresh();
-					MessageToast.show(that.text("ds.t.saved", [that._f.id]));
+oDlg.close();
+					that._persist(false).then(function () { MessageToast.show(that.text("ds.t.saved", [that._f.en])); }, function () {});
 				} }),
 				oDlg = new Dialog({ title: this.text("ds.saveTitle"), contentWidth: "26rem",
 					content: [new SimpleForm({ editable: true, layout: "ResponsiveGridLayout", labelSpanL: 12, labelSpanM: 12, content: [
@@ -492,22 +516,14 @@ sap.ui.define([
 			this.getView().addDependent(oDlg);
 			oDlg.open();
 		},
-		onDeploy: function () {
+onDeploy: function () {
+			var that = this;
 			if (this._validate()) { this.onMessages(); MessageToast.show(this.text("ds.t.fixFirst")); return; }
-			this._f.status = "deployed";
-			if (!this._f.job) { this._f.job = this._f.id.toLowerCase(); }
-			this._commit();
-			this._refresh();
-			MessageToast.show(this.text("ds.t.deployedOne", [this._f.id]));
+			if (!this._f.en && !this._f.ar) { this.onSave(); return; }
+			this._persist(true).then(function () { MessageToast.show(that.text("p.ds.deployed", [that._f.en || that._f.ar])); }, function () {});
 		},
-		onRun: function () {
-			if (this.viewModel().getProperty("/sf/dirty")) { MessageToast.show(this.text("ds.t.saveFirst")); return; }
-			this._f.lastState = "running";
-			this._f.lastRun = NOW;
-			this._commit();
-			this._refresh();
-			MessageToast.show(this.text("ds.t.runOne", [this._f.id]));
-		},
+		/* Records arrive by an upload (Connections) or by the C4C pull on its Airflow schedule: the console does not start runs */
+		onRun: function () { MessageBox.information(this.text("p.ds.runInfo")); },
 		onMonitor: function () {
 			this.viewModel().setProperty("/jrPending", this._f.job || this._f.id.toLowerCase());
 			this.router().navTo("jobs");

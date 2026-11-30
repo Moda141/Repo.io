@@ -16,17 +16,14 @@
 		"domains",
 		"page",
 		"catalog",
-		"newRequest"
+		"newRequest",
+		"domain",
+		"repository",
+		"models",
+		"dataSync",
+		"dataSyncFlow"
 	],
 	"pending": {
-		"domain": {
-			"nav": "domains",
-			"milestone": "M4"
-		},
-		"repository": {
-			"nav": "domains",
-			"milestone": "M4"
-		},
 		"table": {
 			"nav": "domains",
 			"milestone": "M4"
@@ -68,14 +65,6 @@
 			"nav": "broadcasts",
 			"milestone": "M10"
 		},
-		"dataSync": {
-			"nav": "dataSync",
-			"milestone": "M9"
-		},
-		"dataSyncFlow": {
-			"nav": "dataSync",
-			"milestone": "M9"
-		},
 		"apiReference": {
 			"nav": "apiManagement",
 			"milestone": "M4"
@@ -94,10 +83,6 @@
 		},
 		"announcements": {
 			"nav": "announcements",
-			"milestone": "M4"
-		},
-		"models": {
-			"nav": "modelsRules",
 			"milestone": "M4"
 		},
 		"goldenLineage": {

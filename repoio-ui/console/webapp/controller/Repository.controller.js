@@ -39,7 +39,11 @@ sap.ui.define([
 			if (!r) { this.router().navTo("domains", {}, true); return; }
 			var d = D.getProperty("/domains").filter(function (x) { return x.id === r.domainId; })[0], sources = D.getProperty("/sources"),
 				M = (C.getModel("rules").getProperty("/models") || []).filter(function (m) { return m.repo === r.id; })[0],
-				cols = C.getModel("rules").getProperty("/repoColumns/" + r.id) || [],
+cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(function (c) {
+					// The repository's attributes are its model's (openspec/changes/model-driven-mastering)
+					var mm = (C.getModel("rules").getProperty("/models") || []).filter(function (m) { return m.repo === r.id; })[0];
+					return !mm || !mm.attributes || c.derived || mm.attributes.indexOf(c.path) > -1;
+				}),
 				goldenIds = (C.getModel("golden").getProperty("/repos/" + r.id + "/details")) || {},
 				deployed = r.status === "Deployed";
 			this._domainId = r.domainId;
