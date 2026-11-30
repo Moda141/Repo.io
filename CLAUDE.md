@@ -194,6 +194,9 @@ rule has a reason — understand it, then follow it.
 5. **Contracts are spec-first.** `repoio-spec` JSON Schemas and OpenAPI are
    the API contract; update them in the same change as the implementation,
    and never break a contract without an approved versioning decision.
+   A repository's attributes and their sensitivity are defined by its owners
+   in its model (ADR-0028); its per-repository contract is the JSON Schema the
+   service generates from the published model.
 6. **Respect the separation of concerns:**
    - MDM answers *which records are the same entity* (`repoio-service`,
      `repoio-stream`).
@@ -348,7 +351,9 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   closed; ADR-0026: one sign-in page for every user, local accounts
   (Argon2id hashes, lockout, first-start `admin` from an environment
   variable, `admin` / `admin` on local Docker only) and users imported
-  from Excel; Entra ID joins the same page in M5. Platform KPIs and their targets:
+  from Excel; Entra ID joins the same page in M5; ADR-0028: a repository's
+  attributes, their type and sensitivity are defined by the people who create
+  repositories, start empty, and mask on the server. Platform KPIs and their targets:
   `docs/architecture/kpis.md`.
 - **Feature coverage:** every page and feature of the approved prototype
   has a row in `docs/feature-coverage.md` with its milestone; a

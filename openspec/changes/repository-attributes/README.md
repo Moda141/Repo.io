@@ -1,6 +1,7 @@
 # Change · Repository attributes: the people who own a repository define its attributes and their sensitivity
 
-Author: Mohamed · Status: **proposed 2026-11-30**: the direction is Mohamed's; the details below wait for his approval.
+Author: Mohamed · Status: **approved 2026-11-30** (Mohamed: "موافق"); no sensitivity floor for now: the repository's
+owner decides every level (ADR-0028, Consequences).
 His words: "اللي معاه الـ access يضيف الـ repo هو اللي يقدر يضيف الـ attributes"; "اللي بيعمل repo هو اللي بيختار
 الـ sensitivity". The decision is ADR-0028. Target: the M1/M3/M4 gaps found in the v0.5.2 trial.
 

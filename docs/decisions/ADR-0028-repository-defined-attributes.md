@@ -1,6 +1,6 @@
 # ADR-0028 — Attributes and their sensitivity are defined per repository
 
-- Status: **proposed** (2026-11-30, Mohamed, from the v0.5.2 trial). Change: `openspec/changes/repository-attributes`.
+- Status: **accepted** (2026-11-30, Mohamed, from the v0.5.2 trial). Change: `openspec/changes/repository-attributes`.
 - Amends: CLAUDE.md rule 5 (the contract is spec-first), for repository attributes only; ADR-0022 §2 (the
   classification of each field lives in `repoio-spec`).
 
