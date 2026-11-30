@@ -58,6 +58,8 @@ sap.ui.define([
 		/* ---------- working copy ---------- */
 		_reset: function () {
 			this._w = { models: JSON.parse(JSON.stringify(this._src.models)) };
+			// A saved draft still waits for "Submit": it counts as changed
+			this._w.models.forEach(function (m) { if (m.apiStatus === "draft") { m.dirty = true; } });
 			if (this._sel && !this._w.models.some(function (m) { return m.key === this._sel; }.bind(this))) { this._sel = this._w.models[0].key; }
 		},
 		_ar: function () { return this.lang() === "ar"; },
@@ -413,27 +415,142 @@ this._show();
 		},
 
 		/* ---------- create, edit and delete a model: one per repository ---------- */
-/* ---------- attributes (openspec/changes/model-driven-mastering) ---------- */
+/* ---------- attributes (openspec/changes/repository-attributes, ADR-0028) ----------
+		   The people who create repositories define each attribute: technical name, labels, type, sensitivity and masking
+		   rule. The domain's contract fields are suggestions only. Every change is saved to the model's draft, so the
+		   server answers which comparisons the attributes allow and refuses what it would not master. */
 		_catalogue: function (m) {
 			var d = m ? String(m.domain).replace(/s$/, "") : "";
 			return this.getOwnerComponent().getModel("sync").getProperty("/catalogues/" + d) || null;
 		},
+		_attrLabel: function (a) { return (this._ar() ? a.ar || a.en : a.en || a.ar) || a.name; },
 		_attrs: function () {
-			var that = this, m = this._model(), cat = this._catalogue(m), vm = this.viewModel();
-			if (!m || !cat) { vm.setProperty("/mr/attrs", []); vm.setProperty("/mr/attrCount", ""); return; }
-			var inM = m.attributes || [], req = m.required || [];
-			vm.setProperty("/mr/attrs", cat.attributes.map(function (a) {
-				var f = that._field(a.column, m);
-				return { path: a.path, label: that._t(f) || a.path, kind: a.kind, in: inM.indexOf(a.path) > -1, req: req.indexOf(a.path) > -1, isName: a.path === cat.nameAttribute };
+			var that = this, m = this._model(), vm = this.viewModel();
+			if (!m) { vm.setProperty("/mr/attrs", []); vm.setProperty("/mr/attrCount", ""); vm.setProperty("/mr/attrTitle", ""); return; }
+			var req = m.required || [];
+			vm.setProperty("/mr/attrs", (m.attributes || []).map(function (a) {
+				var level = a.sensitivity || "none";
+				return { name: a.name, label: that._attrLabel(a), typeText: that.text("p.mr.type." + a.type), isName: a.type === "name",
+					req: a.type === "name" || req.indexOf(a.name) > -1, sensText: that.text("p.mr.sens." + level) + (level === "none" ? "" : " · " + that.text("sens.rule." + a.mask)),
+					sensState: level === "restricted" ? "Error" : level === "confidential" ? "Warning" : "None", sensIcon: level === "none" ? "" : "sap-icon://locked" };
 			}));
-			vm.setProperty("/mr/attrCount", String(inM.length));
+			vm.setProperty("/mr/attrCount", String((m.attributes || []).length));
+			vm.setProperty("/mr/attrTitle", this.text("p.mr.attrs.title", [(m.attributes || []).length]));
 		},
 		onAttrToggle: function () {
 			var m = this._model(), rows = this.viewModel().getProperty("/mr/attrs") || [];
-			m.attributes = rows.filter(function (r) { return r.in || r.isName; }).map(function (r) { return r.path; });
-			m.required = rows.filter(function (r) { return r.in && r.req; }).map(function (r) { return r.path; });
+			m.required = rows.filter(function (r) { return r.req && !r.isName; }).map(function (r) { return r.name; });
 			m.dirty = true;
 			this._refresh();
+		},
+		onAddAttr: function () { this._attrDialog(null); },
+		onEditAttr: function (oEvent) {
+			var n = oEvent.getSource().getBindingContext("view").getProperty("name");
+			this._attrDialog((this._model().attributes || []).filter(function (a) { return a.name === n; })[0]);
+		},
+		onDelAttr: function (oEvent) {
+			var that = this, m = this._model(), n = oEvent.getSource().getBindingContext("view").getProperty("name"),
+				a = (m.attributes || []).filter(function (x) { return x.name === n; })[0];
+			MessageBox.confirm(this.text("p.mr.attrs.removeConfirm", [this._attrLabel(a)]), { onClose: function (x) {
+				if (x !== MessageBox.Action.OK) { return; }
+				var next = JSON.parse(JSON.stringify(m));
+				next.attributes = next.attributes.filter(function (y) { return y.name !== n; });
+				next.required = (next.required || []).filter(function (y) { return y !== n; });
+				that._saveDraft(next);
+			} });
+		},
+		_attrDialog: function (oAttr) {
+			var that = this, m = this._model(), cat = this._catalogue(m) || { attributes: [] },
+				have = (m.attributes || []).map(function (a) { return a.name; }),
+				TYPES = ["name", "text", "code", "digits", "phone", "email", "number", "date", "boolean"],
+				MASK = { phone: "phone", email: "email", digits: "last4" }, maskTouched = !!oAttr,
+				opt = function (prefix, k) { return new Item({ key: k, text: that.text(prefix + k) }); },
+				oSug = new Select({ width: "100%", forceSelection: false, visible: !oAttr,
+					items: [new Item({ key: "", text: that.text("p.mr.attrs.sugNone") })].concat(cat.attributes.filter(function (s) { return have.indexOf(s.name) < 0; })
+						.map(function (s) { var f = that._field(s.name, m); return new Item({ key: s.name, text: (that._t(f) || s.name) + " · " + s.name }); })) }),
+				oName = new Input({ width: "100%", value: oAttr ? oAttr.name : "", enabled: !oAttr, placeholder: "governorate", textDirection: "LTR" }),
+				oEn = new Input({ width: "100%", value: oAttr ? oAttr.en || "" : "" }),
+				oAr = new Input({ width: "100%", value: oAttr ? oAttr.ar || "" : "", textDirection: "RTL" }),
+				oType = new Select({ width: "100%", selectedKey: oAttr ? oAttr.type : "text", items: TYPES.map(opt.bind(null, "p.mr.type.")) }),
+				oSens = new Select({ width: "100%", selectedKey: oAttr ? oAttr.sensitivity : "none", items: ["none", "confidential", "restricted"].map(opt.bind(null, "p.mr.sens.")) }),
+				oSensHint = new Text({ text: "" }).addStyleClass("repoioUmMuted"),
+				oMask = new Select({ width: "100%", selectedKey: oAttr ? oAttr.mask : "full", items: ["full", "phone", "email", "last4"].map(opt.bind(null, "sens.rule.")) }),
+				sync = function () {
+					var lv = oSens.getSelectedKey();
+					oMask.setEnabled(lv !== "none");
+					oSensHint.setText(that.text("p.mr.sens." + lv + "Hint"));
+				};
+			oSug.attachChange(function () {
+				var s = cat.attributes.filter(function (x) { return x.name === oSug.getSelectedKey(); })[0];
+				if (!s) { return; }
+				var f = that._field(s.name, m);
+				oName.setValue(s.name); oEn.setValue(f.en || s.name); oAr.setValue(f.ar || "");
+				oType.setSelectedKey(s.type); oSens.setSelectedKey(s.sensitivity); oMask.setSelectedKey(s.mask); maskTouched = false;
+				sync();
+			});
+			oType.attachChange(function () { if (!maskTouched) { oMask.setSelectedKey(MASK[oType.getSelectedKey()] || "full"); } });
+			oMask.attachChange(function () { maskTouched = true; });
+			oSens.attachChange(sync);
+			sync();
+			var oDlg = new Dialog({
+				title: this.text(oAttr ? "p.mr.attrs.editTitle" : "p.mr.attrs.addTitle"), contentWidth: "32rem",
+				content: [new SimpleForm({ editable: true, layout: "ResponsiveGridLayout", labelSpanM: 12, labelSpanL: 12, columnsL: 1, columnsM: 1, content: [
+					new Label({ text: this.text("p.mr.attrs.sug"), visible: !oAttr }), oSug,
+					new Label({ text: this.text("p.mr.attrs.techName"), required: true }), oName,
+					new Text({ text: this.text("p.mr.attrs.techHint") }).addStyleClass("repoioUmMuted"),
+					new Label({ text: this.text("p.mr.attrs.labelEn"), required: true }), oEn,
+					new Label({ text: this.text("p.mr.attrs.labelAr") }), oAr,
+					new Label({ text: this.text("p.mr.attrs.kind"), required: true }), oType,
+					new Label({ text: this.text("p.mr.attrs.sens"), required: true }), oSens, oSensHint,
+					new Label({ text: this.text("p.mr.attrs.mask") }), oMask
+				] })],
+				beginButton: new Button({ text: this.text(oAttr ? "common.save" : "p.mr.attrs.add"), type: "Emphasized", press: function () {
+					var name = oName.getValue().trim(), en = oEn.getValue().trim(), bad = false;
+					oName.setValueState("None"); oEn.setValueState("None");
+					if (!/^[a-z][a-z0-9_]{0,39}$/.test(name)) { oName.setValueState("Error").setValueStateText(that.text("p.mr.attrs.techBad")); bad = true; }
+					else if (!oAttr && have.indexOf(name) > -1) { oName.setValueState("Error").setValueStateText(that.text("p.mr.attrs.taken")); bad = true; }
+					if (!en) { oEn.setValueState("Error").setValueStateText(that.text("mr.v.required")); bad = true; }
+					var type = oType.getSelectedKey();
+					if (type === "name" && (m.attributes || []).some(function (a) { return a.type === "name" && a.name !== name; })) {
+						oType.setValueState("Error").setValueStateText(that.text("p.mr.attrs.oneName")); bad = true;
+					}
+					if (bad) { return; }
+					var def = { name: name, en: en, ar: oAr.getValue().trim() || null, type: type, sensitivity: oSens.getSelectedKey(),
+							mask: oSens.getSelectedKey() === "none" ? (MASK[type] || "full") : oMask.getSelectedKey() },
+						next = JSON.parse(JSON.stringify(m));
+					next.attributes = (next.attributes || []).filter(function (a) { return a.name !== name; });
+					if (oAttr) { next.attributes.splice((m.attributes || []).map(function (a) { return a.name; }).indexOf(name), 0, def); } else { next.attributes.push(def); }
+					that._saveDraft(next, oDlg);
+				} }),
+				endButton: new Button({ text: this.text("common.cancel"), press: function () { oDlg.close(); } }),
+				afterClose: function () { oDlg.destroy(); }
+			});
+			this.getView().addDependent(oDlg);
+			oDlg.open();
+		},
+		/* Saves the working model as the repository's draft (a published model gets its next version) and reloads it: the
+		   server checks the attributes and says which comparisons they allow. */
+		_saveDraft: function (next, oDlg) {
+			var that = this;
+			sap.ui.require(["repoio/console/util/live"], function (Live) {
+				(oDlg || that.getView()).setBusy(true);
+				Live.saveModel(next, false).then(function () {
+					(oDlg || that.getView()).setBusy(false);
+					if (oDlg) { oDlg.close(); }
+					that._src = that.getOwnerComponent().getModel("rules").getData();
+					var fresh = that._src.models.filter(function (x) { return x.key === next.key; })[0];
+					if (fresh) {
+						var copy = JSON.parse(JSON.stringify(fresh)), i = that._w.models.map(function (x) { return x.key; }).indexOf(next.key);
+						copy.dirty = true;
+						if (i > -1) { that._w.models[i] = copy; } else { that._w.models.push(copy); }
+					}
+					MessageToast.show(that.text("p.mr.attrs.saved"));
+					that._refresh();
+				}, function (e) {
+					(oDlg || that.getView()).setBusy(false);
+					MessageBox.error((e && e.detail) || that.text("p.rf.failed"));
+				});
+			});
 		},
 		onCreate: function () { this._modelDialog(null); },
 		onEditModel: function () { this._modelDialog(this._model()); },
@@ -506,8 +623,8 @@ _newModel: function (en, ar, domain, repo, desc) {
 			var cat = this._catalogue({ domain: domain });
 			if (cat) {
 				return { key: repo, en: en, ar: ar, domain: domain, repo: repo, descEn: desc, descAr: desc, status: "draft", version: "1", changed: "", owner: "",
-					icon: DOMAIN_ICON[domain], dirty: true, apiId: null, apiStatus: null, attributes: [cat.nameAttribute], required: [],
-					comparisons: cat.comparisons.map(function (c) { return { field: c.column, method: c.kind === "jw" ? "jw" : "exact", weight: null, on: true }; }),
+					icon: DOMAIN_ICON[domain], dirty: true, apiId: null, apiStatus: null, attributes: [], required: [],
+					comparisons: [],  // the attributes decide them: the server answers once the first one is added
 					blocking: (cat.blocking || []).map(function (b) { return { fields: [b] }; }),
 					training: { run: "", pairs: 0, stewardPairs: 0, since: 0, gate: { precision: null, recall: null }, eval: {} }, segmentBy: "", segments: [],
 					consolidation: { auto: true, autoMerge: 0.95, review: 0.8, learn: false }, requestCheck: { stop: 0.9, review: 0.8, checks: [], staged: false },
@@ -933,6 +1050,7 @@ survivorship: { priority: ((this._repo(repo) || {}).sourceIds || []).slice(), dq
 		},
 		_problem: function (m) {
 			var c = m.consolidation, rc = m.requestCheck;
+			if (!(m.attributes || []).some(function (a) { return a.type === "name"; })) { return ["attributes", "p.mr.v.noName"]; }
 			if (!m.comparisons.some(function (x) { return x.on; }) || !m.blocking.length) { return ["match", "mr.v.submit"]; }
 			if (c.auto && c.review >= c.autoMerge) { return ["consolidate", "mr.v.bandsSubmit"]; }
 			if (rc.review >= rc.stop) { return ["gate", "mr.v.reqBandsSubmit"]; }

@@ -1,7 +1,8 @@
 sap.ui.define([
 	"sap/ui/model/json/JSONModel",
-	"repoio/console/util/api"
-], function (JSONModel, api) {
+	"repoio/console/util/api",
+	"repoio/console/util/sensitive"
+], function (JSONModel, api, Sens) {
 	"use strict";
 	/* The console's data layer (M4). The approved prototype's pages read shared models (data, golden, requests, users, …);
 	   here those models are filled from the platform's APIs, in the shapes the pages expect, and nothing else: no sample
@@ -78,7 +79,15 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 		var repos = (C && C.getModel("data").getProperty("/repos")) || {}, keys = Object.keys(repos).filter(function (k) { return repos[k].domainKey === d; });
 		return keys.filter(function (k) { return repos[k].modelId; })[0] || keys[0] || "";
 	}
-	function nameField(d) { return NAME_FIELD[d] || "name"; }
+	/* The record key of a domain's name: its published model's name attribute (ADR-0028), else the contract's. A contract
+	   column comes back under its JSON name, an attribute of the repository's own under its technical name. */
+	function nameField(d) {
+		var repo = C && C.getModel("data").getProperty("/repos/" + repoName(d)), m = repo && repo.modelApi,
+			a = m && (m.attributes || []).filter(function (x) { return x.type === "name"; })[0];
+		if (!a) { return NAME_FIELD[d] || "name"; }
+		return a.name.replace(/_([a-z0-9])/g, function (_x, c) { return c.toUpperCase(); });
+	}
+	function arUi() { return sap.ui.getCore().getConfiguration().getLanguage().indexOf("ar") === 0; }  // as BaseController.lang()
 	function pct(x) { return x === null || x === undefined ? null : Math.round(x * 1000) / 10; }
 	function qState(q) { return q === null ? "None" : q >= 90 ? "Success" : q >= 75 ? "Warning" : "Error"; }
 
@@ -152,12 +161,12 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 					Promise.all(domains.map(function (d) { return api.get("api/v1/domains/" + d + "/source-fields").catch(function () { return []; }); }))]).then(function (r) {
 					var source = {}, entities = {}, catalog = { C4C: [], FILE_UPLOADS: [] }, byDomain = {}, flows = [];
 					domains.forEach(function (d, i) {
-						var cat = r[0][i], repo = D.repos[repoName(d)] || {}, m = repo.draftModel || repo.modelApi, attrs = m ? m.attributes : cat ? cat.attributes.map(function (a) { return a.path; }) : [];
+						// a domain's target fields are its repository's own attributes (ADR-0028)
+						var cat = r[0][i], repo = D.repos[repoName(d)] || {}, m = repo.draftModel || repo.modelApi;
 						catalogs[d] = cat;
-						entities[d] = attrs.map(function (a) {
-							var c = cat && cat.attributes.filter(function (x) { return x.path === a; })[0];
-							return { name: a, type: c ? c.kind : "string", key: false, req: !!cat && (a === cat.nameAttribute || (!!m && (m.required || []).indexOf(a) > -1)),
-								codeList: !!c && c.kind === "code", label: a };
+						entities[d] = (m ? m.attributes || [] : []).map(function (a) {
+							return { name: a.name, type: a.type, key: false, req: a.type === "name" || (m.required || []).indexOf(a.name) > -1,
+								codeList: a.type === "code", label: (arUi() ? a.ar || a.en : a.en || a.ar) || a.name };
 						});
 						byDomain[PLURAL(d)] = [d];
 						(r[1][i] || []).forEach(function (f) {
@@ -304,7 +313,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 			return Promise.all([C.bundleReady, C.getModel("data").dataLoaded(), C.getModel("sync").dataLoaded()].concat(DOMAINS.map(function (d) {
 				return api.get("api/v1/schemas/" + d, { resolved: true }).catch(function () { return null; });
 			}))).then(function (r) {
-				var B = r[0], D = C.getModel("data").getData(), S = C.getModel("sync").getData(), cols = {}, models = [],
+				var B = r[0], D = C.getModel("data").getData(), S = C.getModel("sync").getData(), cols = {}, models = [], sens = {},
 					label = function (k) { return B.hasText("p.f." + k) ? B.getText("p.f." + k) : k; };
 				DOMAINS.forEach(function (d, i) {
 					var sc = r[i + 3], out = [];
@@ -320,11 +329,22 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 						cat.comparisons.forEach(function (c) { if (!out.some(function (x) { return x.col === c.column; })) { out.push({ col: c.column, en: label(c.column), ar: label(c.column), derived: true }); } });
 					}
 					Object.keys(D.repos).filter(function (k) { return D.repos[k].domainKey === d; }).forEach(function (k) {
-						cols[k] = out;
-						var repo = D.repos[k], m = repo.draftModel || repo.modelApi;
+						var repo = D.repos[k], m = repo.draftModel || repo.modelApi, own = out.slice();
+						// the repository's own attributes, with the labels its owner gave them (ADR-0028)
+						(m ? m.attributes || [] : []).forEach(function (a) {
+							var c = own.filter(function (x) { return x.col === a.name; })[0], o = { col: a.name, en: a.en || (c && c.en) || a.name,
+								ar: a.ar || (c && c.ar) || a.en || a.name, path: c ? c.path : a.name, group: c ? c.group : undefined, kind: a.type,
+								cls: a.sensitivity === "none" ? "" : a.sensitivity };
+							if (c) { own[own.indexOf(c)] = o; } else { own.push(o); }
+						});
+						cols[k] = own;
 						if (m) { models.push(modelShape(d, k, m, cat, repo)); }
+						(repo.modelApi ? repo.modelApi.attributes || [] : []).forEach(function (a) {
+							if (a.sensitivity !== "none") { sens[a.name] = { cls: a.sensitivity, rule: a.mask }; }
+						});
 					});
 				});
+				Sens.set(sens);
 				setData("rules", { repoColumns: cols, models: models });
 			});
 		},
@@ -444,7 +464,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 		var nf = nameField(d), a = x.address || {}, o = {};
 		Object.keys(x).forEach(function (k) { if (k !== "address") { o[k] = x[k]; } });
 		Object.keys(a).forEach(function (k) { o[k] = a[k]; });
-		return Object.assign(o, { id: x.masterId, name: x[nf] || x.masterId, nameEn: x[nf + "En"] || "",
+		return Object.assign(o, { id: x.masterId, name: x[nf] || x[snake(nf)] || x.masterId, nameEn: x[nf + "En"] || "",
 			mobile: x.mobile1 || x.mobile || x.phone || "", state: a.stateId || x.region || "", stateName: a.stateId || "", city: a.city || "",
 			territory: x.mainTerritoryId || "", series: x.seriesCode || "", banks: (x.banks || []).length, bankVerified: null,
 			sources: (x.sourceKeys || []).map(sourceOf).filter(function (v, i, arr) { return arr.indexOf(v) === i; }),
@@ -454,12 +474,12 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 /* An API model (openspec/changes/model-driven-mastering) in the shape Models & rules reads. Comparisons and blocking keys
 	   come from the domain's catalogue; Splink weights are trained by the mastering job, not shown here yet. */
 	function modelShape(d, repoKey, m, cat, repo) {
-		var on = m.comparisons || [];
+		var on = m.comparisons || [];  // empty: every comparison the attributes allow
 		return { key: repoKey, apiId: m.id, apiStatus: m.status, en: m.name, ar: m.nameAr || m.name, icon: ICON[d], domain: PLURAL(d), repo: repoKey,
 			descEn: m.description || "", descAr: m.description || "", status: m.status === "published" ? "active" : "draft", version: String(m.version),
 			changed: day(m.updatedAt), owner: m.createdBy, published: repo && repo.modelApi ? repo.modelApi.version : null,
-			attributes: (m.attributes || []).slice(), required: (m.required || []).slice(),
-			comparisons: (cat ? cat.comparisons : []).map(function (c) { return { field: c.column, method: c.kind === "jw" ? "jw" : "exact", weight: null, on: on.indexOf(c.column) > -1 }; }),
+			attributes: JSON.parse(JSON.stringify(m.attributes || [])), required: (m.required || []).slice(),
+			comparisons: (m.availableComparisons || []).map(function (c) { return { field: c.column, method: c.kind === "jw" ? "jw" : "exact", weight: null, on: !on.length || on.indexOf(c.column) > -1 }; }),
 			blocking: (cat ? cat.blocking || [] : []).map(function (b) { return { fields: [b] }; }),
 			training: { run: "", pairs: 0, stewardPairs: 0, since: 0, gate: { precision: null, recall: null }, eval: {} },
 			segmentBy: "", segments: [],
@@ -628,7 +648,10 @@ body = { type: type, repository: repoName(d), priority: "Medium", payload: type 
 		/* Save a model from Models & rules: a draft is updated, a published model gets version N+1; publish assigns it */
 		saveModel: function (m, publish) {
 			var D = C.getModel("data").getProperty("/repos") || {}, repo = D[m.repo] || {}, body = { repositoryId: repo.apiId, name: m.en, nameAr: m.ar, description: m.descEn,
-				attributes: m.attributes, required: m.required, comparisons: (m.comparisons || []).filter(function (c) { return c.on; }).map(function (c) { return c.field; }),
+				attributes: (m.attributes || []).map(function (a) { return { name: a.name, en: a.en || null, ar: a.ar || null, type: a.type, sensitivity: a.sensitivity, mask: a.mask }; }),
+				// every comparison on is sent as none listed, so a comparison a new attribute allows starts on
+				required: m.required, comparisons: (m.comparisons || []).every(function (c) { return c.on; }) ? [] :
+					(m.comparisons || []).filter(function (c) { return c.on; }).map(function (c) { return c.field; }),
 				autoMerge: m.consolidation.autoMerge, review: m.consolidation.review, sourcePriority: (m.survivorship || {}).priority || [] };
 			var save = m.apiId && m.apiStatus === "draft" ? api.put("api/v1/models/" + m.apiId, body) : api.post("api/v1/models", body);
 			return save.then(function (r) {

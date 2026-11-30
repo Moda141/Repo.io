@@ -40,9 +40,9 @@ sap.ui.define([
 			var d = D.getProperty("/domains").filter(function (x) { return x.id === r.domainId; })[0], sources = D.getProperty("/sources"),
 				M = (C.getModel("rules").getProperty("/models") || []).filter(function (m) { return m.repo === r.id; })[0],
 cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(function (c) {
-					// The repository's attributes are its model's (openspec/changes/model-driven-mastering)
+					// The repository's attributes are its model's own (ADR-0028)
 					var mm = (C.getModel("rules").getProperty("/models") || []).filter(function (m) { return m.repo === r.id; })[0];
-					return !mm || !mm.attributes || c.derived || mm.attributes.indexOf(c.path) > -1;
+					return !mm || !mm.attributes || c.derived || mm.attributes.some(function (a) { return a.name === c.col; });
 				}),
 				goldenIds = (C.getModel("golden").getProperty("/repos/" + r.id + "/details")) || {},
 				deployed = r.status === "Deployed";
@@ -65,7 +65,7 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 				return T("mr.rule." + (r1 ? r1.rule : g ? g.rule : "sourcePriority"));
 			};
 			this._attrs = cols.map(function (c) {
-				var sf = Sens.of(c.col);
+				var sf = c.cls ? { cls: c.cls, rule: ((M && M.attributes || []).filter(function (a) { return a.name === c.col; })[0] || {}).mask || "full" } : null;
 				return { col: c.col, label: ar ? c.ar : c.en, derived: !!c.derived, kindText: T("rp.kind." + (c.kind || "text")), role: role(c.col), surv: surv(c.col),
 					clsText: T("sens.cls." + (sf ? sf.cls : "internal")), clsState: sf ? (sf.cls === "restricted" ? "Error" : "Warning") : "None",
 					clsIcon: sf ? "sap-icon://locked" : "", maskText: sf ? T("sens.rule." + sf.rule) : "" };

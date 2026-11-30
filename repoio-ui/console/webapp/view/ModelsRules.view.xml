@@ -57,28 +57,40 @@
 
 					<IconTabBar selectedKey="{view>/mr/tab}" expandable="false" headerMode="Inline" headerBackgroundDesign="Solid" class="repoioApiTabs repoioMrTabs">
 <items>
-							<!-- 0. Attributes: which attributes of the domain's contract the model keeps, and which are required
-							     (openspec/changes/model-driven-mastering). Golden records carry exactly these. -->
+							<!-- 0. Attributes: the repository's own attributes, each with its type and sensitivity, defined by the people who
+							     create repositories (openspec/changes/repository-attributes, ADR-0028). Golden records carry exactly these. -->
 							<IconTabFilter key="attributes" text="{i18n>p.mr.tab.attrs}" icon="sap-icon://list" count="{view>/mr/attrCount}">
 								<VBox renderType="Bare">
 									<MessageStrip text="{i18n>p.mr.attrs.intro}" type="Information" showIcon="true" class="repoioMrStrip"/>
 									<Table items="{view>/mr/attrs}" class="repoioDenseTable repoioMrTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>p.mr.attrs.none}">
+										<headerToolbar>
+											<OverflowToolbar style="Clear">
+												<Title text="{view>/mr/attrTitle}" level="H3"/>
+												<ToolbarSpacer/>
+												<Button text="{i18n>p.mr.attrs.add}" icon="sap-icon://add" type="Emphasized" press=".onAddAttr" enabled="{= !!${view>/mr/m} }"/>
+											</OverflowToolbar>
+										</headerToolbar>
 										<columns>
 											<Column><Text text="{i18n>p.mr.attrs.attr}"/></Column>
 											<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>p.mr.attrs.kind}"/></Column>
-											<Column hAlign="Center" width="8rem"><Text text="{i18n>p.mr.attrs.in}"/></Column>
-											<Column hAlign="Center" width="8rem"><Text text="{i18n>p.mr.attrs.req}"/></Column>
+											<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>p.mr.attrs.sens}"/></Column>
+											<Column hAlign="Center" width="7rem"><Text text="{i18n>p.mr.attrs.req}"/></Column>
+											<Column hAlign="End" width="6rem"><Text text=""/></Column>
 										</columns>
 										<items>
 											<ColumnListItem>
 												<cells>
 													<VBox renderType="Bare">
 														<Text text="{view>label}"/>
-														<Text text="{view>path}" class="repoioMono repoioHint"/>
+														<Text text="{view>name}" class="repoioMono repoioHint" textDirection="LTR"/>
 													</VBox>
-													<Text text="{view>kind}"/>
-													<CheckBox selected="{view>in}" enabled="{= !${view>isName} }" select=".onAttrToggle"/>
-													<CheckBox selected="{view>req}" enabled="{= ${view>in} &amp;&amp; !${view>isName} }" select=".onAttrToggle"/>
+													<Text text="{view>typeText}"/>
+													<ObjectStatus text="{view>sensText}" state="{view>sensState}" icon="{view>sensIcon}"/>
+													<CheckBox selected="{view>req}" enabled="{= !${view>isName} }" select=".onAttrToggle"/>
+													<HBox justifyContent="End" renderType="Bare">
+														<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>p.mr.attrs.edit}" press=".onEditAttr"/>
+														<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>p.mr.attrs.remove}" press=".onDelAttr"/>
+													</HBox>
 												</cells>
 											</ColumnListItem>
 										</items>

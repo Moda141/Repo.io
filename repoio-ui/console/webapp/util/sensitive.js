@@ -1,32 +1,21 @@
-/* Sensitive data masking (ADR-0022 §2 and §4, amended 2026-11-29).
-   In the product: every field in repoio-spec carries x-classification (and a masking rule); repoio-service and Trino mask
-   before data leaves them, so the console never receives the clear value it then hides. Who sees a repository's sensitive
-   values unmasked is part of that repository's access: named users and teams on the repository (never a department), kept
-   in the control plane and checked server-side. The prototype stands in for that answer with model/users.json
-   (sensitiveAccess) and masks here, on the client, only because it has no server. */
+/* Sensitive data masking (ADR-0022 §2 and §4, amended 2026-11-29; ADR-0028).
+   Each repository's owner sets the sensitivity and masking rule of its attributes; repoio-service (and Trino through OPA
+   in production) masks before data leaves them, so the console never receives a clear value it then hides. Who sees a
+   repository's sensitive values unmasked is part of that repository's access, checked server-side. */
 sap.ui.define([], function () {
 	"use strict";
 
-	/* Classified attributes of the sample models: classification and masking rule.
+	/* Sensitive attributes of the published models: classification and masking rule, set by each repository's owner
+	   (ADR-0028) and loaded by util/live (Sens.set). The server masks before data leaves it; this only keeps the pages'
+	   display consistent with what the API sent.
 	   confidential: unmasked for people with access to the repository.
 	   restricted: masked for everyone; people with access reveal one value with a reason, and each reveal is audited. */
-	var FIELDS = {
-		national_id: { cls: "restricted", rule: "last4" },
-		tax_number: { cls: "confidential", rule: "last3" },
-		mobile_1: { cls: "confidential", rule: "phone" },
-		mobile_2: { cls: "confidential", rule: "phone" },
-		mobile_3: { cls: "confidential", rule: "phone" },
-		contact_mobile: { cls: "confidential", rule: "phone" },
-		whatsapp: { cls: "confidential", rule: "phone" },
-		phone: { cls: "confidential", rule: "phone" },
-		email: { cls: "confidential", rule: "email" },
-		phones: { cls: "confidential", rule: "full" }   // derived list of all phone numbers: as sensitive as its inputs
-	};
+	var FIELDS = {};
 	var DOT = "•";
 	var dots = function (n) { return new Array(Math.max(n, 0) + 1).join(DOT); };
 
 	var S = {
-		FIELDS: FIELDS,
+		set: function (fields) { FIELDS = fields || {}; },
 		of: function (col) { return FIELDS[col] || null; },
 
 		/* 010•••••567 for a phone, ••••••••1234 for a national ID, •••-•••-123 style for a tax number, a•••@domain for an email */

@@ -40,9 +40,14 @@ code=$(curl -s -o "$JAR/no.json" -w '%{http_code}' -b "$JAR/c" -F "file=@$FIXTUR
 [ "$code" = "409" ] && grep -q no_repository "$JAR/no.json"
 echo "   ok: no repository, no model, nothing pre-configured"
 
-echo "4. create the repository and its model (draft)"
+echo "4. create the repository and its model (draft): the owner defines each attribute and its sensitivity (ADR-0028)"
 REPO=$(repository customer customer-master)
-MODEL=$(model "$REPO" "Customers" '["name","accountType","mobile1","email","address.stateId","address.city"]' c4c)
+MODEL=$(model "$REPO" "Customers" '[{"name":"name","en":"Name","ar":"الاسم","type":"name","sensitivity":"none"},
+  {"name":"account_type","type":"code","sensitivity":"none"},
+  {"name":"mobile1","en":"Mobile","type":"phone","sensitivity":"confidential"},
+  {"name":"email","type":"email","sensitivity":"restricted","mask":"email"},
+  {"name":"state_id","type":"code","sensitivity":"none"},{"name":"city","type":"text","sensitivity":"none"},
+  {"name":"governorate","en":"Governorate","ar":"المحافظة","type":"code","sensitivity":"none"}]' c4c)
 [ "$(call -b "$JAR/c" "$BASE/api/v1/repositories/customer-master" | py 'd["status"]')" = "draft" ]
 
 echo "5. upload the C4C export as it is: every column under its own name, nothing mastered yet"
@@ -57,7 +62,7 @@ sleep 20
 echo "   ok: raw kept as it is, no golden records without a published model and a deployed flow"
 
 echo "6. map the source in Data sync, deploy, publish the model: the merge runs on what is already in raw"
-FLOW=$(flow "$REPO" c4c '{"name":"Name","accountType":"Account Type","mobile1":"Mobile","email":"E-Mail","address.stateId":"State","address.city":"City"}')
+FLOW=$(flow "$REPO" c4c '{"name":"Name","account_type":"Account Type","mobile1":"Mobile","email":"E-Mail","state_id":"State","city":"City","governorate":"State"}')
 json -X POST "$BASE/api/v1/flows/$FLOW/deploy" >/dev/null
 json -X POST "$BASE/api/v1/models/$MODEL/publish" | grep -q '"status":"published"'
 [ "$(call -b "$JAR/c" "$BASE/api/v1/repositories/customer-master" | py 'd["status"]')" = "active" ]
@@ -69,7 +74,9 @@ wait_for "3 golden customers (4 accounts, one known duplicate)" 600 check_golden
 [ "$(sql "SELECT state_id FROM lake.golden.customer WHERE contains(source_keys, 'c4c:E2E-1001')")" = "01" ]
 [ "$(sql "SELECT count(*) FROM lake.golden.customer WHERE cardinality(sales_areas) > 0 OR segment IS NOT NULL")" = "0" ]
 [ "$(sql "SELECT count(*) FROM lake.golden.customer_change_log WHERE field = 'name'")" -ge 3 ]
-echo "   ok: duplicate merged, distinct kept apart, phone standardised, governorate mapped, only the model's attributes"
+[ "$(sql "SELECT governorate FROM lake.golden.customer WHERE contains(source_keys, 'c4c:E2E-1001')")" = "01" ]
+echo "   ok: duplicate merged, distinct kept apart, phone standardised, governorate mapped, the user's own attribute"
+echo "      became a column, only the model's attributes"
 
 echo "7. replay creates nothing new"
 call -b "$JAR/c" -F "file=@$FIXTURE;type=text/csv" "$INGEST/ingest/v1/customer/files?source=c4c&key=Account%20ID" >/dev/null
@@ -90,6 +97,11 @@ MID=$(sql "SELECT master_id FROM lake.golden.customer WHERE contains(source_keys
 curl -sS --fail-with-body -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer?q=E2E" >/dev/null
 curl -sS --fail-with-body -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer/$MID" | tee "$JAR/g.json" | head -c 400; echo
 grep -q '"sources"' "$JAR/g.json" && grep -q "$MID" "$JAR/g.json"
+grep -q '"governorate":"01"' "$JAR/g.json"
+grep -q '"email":"o•••@shorouk.example"' "$JAR/g.json"   # restricted: masked even for an admin, by its masking rule
+grep -q '"mobile1":"+201001234567"' "$JAR/g.json"         # confidential: in clear for an admin
+call -b "$JAR/c" "$BASE/api/v1/repositories/customer-master/schema" | tee "$JAR/schema.json" | head -c 300; echo
+py '[d["properties"]["email"]["x-classification"], d["required"][0]]' < "$JAR/schema.json" | grep -q "'restricted', 'name'"
 curl -sS --fail-with-body -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer/stats"; echo
 
 echo "10. an approved change request reaches the golden record"
