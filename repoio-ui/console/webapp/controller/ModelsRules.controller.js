@@ -465,7 +465,7 @@ this._show();
 				TYPES = ["name", "text", "code", "digits", "phone", "email", "number", "date", "boolean"],
 				MASK = { phone: "phone", email: "email", digits: "last4" }, maskTouched = !!oAttr,
 				opt = function (prefix, k) { return new Item({ key: k, text: that.text(prefix + k) }); },
-				oSug = new Select({ width: "100%", forceSelection: false, visible: !oAttr,
+				oSug = new Select({ width: "100%", selectedKey: "", visible: !oAttr,
 					items: [new Item({ key: "", text: that.text("p.mr.attrs.sugNone") })].concat(cat.attributes.filter(function (s) { return have.indexOf(s.name) < 0; })
 						.map(function (s) { var f = that._field(s.name, m); return new Item({ key: s.name, text: (that._t(f) || s.name) + " · " + s.name }); })) }),
 				oName = new Input({ width: "100%", value: oAttr ? oAttr.name : "", enabled: !oAttr, placeholder: "governorate", textDirection: "LTR" }),
