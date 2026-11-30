@@ -1,10 +1,11 @@
-"""Pull changed SAP C4C accounts into raw.customer (M2, ADR-0005 folder layout: customer/customer-master/sync).
+"""Pull SAP C4C accounts into raw.customer as they are (M2, ADR-0005 folder layout: customer/customer-master/sync).
 
-OData v2 `CorporateAccountCollection` filtered on the change timestamp since the last watermark, read page by page
-(`$top` + `$skip`, resumable); rows are mapped with
-the same C4C mapping as the upload (repoio_ingest.mapping) and published with the same envelope, so the mastering job
-treats both channels alike. The tenant URL and the technical user come from environment variables (Key Vault on
-AKS), never from the database (CLAUDE.md rule 13). Paused when created; it runs once a C4C tenant is configured.
+OData v2 `CorporateAccountCollection`, filtered on the change timestamp since the last watermark and read page by
+page (`$top` + `$skip`, resumable). Every account is published with all its OData fields under their own names
+(openspec/changes/model-driven-mastering): the user maps them to the model in Data sync. The record key is C4C's
+`ObjectID`. Each run is listed under Data jobs with a link to this run, and the field names it saw are offered in
+Data sync. The tenant URL and the technical user come from environment variables (Key Vault on AKS), never from the
+database (CLAUDE.md rule 13). Paused when created; it runs once a C4C tenant is configured.
 """
 from __future__ import annotations
 
@@ -15,37 +16,55 @@ from datetime import datetime, timedelta, timezone
 
 import pendulum
 import requests
-from airflow.sdk import Variable, dag, task
+from airflow.sdk import Variable, dag, get_current_context, task
 
 WATERMARK = "c4c_customer_pull_watermark"
 RESUME = "c4c_customer_pull_resume"
+DAG_ID = "customer__customer-master__sync__c4c_customer_pull"
+SOURCE = "c4c"
 
 
-@dag(dag_id="customer__customer-master__sync__c4c_customer_pull", schedule=timedelta(minutes=15),
+@dag(dag_id=DAG_ID, schedule=timedelta(minutes=15),
      start_date=pendulum.datetime(2026, 11, 1, tz="UTC"), catchup=False, max_active_runs=1,
-     is_paused_upon_creation=True, tags=["domain:customer", "repository:customer-master", "kind:sync", "source:c4c"])
+     is_paused_upon_creation=True, tags=["domain:customer", "kind:sync", "source:c4c"])
 def c4c_customer_pull():
     @task
     def pull() -> dict:
+        import psycopg
         from confluent_kafka import Producer
         from repoio_ingest.c4c import ca_bundle, collection_pages, odata_root
-        from repoio_ingest.mapping import envelope, load_mapping, map_rows
+        from repoio_ingest.raw import RowError, add_progress, envelope, has_repository, note, record_fields, start_batch
 
         # The tenant address, the service root or a pasted collection URL all work.
         base = odata_root(os.environ.get("C4C_BASE_URL", ""))
         user, password = os.environ.get("C4C_USERNAME", ""), os.environ.get("C4C_PASSWORD", "")
         if not base or not user or not password:
             raise RuntimeError("Set C4C_BASE_URL, C4C_USERNAME and C4C_PASSWORD (a read-only technical user) first.")
+        dsn = os.environ.get("REPOIO_DB_DSN", "")
+        if not dsn:
+            raise RuntimeError("REPOIO_DB_DSN is not set: the pull records its runs and fields in the control plane.")
+        with psycopg.connect(dsn, autocommit=True) as conn:
+            if not has_repository(conn, "customer"):
+                raise RuntimeError("Create a repository in the customer domain first (Domain management → Customer → "
+                                   "Create repository); the accounts have nowhere to go.")
         changed_field = os.environ.get("C4C_CHANGED_FIELD", "ChangedOn")
         page_size = int(os.environ.get("C4C_PAGE_SIZE", "1000"))
         # An interrupted pull continues where it stopped, with the same window and batch.
         resume = json.loads(Variable.get(RESUME, default="null") or "null")
+        ctx = get_current_context()
+        run_url = (os.environ.get("REPOIO_AIRFLOW_URL", "http://localhost:8081").rstrip("/")
+                   + f"/dags/{DAG_ID}/runs/{ctx['run_id']}")
         if resume:
             since, started, skip, batch = resume["since"], resume["started"], resume["skip"], resume["batch"]
+            with psycopg.connect(dsn, autocommit=True) as conn:
+                conn.execute("UPDATE ingest_batch SET status = 'running', finished_at = NULL, run_url = %s WHERE id = %s",
+                             (run_url, batch))
         else:
             since = Variable.get(WATERMARK, default="1970-01-01T00:00:00Z")
             started = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             skip, batch = 0, str(uuid.uuid4())
+            with psycopg.connect(dsn, autocommit=True) as conn:
+                start_batch(conn, batch, "customer", SOURCE, "pull", "airflow", run_url=run_url)
         session = requests.Session()
         session.auth = (user, password)
         # Certificate checks always on; on a network that inspects HTTPS the connection carries its root certificate.
@@ -66,36 +85,48 @@ def c4c_customer_pull():
             r.raise_for_status()
             return r.json()
 
-        mapping = load_mapping("c4c_customer")
         p = Producer({"bootstrap.servers": os.environ.get("REPOIO_KAFKA_BOOTSTRAP", "kafka:9092"),
                       "enable.idempotence": True, "acks": "all"})
-        accounts = rejected = 0
-        # Every page is mapped and published on its own, so 950K accounts never sit in memory at once; after each
-        # page the position is saved, and the watermark moves only when the whole collection was read.
-        for next_skip, items in collection_pages(get, base, "CorporateAccountCollection",
-                                                 f"{changed_field} ge datetimeoffset'{since}'", page_size, skip):
-            if items:
-                flat = [{k: ("" if v is None else str(v)) for k, v in it.items() if not isinstance(v, dict)}
-                        for it in items]
-                header = list(flat[0])
-                mapped = map_rows([header, *[[f.get(h, "") for h in header] for f in flat]], mapping)
+        accounts = 0
+        try:
+            # Every page is published on its own, so 950K accounts never sit in memory at once; after each page the
+            # position is saved, and the watermark moves only when the whole collection was read.
+            for next_skip, items in collection_pages(get, base, "CorporateAccountCollection",
+                                                     f"{changed_field} ge datetimeoffset'{since}'", page_size, skip):
+                fields: dict[str, str] = {}
+                errors: list[RowError] = []
+                published = 0
                 now = datetime.now(timezone.utc).isoformat()
-                errors: list[str] = []
-                for sid, rec in mapped.records.items():
-                    m = envelope("c4c", sid, rec, batch, "pull", now)
-                    p.produce("raw.customer", key=m["sourceKey"].encode(),
-                              value=json.dumps(m, ensure_ascii=False).encode(),
-                              on_delivery=lambda e, _m: errors.append(str(e)) if e else None)
+                failures: list[str] = []
+                for n, it in enumerate(items, start=next_skip - len(items) + 1):
+                    rec = {k: v for k, v in it.items() if k != "__metadata" and not isinstance(v, dict) and v not in (None, "")}
+                    sid = str(rec.get("ObjectID") or "").strip()
+                    if not sid:
+                        errors.append(RowError(n, None, "ObjectID", "The account has no ObjectID.", "الحساب بدون ObjectID."))
+                        continue
+                    note(fields, rec)
+                    m = envelope(SOURCE, sid, rec, batch, "pull", now, "customer")
+                    p.produce("raw.customer", key=m["sourceKey"].encode(), value=json.dumps(m, ensure_ascii=False).encode(),
+                              on_delivery=lambda e, _m: failures.append(str(e)) if e else None)
                     p.poll(0)
+                    published += 1
                 p.flush(60)
-                if errors:
-                    raise RuntimeError(f"Kafka refused {len(errors)} records; the next run continues from this page.")
-                accounts += len(mapped.records)
-                rejected += len(mapped.errors)
-            Variable.set(RESUME, json.dumps({"since": since, "started": started, "skip": next_skip, "batch": batch}))
+                if failures:
+                    raise RuntimeError(f"Kafka refused {len(failures)} records; the next run continues from this page.")
+                accounts += published
+                with psycopg.connect(dsn, autocommit=True) as conn:
+                    add_progress(conn, batch, len(items), published, errors)
+                    record_fields(conn, "customer", SOURCE, fields)
+                Variable.set(RESUME, json.dumps({"since": since, "started": started, "skip": next_skip, "batch": batch}))
+        except Exception:
+            with psycopg.connect(dsn, autocommit=True) as conn:
+                conn.execute("UPDATE ingest_batch SET status = 'failed', finished_at = now() WHERE id = %s", (batch,))
+            raise
         Variable.set(WATERMARK, started)
         Variable.set(RESUME, "null")
-        return {"accounts": accounts, "rejectedRows": rejected, "batchId": batch}
+        with psycopg.connect(dsn, autocommit=True) as conn:
+            conn.execute("UPDATE ingest_batch SET status = 'published', finished_at = now() WHERE id = %s", (batch,))
+        return {"accounts": accounts, "batchId": batch}
 
     pull()
 

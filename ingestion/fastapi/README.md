@@ -4,10 +4,13 @@
 > run against a real tenant.
 > Milestone: M2 · Owner domain: ingestion
 
-Push ingest: `POST /ingest/v1/customer/files` (C4C export, .xlsx/.csv, mapped by `repoio_ingest/mappings/c4c_customer.yaml`),
-`POST /ingest/v1/customer/records` (JSON), `GET /ingest/v1/batches[/{id}/errors]`. Every call needs a Repo.io session
-with the STEWARD or ADMIN role. Valid accounts go to the Kafka topic `raw.customer` with provenance and an idempotency
-key; batches and rejected rows are recorded in the control plane (`ingest_batch`).
+Push ingest keeps source records as they are (openspec/changes/model-driven-mastering): every field under the source's
+own name, no mapping in code. `POST /ingest/v1/{domain}/files?source=&key=` (.xlsx/.csv: `source` names the source
+system, `key` the column that identifies a record, default the first), `POST /ingest/v1/{domain}/records` (JSON with
+`sourceId`), `GET /ingest/v1/batches[/{id}/errors]`. Every call needs a Repo.io session with the STEWARD or ADMIN role,
+and the domain needs a repository (409 `no_repository` otherwise). Records go to the Kafka topic `raw.<domain>` with
+provenance and an idempotency key; batches, rejected rows and the field names seen (`source_field`, offered in Data
+sync) are recorded in the control plane. The user maps fields to the model's attributes in Data sync.
 
 ```bash
 pip install -e ".[dev]" && pytest -q tests      # tests
@@ -16,4 +19,5 @@ docker build -f docker/ingest.Dockerfile .      # image
 
 The live C4C pull is the Airflow DAG `customer__customer-master__sync__c4c_customer_pull`
 (`ingestion/airflow/dags/customer/customer-master/sync/`), paused until `C4C_BASE_URL`, `C4C_USERNAME` and
-`C4C_PASSWORD` are set.
+`C4C_PASSWORD` are set. It reads `CorporateAccountCollection` page by page (resumable), publishes the OData fields as
+they are (key `ObjectID`), and lists each run under Data jobs with a link to the Airflow run.
