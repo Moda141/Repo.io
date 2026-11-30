@@ -49,11 +49,13 @@ public class StewardshipResource {
   private final GoldenStore store;
   private final Domains domains;
   private final Jdbi jdbi;
+  private final com.nahdetmisr.repoio.modeling.ModelAttributes attributes;
 
-  public StewardshipResource(GoldenStore store, Domains domains, Jdbi jdbi) {
+  public StewardshipResource(GoldenStore store, Domains domains, Jdbi jdbi, com.nahdetmisr.repoio.modeling.ModelAttributes attributes) {
     this.store = store;
     this.domains = domains;
     this.jdbi = jdbi;
+    this.attributes = attributes;
   }
 
   private Map<String, String> pending(String domain, String kind) {
@@ -68,7 +70,7 @@ public class StewardshipResource {
   @Path("/pairs")
   public ObjectNode pairs(@PathParam("domain") String domain, @QueryParam("status") @DefaultValue("open") String status,
       @QueryParam("limit") @DefaultValue("200") int limit) {
-    Domains.Domain d = domains.get(domain);
+    Domains.Domain d = attributes.golden(domain);  // the name attribute is the model's (ADR-0028)
     String name = d.nameColumn();
     ArrayNode rows = store.query("SELECT pair_id, left_uid, right_uid, match_probability, match_weight, decision, model_version, status, "
         + "CAST(created_at AS varchar) AS created_at, decided_by, CAST(decided_at AS varchar) AS decided_at FROM matched." + d.name()
@@ -156,7 +158,7 @@ public class StewardshipResource {
   @Path("/quarantine")
   public ObjectNode quarantine(@PathParam("domain") String domain, @QueryParam("status") @DefaultValue("open") String status,
       @QueryParam("limit") @DefaultValue("200") int limit) {
-    Domains.Domain d = domains.get(domain);
+    Domains.Domain d = attributes.golden(domain);  // the name attribute is the model's (ADR-0028)
     ArrayNode rows = store.query("SELECT source_key, source_system, source_id, batch_id, CAST(received_at AS varchar) AS received_at, "
         + d.nameColumn() + " AS name, json_format(CAST(dq_failures AS JSON)) AS dq_failures, quality_score, status, "
         + "CAST(resolved_at AS varchar) AS resolved_at, resolved_by FROM quarantine." + d.name()

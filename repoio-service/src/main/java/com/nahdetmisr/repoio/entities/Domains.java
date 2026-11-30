@@ -24,8 +24,11 @@ public final class Domains {
   private static final Map<String, String> PREFIX = Map.of("customer", "C", "vendor", "V", "product", "P",
       "author", "A", "employee", "E", "store", "S");
 
-  /** One golden column: its JSON name, parent object (address) or null, classification or null, array or not. */
-  public record Field(String json, String column, String parent, String classification, boolean array) {}
+  /**
+   * One golden column: its JSON name, parent object (address) or null, classification or null, array or not, and its
+   * masking rule (full, phone, email, last4; null keeps the default of its classification).
+   */
+  public record Field(String json, String column, String parent, String classification, boolean array, String mask) {}
 
   public record Domain(String name, String prefix, Pattern masterId, EntityValidator validator, List<Field> fields,
       String nameColumn, JsonNode resolved) {
@@ -82,7 +85,7 @@ public final class Domains {
         continue;
       }
       String cls = prop.path("x-repoio-classification").asText(resolved.path("x-repoio-classification").asText(null));
-      out.add(new Field(p.getKey(), snake(p.getKey()), parent, cls, "array".equals(resolved.path("type").asText())));
+      out.add(new Field(p.getKey(), snake(p.getKey()), parent, cls, "array".equals(resolved.path("type").asText()), null));
     }
   }
 

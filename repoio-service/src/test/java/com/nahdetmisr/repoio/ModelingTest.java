@@ -22,11 +22,11 @@ class ModelingTest {
     Http steward = Fixtures.user(port, "STEWARD");
     Http requester = Fixtures.user(port, "REQUESTER");
 
-    // the catalogue comes from the contract; a requester may read it
+    // suggestions come from the contract; a requester may read them
     assertThat(steward.get("/api/v1/repositories").body().size()).isZero();  // the platform starts empty
     JsonNode cat = requester.get("/api/v1/domains/store/attributes").body();
     assertThat(cat.path("nameAttribute").asText()).isEqualTo("name");
-    assertThat(cat.path("attributes").toString()).contains("\"path\":\"name\"");
+    assertThat(cat.path("attributes").toString()).contains("\"name\":\"name\"").contains("\"type\":\"name\"");
 
     // only stewards and admins create repositories; names are technical
     assertThat(requester.post("/api/v1/repositories", Map.of("name", "stores-x", "domain", "store")).status()).isEqualTo(403);
@@ -39,31 +39,45 @@ class ModelingTest {
     String repoId = repo.body().path("id").asText();
     assertThat(steward.get("/api/v1/repositories/" + repoId).body().path("name").asText()).isEqualTo("stores-x");
 
-    // a model picks contract attributes only; a draft changes, a published version does not
-    assertThat(steward.post("/api/v1/models", Map.of("repositoryId", repoId, "name", "M", "attributes", List.of("name", "shoeSize")))
-        .status()).isEqualTo(400);
-    Http.Res draft = steward.post("/api/v1/models", Map.of("repositoryId", repoId, "name", "Stores", "attributes", List.of("storeCode")));
+    // a model starts empty; its owner defines each attribute and its sensitivity (ADR-0028)
+    Http.Res draft = steward.post("/api/v1/models", Map.of("repositoryId", repoId, "name", "Stores"));
     assertThat(draft.status()).isEqualTo(201);
+    assertThat(draft.body().path("attributes").size()).isZero();
     String modelId = draft.body().path("id").asText();
     assertThat(draft.body().path("version").asInt()).isEqualTo(1);
+    assertThat(requester.put("/api/v1/models/" + modelId, Map.of("attributes", List.of(attr("store_name", "name", "none")))).status())
+        .isEqualTo(403);
+    Http.Res bad = steward.put("/api/v1/models/" + modelId, Map.of("attributes", List.of(attr("Store Name", "name", "none"),
+        attr("master_id", "code", "none"), attr("tax_no", "money", "secret"))));
+    assertThat(bad.status()).isEqualTo(400);
+    assertThat(bad.body().path("detail").asText()).contains("Technical name").contains("used by the platform")
+        .contains("unknown type").contains("unknown sensitivity");
+    assertThat(steward.put("/api/v1/models/" + modelId, Map.of("attributes", List.of(attr("store_code", "code", "none")))).status())
+        .isEqualTo(200);
     Http.Res noName = steward.post("/api/v1/models/" + modelId + "/publish", null);
     assertThat(noName.status()).isEqualTo(400);
     assertThat(noName.body().path("detail").asText()).contains("name attribute");
-    assertThat(steward.put("/api/v1/models/" + modelId, Map.of("attributes", List.of("name", "storeCode"), "required", List.of("storeCode"),
-        "review", 0.97)).status()).isEqualTo(200);
+    Http.Res typed = steward.put("/api/v1/models/" + modelId, Map.of("attributes", List.of(attr("store_name", "name", "none"),
+        attr("store_code", "code", "none"), Map.of("name", "owner_mobile", "en", "Owner mobile", "ar", "موبايل المالك", "type", "phone",
+        "sensitivity", "restricted")), "required", List.of("store_code"), "review", 0.97));
+    assertThat(typed.status()).as(typed.body().toString()).isEqualTo(200);
+    JsonNode mobile = typed.body().path("attributes").get(2);
+    assertThat(mobile.path("mask").asText()).isEqualTo("phone");  // the type's default masking rule
+    assertThat(typed.body().path("availableComparisons").toString()).contains("name_norm").contains("store_code");
     assertThat(steward.post("/api/v1/models/" + modelId + "/publish", null).body().path("detail").asText()).contains("below");
     steward.put("/api/v1/models/" + modelId, Map.of("review", 0.8));
 
-    // the flow maps source fields; deploying needs the name mapped
+    // the flow maps source fields to the model's attributes; deploying needs the name mapped
     Http.Res flow = steward.post("/api/v1/flows", Map.of("repositoryId", repoId, "sourceSystem", "excel",
-        "mapping", Map.of("storeCode", "Code")));
+        "mapping", Map.of("store_code", "Code")));
     assertThat(flow.status()).isEqualTo(201);
     String flowId = flow.body().path("id").asText();
-    assertThat(steward.post("/api/v1/flows/" + flowId + "/deploy", null).status()).isEqualTo(400);
-    assertThat(steward.put("/api/v1/flows/" + flowId, Map.of("mapping", Map.of("name", "Store name", "storeCode", "Code"))).status())
+    assertThat(steward.post("/api/v1/flows/" + flowId + "/deploy", null).body().path("detail").asText()).contains("store_name");
+    assertThat(steward.put("/api/v1/flows/" + flowId, Map.of("mapping", Map.of("store_name", "Store name", "store_code", "Code"))).status())
         .isEqualTo(200);
     assertThat(steward.post("/api/v1/flows/" + flowId + "/deploy", null).body().path("status").asText()).isEqualTo("deployed");
 
+    assertThat(steward.get("/api/v1/repositories/stores-x/schema").status()).isEqualTo(404);  // nothing published yet
     Http.Res published = steward.post("/api/v1/models/" + modelId + "/publish", null);
     assertThat(published.status()).as(published.body().toString()).isEqualTo(200);
     assertThat(published.body().path("status").asText()).isEqualTo("published");
@@ -71,6 +85,20 @@ class ModelingTest {
     assertThat(active.path("status").asText()).isEqualTo("active");
     assertThat(active.path("modelId").asText()).isEqualTo(modelId);
     assertThat(steward.put("/api/v1/models/" + modelId, Map.of("name", "x")).status()).isEqualTo(409);
+
+    // the repository's contract comes from its model
+    JsonNode schema = requester.get("/api/v1/repositories/stores-x/schema").body();
+    assertThat(schema.path("required").toString()).isEqualTo("[\"store_name\",\"store_code\"]");
+    assertThat(schema.path("properties").path("owner_mobile").path("x-classification").asText()).isEqualTo("restricted");
+    assertThat(schema.path("properties").path("owner_mobile").path("x-title-ar").asText()).isEqualTo("موبايل المالك");
+    assertThat(schema.path("properties").has("name")).isFalse();  // only the model's attributes
+
+    // version 2 lowers a sensitivity: the publish says so in the audit log
+    Http.Res v2 = steward.post("/api/v1/models", Map.of("repositoryId", repoId, "name", "Stores", "review", 0.8,
+        "attributes", List.of(attr("store_name", "name", "none"), attr("store_code", "code", "none"),
+            Map.of("name", "owner_mobile", "type", "phone", "sensitivity", "confidential"))));
+    assertThat(v2.status()).as(v2.body().toString()).isEqualTo(201);
+    assertThat(steward.post("/api/v1/models/" + v2.body().path("id").asText() + "/publish", null).status()).isEqualTo(200);
 
     // one receiving repository per domain for now
     Http.Res second = steward.post("/api/v1/repositories", Map.of("name", "stores-y", "domain", "store"));
@@ -82,6 +110,23 @@ class ModelingTest {
 
     // every change is in the audit log
     String audit = Fixtures.admin(port).get("/api/v1/audit?area=setting").body().toString();  // the audit log is for admins
-    assertThat(audit).contains("repository:create").contains("model:publish").contains("flow:deploy");
+    assertThat(audit).contains("repository:create").contains("model:publish").contains("flow:deploy")
+        .contains("owner_mobile restricted → confidential");
+  }
+
+  @Test
+  void aModelSavedWithAttributeNamesStillWorks() {
+    int port = APP.getLocalPort();
+    Http steward = Fixtures.user(port, "STEWARD");
+    String repoId = steward.post("/api/v1/repositories", Map.of("name", "vendors-old", "domain", "vendor")).body().path("id").asText();
+    // an older client sends names (or contract paths): each takes the suggestion of the same name
+    Http.Res m = steward.post("/api/v1/models", Map.of("repositoryId", repoId, "name", "Old", "attributes", List.of("name", "address.stateId")));
+    assertThat(m.status()).as(m.body().toString()).isEqualTo(201);
+    assertThat(m.body().path("attributes").get(0).path("type").asText()).isEqualTo("name");
+    assertThat(m.body().path("attributes").get(1).path("name").asText()).isEqualTo("state_id");
+  }
+
+  private static Map<String, Object> attr(String name, String type, String sensitivity) {
+    return Map.of("name", name, "en", name, "type", type, "sensitivity", sensitivity);
   }
 }

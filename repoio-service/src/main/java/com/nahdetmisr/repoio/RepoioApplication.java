@@ -73,12 +73,14 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     env.jersey().register(new AuthResource(users, sessions, hasher, config.isDev()));
     env.jersey().register(new UserResource(users, new UserImporter(users, hasher), hasher, sessions));
     env.jersey().register(new EntityResource(domains));
-    env.jersey().register(new RepositoryResource(repositories, domains));
-    env.jersey().register(new com.nahdetmisr.repoio.modeling.ModelingResource(jdbi, repositories, new com.nahdetmisr.repoio.modeling.Catalogue()));
-    env.jersey().register(new ChangeRequestResource(requests));
     com.nahdetmisr.repoio.golden.GoldenStore golden = new com.nahdetmisr.repoio.golden.GoldenStore(config.getTrinoUrl());
-    env.jersey().register(new GoldenRecordResource(golden, domains));
-    env.jersey().register(new com.nahdetmisr.repoio.stewardship.StewardshipResource(golden, domains, jdbi));
+    com.nahdetmisr.repoio.modeling.Catalogue catalogue = new com.nahdetmisr.repoio.modeling.Catalogue();
+    com.nahdetmisr.repoio.modeling.ModelAttributes attributes = new com.nahdetmisr.repoio.modeling.ModelAttributes(jdbi, catalogue, domains, golden);
+    env.jersey().register(new RepositoryResource(repositories, domains, attributes));
+    env.jersey().register(new com.nahdetmisr.repoio.modeling.ModelingResource(jdbi, repositories, catalogue));
+    env.jersey().register(new ChangeRequestResource(requests));
+    env.jersey().register(new GoldenRecordResource(golden, attributes));
+    env.jersey().register(new com.nahdetmisr.repoio.stewardship.StewardshipResource(golden, domains, jdbi, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.audit.AuditResource(jdbi));
 
     env.healthChecks().register("database", new DatabaseHealthCheck(jdbi));

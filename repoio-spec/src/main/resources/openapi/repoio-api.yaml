@@ -271,11 +271,29 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Repository'}
         '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/repositories/{name}/schema:
+    get:
+      tags: [repositories]
+      operationId: getRepositorySchema
+      description: >-
+        The repository's contract: a JSON Schema of its published model, one property per attribute with its type
+        (x-repoio-type), sensitivity (x-classification) and masking rule (x-masking) (ADR-0028).
+      parameters:
+        - {name: name, in: path, required: true, description: The repository's name or id., schema: {type: string}}
+      responses:
+        '200':
+          description: The JSON Schema.
+          content:
+            application/json:
+              schema: {type: object}
+        '404': {$ref: '#/components/responses/Problem'}
   /api/v1/domains/{domain}/attributes:
     get:
       tags: [modeling]
       operationId: domainAttributes
-      description: What a model of the domain can pick — the contract's attributes and the match comparisons.
+      description: >-
+        Suggestions for a model's attributes (the domain's contract fields, with their type and suggested sensitivity)
+        and the domain's match comparisons. A model starts empty; nothing here is added to it (ADR-0028).
       parameters:
         - {name: domain, in: path, required: true, schema: {$ref: '#/components/schemas/Domain'}}
       responses:
@@ -858,22 +876,41 @@ components:
       type: object
       properties:
         name: {type: string}
-        nameAttribute: {type: string}
-        nameColumn: {type: string}
+        nameAttribute: {type: string, description: The suggestion that is the domain's name.}
         attributes:
           type: array
+          description: Suggestions.
           items:
             type: object
             properties:
+              name: {type: string, description: Technical name (the lake column).}
               path: {type: string, description: As in the contract (address.stateId).}
-              column: {type: string}
-              kind: {type: string}
-              classification: {type: [string, 'null']}
+              type: {$ref: '#/components/schemas/AttributeType'}
+              sensitivity: {$ref: '#/components/schemas/Sensitivity'}
+              mask: {$ref: '#/components/schemas/MaskingRule'}
         comparisons:
           type: array
-          items: {type: object, properties: {column: {type: string}, kind: {type: string}}}
-        blocking: {type: array, items: {type: string}, description: Blocking keys the match model can use.}
-        phoneColumns: {type: array, items: {type: string}}
+          items: {$ref: '#/components/schemas/Comparison'}
+        blocking: {type: array, items: {type: string}, description: Blocking keys of the contract's match model.}
+    AttributeType: {type: string, enum: [name, text, code, digits, phone, email, number, date, boolean]}
+    Sensitivity: {type: string, enum: [none, confidential, restricted]}
+    MaskingRule: {type: string, enum: [full, phone, email, last4]}
+    Comparison:
+      type: object
+      properties: {column: {type: string}, kind: {type: string, enum: [jw, exact]}}
+    AttributeDef:
+      type: object
+      required: [name]
+      description: >-
+        One attribute of a repository's model, defined by the people who create repositories (ADR-0028). A missing
+        type, sensitivity or mask takes the suggestion of the same name, else text / none / the type's default.
+      properties:
+        name: {type: string, pattern: '^[a-z][a-z0-9_]{0,39}$'}
+        en: {type: [string, 'null']}
+        ar: {type: [string, 'null']}
+        type: {$ref: '#/components/schemas/AttributeType'}
+        sensitivity: {$ref: '#/components/schemas/Sensitivity'}
+        mask: {$ref: '#/components/schemas/MaskingRule'}
     SourceField:
       type: object
       properties:
@@ -888,9 +925,9 @@ components:
         name: {type: string}
         nameAr: {type: string}
         description: {type: string}
-        attributes: {type: array, items: {type: string}}
-        required: {type: array, items: {type: string}}
-        comparisons: {type: array, items: {type: string}}
+        attributes: {type: array, items: {$ref: '#/components/schemas/AttributeDef'}}
+        required: {type: array, items: {type: string}, description: Technical names.}
+        comparisons: {type: array, items: {type: string}, description: Comparison columns switched on; empty is all allowed.}
         autoMerge: {type: number}
         review: {type: number}
         sourcePriority: {type: array, items: {type: string}}
@@ -903,6 +940,7 @@ components:
             domain: {$ref: '#/components/schemas/Domain'}
             version: {type: integer}
             status: {type: string, enum: [draft, published, retired]}
+            availableComparisons: {type: array, items: {$ref: '#/components/schemas/Comparison'}}
             createdBy: {type: string}
             publishedBy: {type: [string, 'null']}
             publishedAt: {type: [string, 'null'], format: date-time}
@@ -913,7 +951,7 @@ components:
         name: {type: string}
         sourceSystem: {type: string}
         keyField: {type: [string, 'null']}
-        mapping: {type: object, additionalProperties: {type: string}, description: Attribute path → source field.}
+        mapping: {type: object, additionalProperties: {type: string}, description: Attribute technical name → source field.}
     SyncFlow:
       allOf:
         - {$ref: '#/components/schemas/SyncFlowInput'}

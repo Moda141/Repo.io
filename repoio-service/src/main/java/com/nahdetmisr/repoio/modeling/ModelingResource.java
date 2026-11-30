@@ -34,10 +34,12 @@ import org.jdbi.v3.core.Handle;
 import org.jdbi.v3.core.Jdbi;
 
 /**
- * The user's side of mastering (openspec/changes/model-driven-mastering): the attribute catalogue of a domain, the
- * source fields ingest has seen, models (draft → published, assigned to their repository) and Data sync flows
- * (source field → attribute mapping, draft → deployed). The mastering job reads published models and deployed flows
- * from these tables; nothing here touches records.
+ * The user's side of mastering (openspec/changes/model-driven-mastering, openspec/changes/repository-attributes): the
+ * suggested attributes of a domain, the source fields ingest has seen, models (draft → published, assigned to their
+ * repository) with the attributes and sensitivity their owners define (ADR-0028), and Data sync flows (source field →
+ * attribute mapping, draft → deployed). Only the people who create repositories (stewards and admins until repository
+ * access lands in M5) change them. The mastering job reads published models and deployed flows from these tables;
+ * nothing here touches records.
  */
 @Path("/api/v1")
 @Produces(MediaType.APPLICATION_JSON)
@@ -46,13 +48,15 @@ public class ModelingResource {
   private static final ObjectMapper M = new ObjectMapper();
   private static final Pattern SOURCE = Pattern.compile("^[a-z0-9][a-z0-9_-]{0,39}$");
 
+  /** A model; availableComparisons are the ones its attributes allow (repoio_stream.model.comparisons_for). */
   public record Model(UUID id, UUID repositoryId, String domain, String name, String nameAr, String description,
-      int version, String status, List<String> attributes, List<String> required, List<String> comparisons,
-      double autoMerge, double review, List<String> sourcePriority, String createdBy, OffsetDateTime createdAt,
-      OffsetDateTime updatedAt, String publishedBy, OffsetDateTime publishedAt) {}
+      int version, String status, List<Catalogue.AttributeDef> attributes, List<String> required, List<String> comparisons,
+      List<Catalogue.Comparison> availableComparisons, double autoMerge, double review, List<String> sourcePriority,
+      String createdBy, OffsetDateTime createdAt, OffsetDateTime updatedAt, String publishedBy, OffsetDateTime publishedAt) {}
 
-  public record ModelInput(UUID repositoryId, String name, String nameAr, String description, List<String> attributes,
-      List<String> required, List<String> comparisons, Double autoMerge, Double review, List<String> sourcePriority) {}
+  public record ModelInput(UUID repositoryId, String name, String nameAr, String description,
+      List<Catalogue.AttributeDef> attributes, List<String> required, List<String> comparisons, Double autoMerge,
+      Double review, List<String> sourcePriority) {}
 
   public record Flow(UUID id, UUID repositoryId, String domain, String name, String sourceSystem, String keyField,
       Map<String, String> mapping, String status, int version, String createdBy, OffsetDateTime updatedAt,
@@ -114,10 +118,9 @@ public class ModelingResource {
       throw ProblemException.badRequest("repository_required", "Pick the repository the model is for.");
     }
     Repository repo = repositories.byId(in.repositoryId()).orElseThrow(() -> ProblemException.badRequest("unknown_repository", "No such repository."));
-    Catalogue.Domain d = catalogue.get(repo.domain());
     String name = text(in.name(), "Name the model.");
-    List<String> attrs = in.attributes() == null || in.attributes().isEmpty() ? List.of(d.nameAttribute()) : in.attributes();
-    unknown(d, attrs);
+    // A model starts with the attributes its owner adds, none by default (ADR-0028)
+    List<Catalogue.AttributeDef> attrs = definitions(repo.domain(), in.attributes());
     UUID id = UUID.randomUUID();
     String who = sc.getUserPrincipal().getName();
     jdbi.useTransaction(h -> {
@@ -131,11 +134,11 @@ public class ModelingResource {
           + "comparisons, auto_merge, review, source_priority, created_by) VALUES (:id, :r, :d, :n, :na, :desc, :v, 'draft', "
           + "CAST(:a AS jsonb), CAST(:req AS jsonb), CAST(:c AS jsonb), :am, :rv, CAST(:sp AS jsonb), :who)")
           .bind("id", id).bind("r", repo.id()).bind("d", repo.domain()).bind("n", name).bind("na", blank(in.nameAr()))
-          .bind("desc", blank(in.description())).bind("v", version).bind("a", json(attrs)).bind("req", json(list(in.required())))
-          .bind("c", json(in.comparisons() == null ? d.comparisons().stream().map(Catalogue.Comparison::column).toList() : in.comparisons()))
+          .bind("desc", blank(in.description())).bind("v", version).bind("a", json(attrs)).bind("req", json(names(in.required())))
+          .bind("c", json(list(in.comparisons())))
           .bind("am", in.autoMerge() == null ? 0.95 : in.autoMerge()).bind("rv", in.review() == null ? 0.80 : in.review())
           .bind("sp", json(list(in.sourcePriority()))).bind("who", who).execute();
-      audit(h, who, "model", repo.name() + " · " + name + " v" + version, "create", null);
+      audit(h, who, "model", repo.name() + " · " + name + " v" + version, "create", attrs.size() + " attributes");
     });
     return Response.status(201).entity(model(id)).build();
   }
@@ -150,21 +153,19 @@ public class ModelingResource {
       if (!m.status().equals("draft")) {
         throw ProblemException.conflict("published", "A published model does not change: create version " + (m.version() + 1) + ".");
       }
-      Catalogue.Domain d = catalogue.get(m.domain());
-      List<String> attrs = in.attributes() == null ? m.attributes() : in.attributes();
-      unknown(d, attrs);
+      List<Catalogue.AttributeDef> attrs = in.attributes() == null ? m.attributes() : definitions(m.domain(), in.attributes());
       h.createUpdate("UPDATE data_model SET name = :n, name_ar = :na, description = :desc, attributes = CAST(:a AS jsonb), "
           + "required = CAST(:req AS jsonb), comparisons = CAST(:c AS jsonb), auto_merge = :am, review = :rv, "
           + "source_priority = CAST(:sp AS jsonb), updated_at = now() WHERE id = :id")
           .bind("id", id).bind("n", in.name() == null ? m.name() : text(in.name(), "Name the model."))
           .bind("na", in.nameAr() == null ? m.nameAr() : blank(in.nameAr()))
           .bind("desc", in.description() == null ? m.description() : blank(in.description())).bind("a", json(attrs))
-          .bind("req", json(in.required() == null ? m.required() : in.required()))
+          .bind("req", json(in.required() == null ? m.required() : names(in.required())))
           .bind("c", json(in.comparisons() == null ? m.comparisons() : in.comparisons()))
           .bind("am", in.autoMerge() == null ? m.autoMerge() : in.autoMerge())
           .bind("rv", in.review() == null ? m.review() : in.review())
           .bind("sp", json(in.sourcePriority() == null ? m.sourcePriority() : in.sourcePriority())).execute();
-      audit(h, who, "model", m.name() + " v" + m.version(), "update", null);
+      audit(h, who, "model", m.name() + " v" + m.version(), "update", sensitivity(attrs));
     });
     return model(id);
   }
@@ -189,12 +190,17 @@ public class ModelingResource {
         throw ProblemException.conflict("domain_has_receiving_repository", "Repository " + other + " already receives the "
             + m.domain() + " domain's records; one receiving repository per domain for now.");
       }
+      // Lowering an attribute's sensitivity is recorded with the level it had (openspec/changes/repository-attributes, rule 5)
+      List<String> lowered = h.createQuery("SELECT attributes::text FROM data_model WHERE repository_id = :r AND status = 'published'")
+          .bind("r", m.repositoryId()).mapTo(String.class).findOne()
+          .map(prev -> lowered(catalogue.defs(m.domain(), Catalogue.parse(prev)), m.attributes())).orElse(List.of());
       h.createUpdate("UPDATE data_model SET status = 'retired' WHERE repository_id = :r AND status = 'published'")
           .bind("r", m.repositoryId()).execute();
       h.createUpdate("UPDATE data_model SET status = 'published', published_by = :who, published_at = now(), updated_at = now() WHERE id = :id")
           .bind("who", who).bind("id", id).execute();
       h.createUpdate("UPDATE repository SET model_id = :id, status = 'active' WHERE id = :r").bind("id", id).bind("r", m.repositoryId()).execute();
-      audit(h, who, "model", m.name() + " v" + m.version(), "publish", "assigned to its repository");
+      audit(h, who, "model", m.name() + " v" + m.version(), "publish", "assigned to its repository; " + sensitivity(m.attributes())
+          + (lowered.isEmpty() ? "" : "; sensitivity lowered: " + String.join(", ", lowered)));
     });
     return model(id);
   }
@@ -225,7 +231,7 @@ public class ModelingResource {
     if (!SOURCE.matcher(source).matches()) {
       throw ProblemException.badRequest("bad_source", "Pick the source system (for example c4c or excel).");
     }
-    Map<String, String> mapping = mapping(catalogue.get(repo.domain()), in.mapping());
+    Map<String, String> mapping = mapping(in.mapping());
     UUID id = UUID.randomUUID();
     String who = sc.getUserPrincipal().getName();
     String name = in.name() == null || in.name().isBlank() ? source + " → " + repo.name() : in.name().trim();
@@ -250,7 +256,7 @@ public class ModelingResource {
     String who = sc.getUserPrincipal().getName();
     jdbi.useTransaction(h -> {
       Flow f = findFlow(h, id);
-      Map<String, String> mapping = in.mapping() == null ? f.mapping() : mapping(catalogue.get(f.domain()), in.mapping());
+      Map<String, String> mapping = in.mapping() == null ? f.mapping() : mapping(in.mapping());
       h.createUpdate("UPDATE sync_flow SET name = :n, key_field = :k, mapping = CAST(:m AS jsonb), status = 'draft', "
           + "version = version + 1, updated_at = now() WHERE id = :id")
           .bind("id", id).bind("n", in.name() == null || in.name().isBlank() ? f.name() : in.name().trim())
@@ -267,9 +273,15 @@ public class ModelingResource {
     String who = sc.getUserPrincipal().getName();
     jdbi.useTransaction(h -> {
       Flow f = findFlow(h, id);
-      Catalogue.Domain d = catalogue.get(f.domain());
-      if (!f.mapping().containsKey(d.nameAttribute())) {
-        throw ProblemException.badRequest("name_not_mapped", "Map a source field to the name attribute (" + d.nameAttribute() + ").");
+      // The repository's model (published, or the draft being built) names the attribute every record needs
+      String nameAttr = h.createQuery("SELECT attributes::text FROM data_model WHERE repository_id = :r ORDER BY version DESC LIMIT 1")
+          .bind("r", f.repositoryId()).mapTo(String.class).findOne()
+          .map(a -> Catalogue.nameAttribute(catalogue.defs(f.domain(), Catalogue.parse(a)))).orElse(null);
+      if (nameAttr == null) {
+        throw ProblemException.badRequest("no_name_attribute", "Add the repository's name attribute (type name) to its model first.");
+      }
+      if (!f.mapping().containsKey(nameAttr)) {
+        throw ProblemException.badRequest("name_not_mapped", "Map a source field to the name attribute (" + nameAttr + ").");
       }
       h.createUpdate("UPDATE sync_flow SET status = 'deployed', deployed_at = now(), updated_at = now() WHERE id = :id").bind("id", id).execute();
       audit(h, who, "flow", f.name(), "deploy", f.mapping().size() + " fields mapped");
@@ -286,23 +298,48 @@ public class ModelingResource {
     return d;
   }
 
-  private static void unknown(Catalogue.Domain d, List<String> attrs) {
-    List<String> bad = attrs.stream().filter(a -> d.byPath(a) == null).toList();
-    if (!bad.isEmpty()) {
-      throw ProblemException.badRequest("unknown_attribute", "Not in the " + d.name() + " contract: " + String.join(", ", bad));
+  /** The definitions as saved: every field filled, and refused when one is malformed. */
+  private List<Catalogue.AttributeDef> definitions(String domain, List<Catalogue.AttributeDef> in) {
+    List<Catalogue.AttributeDef> defs = catalogue.defs(domain, in);
+    List<String> problems = Catalogue.definitionProblems(defs);
+    if (!problems.isEmpty()) {
+      throw ProblemException.badRequest("bad_attribute", String.join(" ", problems));
     }
+    return defs;
   }
 
-  private static Map<String, String> mapping(Catalogue.Domain d, Map<String, String> in) {
+  /** attribute → source field, keyed by technical name (a path from an older client becomes its column) */
+  private static Map<String, String> mapping(Map<String, String> in) {
     Map<String, String> out = new LinkedHashMap<>();
     if (in != null) {
       in.forEach((attr, field) -> {
-        if (field != null && !field.isBlank()) {
-          out.put(attr, field.trim());
+        if (attr != null && field != null && !field.isBlank()) {
+          out.put(Catalogue.snake(attr.trim()), field.trim());
         }
       });
     }
-    unknown(d, new ArrayList<>(out.keySet()));
+    return out;
+  }
+
+  private static List<String> names(List<String> l) {
+    return list(l).stream().map(n -> Catalogue.snake(n.trim())).toList();
+  }
+
+  private static String sensitivity(List<Catalogue.AttributeDef> defs) {
+    List<String> s = new ArrayList<>();
+    defs.stream().filter(a -> !"none".equals(a.sensitivity())).forEach(a -> s.add(a.name() + "=" + a.sensitivity()));
+    return defs.size() + " attributes" + (s.isEmpty() ? "" : " (sensitive: " + String.join(", ", s) + ")");
+  }
+
+  private static List<String> lowered(List<Catalogue.AttributeDef> before, List<Catalogue.AttributeDef> after) {
+    List<String> out = new ArrayList<>();
+    for (Catalogue.AttributeDef a : after) {
+      before.stream().filter(b -> b.name().equals(a.name())).findFirst().ifPresent(b -> {
+        if (Catalogue.LEVELS.indexOf(a.sensitivity()) < Catalogue.LEVELS.indexOf(b.sensitivity())) {
+          out.add(a.name() + " " + b.sensitivity() + " → " + a.sensitivity());
+        }
+      });
+    }
     return out;
   }
 
@@ -321,10 +358,12 @@ public class ModelingResource {
         .bind("a", actor).bind("k", kind).bind("t", target).bind("x", action).bind("d", detail).execute();
   }
 
-  private static Model model(ResultSet rs) throws SQLException {
-    return new Model(rs.getObject("id", UUID.class), rs.getObject("repository_id", UUID.class), rs.getString("domain"),
+  private Model model(ResultSet rs) throws SQLException {
+    String domain = rs.getString("domain");
+    List<Catalogue.AttributeDef> attrs = catalogue.defs(domain, Catalogue.parse(rs.getString("attributes")));
+    return new Model(rs.getObject("id", UUID.class), rs.getObject("repository_id", UUID.class), domain,
         rs.getString("name"), rs.getString("name_ar"), rs.getString("description"), rs.getInt("version"), rs.getString("status"),
-        strings(rs.getString("attributes")), strings(rs.getString("required")), strings(rs.getString("comparisons")),
+        attrs, strings(rs.getString("required")), strings(rs.getString("comparisons")), catalogue.comparisons(domain, attrs),
         rs.getDouble("auto_merge"), rs.getDouble("review"), strings(rs.getString("source_priority")), rs.getString("created_by"),
         rs.getObject("created_at", OffsetDateTime.class), rs.getObject("updated_at", OffsetDateTime.class),
         rs.getString("published_by"), rs.getObject("published_at", OffsetDateTime.class));

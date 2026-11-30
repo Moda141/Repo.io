@@ -24,10 +24,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Golden records of every domain (M3), read from Iceberg through Trino. Columns and classifications come from the
- * domain's repoio-spec schema. Masking by classification (ADR-0022): restricted values show their last 4 characters
- * only, to everyone; personal and confidential values need the STEWARD or ADMIN role until repository access
- * lands (M5).
+ * Golden records of every domain (M3), read from Iceberg through Trino. Columns come from the domain's repoio-spec
+ * schema and its repository's published model; sensitivity and masking rules from that model (ADR-0028), else from
+ * the schema. Masking (ADR-0022): restricted values are masked for everyone; confidential (and personal) values need
+ * the STEWARD or ADMIN role until repository access lands (M5). The console never receives a value it may not show.
  */
 @Path("/api/v1/goldenRecords/{domain}")
 @Produces(MediaType.APPLICATION_JSON)
@@ -38,18 +38,18 @@ public class GoldenRecordResource {
       + "CAST(changed_at AS varchar) AS changed_at";
 
   private final GoldenStore store;
-  private final Domains domains;
+  private final com.nahdetmisr.repoio.modeling.ModelAttributes attributes;
 
-  public GoldenRecordResource(GoldenStore store, Domains domains) {
+  public GoldenRecordResource(GoldenStore store, com.nahdetmisr.repoio.modeling.ModelAttributes attributes) {
     this.store = store;
-    this.domains = domains;
+    this.attributes = attributes;
   }
 
   @GET
   public ObjectNode list(@PathParam("domain") String domain, @QueryParam("q") String q,
       @QueryParam("status") String status, @QueryParam("offset") @DefaultValue("0") int offset,
       @QueryParam("limit") @DefaultValue("50") int limit, @Context SecurityContext sc) {
-    Domains.Domain d = domains.get(domain);
+    Domains.Domain d = attributes.golden(domain);
     int lim = Math.max(1, Math.min(limit, 500));
     int off = Math.max(0, offset);
     StringBuilder where = new StringBuilder(" WHERE 1 = 1");
@@ -89,7 +89,7 @@ public class GoldenRecordResource {
   @GET
   @Path("/stats")
   public ObjectNode stats(@PathParam("domain") String domain) {
-    Domains.Domain d = domains.get(domain);
+    Domains.Domain d = attributes.golden(domain);
     String n = d.name();
     ObjectNode out = M.createObjectNode();
     ArrayNode g = store.query("SELECT count(*) AS total, count_if(status = 'Active') AS active, "
@@ -116,7 +116,7 @@ public class GoldenRecordResource {
   @Path("/{masterId}")
   public ObjectNode get(@PathParam("domain") String domain, @PathParam("masterId") String masterId,
       @Context SecurityContext sc) {
-    Domains.Domain d = domains.get(domain);
+    Domains.Domain d = attributes.golden(domain);
     if (!d.masterId().matcher(masterId).matches()) {
       throw ProblemException.badRequest("master_id_format", "A " + d.name() + " masterId looks like " + d.example() + ".");
     }
@@ -175,7 +175,7 @@ public class GoldenRecordResource {
     row.fieldNames().forEachRemaining(names::add);
     for (String n : names) {
       Domains.Field f = d.byColumn(n);
-      JsonNode v = mask(row.get(n), f == null ? null : f.classification(), privileged);
+      JsonNode v = f == null ? row.get(n) : mask(row.get(n), f.classification(), f.mask(), privileged);
       if (f != null && f.parent() != null) {
         c.withObjectProperty(f.parent()).set(f.json(), v);
       } else {
@@ -187,7 +187,12 @@ public class GoldenRecordResource {
   }
 
   static JsonNode mask(JsonNode v, String classification, boolean privileged) {
-    if (v == null || v.isNull() || classification == null) {
+    return mask(v, classification, null, privileged);
+  }
+
+  /** rule: full, phone, email or last4; null is the classification's default (restricted: last4, otherwise phone). */
+  static JsonNode mask(JsonNode v, String classification, String rule, boolean privileged) {
+    if (v == null || v.isNull() || classification == null || "none".equals(classification)) {
       return v;
     }
     boolean restricted = "restricted".equals(classification);
@@ -195,24 +200,33 @@ public class GoldenRecordResource {
       return v;
     }
     if (v.isTextual()) {
-      String s = v.asText();
-      if (restricted) {
-        return M.getNodeFactory().textNode("•".repeat(Math.max(0, s.length() - 4)) + s.substring(Math.max(0, s.length() - 4)));
-      }
-      return M.getNodeFactory().textNode(s.length() <= 6 ? "••••"
-          : s.substring(0, 3) + "•".repeat(s.length() - 6) + s.substring(s.length() - 3));
+      return M.getNodeFactory().textNode(maskText(v.asText(), rule != null ? rule : restricted ? "last4" : "phone"));
     }
     if (v.isArray()) {
       ArrayNode out = M.createArrayNode();
-      v.forEach(e -> out.add(mask(e, classification, privileged)));
+      v.forEach(e -> out.add(mask(e, classification, rule, privileged)));
       return out;
     }
     if (v.isObject()) {
       ObjectNode out = M.createObjectNode();
-      v.fields().forEachRemaining(e -> out.set(e.getKey(), mask(e.getValue(), classification, privileged)));
+      v.fields().forEachRemaining(e -> out.set(e.getKey(), mask(e.getValue(), classification, rule, privileged)));
       return out;
     }
-    return v;
+    return M.getNodeFactory().textNode("••••");
+  }
+
+  static String maskText(String s, String rule) {
+    switch (rule) {
+      case "last4":
+        return "•".repeat(Math.max(0, s.length() - 4)) + s.substring(Math.max(0, s.length() - 4));
+      case "phone":
+        return s.length() <= 6 ? "••••" : s.substring(0, 3) + "•".repeat(s.length() - 6) + s.substring(s.length() - 3);
+      case "email":
+        int at = s.indexOf('@');
+        return at > 0 ? s.charAt(0) + "•••" + s.substring(at) : "••••••";
+      default:
+        return "••••••••";
+    }
   }
 
   private static ObjectNode camel(ObjectNode row) {

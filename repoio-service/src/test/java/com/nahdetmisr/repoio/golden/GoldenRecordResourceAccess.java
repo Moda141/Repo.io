@@ -9,4 +9,8 @@ public final class GoldenRecordResourceAccess {
   public static String mask(String value, String classification, boolean privileged) {
     return GoldenRecordResource.mask(TextNode.valueOf(value), classification, privileged).asText();
   }
+
+  public static String mask(String value, String classification, String rule, boolean privileged) {
+    return GoldenRecordResource.mask(TextNode.valueOf(value), classification, rule, privileged).asText();
+  }
 }

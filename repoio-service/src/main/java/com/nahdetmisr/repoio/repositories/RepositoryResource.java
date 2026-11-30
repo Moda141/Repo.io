@@ -2,7 +2,9 @@ package com.nahdetmisr.repoio.repositories;
 
 import com.nahdetmisr.repoio.api.ProblemException;
 import com.nahdetmisr.repoio.auth.Role;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.nahdetmisr.repoio.entities.Domains;
+import com.nahdetmisr.repoio.modeling.ModelAttributes;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -28,10 +30,12 @@ public class RepositoryResource {
 
   private final RepositoryStore store;
   private final Domains domains;
+  private final ModelAttributes attributes;
 
-  public RepositoryResource(RepositoryStore store, Domains domains) {
+  public RepositoryResource(RepositoryStore store, Domains domains, ModelAttributes attributes) {
     this.store = store;
     this.domains = domains;
+    this.attributes = attributes;
   }
 
   @GET
@@ -46,6 +50,18 @@ public class RepositoryResource {
   @Path("/{name}")
   public Repository get(@PathParam("name") String idOrName) {
     return store.find(idOrName).orElseThrow(() -> ProblemException.notFound("No such repository."));
+  }
+
+  /** The repository's contract: the JSON Schema of its published model (openspec/changes/repository-attributes, rule 8). */
+  @GET
+  @Path("/{name}/schema")
+  public ObjectNode schema(@PathParam("name") String idOrName) {
+    Repository r = get(idOrName);
+    ModelAttributes.Published p = attributes.ofModel(r.modelId());
+    if (p == null) {
+      throw ProblemException.notFound("Repository " + r.name() + " has no published model yet.");
+    }
+    return ModelAttributes.schema(r.name(), p);
   }
 
   @POST
