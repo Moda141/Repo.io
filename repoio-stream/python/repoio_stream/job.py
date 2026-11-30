@@ -36,6 +36,9 @@ DB_DSN = ENV("REPOIO_DB_DSN", "")
 CONFIG_DIR = ENV("REPOIO_PIPELINE_CONFIG_DIR", "/opt/repoio/config")
 SYSTEM_USER = "00000000-0000-0000-0000-00000000c0de"
 GOLDEN_LOCK = threading.Lock()  # the match queries and the request timer never write golden tables at once
+# A raw batch and a publish never interleave: either the batch is in raw before the re-merge reads raw, or it sees the
+# published model and stages itself (otherwise records landing during a publish would wait in raw until the next one)
+RAW_LOCK = threading.RLock()
 D: dict[str, Domain] = {}
 # Per active domain, from the control plane (openspec/changes/model-driven-mastering): the published model's effective
 # configuration, the deployed flows by source system, and a stamp that changes on every publish or deploy.
@@ -196,15 +199,16 @@ def ingest(d: Domain):
             raw.append((m["idempotencyKey"], m["sourceKey"], m["sourceSystem"], m["sourceId"], m["batchId"], m["channel"],
                         received, json.dumps(m["record"], ensure_ascii=False), int(r.partition), int(r.offset), loaded))
             latest[m["sourceKey"]] = (m, received)
-        s.createDataFrame(raw, s.table(f"lake.raw.{d.name}").schema).createOrReplaceTempView(f"raw_in_{d.name}")
-        s.sql(f"MERGE INTO lake.raw.{d.name} t USING raw_in_{d.name} s ON t.idempotency_key = s.idempotency_key "
-              "WHEN NOT MATCHED THEN INSERT *")
-        st = setup(d.name)
-        if st is None:  # no published model yet: the records wait in raw
-            return
-        existing = {r.source_key: r.idempotency_key for r in s.table(f"lake.staged.{d.name}")
-                    .select("source_key", "idempotency_key").where(F.col("source_key").isin(list(latest))).collect()}
-        stage(s, d, st, [v for k, v in latest.items() if existing.get(k) != v[0]["idempotencyKey"]], loaded)
+        with RAW_LOCK:
+            s.createDataFrame(raw, s.table(f"lake.raw.{d.name}").schema).createOrReplaceTempView(f"raw_in_{d.name}")
+            s.sql(f"MERGE INTO lake.raw.{d.name} t USING raw_in_{d.name} s ON t.idempotency_key = s.idempotency_key "
+                  "WHEN NOT MATCHED THEN INSERT *")
+            st = setup(d.name)
+            if st is None:  # no published model yet: the records wait in raw
+                return
+            existing = {r.source_key: r.idempotency_key for r in s.table(f"lake.staged.{d.name}")
+                        .select("source_key", "idempotency_key").where(F.col("source_key").isin(list(latest))).collect()}
+            stage(s, d, st, [v for k, v in latest.items() if existing.get(k) != v[0]["idempotencyKey"]], loaded)
     return run
 
 
@@ -480,6 +484,7 @@ def reprocess(s: SparkSession, d: Domain, st: dict) -> int:
     sources = list(st["flows"])
     if not sources:
         return 0
+    s.sql(f"REFRESH TABLE lake.raw.{d.name}")  # the latest snapshot, not the catalog's cached one
     latest = s.sql(f"SELECT * FROM (SELECT *, row_number() OVER (PARTITION BY source_key ORDER BY received_at DESC, "
                    f"kafka_offset DESC) AS rn FROM lake.raw.{d.name} WHERE source_system IN ({_in(sources)})) WHERE rn = 1")
     loaded, n, chunk = now(), 0, []
@@ -529,10 +534,13 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
                 new["cfg"] = effective(D[name], new["model"])
                 new["attributes"] = attribute_names(new["cfg"]["attributes"])
             if new.get("stamp") != old.get("stamp"):
-                SETUP[name] = new
-                if new.get("cfg"):
-                    with GOLDEN_LOCK:
-                        n = reprocess(s, D[name], new)
+                with RAW_LOCK:
+                    SETUP[name] = new
+                    n = None
+                    if new.get("cfg"):
+                        with GOLDEN_LOCK:
+                            n = reprocess(s, D[name], new)
+                if n is not None:
                     print(f"repoio: {name} model or flows changed; {n} raw records merged again", flush=True)
         s.streams.awaitAnyTermination(timeout=20)
 
