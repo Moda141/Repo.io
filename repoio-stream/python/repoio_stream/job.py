@@ -23,7 +23,8 @@ from pyspark.sql import functions as F
 from .domain import DOMAINS, Domain
 from .dq import Gate
 from .match import blocking_values, cluster, match_cols, score
-from .model import attributes, effective, extend, names, to_record
+from .model import attributes, effective, extend, to_record
+from .model import names as attribute_names
 from .model import model_domain as typed_domain
 from .survivorship import changes, survive
 
@@ -526,7 +527,7 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
                 if added:
                     print(f"repoio: {name} tables gained columns {', '.join(added)}", flush=True)
                 new["cfg"] = effective(D[name], new["model"])
-                new["attributes"] = names(new["cfg"]["attributes"])
+                new["attributes"] = attribute_names(new["cfg"]["attributes"])
             if new.get("stamp") != old.get("stamp"):
                 SETUP[name] = new
                 if new.get("cfg"):
