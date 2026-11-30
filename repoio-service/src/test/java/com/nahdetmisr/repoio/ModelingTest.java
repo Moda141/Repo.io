@@ -112,15 +112,10 @@ class ModelingTest {
     String audit = Fixtures.admin(port).get("/api/v1/audit?area=setting").body().toString();  // the audit log is for admins
     assertThat(audit).contains("repository:create").contains("model:publish").contains("flow:deploy")
         .contains("owner_mobile restricted → confidential");
-  }
 
-  @Test
-  void aModelSavedWithAttributeNamesStillWorks() {
-    int port = APP.getLocalPort();
-    Http steward = Fixtures.user(port, "STEWARD");
-    String repoId = steward.post("/api/v1/repositories", Map.of("name", "vendors-old", "domain", "vendor")).body().path("id").asText();
-    // an older client sends names (or contract paths): each takes the suggestion of the same name
-    Http.Res m = steward.post("/api/v1/models", Map.of("repositoryId", repoId, "name", "Old", "attributes", List.of("name", "address.stateId")));
+    // an older client sends attribute names (or contract paths): each takes the suggestion of the same name
+    String oldRepo = steward.post("/api/v1/repositories", Map.of("name", "vendors-old", "domain", "vendor")).body().path("id").asText();
+    Http.Res m = steward.post("/api/v1/models", Map.of("repositoryId", oldRepo, "name", "Old", "attributes", List.of("name", "address.stateId")));
     assertThat(m.status()).as(m.body().toString()).isEqualTo(201);
     assertThat(m.body().path("attributes").get(0).path("type").asText()).isEqualTo("name");
     assertThat(m.body().path("attributes").get(1).path("name").asText()).isEqualTo("state_id");
