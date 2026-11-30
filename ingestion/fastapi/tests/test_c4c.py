@@ -67,3 +67,49 @@ def test_no_certificate_keeps_the_public_roots_and_garbage_is_refused(tmp_path):
         ca_bundle("not a certificate")
     with pytest.raises(ValueError):
         ca_bundle("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----")
+
+
+class _OData:
+    """An OData v2 collection served in memory: $top caps the window, $skip offsets it; `server_page` makes the server
+    split a window into __next pages, as C4C may."""
+
+    def __init__(self, n, server_page=None):
+        self.ids = [f"{i:06d}" for i in range(n)]
+        self.server_page, self.urls = server_page, []
+
+    def get(self, url):
+        from urllib.parse import parse_qs, urlsplit
+        self.urls.append(url)
+        q = {k: v[0] for k, v in parse_qs(urlsplit(url).query).items()}
+        top, skip = int(q["$top"]), int(q["$skip"])
+        window = self.ids[skip:skip + top]
+        inner = int(q.get("$skiptoken", 0))
+        page = window[inner:inner + (self.server_page or top)]
+        d = {"results": [{"ObjectID": i} for i in page]}
+        if self.server_page and inner + len(page) < len(window):
+            d["__next"] = url.split("&$skiptoken")[0] + f"&$skiptoken={inner + len(page)}"
+        return {"d": d}
+
+
+@pytest.mark.parametrize("n,page,server_page", [(2500, 1000, None), (2000, 1000, None), (999, 1000, None),
+                                                (0, 1000, None), (2500, 1000, 400)])
+def test_the_whole_collection_is_read_not_only_the_first_1000(n, page, server_page):
+    from repoio_ingest.c4c import collection_pages
+    src = _OData(n, server_page)
+    got = [i["ObjectID"] for _, items in collection_pages(src.get, ROOT, "CorporateAccountCollection",
+                                                          "ChangedOn ge datetimeoffset'1970-01-01T00:00:00Z'", page)
+           for i in items]
+    assert got == src.ids
+    assert all("$orderby=ObjectID" in u and "$filter=ChangedOn%20ge%20datetimeoffset'1970-01-01T00:00:00Z'" in u
+               for u in src.urls)
+
+
+def test_a_pull_resumes_where_it_stopped():
+    from repoio_ingest.c4c import collection_pages
+    src = _OData(2500)
+    pages = collection_pages(src.get, ROOT, "CorporateAccountCollection", "x", 1000)
+    resume, _ = next(pages)
+    assert resume == 1000
+    rest = [i["ObjectID"] for _, items in collection_pages(src.get, ROOT, "CorporateAccountCollection", "x", 1000,
+                                                           skip=resume) for i in items]
+    assert rest == src.ids[1000:]

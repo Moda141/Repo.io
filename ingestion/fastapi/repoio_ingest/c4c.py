@@ -55,3 +55,28 @@ def ca_bundle(value: str, out_dir: str | None = None) -> str | None:
     with os.fdopen(fd, "w") as w:
         w.write(open(certifi.where()).read() + "\n" + pem.strip() + "\n")
     return path
+
+
+def collection_pages(get, base: str, collection: str, odata_filter: str, page_size: int = 1000, skip: int = 0,
+                     order_by: str = "ObjectID"):
+    """Reads a whole OData v2 collection page by page and yields (next_skip, items).
+
+    `$top` alone caps the result: C4C returns that many rows and no `__next` link, so the pull asked for 1000 rows and
+    stopped. Pages are requested with `$top` and `$skip` in a stable order until a short page; a server-driven `__next`
+    link is followed when C4C sends one. `get(url)` returns the decoded JSON body. `skip` resumes an interrupted pull.
+    """
+    from urllib.parse import quote
+
+    while True:
+        url = (f"{base}/{collection}?$format=json&$orderby={order_by}&$top={page_size}&$skip={skip}"
+               f"&$filter={quote(odata_filter, safe=chr(39) + ':')}")
+        window = 0  # rows received for this $top window, across any server-driven __next pages
+        while url:
+            d = get(url)["d"]
+            items = d.get("results", [])
+            skip += len(items)
+            window += len(items)
+            yield skip, items
+            url = d.get("__next")
+        if window < page_size:
+            return
