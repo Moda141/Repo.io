@@ -144,3 +144,29 @@ def test_validate_refuses_models_that_cannot_master():
     assert any("Unknown attribute" in p for p in validate(C, dict(MODEL, attributes=["name", "shoeSize"])))
     assert any("below" in p for p in validate(C, dict(MODEL, review=0.95)))
     assert any("comparison" in p for p in validate(C, dict(MODEL, comparisons=["email"])))
+
+
+# ---------------------------------------------------------------- bounded matching (golden records read by blocking key)
+def _golden(d, uid, **kw):
+    g = d.standardise(kw)
+    g.update(d.match_keys(g))
+    g["uid"] = uid
+    return g
+
+
+def test_matching_only_the_candidate_golden_records_gives_the_same_pairs():
+    from repoio_stream.match import blocking_values, candidates, score
+    new = pd.DataFrame([row(C, "n:c4c:1", name="مكتبة الشروق", mobile1="01001234567", address={"stateId": "01"}),
+                        row(C, "n:c4c:2", name="مدارس النيل", email="info@nile.example", address={"stateId": "02"})])
+    golden = pd.DataFrame([
+        _golden(C, "g:GR-C-000001", name="مكتبه الشروق", mobile1="0100 123 4567", address={"stateId": "01"}),  # same phone
+        _golden(C, "g:GR-C-000002", name="مدارس النيل الدولية", email="info@nile.example", address={"stateId": "02"}),  # same e-mail
+        _golden(C, "g:GR-C-000003", name="مكتبة الشروق", address={"stateId": "01"}),  # same name block
+    ] + [_golden(C, f"g:GR-C-{9000 + i:06d}", name=f"عميل رقم {i}", mobile1=f"0122{i:07d}", address={"stateId": "09"}) for i in range(40)])
+    values = blocking_values(new, C.cfg)
+    cand = candidates(golden, values)
+    assert set(cand["uid"]) == {"g:GR-C-000001", "g:GR-C-000002", "g:GR-C-000003"}  # 40 unrelated records not read
+    full, bounded = score(new, golden, C.cfg), score(new, cand, C.cfg)
+    key = lambda df: sorted((min(a, b), max(a, b), round(p, 6)) for a, b, p in zip(df["uid_l"], df["uid_r"], df["match_probability"]))
+    assert key(full) == key(bounded) and len(full) > 0
+    assert not any(a.startswith("g:") and b.startswith("g:") for a, b in zip(full["uid_l"], full["uid_r"]))

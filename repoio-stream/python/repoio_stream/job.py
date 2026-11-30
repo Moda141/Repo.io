@@ -22,7 +22,7 @@ from pyspark.sql import functions as F
 
 from .domain import DOMAINS, Domain
 from .dq import Gate
-from .match import cluster, match_cols, score
+from .match import blocking_values, cluster, match_cols, score
 from .model import effective, to_record
 from .survivorship import changes, survive
 
@@ -214,7 +214,17 @@ def master(s: SparkSession, d: Domain, keys: list[str]) -> list[str]:
     new = s.table(f"lake.staged.{d.name}").where(F.col("source_key").isin(keys)).select("source_key", *cols).toPandas()
     fixed = {f"n:{r.source_key}": r.master_id for r in s.table(f"lake.golden.{d.name}_xref")
              .where(F.col("source_key").isin(keys)).collect()}
-    golden = s.table(f"lake.golden.{d.name}").where("status = 'Active'").select("master_id", *cols).toPandas()
+    # Only the golden records that share a blocking key value with the batch are read (Iceberg filters the files):
+    # Splink could pair the batch with no other, so memory stays bounded by the batch, not by the golden table.
+    values = blocking_values(new, d.cfg)
+    if values:
+        cond = None
+        for b, vals in values.items():
+            c = F.col(b).isin(vals)
+            cond = c if cond is None else cond | c
+        golden = s.table(f"lake.golden.{d.name}").where("status = 'Active'").where(cond).select("master_id", *cols).toPandas()
+    else:
+        golden = pd.DataFrame(columns=["master_id", *cols])
     golden["uid"] = "g:" + golden["master_id"]
     new["uid"] = "n:" + new["source_key"]
     to_match = new[~new["uid"].isin(fixed)]

@@ -13,6 +13,28 @@ def match_cols(cfg: dict) -> list[str]:
     return list(dict.fromkeys(cols))
 
 
+def blocking_values(new: pd.DataFrame, cfg: dict) -> dict[str, list]:
+    """The blocking key values of a batch: Splink only pairs records that share one of them (block_on is equality on a
+    non-null key), so these are the only golden records the batch can be paired with."""
+    out = {}
+    for b in cfg["match"]["blocking"]:
+        if b in new:
+            vals = sorted({str(v) for v in new[b].tolist() if v is not None and not (isinstance(v, float) and pd.isna(v)) and str(v) != ""})
+            if vals:
+                out[b] = vals
+    return out
+
+
+def candidates(golden: pd.DataFrame, values: dict[str, list]) -> pd.DataFrame:
+    """Golden records sharing a blocking key value with the batch (the in-memory form of the job's Iceberg filter)."""
+    if golden.empty or not values:
+        return golden.iloc[0:0]
+    keep = pd.Series(False, index=golden.index)
+    for b, vals in values.items():
+        keep |= golden[b].astype("object").map(lambda v: v is not None and str(v) in set(vals))
+    return golden[keep]
+
+
 def _settings(cfg: dict, link_type: str) -> SettingsCreator:
     m = cfg["match"]
     comps = []
@@ -52,6 +74,9 @@ def score(new: pd.DataFrame, golden: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     pred = linker.inference.predict(threshold_match_probability=cfg["match"]["review_threshold"]).as_pandas_dataframe()
     if pred.empty:
         return pd.DataFrame(columns=["uid_l", "uid_r", "match_probability", "match_weight"])
+    # A batch is matched against golden records, not golden records against each other: two golden records already
+    # met when the later one was created (and went to review then), so their pair is not raised again every batch.
+    pred = pred[~(pred["uid_l"].str.startswith("g:") & pred["uid_r"].str.startswith("g:"))]
     return pred[["uid_l", "uid_r", "match_probability", "match_weight"]]
 
 
