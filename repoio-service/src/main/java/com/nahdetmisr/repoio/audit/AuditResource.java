@@ -42,6 +42,8 @@ public class AuditResource {
         + " SELECT sa.at, 'stewardship', sa.kind || ':' || sa.action, u.username, sa.domain || '/' || sa.target, true,"
         + "        coalesce(sa.comment, '') || CASE WHEN sa.applied_at IS NULL THEN '' ELSE ' [' || coalesce(sa.outcome, 'applied') || ']' END"
         + "   FROM steward_action sa JOIN app_user u ON u.id = sa.actor_id"
+        + " UNION ALL"
+        + " SELECT c.at, 'setting', c.kind || ':' || c.action, c.actor, c.target, true, c.detail FROM config_event c"
         + ") a WHERE (CAST(:area AS text) IS NULL OR area = CAST(:area AS text))"
         + " AND (CAST(:q AS text) IS NULL OR lower(actor || ' ' || object || ' ' || coalesce(detail, '')) LIKE '%' || lower(CAST(:q AS text)) || '%')"
         + " ORDER BY at DESC LIMIT :limit";

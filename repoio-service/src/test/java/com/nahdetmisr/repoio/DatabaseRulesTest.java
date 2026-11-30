@@ -18,6 +18,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 class DatabaseRulesTest {
   static final DropwizardAppExtension<RepoioConfiguration> APP = AppTestBase.dev();
 
+  @org.junit.jupiter.api.BeforeAll
+  static void repositories() {
+    Fixtures.repositories(APP.getLocalPort());
+  }
+
   static Connection db() throws SQLException {
     return DriverManager.getConnection(TestDb.PG.getJdbcUrl(), TestDb.PG.getUsername(), TestDb.PG.getPassword());
   }

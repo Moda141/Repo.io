@@ -73,7 +73,8 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     env.jersey().register(new AuthResource(users, sessions, hasher, config.isDev()));
     env.jersey().register(new UserResource(users, new UserImporter(users, hasher), hasher, sessions));
     env.jersey().register(new EntityResource(domains));
-    env.jersey().register(new RepositoryResource(repositories));
+    env.jersey().register(new RepositoryResource(repositories, domains));
+    env.jersey().register(new com.nahdetmisr.repoio.modeling.ModelingResource(jdbi, repositories, new com.nahdetmisr.repoio.modeling.Catalogue()));
     env.jersey().register(new ChangeRequestResource(requests));
     com.nahdetmisr.repoio.golden.GoldenStore golden = new com.nahdetmisr.repoio.golden.GoldenStore(config.getTrinoUrl());
     env.jersey().register(new GoldenRecordResource(golden, domains));

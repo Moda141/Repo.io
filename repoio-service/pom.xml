@@ -33,6 +33,11 @@
         <directory>${project.basedir}/../bootstrap/sql/migrations/flyway</directory>
         <targetPath>db/migration</targetPath>
       </resource>
+      <!-- The domain definitions (attribute catalogue, comparisons) the mastering job uses, one source for both. -->
+      <resource>
+        <directory>${project.basedir}/../repoio-stream/config</directory>
+        <targetPath>pipeline</targetPath>
+      </resource>
     </resources>
     <plugins>
       <plugin>

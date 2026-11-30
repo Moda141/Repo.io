@@ -1,22 +1,37 @@
 package com.nahdetmisr.repoio.repositories;
 
 import com.nahdetmisr.repoio.api.ProblemException;
+import com.nahdetmisr.repoio.auth.Role;
+import com.nahdetmisr.repoio.entities.Domains;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.SecurityContext;
 import java.util.List;
+import java.util.regex.Pattern;
 
-/** Read access to the repository registry. */
+/** The repository registry: list, read, and create (a repository starts as a draft until a model is published). */
 @Path("/api/v1/repositories")
 @Produces(MediaType.APPLICATION_JSON)
 public class RepositoryResource {
-  private final RepositoryStore store;
+  private static final Pattern NAME = Pattern.compile("^[a-z0-9][a-z0-9-]{1,59}$");
 
-  public RepositoryResource(RepositoryStore store) {
+  public record NewRepository(String name, String domain, String displayName, String displayNameAr, String description) {}
+
+  private final RepositoryStore store;
+  private final Domains domains;
+
+  public RepositoryResource(RepositoryStore store, Domains domains) {
     this.store = store;
+    this.domains = domains;
   }
 
   @GET
@@ -29,7 +44,31 @@ public class RepositoryResource {
 
   @GET
   @Path("/{name}")
-  public Repository get(@PathParam("name") String name) {
-    return store.byName(name).orElseThrow(() -> ProblemException.notFound("No such repository."));
+  public Repository get(@PathParam("name") String idOrName) {
+    return store.find(idOrName).orElseThrow(() -> ProblemException.notFound("No such repository."));
+  }
+
+  @POST
+  @Consumes(MediaType.APPLICATION_JSON)
+  @RolesAllowed({Role.STEWARD_NAME, Role.ADMIN_NAME})
+  public Response create(NewRepository in, @Context SecurityContext sc) {
+    if (in == null || in.domain() == null || !RepositoryStore.DOMAINS.contains(in.domain())) {
+      throw ProblemException.badRequest("unknown_domain", "Pick one of the domains: " + String.join(", ", RepositoryStore.DOMAINS) + ".");
+    }
+    String name = in.name() == null ? "" : in.name().trim();
+    if (!NAME.matcher(name).matches()) {
+      throw ProblemException.badRequest("bad_name", "The technical name takes lowercase letters, digits and -, 2 to 60 characters.");
+    }
+    if (store.byName(name).isPresent()) {
+      throw ProblemException.conflict("name_taken", "A repository named " + name + " already exists.");
+    }
+    String display = in.displayName() == null || in.displayName().isBlank() ? name : in.displayName().trim();
+    Repository r = store.create(name, in.domain(), display, blank(in.displayNameAr()), domains.get(in.domain()).prefix(),
+        sc.getUserPrincipal().getName(), blank(in.description()));
+    return Response.status(201).entity(r).build();
+  }
+
+  private static String blank(String s) {
+    return s == null || s.isBlank() ? null : s.trim();
   }
 }

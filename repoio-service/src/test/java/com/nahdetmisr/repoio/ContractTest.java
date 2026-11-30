@@ -39,6 +39,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 @ExtendWith(DropwizardExtensionsSupport.class)
 class ContractTest {
   static final DropwizardAppExtension<RepoioConfiguration> APP = AppTestBase.dev();
+
+  @org.junit.jupiter.api.BeforeAll
+  static void repositories() {
+    Fixtures.repositories(APP.getLocalPort());
+  }
   static final JsonSchemaFactory FACTORY = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012,
       b -> b.schemaMappers(m -> m.mapPrefix("https://repoio.io/schemas/", "classpath:json/schema/")));
   static final SchemaValidatorsConfig CFG = SchemaValidatorsConfig.builder().formatAssertionsEnabled(true).build();
@@ -62,7 +67,8 @@ class ContractTest {
     }
     Set<String> served = new TreeSet<>();
     for (Class<?> c : List.of(AuthResource.class, UserResource.class, EntityResource.class, RepositoryResource.class,
-        ChangeRequestResource.class, GoldenRecordResource.class, StewardshipResource.class, AuditResource.class)) {
+        ChangeRequestResource.class, GoldenRecordResource.class, StewardshipResource.class, AuditResource.class,
+        com.nahdetmisr.repoio.modeling.ModelingResource.class)) {
       String base = c.getAnnotation(Path.class).value();
       for (Method m : c.getDeclaredMethods()) {
         String verb = m.isAnnotationPresent(GET.class) ? "GET" : m.isAnnotationPresent(POST.class) ? "POST"

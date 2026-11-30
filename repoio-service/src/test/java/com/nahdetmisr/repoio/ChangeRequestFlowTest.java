@@ -25,6 +25,7 @@ class ChangeRequestFlowTest {
   @BeforeAll
   static void users() {
     int port = APP.getLocalPort();
+    Fixtures.repositories(port);
     requester = Fixtures.user(port, "REQUESTER");
     steward = Fixtures.user(port, "STEWARD");
     requesterSteward = Fixtures.user(port, "REQUESTER", "STEWARD");

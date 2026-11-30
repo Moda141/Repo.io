@@ -36,6 +36,32 @@ public final class Fixtures {
     return u;
   }
 
+  /**
+   * The platform starts empty (openspec/changes/model-driven-mastering): like a user, the admin creates
+   * &lt;domain&gt;-master in every domain and publishes a model into it, so requests can name them. Idempotent.
+   */
+  public static void repositories(int port) {
+    Http admin = admin(port);
+    for (String d : List.of("customer", "vendor", "product", "author", "employee", "store")) {
+      String name = d + "-master";
+      Http.Res existing = admin.get("/api/v1/repositories/" + name);
+      if (existing.status() == 200 && existing.body().path("status").asText().equals("active")) {
+        continue;
+      }
+      if (existing.status() == 404) {
+        Http.Res c = admin.post("/api/v1/repositories", Map.of("name", name, "domain", d, "displayName", d + " master"));
+        assertThat(c.status()).as(c.body().toString()).isEqualTo(201);
+        existing = c;
+      }
+      String repoId = existing.body().path("id").asText();
+      String nameAttr = admin.get("/api/v1/domains/" + d + "/attributes").body().path("nameAttribute").asText();
+      Http.Res m = admin.post("/api/v1/models", Map.of("repositoryId", repoId, "name", d + " model", "attributes", List.of(nameAttr)));
+      assertThat(m.status()).as(m.body().toString()).isEqualTo(201);
+      Http.Res p = admin.post("/api/v1/models/" + m.body().path("id").asText() + "/publish", null);
+      assertThat(p.status()).as(p.body().toString()).isEqualTo(200);
+    }
+  }
+
   public static Map<String, Object> validCustomer() {
     return Map.of(
         "name", "مكتبة الشروق",

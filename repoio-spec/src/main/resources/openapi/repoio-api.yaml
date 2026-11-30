@@ -18,6 +18,8 @@ tags:
   - name: goldenRecords
   - name: stewardship
   - name: audit
+  - name: modeling
+    description: Repositories, models and Data sync flows the user configures (openspec/changes/model-driven-mastering).
 security:
   - session: []
 paths:
@@ -239,12 +241,29 @@ paths:
           content:
             application/json:
               schema: {type: array, items: {$ref: '#/components/schemas/Repository'}}
+    post:
+      tags: [repositories]
+      operationId: createRepository
+      description: STEWARD or ADMIN. A new repository is a draft until a model is published into it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewRepository'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Repository'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /api/v1/repositories/{name}:
     get:
       tags: [repositories]
       operationId: getRepository
       parameters:
-        - {name: name, in: path, required: true, schema: {type: string}}
+        - {name: name, in: path, required: true, description: The repository's name or id., schema: {type: string}}
       responses:
         '200':
           description: The repository.
@@ -252,6 +271,186 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Repository'}
         '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/domains/{domain}/attributes:
+    get:
+      tags: [modeling]
+      operationId: domainAttributes
+      description: What a model of the domain can pick — the contract's attributes and the match comparisons.
+      parameters:
+        - {name: domain, in: path, required: true, schema: {$ref: '#/components/schemas/Domain'}}
+      responses:
+        '200':
+          description: The catalogue.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AttributeCatalogue'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/domains/{domain}/source-fields:
+    get:
+      tags: [modeling]
+      operationId: sourceFields
+      description: Field names ingest has seen per source system, with one sample value.
+      parameters:
+        - {name: domain, in: path, required: true, schema: {$ref: '#/components/schemas/Domain'}}
+        - {name: source, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: Fields.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/SourceField'}}
+  /api/v1/models:
+    get:
+      tags: [modeling]
+      operationId: listModels
+      parameters:
+        - {name: repository, in: query, schema: {type: string, format: uuid}}
+        - {name: domain, in: query, schema: {$ref: '#/components/schemas/Domain'}}
+      responses:
+        '200':
+          description: Models, newest version first.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/DataModel'}}
+    post:
+      tags: [modeling]
+      operationId: createModel
+      description: A draft model for a repository (version N+1). Attributes come from the domain's contract only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DataModelInput'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DataModel'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/models/{id}:
+    get:
+      tags: [modeling]
+      operationId: getModel
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: The model.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DataModel'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [modeling]
+      operationId: updateModel
+      description: Drafts only; a published version never changes.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DataModelInput'}
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DataModel'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/models/{id}/publish:
+    post:
+      tags: [modeling]
+      operationId: publishModel
+      description: |
+        Validates the draft (name attribute present, thresholds ordered, at least one usable comparison), publishes
+        it, retires the previous version and assigns it to its repository, which becomes active. The mastering job
+        then merges the domain's raw records with it. One receiving repository per domain for now.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Published.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DataModel'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/flows:
+    get:
+      tags: [modeling]
+      operationId: listFlows
+      parameters:
+        - {name: repository, in: query, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Data sync flows.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/SyncFlow'}}
+    post:
+      tags: [modeling]
+      operationId: createFlow
+      description: A draft flow from a source system into a repository, mapping attributes to source fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SyncFlowInput'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SyncFlow'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/flows/{id}:
+    get:
+      tags: [modeling]
+      operationId: getFlow
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: The flow.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SyncFlow'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [modeling]
+      operationId: updateFlow
+      description: Changes go back to draft until deployed again.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SyncFlowInput'}
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SyncFlow'}
+  /api/v1/flows/{id}/deploy:
+    post:
+      tags: [modeling]
+      operationId: deployFlow
+      description: The name attribute must be mapped. The source's records in raw are then merged with the model.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Deployed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SyncFlow'}
+        '400': {$ref: '#/components/responses/Problem'}
   /api/v1/changeRequests:
     get:
       tags: [changeRequests]
@@ -642,6 +841,89 @@ components:
         displayNameAr: {type: [string, 'null']}
         idPrefix: {type: [string, 'null']}
         status: {type: string, enum: [draft, active, archived]}
+        modelId: {type: [string, 'null'], format: uuid, description: The published model assigned to the repository.}
+        owner: {type: [string, 'null']}
+        description: {type: [string, 'null']}
+        createdAt: {type: [string, 'null'], format: date-time}
+    NewRepository:
+      type: object
+      required: [name, domain]
+      properties:
+        name: {type: string, pattern: '^[a-z0-9][a-z0-9-]{1,59}$'}
+        domain: {$ref: '#/components/schemas/Domain'}
+        displayName: {type: string}
+        displayNameAr: {type: string}
+        description: {type: string}
+    AttributeCatalogue:
+      type: object
+      properties:
+        name: {type: string}
+        nameAttribute: {type: string}
+        nameColumn: {type: string}
+        attributes:
+          type: array
+          items:
+            type: object
+            properties:
+              path: {type: string, description: As in the contract (address.stateId).}
+              column: {type: string}
+              kind: {type: string}
+              classification: {type: [string, 'null']}
+        comparisons:
+          type: array
+          items: {type: object, properties: {column: {type: string}, kind: {type: string}}}
+        blocking: {type: array, items: {type: string}, description: Blocking keys the match model can use.}
+        phoneColumns: {type: array, items: {type: string}}
+    SourceField:
+      type: object
+      properties:
+        sourceSystem: {type: string}
+        field: {type: string}
+        sample: {type: [string, 'null']}
+        seenAt: {type: string, format: date-time}
+    DataModelInput:
+      type: object
+      properties:
+        repositoryId: {type: string, format: uuid}
+        name: {type: string}
+        nameAr: {type: string}
+        description: {type: string}
+        attributes: {type: array, items: {type: string}}
+        required: {type: array, items: {type: string}}
+        comparisons: {type: array, items: {type: string}}
+        autoMerge: {type: number}
+        review: {type: number}
+        sourcePriority: {type: array, items: {type: string}}
+    DataModel:
+      allOf:
+        - {$ref: '#/components/schemas/DataModelInput'}
+        - type: object
+          properties:
+            id: {type: string, format: uuid}
+            domain: {$ref: '#/components/schemas/Domain'}
+            version: {type: integer}
+            status: {type: string, enum: [draft, published, retired]}
+            createdBy: {type: string}
+            publishedBy: {type: [string, 'null']}
+            publishedAt: {type: [string, 'null'], format: date-time}
+    SyncFlowInput:
+      type: object
+      properties:
+        repositoryId: {type: string, format: uuid}
+        name: {type: string}
+        sourceSystem: {type: string}
+        keyField: {type: [string, 'null']}
+        mapping: {type: object, additionalProperties: {type: string}, description: Attribute path → source field.}
+    SyncFlow:
+      allOf:
+        - {$ref: '#/components/schemas/SyncFlowInput'}
+        - type: object
+          properties:
+            id: {type: string, format: uuid}
+            domain: {$ref: '#/components/schemas/Domain'}
+            status: {type: string, enum: [draft, deployed]}
+            version: {type: integer}
+            deployedAt: {type: [string, 'null'], format: date-time}
     NewChangeRequest:
       type: object
       required: [type, repository]
