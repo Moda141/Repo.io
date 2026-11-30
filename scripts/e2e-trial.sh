@@ -51,7 +51,7 @@ grep -q '"records":4' "$JAR/r1.json"
 call -b "$JAR/c" "$BASE/api/v1/domains/customer/source-fields?source=c4c" | grep -q '"field":"Mobile"'
 raw4() { [ "$(sql "SELECT count(*) FROM lake.raw.customer WHERE source_id LIKE 'E2E-%'")" = "4" ]; }
 wait_for "4 raw records" 300 raw4
-[ "$(sql "SELECT json_extract_scalar(record, '$[\"Account Type\"]') FROM lake.raw.customer WHERE source_id = 'E2E-1001'")" = "02" ]
+[ "$(sql "SELECT json_extract_scalar(record, '\$[\"Account Type\"]') FROM lake.raw.customer WHERE source_id = 'E2E-1001'")" = "02" ]
 sleep 20
 [ "$(sql "SELECT count(*) FROM lake.staged.customer")" = "0" ]
 echo "   ok: raw kept as it is, no golden records without a published model and a deployed flow"
