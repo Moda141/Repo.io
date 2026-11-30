@@ -81,7 +81,7 @@ class ModelingTest {
     assertThat(refused.body().path("code").asText()).isEqualTo("domain_has_receiving_repository");
 
     // every change is in the audit log
-    String audit = steward.get("/api/v1/audit?area=setting").body().toString();
+    String audit = Fixtures.admin(port).get("/api/v1/audit?area=setting").body().toString();  // the audit log is for admins
     assertThat(audit).contains("repository:create").contains("model:publish").contains("flow:deploy");
   }
 }
