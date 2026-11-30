@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Smoke test of M1 slice 1 against a running service (make dev): health, sign-in admin/admin, import two users,
-# assign roles, create → submit → approve a customer request with two different people.
+# assign roles, create the customer repository and its model, create → submit → approve a customer request with two
+# different people.
 set -euo pipefail
 BASE=${BASE:-http://localhost:8585}
 ADMIN=${ADMIN:-http://localhost:8586}
@@ -26,6 +27,11 @@ REQ_ID=$(echo "$REPORT" | j 'd["rows"][0]["userId"]');  REQ_PW=$(echo "$REPORT" 
 STW_ID=$(echo "$REPORT" | j 'd["rows"][1]["userId"]');  STW_PW=$(echo "$REPORT" | j 'd["rows"][1]["temporaryPassword"]')
 curl -fsS -b "$JAR/admin" -X PUT -H 'Content-Type: application/json' -d '{"roles":["REQUESTER"]}' "$BASE/api/v1/users/$REQ_ID/roles" >/dev/null
 curl -fsS -b "$JAR/admin" -X PUT -H 'Content-Type: application/json' -d '{"roles":["STEWARD"]}' "$BASE/api/v1/users/$STW_ID/roles" >/dev/null
+
+echo "3b. admin creates the customer repository and publishes its model (the platform starts empty)"
+REPO=$(curl -fsS -b "$JAR/admin" -H 'Content-Type: application/json' -d '{"name":"customer-master","domain":"customer","displayName":"Customer master"}' "$BASE/api/v1/repositories" | j 'd["id"]')
+MODEL=$(curl -fsS -b "$JAR/admin" -H 'Content-Type: application/json' -d "{\"repositoryId\":\"$REPO\",\"name\":\"Customers\",\"attributes\":[\"name\",\"accountType\",\"mobile1\"]}" "$BASE/api/v1/models" | j 'd["id"]')
+curl -fsS -b "$JAR/admin" -X POST "$BASE/api/v1/models/$MODEL/publish" | j 'd["status"]' | grep -q published
 
 echo "4. requester creates and submits a customer request"
 curl -fsS -c "$JAR/req" -H 'Content-Type: application/json' -d "{\"username\":\"req.$TAG@example.com\",\"password\":\"$REQ_PW\"}" "$BASE/api/v1/auth/signin" >/dev/null

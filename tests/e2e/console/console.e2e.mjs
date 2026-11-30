@@ -14,9 +14,9 @@ const fail = (m) => { throw new Error(m); };
 // Pages stay in the DOM after navigation (UI5 NavContainer), so every check looks at visible text only
 const seen = (page, re) => page.locator(`text=${re} >> visible=true`).first();
 
-const PENDING = ["domains/domain/customers", "domains/repository/customer-master", "connections", "ontology", "workflows", "workflows/new",
-  "jobs/streams", "analytics/reports", "analytics/broadcasts", "integration/sync", "integration/api", "admin/roles", "admin/system",
-  "admin/announcements", "stewardship/models", "data-quality/tests", "data-quality/alerts", "feeds", "requests/templates", "requests/reference-data"];
+const PENDING = ["connections", "ontology", "workflows", "workflows/new",
+  "jobs/streams", "analytics/reports", "analytics/broadcasts", "integration/api", "admin/roles", "admin/system",
+  "admin/announcements", "data-quality/tests", "data-quality/alerts", "feeds", "requests/templates", "requests/reference-data"];
 
 async function run(lang) {
   const browser = await chromium.launch();
@@ -37,6 +37,12 @@ async function run(lang) {
 
   console.log(`== ${lang}`);
   await page.goto(`${BASE}/index.html`);
+  await page.locator("input[id$='siUser-inner']").first().waitFor({ timeout: 60000 });
+  // The sign-in language list opens (trial feedback: it did not)
+  await page.locator("[id$='siLang']").first().click();
+  await page.locator(".sapMSelectList li >> visible=true").first().waitFor({ timeout: 10000 });
+  await page.keyboard.press("Escape");
+  ok("sign-in language list opens");
   await page.locator("input[id$='siUser-inner']").first().fill(USER, { timeout: 60000 });
   await page.locator("input[id$='siPass-inner']").fill(PASS);
   await page.locator("input[id$='siPass-inner']").press("Enter");
@@ -87,6 +93,19 @@ async function run(lang) {
   await go("connections");
   await seen(page, /CSV \/ Excel/).waitFor({ timeout: 20000 });
   ok("upload channel listed in Connections");
+  // The journey the trial built through the APIs (openspec/changes/model-driven-mastering)
+  await go("domains/repository/customer-master");
+  await seen(page, /Customers v1/).waitFor({ timeout: 20000 });
+  ok("repository page shows its published model");
+  await shot("repository");
+  await go("stewardship/models/customer-master");
+  await seen(page, lang === "ar" ? /السمات/ : /Attributes/).waitFor({ timeout: 20000 });
+  ok("Models & rules lists the model with its attributes tab");
+  await shot("models");
+  await go("integration/sync");
+  await seen(page, /customer-master/).waitFor({ timeout: 20000 });
+  ok("Data sync lists the deployed flow");
+  await shot("data-sync");
   for (const h of ["", "domains", "stewardship/matches", "stewardship/quarantine", "admin/audit", "requests/new"]) { await go(h); }
   ok("home, domains, match detection, quarantine, audit and catalog open");
 

@@ -1,5 +1,5 @@
-# Repo.io quickstart v0.4.2 — one file, one command:
-#   1. Download this file:  curl -sSLO https://github.com/Moda141/Repo.io/releases/download/v0.4.2/docker-compose.yml
+# Repo.io quickstart v0.5.0 — one file, one command:
+#   1. Download this file:  curl -sSLO https://github.com/Moda141/Repo.io/releases/download/v0.5.0/docker-compose.yml
 #   2. Start everything:    docker compose up -d        (first start pulls the images; give it a few minutes)
 #   3. Open the console:    http://localhost:8585 and sign in with admin / admin — you are asked for a new password.
 # Needs Docker with about 12 GB of memory. Ports are bound to 127.0.0.1 only. For a laptop trial, not production.
@@ -148,6 +148,7 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
       KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: ${REPOIO_KAFKA_HEAP:--Xms256m -Xmx512m}
     volumes:
     - kafkadata:/var/lib/kafka/data
     healthcheck:
@@ -195,6 +196,7 @@ services:
     restart: 'no'
   trino:
     image: trinodb/trino:483
+    mem_limit: ${REPOIO_TRINO_MEMORY:-1536m}
     configs:
     - source: trino-lake
       target: /etc/trino/catalog/lake.properties
@@ -213,7 +215,7 @@ services:
       timeout: 5s
       retries: 40
   repoio-service:
-    image: ghcr.io/moda141/repoio-service:${REPOIO_VERSION:-v0.4.2}
+    image: ghcr.io/moda141/repoio-service:${REPOIO_VERSION:-v0.5.0}
     depends_on:
       postgres:
         condition: service_healthy
@@ -224,10 +226,11 @@ services:
       REPOIO_ENV: dev
       REPOIO_BOOTSTRAP_ADMIN_PASSWORD: admin
       REPOIO_TRINO_URL: jdbc:trino://trino:8080/lake
+      JAVA_TOOL_OPTIONS: ${REPOIO_SERVICE_JAVA_OPTS:--Xmx512m}
     ports:
     - 127.0.0.1:8586:8586
   repoio-console:
-    image: ghcr.io/moda141/repoio-console:${REPOIO_VERSION:-v0.4.2}
+    image: ghcr.io/moda141/repoio-console:${REPOIO_VERSION:-v0.5.0}
     ports:
     - 127.0.0.1:8585:8080
     depends_on:
@@ -236,7 +239,7 @@ services:
       repoio-ingest:
         condition: service_started
   repoio-ingest:
-    image: ghcr.io/moda141/repoio-ingest:${REPOIO_VERSION:-v0.4.2}
+    image: ghcr.io/moda141/repoio-ingest:${REPOIO_VERSION:-v0.5.0}
     environment:
       REPOIO_SERVICE_URL: http://repoio-service:8585
       REPOIO_KAFKA_BOOTSTRAP: kafka:9092
@@ -251,7 +254,7 @@ services:
       repoio-service:
         condition: service_started
   repoio-stream:
-    image: ghcr.io/moda141/repoio-stream:${REPOIO_VERSION:-v0.4.2}
+    image: ghcr.io/moda141/repoio-stream:${REPOIO_VERSION:-v0.5.0}
     environment:
       REPOIO_S3_ENDPOINT: http://seaweedfs:8333
       REPOIO_S3_ACCESS_KEY: ${REPOIO_S3_ACCESS_KEY:-repoio-local}
@@ -261,7 +264,8 @@ services:
       REPOIO_CATALOG_URI: http://lakekeeper:8181/catalog
       REPOIO_WAREHOUSE: repoio
       REPOIO_DB_DSN: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/repoio
-      REPOIO_SPARK_MEMORY: ${REPOIO_SPARK_MEMORY:-3g}
+      REPOIO_SPARK_MEMORY: ${REPOIO_SPARK_MEMORY:-1536m}
+      REPOIO_SPARK_CORES: ${REPOIO_SPARK_CORES:-2}
       REPOIO_DOMAINS: ${REPOIO_DOMAINS:-customer,vendor,product,author,employee,store}
       REPOIO_PIPELINE_CONFIG_DIR: /opt/repoio/config
     volumes:
@@ -275,15 +279,18 @@ services:
         condition: service_started
     restart: unless-stopped
   airflow:
-    image: ghcr.io/moda141/repoio-airflow:${REPOIO_VERSION:-v0.4.2}
+    image: ghcr.io/moda141/repoio-airflow:${REPOIO_VERSION:-v0.5.0}
     command:
     - standalone
     environment:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: 'False'
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__PARALLELISM: '4'
+      AIRFLOW__API__WORKERS: '1'
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: 'True'
       REPOIO_KAFKA_BOOTSTRAP: kafka:9092
+      REPOIO_DB_DSN: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/repoio
       C4C_BASE_URL: ${C4C_BASE_URL:-}
       C4C_USERNAME: ${C4C_USERNAME:-}
       C4C_PASSWORD: ${C4C_PASSWORD:-}

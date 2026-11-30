@@ -69,7 +69,7 @@ jobs:
             --notes-file - <<EOF
           ## Quickstart
 
-          Needs Docker with about 12 GB of memory.
+          Needs Docker with about 8 GB of memory.
 
           \`\`\`bash
           curl -sSLO https://github.com/Moda141/Repo.io/releases/download/$VERSION/docker-compose.yml

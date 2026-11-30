@@ -2,7 +2,7 @@
 <h2>Requirements</h2>
 <ul>
   <li><b>Docker</b> with Compose v2: Docker Desktop on Windows or macOS, Docker Engine on Linux. Check with <code>docker compose version</code>.</li>
-  <li><b>About 12 GB of memory for Docker</b> (Docker Desktop → Settings → Resources → Memory) and about 15 GB of free disk for the images.</li>
+  <li><b>About 8 GB of memory for Docker</b> (Docker Desktop → Settings → Resources → Memory) and about 15 GB of free disk for the images.</li>
   <li>These ports free on your machine: <code>8585</code>, <code>8586</code>, <code>8000</code>, <code>8080</code>, <code>8081</code>, <code>8181</code>, <code>5432</code>.</li>
 </ul>
 <div class="callout tip"><b>Tip</b><p>No Java, Python, Node.js or clone of the repository is needed. The images are published with each release on GitHub Container Registry; every port is bound to <code>127.0.0.1</code> only.</p></div>
@@ -18,8 +18,14 @@ curl -sSLO {{REPO}}/releases/download/v0.4.3/docker-compose.yml</code></pre>
 <p>The first start pulls the images and takes a few minutes. Follow it with <code>docker compose ps</code>: every service is <code>running</code>, while <code>repoio-init</code>, <code>catalog-init</code> and <code>lakekeeper-migrate</code> run once and exit.</p></li>
 <li><b>Sign in</b>
 <p>Open <a href="http://localhost:8585">http://localhost:8585</a> and sign in with <b>admin</b> / <b>admin</b>. You are asked for a new password; on this local setup you can choose <b>Later</b>.</p></li>
-<li><b>Load your first records</b>
-<p>Open <b>Connections</b>, select <b>CSV / Excel uploads</b> and choose <b>Upload</b>. Pick the target (an Excel sheet for any domain, or a SAP C4C account export for customers), check the column mapping and import. About a minute later the golden records appear under <b>Golden records</b>.</p></li>
+<li><b>Create a repository</b>
+<p>The platform starts empty. Open <b>Domain management</b>, choose a domain (for example <b>Customer</b>) and <b>Create repository</b>.</p></li>
+<li><b>Create its model</b>
+<p>Open <b>Models &amp; rules</b> and <b>Create model</b> for the repository. On <b>Attributes</b>, tick the attributes the golden records keep and the ones that are required; on <b>Match</b>, switch the comparisons on or off.</p></li>
+<li><b>Load a source as it is</b>
+<p>Open <b>Connections</b>, select <b>CSV / Excel uploads</b> and choose <b>Upload</b>. Pick the domain, mark the column that identifies a record and name the source (for example <code>excel</code>). Every column is kept under its own name. A SAP C4C pull arrives the same way (see below).</p></li>
+<li><b>Map the source and publish</b>
+<p>Open <b>Data sync</b>, create a flow from the source into the repository, map each attribute to a source field in the projection and <b>Deploy</b>. Back in <b>Models &amp; rules</b>, <b>Submit</b> publishes the model and assigns it to the repository. The records already received are merged; a minute or two later the golden records appear under <b>Golden records</b> with exactly the model's attributes.</p></li>
 </ol>
 
 <h2>What runs</h2>
@@ -39,6 +45,7 @@ curl -sSLO {{REPO}}/releases/download/v0.4.3/docker-compose.yml</code></pre>
 C4C_USERNAME=...
 C4C_PASSWORD=...</code></pre>
 <pre data-lang="bash"><code>docker compose up -d</code></pre>
+<p>The pull needs a repository in the customer domain. Each run is listed under <b>Data jobs</b> with a link to its Airflow run, and the C4C fields it saw are offered in <b>Data sync</b> as <code>customer.c4c</code>.</p>
 <p><code>C4C_BASE_URL</code> takes the tenant address (<code>https://myXXXXXX.crm.ondemand.com</code>) or the OData service root; a collection URL copied from the browser works too.</p>
 <h3>On a company network that inspects HTTPS</h3>
 <p>If the pull fails with <i>the C4C certificate is not trusted</i>, the network replaces the certificates of HTTPS sites with its own. Add the network's root certificate to the connection in <code>.env</code> and run <code>docker compose up -d</code> again. Get it from IT, or from the browser: the padlock → certificate → the top of the chain → Export as Base-64. Paste its text in double quotes:</p>
@@ -59,7 +66,7 @@ docker compose pull &amp;&amp; docker compose up -d   # after downloading a newe
 <h3>The console opens but shows no golden records</h3>
 <p>The mastering job starts Spark on the first run, which takes a minute or two. Follow it with <code>docker compose logs -f repoio-stream</code>; uploads and their rejected rows are listed under <b>Data jobs</b>.</p>
 <h3>Services restart or stop by themselves</h3>
-<p>Docker has too little memory. Give it at least 12 GB and start again.</p>
+<p>Docker has too little memory. Give it at least 8 GB and start again. The mastering job starts a domain's work only once the domain has a repository; on a bigger machine raise <code>REPOIO_SPARK_MEMORY</code> (default 1536m) and <code>REPOIO_TRINO_MEMORY</code> (default 1536m) in <code>.env</code>.</p>
 
 <h2>Run from source</h2>
 <p>For development, build every image from the repository instead of pulling released ones:</p>
