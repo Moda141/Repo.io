@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Starts the mastering job in Spark local mode against the Iceberg REST catalog (Lakekeeper) and Kafka.
 set -euo pipefail
-exec spark-submit --master "local[${REPOIO_SPARK_CORES:-4}]" \
-  --driver-memory "${REPOIO_SPARK_MEMORY:-3g}" \
+exec spark-submit --master "local[${REPOIO_SPARK_CORES:-2}]" \
+  --driver-memory "${REPOIO_SPARK_MEMORY:-1536m}" \
   --jars "$(ls /opt/repoio/jars/*.jar | paste -sd, -)" \
   --conf spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions \
   --conf spark.sql.catalog.lake=org.apache.iceberg.spark.SparkCatalog \

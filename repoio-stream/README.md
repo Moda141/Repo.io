@@ -43,7 +43,7 @@ cd repoio-stream && PYTHONPATH=python pytest -q python/tests   # unit tests (nee
 | `REPOIO_S3_*` | object storage endpoint and keys (Key Vault / ADLS on AKS) | local SeaweedFS |
 | `REPOIO_DB_DSN` | control plane, for approved change requests | — |
 | `REPOIO_ICEBERG_FORMAT_VERSION` | table format | `3` |
-| `REPOIO_SPARK_CORES`, `REPOIO_SPARK_MEMORY`, `REPOIO_MAX_OFFSETS`, `REPOIO_TRIGGER` | sizing | 4, 3g, 20000, 10 s |
+| `REPOIO_SPARK_CORES`, `REPOIO_SPARK_MEMORY`, `REPOIO_MAX_OFFSETS`, `REPOIO_TRIGGER` | sizing | 2, 1536m, 20000, 10 s |
 
 ## Related specs
 

@@ -23,6 +23,7 @@ from pyspark.sql import functions as F
 from .domain import DOMAINS, Domain
 from .dq import Gate
 from .match import cluster, match_cols, score
+from .model import effective, to_record
 from .survivorship import changes, survive
 
 ENV = os.environ.get
@@ -34,6 +35,9 @@ CONFIG_DIR = ENV("REPOIO_PIPELINE_CONFIG_DIR", "/opt/repoio/config")
 SYSTEM_USER = "00000000-0000-0000-0000-00000000c0de"
 GOLDEN_LOCK = threading.Lock()  # the match queries and the request timer never write golden tables at once
 D: dict[str, Domain] = {}
+# Per active domain, from the control plane (openspec/changes/model-driven-mastering): the published model's effective
+# configuration, the deployed flows by source system, and a stamp that changes on every publish or deploy.
+SETUP: dict[str, dict] = {}
 PROPS = ("'format-version'='{v}', 'write.merge.mode'='merge-on-read', 'write.update.mode'='merge-on-read', "
          "'write.delete.mode'='merge-on-read'")
 
@@ -97,9 +101,74 @@ def _df(s: SparkSession, rows: list[dict], table: str) -> DataFrame:
 
 
 # ---------------------------------------------------------------- query 1: raw + standardise + DQ
-def ingest(d: Domain):
-    gate = Gate(d.cfg)
+def setup(name: str) -> dict | None:
+    """The domain's published model and deployed flows, or None: then records stay in raw."""
+    st = SETUP.get(name)
+    return st if st and st.get("cfg") else None
 
+
+def _gate(st: dict) -> Gate:
+    if st.get("gate") is None:
+        st["gate"] = Gate(st["cfg"])
+    return st["gate"]
+
+
+def model_domain(d: Domain, st: dict) -> Domain:
+    """The domain with the model's configuration (columns and tables stay those of the whole contract)."""
+    return Domain(name=d.name, cfg=st["cfg"], prefix=d.prefix, scalars=d.scalars, lists=d.lists, structs=d.structs)
+
+
+def restrict(d: Domain, values: dict) -> dict:
+    """Only the model's attributes reach golden records, whatever a request carries."""
+    keep = set(d.cfg.get("model_columns") or [])
+    for f in d.scalars:
+        if f["column"] not in keep:
+            values[f["column"]] = None
+    for f in d.lists:
+        if f["column"] not in keep:
+            values[f["column"]] = []
+    for f in d.structs:  # repeating groups are not in models yet (openspec/changes/model-driven-mastering, Out)
+        values[f["column"]], values[f["column"] + "_count"] = [], 0
+    return values
+
+
+def stage(s: SparkSession, d: Domain, st: dict, items: list[tuple[dict, datetime]], loaded: datetime) -> int:
+    """Raw records (source field names) → the model's record → standardise → DQ gate → staged or quarantine.
+    Returns how many were staged; their keys go to staged.<d> for matching."""
+    md, recs = model_domain(d, st), []
+    for m, received in items:
+        flow = st["flows"].get(m["sourceSystem"])
+        if not flow:
+            continue
+        rec = to_record(d, m["record"], flow["mapping"], st["attributes"])
+        out = md.standardise(rec)
+        out.update(source_key=m["sourceKey"], source_system=m["sourceSystem"], source_id=m["sourceId"],
+                   idempotency_key=m["idempotencyKey"], batch_id=m["batchId"], received_at=received, staged_at=loaded)
+        recs.append(out)
+    if not recs:
+        return 0
+    df = _gate(st).run(pd.DataFrame(recs))
+    held, passed = df[df["dq_hold"]], df[~df["dq_hold"]]
+    if len(held):
+        hk = list(held["source_key"])
+        s.sql(f"DELETE FROM lake.quarantine.{d.name} WHERE status = 'open' AND source_key IN ({_in(hk)})")
+        _df(s, held.assign(status="open").to_dict("records"), f"lake.quarantine.{d.name}") \
+            .writeTo(f"lake.quarantine.{d.name}").append()
+    if len(passed):
+        sdf = _df(s, passed.to_dict("records"), f"lake.staged.{d.name}")
+        sdf.createOrReplaceTempView(f"staged_in_{d.name}")
+        s.sql(f"MERGE INTO lake.staged.{d.name} t USING staged_in_{d.name} s ON t.source_key = s.source_key "
+              "WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *")
+        sdf.select(F.col("source_key").alias("key"), F.col("source_key").alias("value")).write.format("kafka") \
+            .option("kafka.bootstrap.servers", KAFKA).option("topic", f"staged.{d.name}").save()
+    return len(passed)
+
+
+def _in(keys: list[str]) -> str:
+    return ", ".join("'" + k.replace("'", "''") + "'" for k in keys) or "''"
+
+
+def ingest(d: Domain):
     def run(batch: DataFrame, _batch_id: int) -> None:
         s = batch.sparkSession
         rows = batch.selectExpr("CAST(value AS STRING) AS v", "partition", "offset").collect()
@@ -115,30 +184,12 @@ def ingest(d: Domain):
         s.createDataFrame(raw, s.table(f"lake.raw.{d.name}").schema).createOrReplaceTempView(f"raw_in_{d.name}")
         s.sql(f"MERGE INTO lake.raw.{d.name} t USING raw_in_{d.name} s ON t.idempotency_key = s.idempotency_key "
               "WHEN NOT MATCHED THEN INSERT *")
+        st = setup(d.name)
+        if st is None:  # no published model yet: the records wait in raw
+            return
         existing = {r.source_key: r.idempotency_key for r in s.table(f"lake.staged.{d.name}")
                     .select("source_key", "idempotency_key").where(F.col("source_key").isin(list(latest))).collect()}
-        recs = []
-        for key, (m, received) in latest.items():
-            if existing.get(key) == m["idempotencyKey"]:
-                continue
-            st = d.standardise(m["record"])
-            st.update(source_key=key, source_system=m["sourceSystem"], source_id=m["sourceId"],
-                      idempotency_key=m["idempotencyKey"], batch_id=m["batchId"], received_at=received, staged_at=loaded)
-            recs.append(st)
-        if not recs:
-            return
-        df = gate.run(pd.DataFrame(recs))
-        held, passed = df[df["dq_hold"]], df[~df["dq_hold"]]
-        if len(held):
-            _df(s, held.assign(status="open").to_dict("records"), f"lake.quarantine.{d.name}") \
-                .writeTo(f"lake.quarantine.{d.name}").append()
-        if len(passed):
-            sdf = _df(s, passed.to_dict("records"), f"lake.staged.{d.name}")
-            sdf.createOrReplaceTempView(f"staged_in_{d.name}")
-            s.sql(f"MERGE INTO lake.staged.{d.name} t USING staged_in_{d.name} s ON t.source_key = s.source_key "
-                  "WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *")
-            sdf.select(F.col("source_key").alias("key"), F.col("source_key").alias("value")).write.format("kafka") \
-                .option("kafka.bootstrap.servers", KAFKA).option("topic", f"staged.{d.name}").save()
+        stage(s, d, st, [v for k, v in latest.items() if existing.get(k) != v[0]["idempotencyKey"]], loaded)
     return run
 
 
@@ -146,9 +197,10 @@ def ingest(d: Domain):
 def master_query(d: Domain):
     def run(batch: DataFrame, _batch_id: int) -> None:
         keys = sorted({r.k for r in batch.selectExpr("CAST(value AS STRING) AS k").collect()})
-        if keys:
+        st = setup(d.name)
+        if keys and st is not None:
             with GOLDEN_LOCK:
-                master(batch.sparkSession, d, keys)
+                master(batch.sparkSession, model_domain(d, st), keys)
     return run
 
 
@@ -250,7 +302,9 @@ def apply_requests(batch: DataFrame, _batch_id: int) -> None:
         for cr in crs:
             by_domain.setdefault(cr[2], []).append(cr)
         for name, items in by_domain.items():
-            d, t = D[name], now()
+            if setup(name) is None:  # applied once the domain has a published model
+                continue
+            d, t = model_domain(D[name], setup(name)), now()
             with GOLDEN_LOCK:
                 mx = _next_master(s, d)
                 staged, links, deactivate, done_map = [], [], set(), {}
@@ -260,7 +314,7 @@ def apply_requests(batch: DataFrame, _batch_id: int) -> None:
                         mx += 1
                         master_id = f"{d.prefix}-{mx:06d}"
                     if typ in ("Create", "Change"):
-                        values = d.standardise(json.loads(payload))
+                        values = restrict(d, d.standardise(json.loads(payload)))
                         if typ == "Change":  # only the changed fields are steward values; the rest stays empty
                             given = set(json.loads(payload))
                             values = {c: (values.get(c) if f.get("json") in given or f.get("parent") in given else
@@ -316,7 +370,9 @@ def apply_steward_actions(batch: DataFrame, _batch_id: int) -> None:
                             "JOIN app_user u ON u.id = a.actor_id WHERE a.applied_at IS NULL AND a.domain = ANY(%s) ORDER BY a.at LIMIT 100",
                             (list(D),)).fetchall()
         for act_id, name, kind, target_raw, action, _comment, who_raw in acts:
-            d, t, outcome = D[name], now(), action
+            if setup(name) is None:
+                continue
+            d, t, outcome = model_domain(D[name], setup(name)), now(), action
             target, who = target_raw.replace("'", "''"), who_raw.replace("'", "''")  # SQL string literals
             try:
                 with GOLDEN_LOCK:
@@ -368,29 +424,101 @@ def apply_steward_actions(batch: DataFrame, _batch_id: int) -> None:
             conn.commit()
 
 
+# ---------------------------------------------------------------- control plane: repositories, models, flows
+def read_setup() -> dict[str, dict]:
+    """Domains with a repository, and for those with a published model its configuration and deployed flows."""
+    import psycopg
+    out: dict[str, dict] = {}
+    with psycopg.connect(DB_DSN) as conn:
+        for (dom,) in conn.execute("SELECT DISTINCT domain FROM repository WHERE status <> 'archived'").fetchall():
+            out[dom] = {"cfg": None, "flows": {}, "stamp": None}
+        rows = conn.execute(
+            "SELECT r.domain, m.name, m.version, m.attributes, m.required, m.comparisons, m.auto_merge, m.review, "
+            "m.source_priority, m.published_at FROM repository r JOIN data_model m ON m.id = r.model_id "
+            "WHERE m.status = 'published' AND r.status = 'active'").fetchall()
+        for dom, mname, ver, attrs, req, cmp_, auto, rev, prio, pub in rows:
+            out[dom]["model"] = {"name": mname, "version": ver, "attributes": attrs, "required": req, "comparisons": cmp_,
+                                 "autoMerge": auto, "review": rev, "sourcePriority": prio}
+            out[dom]["stamp"] = [str(pub)]
+        for dom, src, key, mapping, dep in conn.execute(
+                "SELECT f.domain, f.source_system, f.key_field, f.mapping, f.deployed_at FROM sync_flow f "
+                "JOIN repository r ON r.id = f.repository_id WHERE f.status = 'deployed' AND r.model_id IS NOT NULL "
+                "ORDER BY f.source_system").fetchall():
+            if dom in out and out[dom].get("model"):
+                out[dom]["flows"][src] = {"key": key, "mapping": mapping}
+                out[dom]["stamp"].append(f"{src}:{dep}")
+    return out
+
+
+def reprocess(s: SparkSession, d: Domain, st: dict) -> int:
+    """After a publish or deploy: every source record already in raw is merged again with the model and mappings."""
+    sources = list(st["flows"])
+    if not sources:
+        return 0
+    latest = s.sql(f"SELECT * FROM (SELECT *, row_number() OVER (PARTITION BY source_key ORDER BY received_at DESC, "
+                   f"kafka_offset DESC) AS rn FROM lake.raw.{d.name} WHERE source_system IN ({_in(sources)})) WHERE rn = 1")
+    loaded, n, chunk = now(), 0, []
+    for r in latest.toLocalIterator():
+        m = {"sourceKey": r.source_key, "sourceSystem": r.source_system, "sourceId": r.source_id,
+             "idempotencyKey": r.idempotency_key, "batchId": r.batch_id, "record": json.loads(r.record)}
+        chunk.append((m, r.received_at))
+        if len(chunk) >= 20000:
+            n += stage(s, d, st, chunk, loaded)
+            chunk = []
+    return n + (stage(s, d, st, chunk, loaded) if chunk else 0)
+
+
+def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
+    """Starts a domain's queries once it has a repository, and re-merges raw when its model or flows change."""
+    started: set[str] = set()
+    while True:
+        try:
+            fresh = read_setup() if DB_DSN else {}
+        except Exception as e:  # noqa: BLE001 - the control plane may be starting; try again next round
+            print(f"repoio: control plane not readable yet: {e}", flush=True)
+            fresh = None
+        for name in (fresh or {}):
+            if name not in names:
+                continue
+            new = fresh[name]
+            if name not in started:
+                d = D[name] = Domain.load(name, CONFIG_DIR)
+                ddl(s, d)
+                kafka = lambda topic: (s.readStream.format("kafka").option("kafka.bootstrap.servers", KAFKA)  # noqa: E731
+                                       .option("subscribe", topic).option("startingOffsets", "earliest")
+                                       .option("maxOffsetsPerTrigger", ENV("REPOIO_MAX_OFFSETS", "20000"))
+                                       .option("failOnDataLoss", "false").load())
+                kafka(f"raw.{name}").writeStream.foreachBatch(ingest(d)).queryName(f"ingest-{name}") \
+                    .option("checkpointLocation", f"{CHECKPOINTS}/{name}/ingest").trigger(processingTime=trigger).start()
+                kafka(f"staged.{name}").writeStream.foreachBatch(master_query(d)).queryName(f"master-{name}") \
+                    .option("checkpointLocation", f"{CHECKPOINTS}/{name}/master").trigger(processingTime=trigger).start()
+                started.add(name)
+                print(f"repoio: {name} has a repository; its queries started", flush=True)
+            old = SETUP.get(name) or {}
+            if new.get("model"):
+                new["cfg"] = effective(D[name], new["model"])
+                new["attributes"] = new["model"]["attributes"]
+            if new.get("stamp") != old.get("stamp"):
+                SETUP[name] = new
+                if new.get("cfg"):
+                    with GOLDEN_LOCK:
+                        n = reprocess(s, D[name], new)
+                    print(f"repoio: {name} model or flows changed; {n} raw records merged again", flush=True)
+        s.streams.awaitAnyTermination(timeout=20)
+
+
 def main() -> None:
     s = SparkSession.builder.appName("repoio-mastering").getOrCreate()
     s.sparkContext.setLogLevel("WARN")
     names = [x.strip() for x in ENV("REPOIO_DOMAINS", ",".join(DOMAINS)).split(",") if x.strip()]
     trigger = ENV("REPOIO_TRIGGER", "10 seconds")
-    for name in names:
-        d = D[name] = Domain.load(name, CONFIG_DIR)
-        ddl(s, d)
-        kafka = lambda topic: (s.readStream.format("kafka").option("kafka.bootstrap.servers", KAFKA)  # noqa: E731
-                               .option("subscribe", topic).option("startingOffsets", "earliest")
-                               .option("maxOffsetsPerTrigger", ENV("REPOIO_MAX_OFFSETS", "20000"))
-                               .option("failOnDataLoss", "false").load())
-        kafka(f"raw.{name}").writeStream.foreachBatch(ingest(d)).queryName(f"ingest-{name}") \
-            .option("checkpointLocation", f"{CHECKPOINTS}/{name}/ingest").trigger(processingTime=trigger).start()
-        kafka(f"staged.{name}").writeStream.foreachBatch(master_query(d)).queryName(f"master-{name}") \
-            .option("checkpointLocation", f"{CHECKPOINTS}/{name}/master").trigger(processingTime=trigger).start()
     s.readStream.format("rate").option("rowsPerSecond", 1).load().writeStream.foreachBatch(apply_requests) \
         .queryName("approved-requests").option("checkpointLocation", f"{CHECKPOINTS}/requests") \
         .trigger(processingTime="20 seconds").start()
     s.readStream.format("rate").option("rowsPerSecond", 1).load().writeStream.foreachBatch(apply_steward_actions) \
         .queryName("steward-actions").option("checkpointLocation", f"{CHECKPOINTS}/steward") \
         .trigger(processingTime="20 seconds").start()
-    s.streams.awaitAnyTermination()
+    supervise(s, names, trigger)
 
 
 if __name__ == "__main__":

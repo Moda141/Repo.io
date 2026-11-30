@@ -103,3 +103,44 @@ def test_survivorship_priority_change_log_and_spark_shapes():
     assert g["sales_areas"] and g["final_stages"] == ["P1"] and g["quality_score"] == 80.0
     assert ("name", None, "اسم سي فور سي") in changes(None, g, C)
     assert not [x for x in changes(dict(g, final_stages=np.array(["P1"])), g, C) if x[0] == "final_stages"]
+
+
+# ---------------------------------------------------------------- the user's model (model-driven-mastering)
+from repoio_stream.model import catalogue, effective, to_record, validate  # noqa: E402
+
+MODEL = {"name": "Customers", "version": 1, "attributes": ["name", "mobile1", "address.stateId"],
+         "required": ["address.stateId"], "comparisons": ["name_norm", "phone_key", "state_id", "email"],
+         "autoMerge": 0.9, "review": 0.7, "sourcePriority": ["c4c", "excel"]}
+
+
+def test_catalogue_lists_contract_attributes_with_their_paths():
+    paths = {a["path"] for a in catalogue(C)}
+    assert {"name", "mobile1", "address.stateId", "finalStages"} <= paths
+    assert "salesAreas" not in paths  # struct lists are not mappable in this change
+
+
+def test_effective_config_follows_the_model():
+    cfg = effective(C, MODEL)
+    assert {c["column"] for c in cfg["match"]["comparisons"]} == {"name_norm", "phone_key", "state_id"}  # no email in model
+    assert "email" not in cfg["match"]["blocking"] and "phone_key" in cfg["match"]["blocking"]
+    holds = {e["column"] for e in cfg["dq"]["expectations"] if e["severity"] == "hold"}
+    assert holds == {"name", "state_id"}
+    assert all(e["column"] in {"name", "mobile1", "state_id", "has_contact"} for e in cfg["dq"]["expectations"])
+    assert cfg["match"]["auto_merge_threshold"] == 0.9 and cfg["survivorship"]["source_priority"] == {"steward": 0, "c4c": 1, "excel": 2}
+
+
+def test_a_raw_c4c_record_becomes_the_models_record():
+    raw = {"ObjectID": "00163E", "Name": "مكتبة الشروق", "Mobile": "01001234567", "StateCode": "01", "Fax": "x", "Email": "a@b.co"}
+    mapping = {"name": "Name", "mobile1": "Mobile", "address.stateId": "StateCode", "email": "Email"}
+    rec = to_record(C, raw, mapping, MODEL["attributes"])
+    assert rec == {"name": "مكتبة الشروق", "mobile1": "01001234567", "address": {"stateId": "01"}}  # email not in the model
+    s = C.standardise(rec)
+    assert s["state_id"] == "01" and s["phone_key"] == "+201001234567" and s["email"] is None
+
+
+def test_validate_refuses_models_that_cannot_master():
+    assert validate(C, MODEL) == []
+    assert any("name attribute" in p for p in validate(C, dict(MODEL, attributes=["mobile1"])))
+    assert any("Unknown attribute" in p for p in validate(C, dict(MODEL, attributes=["name", "shoeSize"])))
+    assert any("below" in p for p in validate(C, dict(MODEL, review=0.95)))
+    assert any("comparison" in p for p in validate(C, dict(MODEL, comparisons=["email"])))
