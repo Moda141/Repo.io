@@ -97,11 +97,6 @@ def envelope(source_system: str, source_id: str, record: dict, batch_id: str, ch
 
 
 # ---------------------------------------------------------------- control plane (psycopg connection)
-def has_repository(conn, domain: str) -> bool:
-    return conn.execute("SELECT 1 FROM repository WHERE domain = %s AND status <> 'archived' LIMIT 1",
-                        (domain,)).fetchone() is not None
-
-
 def record_fields(conn, domain: str, source_system: str, fields: dict[str, str]) -> None:
     for f, sample in fields.items():
         conn.execute("INSERT INTO source_field (domain, source_system, field, sample) VALUES (%s, %s, %s, %s) "
@@ -123,6 +118,12 @@ def finish_batch(conn, batch_id: str, total: int, accepted: int, errors: list[Ro
     for e in errors[:5000]:
         conn.execute("INSERT INTO ingest_batch_error (batch_id, line, source_id, field, message, message_ar) "
                      "VALUES (%s, %s, %s, %s, %s, %s)", (batch_id, e.line, e.source_id, e.field, e.message, e.message_ar))
+
+
+def fail_batch(conn, batch_id: str, error: str) -> None:
+    """A run that stopped: failed, with the reason Data jobs shows (openspec/changes/raw-before-repository)."""
+    conn.execute("UPDATE ingest_batch SET status = 'failed', finished_at = now(), error = %s WHERE id = %s",
+                 ((error or "").strip()[:2000] or None, batch_id))
 
 
 def add_progress(conn, batch_id: str, total: int, accepted: int, errors: list[RowError]) -> None:

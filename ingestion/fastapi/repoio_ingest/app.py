@@ -13,7 +13,7 @@ from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 
 from .files import UnreadableFile, read_table
-from .raw import SOURCE, BadKey, Records, RowError, envelope, finish_batch, from_rows, has_repository, note, record_fields, start_batch
+from .raw import SOURCE, BadKey, Records, RowError, envelope, fail_batch, finish_batch, from_rows, note, record_fields, start_batch
 
 SERVICE_URL = os.environ.get("REPOIO_SERVICE_URL", "http://repoio-service:8585")
 KAFKA = os.environ.get("REPOIO_KAFKA_BOOTSTRAP", "kafka:9092")
@@ -87,7 +87,9 @@ def _publish(recs: Records, batch_id: str, channel: str, source_system: str, fil
         with psycopg.connect(DB, autocommit=True) as conn:
             start_batch(conn, batch_id, domain, source_system, channel, user, file_name, status="received")
             finish_batch(conn, batch_id, recs.total_rows, accepted, recs.errors, status)
-            if not failures:
+            if failures:
+                fail_batch(conn, batch_id, f"The event bus did not accept {len(failures)} records: {failures[0]}")
+            else:
                 record_fields(conn, domain, source_system, recs.fields)
     if failures:
         raise Problem(503, "kafka_unavailable", "The event bus did not accept the records; nothing was published.")
@@ -101,11 +103,8 @@ def _check(domain: str, source: str) -> None:
         raise Problem(404, "unknown_domain", f"Unknown domain: {domain}")
     if not SOURCE.match(source):
         raise Problem(400, "bad_source", "Name the source with lowercase letters, digits, - or _ (for example excel or c4c).")
-    if DB:
-        with psycopg.connect(DB) as conn:
-            if not has_repository(conn, domain):
-                raise Problem(409, "no_repository",
-                              f"Create a repository in the {domain} domain first; its records have nowhere to go.")
+    # No repository is needed: the source lands in raw as it is and shows in Tables; golden records come only once a
+    # repository's model is published and a flow maps the source (openspec/changes/raw-before-repository).
 
 
 @app.post("/ingest/v1/{domain}/files")
@@ -152,7 +151,7 @@ async def push_records(domain: str, request: Request, me: dict = Depends(current
 async def batches(me: dict = Depends(current_user)):
     with psycopg.connect(DB) as conn:
         cur = conn.execute("SELECT id, domain, source_system, channel, file_name, submitted_by, submitted_at, "
-                           "total_rows, accepted_rows, rejected_rows, status, run_url, finished_at FROM ingest_batch "
+                           "total_rows, accepted_rows, rejected_rows, status, run_url, finished_at, error FROM ingest_batch "
                            "ORDER BY submitted_at DESC LIMIT 200")
         cols = [d.name for d in cur.description]
         return [_json(dict(zip(cols, r))) for r in cur.fetchall()]

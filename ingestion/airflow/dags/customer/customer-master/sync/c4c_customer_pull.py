@@ -5,7 +5,8 @@ page (`$top` + `$skip`, resumable). Every account is published with all its ODat
 (openspec/changes/model-driven-mastering): the user maps them to the model in Data sync. The record key is C4C's
 `ObjectID`. Each run is listed under Data jobs with a link to this run, and the field names it saw are offered in
 Data sync. The tenant URL and the technical user come from environment variables (Key Vault on AKS), never from the
-database (CLAUDE.md rule 13). Paused when created; it runs once a C4C tenant is configured.
+database (CLAUDE.md rule 13). Paused when created; it runs once a C4C tenant is configured. No repository is needed: the accounts land in raw
+and show in Tables; every run, failed ones too, is recorded with its reason (openspec/changes/raw-before-repository).
 """
 from __future__ import annotations
 
@@ -34,39 +35,28 @@ def c4c_customer_pull():
     @task
     def pull() -> dict:
         import psycopg
-        from confluent_kafka import Producer
-        from repoio_ingest.c4c import ca_bundle, collection_pages, odata_root, record_limit
-        from repoio_ingest.raw import RowError, add_progress, envelope, has_repository, note, record_fields, start_batch
+        from repoio_ingest.c4c import record_limit
+        from repoio_ingest.raw import fail_batch, start_batch
 
-        # The tenant address, the service root or a pasted collection URL all work.
-        base = odata_root(os.environ.get("C4C_BASE_URL", ""))
-        user, password = os.environ.get("C4C_USERNAME", ""), os.environ.get("C4C_PASSWORD", "")
-        if not base or not user or not password:
-            raise RuntimeError("Set C4C_BASE_URL, C4C_USERNAME and C4C_PASSWORD (a read-only technical user) first.")
         dsn = os.environ.get("REPOIO_DB_DSN", "")
-        if not dsn:
+        if not dsn:  # the one failure Data jobs learns from Airflow alone (openspec/changes/raw-before-repository)
             raise RuntimeError("REPOIO_DB_DSN is not set: the pull records its runs and fields in the control plane.")
-        with psycopg.connect(dsn, autocommit=True) as conn:
-            if not has_repository(conn, "customer"):
-                raise RuntimeError("Create a repository in the customer domain first (Domain management → Customer → "
-                                   "Create repository); the accounts have nowhere to go.")
-        changed_field = os.environ.get("C4C_CHANGED_FIELD", "ChangedOn")
-        page_size = int(os.environ.get("C4C_PAGE_SIZE", "1000"))
-        # An interrupted pull continues where it stopped, with the same window and batch.
-        resume = json.loads(Variable.get(RESUME, default="null") or "null")
+        # No repository is needed: the accounts land in raw.customer as they are and show in Tables; golden records
+        # come once a repository's model is published and a Data sync flow maps C4C.
         ctx = get_current_context()
         # An optional cap for this run (trigger form), else for every run (C4C_MAX_RECORDS); a capped run is a sample:
         # it does not move the watermark, so the next full run still reads everything.
         limit = record_limit((ctx.get("params") or {}).get("max_records")) or record_limit(os.environ.get("C4C_MAX_RECORDS"))
-        if limit:
-            page_size = min(page_size, limit)
         run_url = (os.environ.get("REPOIO_AIRFLOW_URL", "http://localhost:8081").rstrip("/")
                    + f"/dags/{DAG_ID}/runs/{ctx['run_id']}")
+        # The run is recorded before anything can fail, so Data jobs lists it with its reason.
+        # An interrupted pull continues where it stopped, with the same window and batch.
+        resume = json.loads(Variable.get(RESUME, default="null") or "null")
         if resume:
             since, started, skip, batch = resume["since"], resume["started"], resume["skip"], resume["batch"]
             with psycopg.connect(dsn, autocommit=True) as conn:
-                conn.execute("UPDATE ingest_batch SET status = 'running', finished_at = NULL, run_url = %s WHERE id = %s",
-                             (run_url, batch))
+                conn.execute("UPDATE ingest_batch SET status = 'running', finished_at = NULL, error = NULL, run_url = %s "
+                             "WHERE id = %s", (run_url, batch))
         else:
             since = Variable.get(WATERMARK, default="1970-01-01T00:00:00Z")
             started = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -74,6 +64,28 @@ def c4c_customer_pull():
             with psycopg.connect(dsn, autocommit=True) as conn:
                 start_batch(conn, batch, "customer", SOURCE, "pull", "airflow", run_url=run_url,
                             file_name=f"first {limit} records" if limit else None)
+        try:
+            return _read(since, started, skip, batch, limit, dsn)
+        except Exception as e:
+            with psycopg.connect(dsn, autocommit=True) as conn:
+                fail_batch(conn, batch, str(e) or type(e).__name__)
+            raise
+
+    def _read(since: str, started: str, skip: int, batch: str, limit: int | None, dsn: str) -> dict:
+        import psycopg
+        from confluent_kafka import Producer
+        from repoio_ingest.c4c import ca_bundle, collection_pages, odata_root
+        from repoio_ingest.raw import RowError, add_progress, envelope, note, record_fields
+
+        # The tenant address, the service root or a pasted collection URL all work.
+        base = odata_root(os.environ.get("C4C_BASE_URL", ""))
+        user, password = os.environ.get("C4C_USERNAME", ""), os.environ.get("C4C_PASSWORD", "")
+        if not base or not user or not password:
+            raise RuntimeError("Set C4C_BASE_URL, C4C_USERNAME and C4C_PASSWORD (a read-only technical user) first.")
+        changed_field = os.environ.get("C4C_CHANGED_FIELD", "ChangedOn")
+        page_size = int(os.environ.get("C4C_PAGE_SIZE", "1000"))
+        if limit:
+            page_size = min(page_size, limit)
         session = requests.Session()
         session.auth = (user, password)
         # Certificate checks always on; on a network that inspects HTTPS the connection carries its root certificate.
@@ -97,46 +109,41 @@ def c4c_customer_pull():
         p = Producer({"bootstrap.servers": os.environ.get("REPOIO_KAFKA_BOOTSTRAP", "kafka:9092"),
                       "enable.idempotence": True, "acks": "all"})
         accounts = 0
-        try:
-            # Every page is published on its own, so 950K accounts never sit in memory at once; after each page the
-            # position is saved, and the watermark moves only when the whole collection was read.
-            read = skip
-            for next_skip, items in collection_pages(get, base, "CorporateAccountCollection",
-                                                     f"{changed_field} ge datetimeoffset'{since}'", page_size, skip):
-                if limit and read + len(items) > limit:
-                    items = items[: max(0, limit - read)]
-                read += len(items)
-                fields: dict[str, str] = {}
-                errors: list[RowError] = []
-                published = 0
-                now = datetime.now(timezone.utc).isoformat()
-                failures: list[str] = []
-                for n, it in enumerate(items, start=next_skip - len(items) + 1):
-                    rec = {k: v for k, v in it.items() if k != "__metadata" and not isinstance(v, dict) and v not in (None, "")}
-                    sid = str(rec.get("ObjectID") or "").strip()
-                    if not sid:
-                        errors.append(RowError(n, None, "ObjectID", "The account has no ObjectID.", "الحساب بدون ObjectID."))
-                        continue
-                    note(fields, rec)
-                    m = envelope(SOURCE, sid, rec, batch, "pull", now, "customer")
-                    p.produce("raw.customer", key=m["sourceKey"].encode(), value=json.dumps(m, ensure_ascii=False).encode(),
-                              on_delivery=lambda e, _m: failures.append(str(e)) if e else None)
-                    p.poll(0)
-                    published += 1
-                p.flush(60)
-                if failures:
-                    raise RuntimeError(f"Kafka refused {len(failures)} records; the next run continues from this page.")
-                accounts += published
-                with psycopg.connect(dsn, autocommit=True) as conn:
-                    add_progress(conn, batch, len(items), published, errors)
-                    record_fields(conn, "customer", SOURCE, fields)
-                Variable.set(RESUME, json.dumps({"since": since, "started": started, "skip": next_skip, "batch": batch}))
-                if limit and read >= limit:
-                    break
-        except Exception:
+        # Every page is published on its own, so 950K accounts never sit in memory at once; after each page the
+        # position is saved, and the watermark moves only when the whole collection was read.
+        read = skip
+        for next_skip, items in collection_pages(get, base, "CorporateAccountCollection",
+                                                 f"{changed_field} ge datetimeoffset'{since}'", page_size, skip):
+            if limit and read + len(items) > limit:
+                items = items[: max(0, limit - read)]
+            read += len(items)
+            fields: dict[str, str] = {}
+            errors: list[RowError] = []
+            published = 0
+            now = datetime.now(timezone.utc).isoformat()
+            failures: list[str] = []
+            for n, it in enumerate(items, start=next_skip - len(items) + 1):
+                rec = {k: v for k, v in it.items() if k != "__metadata" and not isinstance(v, dict) and v not in (None, "")}
+                sid = str(rec.get("ObjectID") or "").strip()
+                if not sid:
+                    errors.append(RowError(n, None, "ObjectID", "The account has no ObjectID.", "الحساب بدون ObjectID."))
+                    continue
+                note(fields, rec)
+                m = envelope(SOURCE, sid, rec, batch, "pull", now, "customer")
+                p.produce("raw.customer", key=m["sourceKey"].encode(), value=json.dumps(m, ensure_ascii=False).encode(),
+                          on_delivery=lambda e, _m: failures.append(str(e)) if e else None)
+                p.poll(0)
+                published += 1
+            p.flush(60)
+            if failures:
+                raise RuntimeError(f"Kafka refused {len(failures)} records; the next run continues from this page.")
+            accounts += published
             with psycopg.connect(dsn, autocommit=True) as conn:
-                conn.execute("UPDATE ingest_batch SET status = 'failed', finished_at = now() WHERE id = %s", (batch,))
-            raise
+                add_progress(conn, batch, len(items), published, errors)
+                record_fields(conn, "customer", SOURCE, fields)
+            Variable.set(RESUME, json.dumps({"since": since, "started": started, "skip": next_skip, "batch": batch}))
+            if limit and read >= limit:
+                break
         if not limit:
             Variable.set(WATERMARK, started)
         Variable.set(RESUME, "null")

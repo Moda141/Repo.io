@@ -8,9 +8,10 @@ Push ingest keeps source records as they are (openspec/changes/model-driven-mast
 own name, no mapping in code. `POST /ingest/v1/{domain}/files?source=&key=` (.xlsx/.csv: `source` names the source
 system, `key` the column that identifies a record, default the first), `POST /ingest/v1/{domain}/records` (JSON with
 `sourceId`), `GET /ingest/v1/batches[/{id}/errors]`. Every call needs a Repo.io session with the STEWARD or ADMIN role,
-and the domain needs a repository (409 `no_repository` otherwise). Records go to the Kafka topic `raw.<domain>` with
+and no repository is needed: the source lands in raw and shows in Tables (openspec/changes/raw-before-repository);
+golden records come once a repository's model is published and a Data sync flow maps the source. Records go to the Kafka topic `raw.<domain>` with
 provenance and an idempotency key; batches, rejected rows and the field names seen (`source_field`, offered in Data
-sync) are recorded in the control plane. The user maps fields to the model's attributes in Data sync.
+sync) are recorded in the control plane; a failed run keeps its reason (`error`). The user maps fields to the model's attributes in Data sync.
 
 ```bash
 pip install -e ".[dev]" && pytest -q tests      # tests
