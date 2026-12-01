@@ -2208,7 +2208,9 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 		linear-gradient(180deg, #5b6ea8 0%, #8798cf 45%, #c9d0f5 100%);
 	clip-path: polygon(0 0, 100% 0, 100% 72%, 0 100%);
 }
-[dir="rtl"] .repoioSignInHero { background-position: left 0 top 0, 0 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 72%); transform: none; }
+/* Arabic: the whole band is mirrored, so the photo sits on the left with its blended edge toward the form and the
+   slant falls the other way (moving the picture alone left its cut edge in the middle of the band) */
+[dir="rtl"] .repoioSignInHero { transform: scaleX(-1); }
 .repoioSignInBody { flex: 1 0 auto; padding: 1.25rem 1rem 2rem; margin-top: -2.5rem; }
 .repoioSignInForm { max-width: calc(100vw - 2rem); }
 .repoioSignInLogo { display: block; margin: 0 auto 1.5rem; }
