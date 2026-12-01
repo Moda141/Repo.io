@@ -162,4 +162,16 @@ call -b "$JAR/c" "$BASE/api/v1/audit?area=setting" | grep -q 'model:publish'
 call -b "$JAR/c" "$INGEST/ingest/v1/batches" | grep -q '"source_system":"c4c"'
 echo "   ok: pair and quarantine queues read from Iceberg, unknown targets refused, configuration audited, runs listed"
 
+echo "13. Run now: the console starts the C4C pull in Airflow (openspec/changes/console-run-now)"
+DAG=customer__customer-master__sync__c4c_customer_pull
+code=$(curl -s -o "$JAR/run.json" -w '%{http_code}' -b "$JAR/c" -H 'Content-Type: application/json' -d '{"maxRecords":5}' "$BASE/api/v1/jobs/$DAG/runs")
+[ "$code" = "409" ] && grep -q dag_paused "$JAR/run.json" || { echo "FAILED: a paused DAG gave $code $(cat "$JAR/run.json")"; exit 1; }
+RUN=$(json -d '{"maxRecords":5,"turnOn":true}' "$BASE/api/v1/jobs/$DAG/runs" | py 'd["dagRunId"]')
+[ -n "$RUN" ] || { echo "FAILED: no Airflow run id"; exit 1; }
+AF=http://localhost:8081; TOKEN=$(curl -s "$AF/auth/token" | py 'd["access_token"]')
+ENC=$(python3 -c "import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=''))" "$RUN")
+curl -sf -H "Authorization: Bearer $TOKEN" "$AF/api/v2/dags/$DAG/dagRuns/$ENC" | py 'd["conf"]["max_records"]' | grep -qx 5
+call -b "$JAR/c" "$BASE/api/v1/audit?area=setting" | grep -q 'job:run'
+echo "   ok: paused job refused until turned on, run $RUN in Airflow, audited"
+
 echo "trial e2e OK"

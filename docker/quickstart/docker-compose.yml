@@ -1,5 +1,5 @@
-# Repo.io quickstart v0.5.2 — one file, one command:
-#   1. Download this file:  curl -sSLO https://github.com/Moda141/Repo.io/releases/download/v0.5.2/docker-compose.yml
+# Repo.io quickstart v0.5.4 — one file, one command:
+#   1. Download this file:  curl -sSLO https://github.com/Moda141/Repo.io/releases/download/v0.5.4/docker-compose.yml
 #   2. Start everything:    docker compose up -d        (first start pulls the images; give it a few minutes)
 #   3. Open the console:    http://localhost:8585 and sign in with admin / admin — you are asked for a new password.
 # Needs Docker with about 12 GB of memory. Ports are bound to 127.0.0.1 only. For a laptop trial, not production.
@@ -215,7 +215,7 @@ services:
       timeout: 5s
       retries: 40
   repoio-service:
-    image: ghcr.io/moda141/repoio-service:${REPOIO_VERSION:-v0.5.2}
+    image: ghcr.io/moda141/repoio-service:${REPOIO_VERSION:-v0.5.4}
     depends_on:
       postgres:
         condition: service_healthy
@@ -226,11 +226,12 @@ services:
       REPOIO_ENV: dev
       REPOIO_BOOTSTRAP_ADMIN_PASSWORD: admin
       REPOIO_TRINO_URL: jdbc:trino://trino:8080/lake
+      REPOIO_AIRFLOW_API_URL: http://airflow:8080
       JAVA_TOOL_OPTIONS: ${REPOIO_SERVICE_JAVA_OPTS:--Xmx512m}
     ports:
     - 127.0.0.1:8586:8586
   repoio-console:
-    image: ghcr.io/moda141/repoio-console:${REPOIO_VERSION:-v0.5.2}
+    image: ghcr.io/moda141/repoio-console:${REPOIO_VERSION:-v0.5.4}
     ports:
     - 127.0.0.1:8585:8080
     depends_on:
@@ -239,7 +240,7 @@ services:
       repoio-ingest:
         condition: service_started
   repoio-ingest:
-    image: ghcr.io/moda141/repoio-ingest:${REPOIO_VERSION:-v0.5.2}
+    image: ghcr.io/moda141/repoio-ingest:${REPOIO_VERSION:-v0.5.4}
     environment:
       REPOIO_SERVICE_URL: http://repoio-service:8585
       REPOIO_KAFKA_BOOTSTRAP: kafka:9092
@@ -254,7 +255,7 @@ services:
       repoio-service:
         condition: service_started
   repoio-stream:
-    image: ghcr.io/moda141/repoio-stream:${REPOIO_VERSION:-v0.5.2}
+    image: ghcr.io/moda141/repoio-stream:${REPOIO_VERSION:-v0.5.4}
     environment:
       REPOIO_S3_ENDPOINT: http://seaweedfs:8333
       REPOIO_S3_ACCESS_KEY: ${REPOIO_S3_ACCESS_KEY:-repoio-local}
@@ -279,7 +280,7 @@ services:
         condition: service_started
     restart: unless-stopped
   airflow:
-    image: ghcr.io/moda141/repoio-airflow:${REPOIO_VERSION:-v0.5.2}
+    image: ghcr.io/moda141/repoio-airflow:${REPOIO_VERSION:-v0.5.4}
     command:
     - standalone
     environment:

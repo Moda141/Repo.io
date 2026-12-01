@@ -27,6 +27,18 @@ public class RepoioConfiguration extends Configuration {
   @JsonProperty public String getTrinoUrl() { return trinoUrl; }
   @JsonProperty public void setTrinoUrl(String u) { this.trinoUrl = u == null ? "" : u.trim(); }
 
+  /** Airflow's API address, e.g. http://airflow:8080, and its API user (Key Vault in production). Empty: Run now answers 503. */
+  private String airflowApiUrl = "";
+  private String airflowUser = "";
+  private String airflowPassword = "";
+
+  @JsonProperty public String getAirflowApiUrl() { return airflowApiUrl; }
+  @JsonProperty public void setAirflowApiUrl(String u) { this.airflowApiUrl = u == null ? "" : u.trim(); }
+  @JsonProperty public String getAirflowUser() { return airflowUser; }
+  @JsonProperty public void setAirflowUser(String u) { this.airflowUser = u == null ? "" : u; }
+  @JsonProperty public String getAirflowPassword() { return airflowPassword; }
+  @JsonProperty public void setAirflowPassword(String p) { this.airflowPassword = p == null ? "" : p; }
+
   @JsonProperty("database")
   public DataSourceFactory getDataSourceFactory() { return database; }
 

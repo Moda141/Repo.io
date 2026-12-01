@@ -19,6 +19,7 @@ tags:
   - name: stewardship
   - name: audit
   - name: modeling
+  - name: jobs
     description: Repositories, models and Data sync flows the user configures (openspec/changes/model-driven-mastering).
 security:
   - session: []
@@ -287,6 +288,39 @@ paths:
             application/json:
               schema: {type: object}
         '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/jobs/{dagId}/runs:
+    post:
+      tags: [jobs]
+      operationId: runJob
+      description: >-
+        Starts a Repo.io pull DAG in Airflow (openspec/changes/console-run-now). Stewards and admins; audited. A turned-off
+        DAG answers 409 dag_paused unless turnOn is true (turning it on also starts its schedule).
+      parameters:
+        - {name: dagId, in: path, required: true, description: '<domain>__<repository>__<kind>__<name> (ADR-0005).', schema: {type: string}}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                maxRecords: {type: [integer, 'null'], minimum: 0, description: Read at most this many records; empty or 0 reads all.}
+                turnOn: {type: boolean, description: Turn the DAG on first when it is off.}
+      responses:
+        '201':
+          description: The Airflow run.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dagId: {type: string}
+                  dagRunId: {type: string}
+                  maxRecords: {type: [integer, 'null']}
+                  turnedOn: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
   /api/v1/domains/{domain}/attributes:
     get:
       tags: [modeling]

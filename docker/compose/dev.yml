@@ -156,6 +156,8 @@ services:
       REPOIO_ENV: dev
       REPOIO_BOOTSTRAP_ADMIN_PASSWORD: admin
       REPOIO_TRINO_URL: jdbc:trino://trino:8080/lake
+      # "Run now" in Data jobs (openspec/changes/console-run-now); local Airflow makes every user an admin
+      REPOIO_AIRFLOW_API_URL: http://airflow:8080
       JAVA_TOOL_OPTIONS: ${REPOIO_SERVICE_JAVA_OPTS:--Xmx512m}
     ports: ["127.0.0.1:8586:8586"]
 

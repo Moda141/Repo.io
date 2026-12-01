@@ -25,6 +25,11 @@ bootstrapAdminPassword: ${REPOIO_BOOTSTRAP_ADMIN_PASSWORD:-}
 # Golden records are read from Apache Iceberg through Trino (M3). Empty: golden reads answer 503.
 trinoUrl: ${REPOIO_TRINO_URL:-}
 
+# "Run now" in Data jobs starts pull DAGs through Airflow's API (openspec/changes/console-run-now). Empty: 503.
+airflowApiUrl: ${REPOIO_AIRFLOW_API_URL:-}
+airflowUser: ${REPOIO_AIRFLOW_USER:-}
+airflowPassword: ${REPOIO_AIRFLOW_PASSWORD:-}
+
 session:
   idleMinutes: 30
   absoluteHours: 12
