@@ -108,6 +108,10 @@ class ModelingTest {
     assertThat(refused.status()).isEqualTo(409);
     assertThat(refused.body().path("code").asText()).isEqualTo("domain_has_receiving_repository");
 
+    // source tables: stewards only; nothing ingested in this database yet
+    assertThat(requester.get("/api/v1/domains/store/source-tables").status()).isEqualTo(403);
+    assertThat(steward.get("/api/v1/domains/store/source-tables").body().size()).isZero();
+
     // every change is in the audit log
     String audit = Fixtures.admin(port).get("/api/v1/audit?area=setting").body().toString();  // the audit log is for admins
     assertThat(audit).contains("repository:create").contains("model:publish").contains("flow:deploy")

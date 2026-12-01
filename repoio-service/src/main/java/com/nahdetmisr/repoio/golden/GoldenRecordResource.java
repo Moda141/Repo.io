@@ -215,7 +215,7 @@ public class GoldenRecordResource {
     return M.getNodeFactory().textNode("••••");
   }
 
-  static String maskText(String s, String rule) {
+  public static String maskText(String s, String rule) {
     switch (rule) {
       case "last4":
         return "•".repeat(Math.max(0, s.length() - 4)) + s.substring(Math.max(0, s.length() - 4));

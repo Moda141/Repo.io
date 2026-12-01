@@ -98,6 +98,12 @@ curl -sS --fail-with-body -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer?q=E2E
 curl -sS --fail-with-body -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer/$MID" | tee "$JAR/g.json" | head -c 400; echo
 grep -q '"sources"' "$JAR/g.json" && grep -q "$MID" "$JAR/g.json"
 grep -q '"governorate":"01"' "$JAR/g.json"
+# the source table as ingest stored it: every account, every field, how full it is and where it is mapped
+json "$BASE/api/v1/domains/customer/source-tables" > "$JAR/st.json"
+py '[ (t["sourceSystem"], t["records"], t["profiled"]) for t in d if t["sourceSystem"] == "c4c"]' < "$JAR/st.json"
+py '[t for t in d if t["sourceSystem"] == "c4c"][0]["records"]' < "$JAR/st.json" | grep -qx "$(sql "SELECT count(DISTINCT source_key) FROM lake.raw.customer WHERE source_system = 'c4c'")"
+py '[c for c in [t for t in d if t["sourceSystem"] == "c4c"][0]["columns"] if c["field"] == "Name"][0]["filled"]' < "$JAR/st.json" | grep -qx 100.0
+py '[c for c in [t for t in d if t["sourceSystem"] == "c4c"][0]["columns"] if c["field"] == "State"][0]["mappedTo"]' < "$JAR/st.json" | grep -q "customer-master.governorate"
 grep -q '"email":"o•••@shorouk.example"' "$JAR/g.json"   # restricted: masked even for an admin, by its masking rule
 grep -q '"mobile1":"+201001234567"' "$JAR/g.json"         # confidential: in clear for an admin
 call -b "$JAR/c" "$BASE/api/v1/repositories/customer-master/schema" | tee "$JAR/schema.json" | head -c 300; echo

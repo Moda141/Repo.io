@@ -359,6 +359,48 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/AttributeCatalogue'}
         '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/domains/{domain}/source-tables:
+    get:
+      tags: [modeling]
+      operationId: sourceTables
+      description: >-
+        A domain's source tables as ingest stored them (raw.<domain>), one per source system: records (source keys) and
+        rows (versions) in the lake, ingest runs and their read and rejected rows, and a profile of the latest records
+        (how full each field is, where it is mapped, a sample; restricted values masked). Stewards and admins.
+      parameters:
+        - {name: domain, in: path, required: true, schema: {$ref: '#/components/schemas/Domain'}}
+      responses:
+        '200':
+          description: The source tables.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    domain: {type: string}
+                    sourceSystem: {type: string}
+                    rawTable: {type: string}
+                    records: {type: [integer, 'null']}
+                    rows: {type: [integer, 'null']}
+                    batches: {type: [integer, 'null']}
+                    rowsRead: {type: [integer, 'null']}
+                    rowsRejected: {type: [integer, 'null']}
+                    lastReceived: {type: [string, 'null'], format: date-time}
+                    profiled: {type: integer}
+                    columns:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          field: {type: string}
+                          sample: {type: [string, 'null']}
+                          filled: {type: [number, 'null'], description: Percent of the profiled records with a value.}
+                          mappedTo: {type: array, items: {type: string}}
+                          sensitivity: {type: string}
+                    sample: {type: array, items: {type: object}}
+        '403': {$ref: '#/components/responses/Problem'}
   /api/v1/domains/{domain}/source-fields:
     get:
       tags: [modeling]
