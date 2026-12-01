@@ -15,8 +15,9 @@ sap.ui.define([
 	"sap/ui/layout/form/SimpleForm",
 	"sap/ui/core/Fragment",
 	"repoio/console/util/optimise",
-	"repoio/console/util/people"
-], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people) {
+	"repoio/console/util/people",
+	"repoio/console/util/directory"
+], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people, Directory) {
 	"use strict";
 
 	var FIELDS = ["name", "mobile_1", "mobile_2", "whatsapp", "email", "account_type", "state_id", "main_territory_id", "territory_1_id", "final_subject",
@@ -25,8 +26,7 @@ sap.ui.define([
 			final_subject: "final_subject", final_stages: "final_stages", parent_name: "parent_name", national_id: "national_id" },
 		PHONES = ["mobile_1", "mobile_2", "whatsapp"],
 		LTR = ["mobile_1", "mobile_2", "whatsapp", "email", "account_type", "main_territory_id", "territory_1_id", "national_id", "changed"],
-		NUMBER_CHECKS = ["phoneGolden", "phoneOpenCr", "nationalId"],
-		STEWARDS = ["سارة عادل", "أحمد ناصر", "هالة سمير", "كريم فؤاد"];
+		NUMBER_CHECKS = ["phoneGolden", "phoneOpenCr", "nationalId"];
 
 	/* J5: Match detection — one queue, four views of it (consolidation pairs, stopped requests, second approvals, decided).
 	   The console sends decisions to the match review API; it never merges records itself. */
@@ -652,7 +652,12 @@ sap.ui.define([
 		},
 		onDefer: function () {
 			var that = this, f = this._find(this._openId), it = f.it,
-				oWho = new Select({ width: "100%", items: [this._me()].concat(STEWARDS).map(function (s) { return new Item({ key: s, text: that.personLabel(s) }); }), selectedKey: it.assigned || this._me() });
+				oWho = new Select({ width: "100%", forceSelection: false });
+			// A pair is handed to a real steward (or admin) of the platform
+			Directory.items(this.lang() === "ar", { roles: ["STEWARD", "ADMIN"] }).then(function (items) {
+				items.forEach(function (p) { oWho.addItem(new Item({ key: p.key, text: p.text })); });
+				return Directory.me();
+			}).then(function (me) { oWho.setSelectedKey(it.assigned || me); });
 			this._reasonDialog(this.text("md.a.defer"), null, false, function (r, note) {
 				var was = it.assigned;
 				that._handTo(it, oWho.getSelectedKey());

@@ -4,11 +4,12 @@ sap.ui.define([
 	"sap/m/MessageBox",
 	"sap/m/GroupHeaderListItem",
 	"sap/base/i18n/ResourceBundle",
-	"repoio/console/util/dq"
-], function (BaseController, MessageToast, MessageBox, GroupHeaderListItem, ResourceBundle, DQ) {
+	"repoio/console/util/dq",
+	"repoio/console/util/directory"
+], function (BaseController, MessageToast, MessageBox, GroupHeaderListItem, ResourceBundle, DQ, Directory) {
 	"use strict";
 
-	var ME = "محمد", PEOPLE = ["سارة عادل", "أحمد ناصر", "منى فاروق"], SEVS = ["quarantine", "flag", "warn"],
+	var ME = "", SEVS = ["quarantine", "flag", "warn"],
 		BLOCKED = /\b(import\s+(os|subprocess|socket|requests|urllib|http)|from\s+(os|subprocess|socket|requests|urllib|http)\b|open\s*\(|eval\s*\(|exec\s*\()/;
 	var uid = 0;
 
@@ -56,10 +57,13 @@ sap.ui.define([
 				lists: (m.getProperty("/refLists") || []).map(function (l) { return { key: l.key, text: (ar ? l.ar : l.en) + " (" + l.count + ")", systems: l.systems }; }),
 				presets: (m.getProperty("/presets") || []).map(function (p) { return { key: p.key, text: T("dq.preset." + p.key) }; }),
 				dimOpts: m.getProperty("/dims").map(function (k) { return { key: k, text: T("dq.dim." + k) }; }),
-				reviewers: PEOPLE.map(function (p) { return { key: p, text: p }; }),
+				reviewers: [],  // the platform's users other than the author (a second person reviews), filled below
 				pkgText: T("dq.pkgs", [(m.getProperty("/allowedPackages") || []).join(" · ")]),
 				py: { log: [], running: false }
 			});
+			// Reviewers and approvers are real users, never the author
+			Directory.me().then(function (me) { ME = me; });
+			Directory.items(ar, { notMe: true }).then(function (items) { vm.setProperty("/dqe/reviewers", items); });
 			this._loadTarget(base, isEdit);
 			if (mode === "python") { this._initPy(base, isEdit); }
 			this._state();

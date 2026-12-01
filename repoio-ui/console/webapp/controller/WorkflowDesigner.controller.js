@@ -24,9 +24,10 @@ sap.ui.define([
 	"sap/ui/layout/form/SimpleForm",
 	"sap/base/i18n/ResourceBundle",
 	"sap/ui/core/Fragment",
-	"repoio/console/util/optimise"
+	"repoio/console/util/optimise",
+	"repoio/console/util/directory"
 ], function (BaseController, Flow, People, MessageToast, MessageBox, Dialog, Button, TextArea, Input, Label, Select, Text, Title,
-	ResponsivePopover, List, StandardListItem, MessagePopover, MessageItem, MessageStrip, VBox, HBox, Item, SimpleForm, ResourceBundle, Fragment, Opt) {
+	ResponsivePopover, List, StandardListItem, MessagePopover, MessageItem, MessageStrip, VBox, HBox, Item, SimpleForm, ResourceBundle, Fragment, Opt, Directory) {
 	"use strict";
 
 	/*
@@ -82,11 +83,11 @@ sap.ui.define([
 				templates: W.templates.map(function (t) {
 					return { key: t.key, text: ar ? t.ar : t.en, domain: t.domain, domainText: that._domainText(t.domain), version: "v" + t.version };
 				}),
-				people: People.names().map(function (n) { var p = People.get(n); return { key: n, text: ar ? n : p.en, role: ar ? p.role_ar : p.role_en }; }),
+				people: [],  // the platform's users (GET /users/directory), filled below
 				teams: TEAMS.map(function (t) { return { key: t.key, text: ar ? t.ar : t.en, count: that.text("wf.members", [t.members.length]) }; }),
 				who: [{ key: "", text: this.text("wf.none"), group: "" }].concat(TEAMS.map(function (t) {
 					return { key: "team:" + t.key, text: (ar ? t.ar : t.en), group: that.text("wf.ap.team") };
-				})).concat(People.names().map(function (n) { return { key: "user:" + n, text: that._personText(n), group: that.text("wf.ap.users") }; })),
+				})),
 				connections: this.data().getProperty("/connections").filter(function (c) { return c.props && c.props.writeback; }).map(function (c) {
 					return { key: c.id, text: ar ? c.name : (c.nameEn || c.name), sys: c.type === "c4c" ? "c4c" : "erp" };
 				}),
@@ -96,6 +97,15 @@ sap.ui.define([
 				fxTypes: [{ key: "", text: this.text("fd.fx.none") }].concat(FX.map(function (k) { return { key: k, text: that.text("fd.fx." + k) }; }))
 			});
 			this._hist = []; this._fut = [];
+			// Approvers, recipients and test requesters are the platform's users
+			Directory.me().then(function (me) { if (me) { ME = me; that.viewModel().setProperty("/wf/owner", me); } });
+			Directory.items(ar).then(function (items) {
+				that._dir = items;
+				var vm = that.viewModel();
+				vm.setProperty("/wf/people", items.map(function (i) { return { key: i.key, text: i.text, role: i.sub }; }));
+				vm.setProperty("/wf/who", (vm.getProperty("/wf/who") || []).filter(function (w) { return w.key.indexOf("user:") !== 0; })
+					.concat(items.map(function (i) { return { key: "user:" + i.key, text: i.text, group: that.text("wf.ap.users") }; })));
+			});
 		},
 
 		/* ---------- labels and lookups ---------- */
@@ -137,7 +147,7 @@ sap.ui.define([
 		_conn: function (k) { return this.viewModel().getProperty("/wf/connections").filter(function (c) { return c.key === k; })[0]; },
 		_team: function (k) { return TEAMS.filter(function (x) { return x.key === k; })[0]; },
 		_teamText: function (k) { var t = this._team(k); return t ? (this.lang() === "ar" ? t.ar : t.en) : ""; },
-		_personText: function (n) { var p = People.get(n); return p ? (this.lang() === "ar" ? n : p.en) : n; },
+		_personText: function (n) { var p = People.get(n); return p ? (this.lang() === "ar" ? n : p.en) : Directory.name(n, this.lang() === "ar"); },
 		_whoText: function (k) {
 			if (!k) { return ""; }
 			return k.indexOf("team:") === 0 ? this._teamText(k.slice(5)) : this._personText(k.replace(/^user:/, ""));
@@ -591,7 +601,7 @@ sap.ui.define([
 			return [{ key: "requester", text: this.text("fd.rcp.requester"), group: "" }]
 				.concat(prevApproval ? [{ key: "approvers", text: this.text("fd.rcp.approvers"), group: "" }] : [])
 				.concat(TEAMS.map(function (t) { return { key: "team:" + t.key, text: that._teamText(t.key), group: that.text("wf.ap.team") }; }))
-				.concat(People.names().map(function (n) { return { key: "user:" + n, text: that._personText(n), group: that.text("wf.ap.users") }; }));
+				.concat((this._dir || []).map(function (i) { return { key: "user:" + i.key, text: i.text, group: that.text("wf.ap.users") }; }));
 		},
 
 		/* Validation step. */
@@ -968,7 +978,7 @@ sap.ui.define([
 			if (!key || !samples.length) { MessageToast.show(T("fd.test.noSamples")); return; }
 			var approvals = this._flow.ordered().filter(function (n) { return n.type === "approval"; });
 			var oSample = new Select({ width: "100%", selectedKey: samples[0].key, items: samples.map(function (s) { return new Item({ key: s.key, text: s.id + " · " + (that.lang() === "ar" ? s.ar : s.en) }); }) });
-			var oReq = new Select({ width: "100%", items: People.names().map(function (n) { return new Item({ key: n, text: that._personText(n) }); }) });
+			var oReq = new Select({ width: "100%", forceSelection: false, items: (this._dir || []).map(function (i) { return new Item({ key: i.key, text: i.text }); }) });
 			var syncReq = function () { var s = samples.filter(function (x) { return x.key === oSample.getSelectedKey(); })[0] || samples[0]; oReq.setSelectedKey(s.requester); };
 			oSample.attachChange(syncReq); syncReq();
 			var decisions = approvals.map(function (a) {

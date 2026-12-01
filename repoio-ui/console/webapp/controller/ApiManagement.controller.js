@@ -299,10 +299,15 @@ sap.ui.define([
 			vm.setProperty("/api/domainFilter", [{ key: "", text: this.text("api.f.allDomains") }].concat(doms));
 			vm.setProperty("/api/eventFilter", [{ key: "", text: this.text("api.f.allEvents") }].concat(this._d.events.map(function (e) { return { key: e, text: e }; })));
 			vm.setProperty("/api/eventItems", this._d.events.map(function (e) { return { key: e }; }));
-			vm.setProperty("/api/userItems", People.names().map(function (n) {
-				var pp = People.get(n);
-				return { key: n, text: that._person(n), sub: pp.email, icon: "sap-icon://employee", search: [n, pp.en, pp.email, pp.role_en, pp.role_ar].join(" ").toLowerCase() };
-			}));
+			// API grants go to the platform's users (GET /users/directory)
+			vm.setProperty("/api/userItems", []);
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) {
+				Directory.items(that.lang() === "ar").then(function (items) {
+					vm.setProperty("/api/userItems", items.map(function (i) {
+						return { key: i.key, text: i.text, sub: i.key, icon: "sap-icon://employee", search: [i.key, i.text, i.sub].join(" ").toLowerCase() };
+					}));
+				});
+			});
 			vm.setProperty("/api/appItems", this._d.apps.filter(function (a) { return a.status === "active"; }).map(function (a) {
 				return { key: a.id, text: a.name, sub: a.clientId, icon: "sap-icon://it-system", search: [a.name, a.clientId, a.id].join(" ").toLowerCase() };
 			}));
