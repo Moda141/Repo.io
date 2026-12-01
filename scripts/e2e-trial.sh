@@ -100,10 +100,11 @@ grep -q '"sources"' "$JAR/g.json" && grep -q "$MID" "$JAR/g.json"
 grep -q '"governorate":"01"' "$JAR/g.json"
 # the source table as ingest stored it: every account, every field, how full it is and where it is mapped
 json "$BASE/api/v1/domains/customer/source-tables" > "$JAR/st.json"
-py '[ (t["sourceSystem"], t["records"], t["profiled"]) for t in d if t["sourceSystem"] == "c4c"]' < "$JAR/st.json"
-py '[t for t in d if t["sourceSystem"] == "c4c"][0]["records"]' < "$JAR/st.json" | grep -qx "$(sql "SELECT count(DISTINCT source_key) FROM lake.raw.customer WHERE source_system = 'c4c'")"
-py '[c for c in [t for t in d if t["sourceSystem"] == "c4c"][0]["columns"] if c["field"] == "Name"][0]["filled"]' < "$JAR/st.json" | grep -qx 100.0
-py '[c for c in [t for t in d if t["sourceSystem"] == "c4c"][0]["columns"] if c["field"] == "State"][0]["mappedTo"]' < "$JAR/st.json" | grep -q "customer-master.governorate"
+RAWN=$(sql "SELECT count(DISTINCT source_key) FROM lake.raw.customer WHERE source_system = 'c4c'")
+ST=$(py '(lambda t: "%s|%s|%s" % (t["records"], [c["filled"] for c in t["columns"] if c["field"] == "Name"], [c["mappedTo"] for c in t["columns"] if c["field"] == "State"]))([x for x in d if x["sourceSystem"] == "c4c"][0])' < "$JAR/st.json")
+echo "   source table c4c: $ST (raw holds $RAWN accounts)"
+[ "${ST%%|*}" = "$RAWN" ] || { echo "FAILED: the source table counts ${ST%%|*} accounts, the lake $RAWN"; exit 1; }
+case "$ST" in *"[100.0]"*"customer-master.governorate"*) ;; *) echo "FAILED: Name should be full and State mapped to governorate: $ST"; exit 1;; esac
 grep -q '"email":"o•••@shorouk.example"' "$JAR/g.json"   # restricted: masked even for an admin, by its masking rule
 grep -q '"mobile1":"+201001234567"' "$JAR/g.json"         # confidential: in clear for an admin
 call -b "$JAR/c" "$BASE/api/v1/repositories/customer-master/schema" | tee "$JAR/schema.json" | head -c 300; echo
