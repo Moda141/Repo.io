@@ -225,7 +225,15 @@ sap.ui.define([
 		onAirflow: function (oEvent) { R.openAirflow(this, oEvent.getSource(), this._job, this._run); },
 		onReplay: function () { R.requestReplay(this, this._job, this._run, this.lang()); },
 		onStop: function () { MessageToast.show(this.text("jr.t.stopped", [this._run.id])); },
-		onRunNow: function () { MessageToast.show(this.text("jr.t.runNow", [this.lang() === "ar" ? this._job.title_ar : this._job.title_en])); },
+		/* A pull job starts its DAG in Airflow; an upload job has nothing to start, so it opens Connections to upload */
+		onRunNow: function () {
+			var that = this, j = this._job, title = this.lang() === "ar" ? j.title_ar : j.title_en;
+			if (j.orch !== "airflow" || !j.dagId) { this.router().navTo("connections"); return; }
+			R.runNow(this, j.dagId, title, function () {
+				sap.ui.require(["repoio/console/util/live"], function (Live) { setTimeout(function () { Live.reload("runs"); }, 4000); });
+				that.router().navTo("jobs");
+			});
+		},
 		onEditSchedule: function () { MessageToast.show(this.text("jr.t.schedule")); },
 		onPauseSchedule: function () { MessageToast.show(this.text("jr.t.paused", [this.lang() === "ar" ? this._job.title_ar : this._job.title_en])); },
 		onRefresh: function () { this._fillJob(); this._fillRun(); this._fillRuns(); MessageToast.show(this.text("jr.t.refreshed")); },

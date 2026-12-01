@@ -37,6 +37,8 @@ sap.ui.define([
 		sources: ["sap", "nonsap"]
 	};
 	var SCHEDULES = ["hourly", "daily_0130", "daily_0200", "weekly"];
+	// The pull DAG a connection type starts with Run now (ADR-0005 ids; only the C4C customer pull exists today)
+	var PULL_DAG = { c4c: "customer__customer-master__sync__c4c_customer_pull" };
 
 	/* Step 2 property sheets, one per type: sections of fields. `when` hides a field until its condition holds. */
 	var opts = function (prefix, keys) { return keys.map(function (k) { return { k: k, t: prefix + k }; }); };
@@ -218,10 +220,20 @@ sap.ui.define([
 			V.setProperty("/conn/canPause", s.length > 0 && s.some(function (c) { return c.state === "active" && c.type !== "file"; }));
 			V.setProperty("/conn/canResume", s.length > 0 && s.some(function (c) { return c.state === "paused"; }));
 			V.setProperty("/conn/canUpload", s.length === 1 && s[0].type === "file" && s[0].state === "active");
+			V.setProperty("/conn/canRun", s.length === 1 && !!PULL_DAG[s[0].type] && s[0].state === "active");
 		},
 		_entry: function (id) { return this._all.filter(function (c) { return c.id === id; })[0]; },
 
 		/* CSV / Excel connection: upload a file with a Datasphere-style data preview and column mapping. */
+		/* Run now: starts the connection's pull in Airflow (openspec/changes/console-run-now) */
+		onRunNow: function () {
+			var that = this, c = this._selected()[0];
+			sap.ui.require(["repoio/console/util/jobRuns", "repoio/console/util/live"], function (R, Live) {
+				R.runNow(that, PULL_DAG[c.type], c.title || c.name || c.id, function () {
+					setTimeout(function () { Live.reload("runs"); }, 4000);
+				});
+			});
+		},
 		onUpload: function () {
 			var that = this, c = this._entry(this._selected()[0].id);
 			sap.ui.require(["repoio/console/util/ImportDialog", "repoio/console/util/live"], function (ImportDialog, Live) {

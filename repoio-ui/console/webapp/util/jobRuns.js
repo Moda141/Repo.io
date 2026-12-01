@@ -70,6 +70,48 @@ sap.ui.define([
 			var p = "${AIRFLOW_BASE_URL}/dags/" + job.dagId + "/runs/" + encodeURIComponent(run.dagRunId);
 			return task ? p + "/tasks/" + task : p;
 		},
+		/* Run now (openspec/changes/console-run-now): starts a pull DAG in Airflow through repoio-service, with an
+		   optional number of records. A turned-off DAG is turned on only after the user agrees (its schedule starts). */
+		runNow: function (c, dagId, title, fnDone) {
+			var oNum = new Input({ type: "Number", width: "100%", placeholder: c.text("jr.rn.allPh") }),
+				go = function (turnOn, oDlg) {
+					var n = oNum.getValue().trim(), max = n === "" ? null : Number(n);
+					if (max !== null && (!(max >= 0) || Math.floor(max) !== max)) {
+						oNum.setValueState("Error").setValueStateText(c.text("jr.rn.bad"));
+						return;
+					}
+					oDlg.setBusy(true);
+					sap.ui.require(["repoio/console/util/api", "sap/m/MessageBox"], function (api, MessageBox) {
+						api.post("api/v1/jobs/" + encodeURIComponent(dagId) + "/runs", { maxRecords: max, turnOn: !!turnOn }).then(function (res) {
+							var r = res.body || {};
+							oDlg.setBusy(false); oDlg.close();
+							MessageToast.show(c.text(r.turnedOn ? "jr.rn.startedOn" : "jr.rn.started", [title]));
+							if (fnDone) { fnDone(r); }
+						}, function (e) {
+							oDlg.setBusy(false);
+							if (e && e.code === "dag_paused") {
+								MessageBox.confirm(c.text("jr.rn.paused"), { actions: [c.text("jr.rn.turnOn"), MessageBox.Action.CANCEL],
+									emphasizedAction: c.text("jr.rn.turnOn"), onClose: function (a) { if (a === c.text("jr.rn.turnOn")) { go(true, oDlg); } } });
+								return;
+							}
+							MessageBox.error((e && e.detail) || c.text("p.rf.failed"));
+						});
+					});
+				},
+				oDlg = new Dialog({
+					title: c.text("jr.rn.title", [title]), contentWidth: "26rem",
+					content: [new SimpleForm({ editable: true, layout: "ResponsiveGridLayout", labelSpanM: 12, labelSpanL: 12, columnsL: 1, columnsM: 1, content: [
+						new Label({ text: c.text("jr.rn.records") }), oNum,
+						new Text({ text: c.text("jr.rn.hint") }).addStyleClass("repoioUmMuted")
+					] })],
+					beginButton: new Button({ text: c.text("jr.a.runNow"), type: "Emphasized", press: function () { go(false, oDlg); } }),
+					endButton: new Button({ text: c.text("common.cancel"), press: function () { oDlg.close(); } }),
+					afterClose: function () { oDlg.destroy(); }
+				});
+			c.getView().addDependent(oDlg);
+			oDlg.open();
+		},
+
 		openAirflow: function (c, oSource, job, run, task) {
 			if (job.orch !== "airflow") {
 				MessageToast.show(c.text("jr.af.notAirflow", [c.text("jr.orch." + job.orch)]));
