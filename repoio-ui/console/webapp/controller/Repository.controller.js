@@ -42,7 +42,8 @@ sap.ui.define([
 cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(function (c) {
 					// The repository's attributes are its model's own (ADR-0028)
 					var mm = (C.getModel("rules").getProperty("/models") || []).filter(function (m) { return m.repo === r.id; })[0];
-					return !mm || !mm.attributes || c.derived || mm.attributes.some(function (a) { return a.name === c.col; });
+					// a repository without a model has no attributes: its owners add them in Models & rules
+					return !!mm && (c.derived || (mm.attributes || []).some(function (a) { return a.name === c.col; }));
 				}),
 				goldenIds = (C.getModel("golden").getProperty("/repos/" + r.id + "/details")) || {},
 				deployed = r.status === "Deployed";
@@ -246,7 +247,10 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 		},
 		onOpenGolden: function () { this.router().navTo("goldenRecords", { repo: this._id }); },
 		onOpenModel: function () { this.router().navTo("models", { model: this._model ? this._model.key : undefined }); },
-		onRequestModel: function () { MessageToast.show(this.text("repo.requestChangeToast")); },
+		/* The attributes are edited on the repository's model (ADR-0028) */
+		onRequestModel: function () {
+			if (this._model) { this.router().navTo("models", { model: this._model.key }); } else { this.router().navTo("models"); }
+		},
 		onToCatalog: function () { this.router().navTo("domains"); },
 		onToDomain: function () {
 			var r = this.data().getProperty("/repos/" + this._id);
