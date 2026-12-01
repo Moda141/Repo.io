@@ -68,7 +68,7 @@ class ContractTest {
     Set<String> served = new TreeSet<>();
     for (Class<?> c : List.of(AuthResource.class, UserResource.class, EntityResource.class, RepositoryResource.class,
         ChangeRequestResource.class, GoldenRecordResource.class, StewardshipResource.class, AuditResource.class,
-        com.nahdetmisr.repoio.modeling.ModelingResource.class)) {
+        com.nahdetmisr.repoio.modeling.ModelingResource.class, com.nahdetmisr.repoio.jobs.JobRunResource.class)) {
       String base = c.getAnnotation(Path.class).value();
       for (Method m : c.getDeclaredMethods()) {
         String verb = m.isAnnotationPresent(GET.class) ? "GET" : m.isAnnotationPresent(POST.class) ? "POST"
