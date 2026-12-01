@@ -334,7 +334,7 @@ sap.ui.define([
 					fld(t("sr.f.phones"), (d.phones || []).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" · "), true);
 					fld(t("sr.f.place"), d.desc);
 					fld(t("sr.f.sources"), (x.rows || []).map(function (r) { return srcName(r.source) + " " + r.key; }).join(" · ") || (d.sources || []).map(srcName).join(" · "), true);
-					fld(t("sr.f.quality"), d.metric !== undefined ? d.metric + "%" : "");
+					fld(t("sr.f.quality"), d.metric !== undefined && d.metric !== null ? d.metric + "%" : "");
 					fld(t("sr.f.lastChange"), [d.updated, d.owner ? PersonLink.label(d.owner) : ""].filter(Boolean).join(" · "));
 					act(t("sr.lineage"), "sap-icon://org-chart", function () { that._shellClose(); R.navTo("goldenLineage", d.args); });
 					break;
@@ -356,7 +356,7 @@ sap.ui.define([
 				case "domain": case "repository": case "source":
 					fld(t("sr.f.desc"), d.desc); fld(t("sr.f.owner"), d.owner ? PersonLink.label(d.owner) : "");
 					fld(t("sr.f.golden"), d.stat ? Number(d.stat).toLocaleString("en-US") : "", true);
-					fld(t("sr.f.quality"), d.metric !== undefined ? d.metric + "%" : "");
+					fld(t("sr.f.quality"), d.metric !== undefined && d.metric !== null ? d.metric + "%" : "");
 					break;
 				case "person":
 					fld(t("sr.f.role"), d.sub); fld(t("sr.f.team"), d.desc); fld(t("sr.f.email"), x.email, true); fld(t("sr.f.phone"), x.phone, true);

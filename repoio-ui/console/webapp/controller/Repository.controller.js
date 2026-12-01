@@ -118,7 +118,7 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 				(sources[sid].tables || []).forEach(function (t) {
 					if (t.usedIn.some(function (u) { return u.id === r.id; })) {
 						tables.push({ source: sid, schema: t.schema, table: t.id, name: t.name, path: sid + " / " + t.schema + " / " + t.id, sourceName: sources[sid].name,
-							rowsText: n(t.rows), cols: String(t.cols), qualityText: that.fmt.pct(t.quality), qNum: t.quality.toFixed(1), qualityState: t.qualityState, profiled: t.profiled });
+							rowsText: n(t.rows), cols: String(t.cols), qualityText: that.fmt.pct(t.quality), qNum: t.quality === null ? "—" : t.quality.toFixed(1), qualityState: t.qualityState, profiled: t.profiled });
 					}
 				});
 			});
