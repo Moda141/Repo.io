@@ -15,7 +15,7 @@ sap.ui.define([
 	/* Reports list (J14): analytical list reports and stories over governed data, Repository Explorer layout. */
 	return BaseController.extend("repoio.console.controller.ReportsList", {
 		onInit: function () {
-			this.viewModel().setProperty("/rl", { q: "", coll: "all", showFilters: true, rows: [], facets: [], active: 0, selected: 0, page: 1, size: 25 });
+			this.viewModel().setProperty("/rl", { q: "", coll: "all", showFilters: false, rows: [], facets: [], active: 0, selected: 0, page: 1, size: 25 });
 			this._sel = { type: {}, domain: {}, status: {} };
 			this.router().getRoute("reports").attachPatternMatched(this._onMatched, this);
 		},

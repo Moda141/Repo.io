@@ -15,10 +15,9 @@ sap.ui.define([
 	"sap/ui/core/ListItem",
 	"sap/ui/layout/form/SimpleForm",
 	"sap/ui/model/json/JSONModel",
-	"sap/m/MessageToast",
-	"repoio/console/util/people"
+	"sap/m/MessageToast"
 ], function (Dialog, Button, Label, Input, TextArea, Select, MultiComboBox, StepInput, MessageStrip, List, StandardListItem, Text, Item,
-	ListItem, SimpleForm, JSONModel, MessageToast, People) {
+	ListItem, SimpleForm, JSONModel, MessageToast) {
 	"use strict";
 
 	/* Create flows of Domain management (prototype). Each dialog validates on the client for guidance only; in the
@@ -40,9 +39,22 @@ sap.ui.define([
 		return oDlg;
 	}
 	function vs(m, field, ok) { m.setProperty("/vs/" + field, ok ? "None" : "Error"); return ok; }
-	function people(ctrl) {
+	/* The people to pick as owners: the platform's active users (GET /api/v1/users/directory), filled into m/people
+	   once they arrive; the signed-in user is picked by default. */
+	function people(ctrl, m, ownersPath, single) {
 		var en = ctrl.lang() === "en";
-		return People.names().map(function (n) { var p = People.get(n); return { key: n, text: en ? p.en : n, sub: en ? p.role_en : p.role_ar }; });
+		sap.ui.require(["repoio/console/util/api"], function (api) {
+			Promise.all([api.get("api/v1/users/directory").catch(function () { return []; }), api.get("api/v1/auth/me").catch(function () { return null; })])
+				.then(function (r) {
+					var me = r[1] && r[1].user ? r[1].user.username : "";
+					m.setProperty("/people", (r[0] || []).map(function (u) {
+						return { key: u.username, text: (en ? u.displayName : u.displayNameAr || u.displayName) || u.username,
+							sub: (en ? u.jobTitleEn : u.jobTitleAr || u.jobTitleEn) || u.username };
+					}));
+					if (me && !(single ? m.getProperty(ownersPath) : (m.getProperty(ownersPath) || []).length)) { m.setProperty(ownersPath, single ? me : [me]); }
+				});
+		});
+		return [];
 	}
 
 	return {
@@ -50,10 +62,11 @@ sap.ui.define([
 		   that platform administrators approve together with a contract version, not an immediate create. */
 		createDomain: function (ctrl, onDone) {
 			var T = ctrl.text.bind(ctrl), D = ctrl.data(), ids = D.getProperty("/domains").map(function (d) { return d.id; }),
-				m = new JSONModel({ nameAr: "", nameEn: "", tech: "", team: "", owner: "محمد", desc: "", icon: "sap-icon://database", vs: {},
-					people: people(ctrl),
+				m = new JSONModel({ nameAr: "", nameEn: "", tech: "", team: "", owner: "", desc: "", icon: "sap-icon://database", vs: {},
+					people: [],
 					icons: ["database", "customer", "supplier", "product", "employee", "retail-store", "course-book", "map-2", "contacts"]
 						.map(function (i) { return { key: "sap-icon://" + i, text: T("cdom.icon." + i) }; }) });
+			people(ctrl, m, "/owner", true);
 			var auto = true;
 			var oDlg = new Dialog({ title: T("cdom.title"), contentWidth: "36rem", resizable: true, draggable: true,
 				content: [
@@ -98,9 +111,10 @@ sap.ui.define([
 			var T = ctrl.text.bind(ctrl), D = ctrl.data(), repos = D.getProperty("/repos"),
 				d = D.getProperty("/domains").filter(function (x) { return x.id === domainId; })[0],
 				codes = Object.keys(repos).map(function (k) { return repos[k].code; }),
-m = new JSONModel({ name: "", code: "", desc: "", owners: d.owner ? [d.owner] : [], prefix: "GR-" + domainId.charAt(0).toUpperCase() + "-", cap: 100000,
-					tags: [], vs: {}, people: people(ctrl), domainText: ctrl.domainName(d),
+m = new JSONModel({ name: "", code: "", desc: "", owners: [], prefix: "GR-" + domainId.charAt(0).toUpperCase() + "-", cap: 100000,
+					tags: [], vs: {}, people: [], domainText: ctrl.domainName(d),
 					tagOpts: ["PII", "Tier 1", "Tier 2", "Tier 3"].map(function (t) { return { key: t, text: t }; }) });
+			people(ctrl, m, "/owners", false);
 			var auto = true, setCode = function (name) {
 				var c = snakeUpper(name);
 				if (!/^[A-Z]/.test(c)) { c = snakeUpper(d.nameEn) + "_REPO_" + (d.repos.length + 1); }
@@ -119,7 +133,7 @@ m = new JSONModel({ name: "", code: "", desc: "", owners: d.owner ? [d.owner] : 
 							liveChange: function () { auto = false; } }).addStyleClass("repoioMono"),
 						new Label({ text: T("repo.owners") }),
 						new MultiComboBox({ selectedKeys: "{d>/owners}", valueState: "{d>/vs/owners}", width: "100%",
-							items: { path: "d>/people", template: new Item({ key: "{d>key}", text: "{d>text}" }) } }),
+							items: { path: "d>/people", template: new ListItem({ key: "{d>key}", text: "{d>text}", additionalText: "{d>sub}" }) }, showSecondaryValues: true }),
 						new Label({ text: T("crepo.prefix") }),
 						new Input({ value: "{d>/prefix}", textDirection: "LTR", maxLength: 12 }).addStyleClass("repoioMono"),
 						new Label({ text: T("crepo.cap") }),
@@ -136,7 +150,8 @@ var v = m.getData(), ok = [vs(m, "name", !!v.name.trim()), vs(m, "code", /^[A-Z]
 					// The repository is created by the API (a draft until a model is published into it); the technical name is its id
 					oDlg.setBusy(true);
 					sap.ui.require(["repoio/console/util/live", "sap/m/MessageBox"], function (Live, MessageBox) {
-						Live.createRepository({ name: v.code.toLowerCase().replace(/_/g, "-"), domain: d.key, displayName: v.name.trim(), description: v.desc || null })
+						Live.createRepository({ name: v.code.toLowerCase().replace(/_/g, "-"), domain: d.key, displayName: v.name.trim(), description: v.desc || null,
+							owners: v.owners || [] })
 							.then(function (r) {
 								oDlg.setBusy(false);
 								oDlg.close();

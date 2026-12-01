@@ -29,7 +29,7 @@ sap.ui.define([
 	   access to the report's domain is skipped (and reported), never sent data they cannot see in the console. */
 	return BaseController.extend("repoio.console.controller.Broadcasts", {
 		onInit: function () {
-			this.viewModel().setProperty("/bc", { q: "", coll: "all", showFilters: true, rows: [], facets: [], active: 0, selected: 0, page: 1, size: 25 });
+			this.viewModel().setProperty("/bc", { q: "", coll: "all", showFilters: false, rows: [], facets: [], active: 0, selected: 0, page: 1, size: 25 });
 			this._sel = { objType: {}, schedule: {}, status: {} };
 			this.router().getRoute("broadcasts").attachPatternMatched(this._onMatched, this);
 		},

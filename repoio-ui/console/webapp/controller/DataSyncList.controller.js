@@ -12,7 +12,7 @@ sap.ui.define([
 	/* Data sync list (J9b): replication flows from a connection into a repository's raw layer. */
 	return BaseController.extend("repoio.console.controller.DataSyncList", {
 		onInit: function () {
-			this.viewModel().setProperty("/ds", { q: "", coll: "all", folder: "", showFilters: true, rows: [], facets: [], active: 0, selected: 0, page: 1, size: 25 });
+			this.viewModel().setProperty("/ds", { q: "", coll: "all", folder: "", showFilters: false, rows: [], facets: [], active: 0, selected: 0, page: 1, size: 25 });
 			this._sel = { conn: {}, status: {} };
 			this.router().getRoute("dataSync").attachPatternMatched(this._onMatched, this);
 		},

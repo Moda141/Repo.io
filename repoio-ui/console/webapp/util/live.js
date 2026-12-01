@@ -116,7 +116,7 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 					repos[x.name] = { id: x.name, apiId: x.id, domainKey: x.domain, domainId: PLURAL(x.domain), domainName: NAME[x.domain][0], name: x.displayName || x.name, nameAr: x.displayNameAr,
 						code: x.name.toUpperCase().replace(/-/g, "_"), status: active ? "Deployed" : "Draft", statusKey: active ? "deployed" : "draft",
 						healthState: !active ? "None" : s.quarantined ? "Warning" : "Success", healthKey: !active ? "draft" : s.quarantined ? "attention" : "healthy",
-						owners: x.owner ? [{ name: x.owner, initials: initials(x.owner) }] : [], tags: [], modelId: x.modelId, model: m ? m.name + " v" + m.version : draft ? draft.name + " v" + draft.version + " · draft" : "—",
+						owners: (x.owners && x.owners.length ? x.owners : x.owner ? [x.owner] : []).map(function (o) { return { name: o, initials: initials(o) }; }), tags: [], modelId: x.modelId, model: m ? m.name + " v" + m.version : draft ? draft.name + " v" + draft.version + " · draft" : "—",
 						modelApi: m || null, draftModel: draft || null, desc: x.description || "", descAr: x.description || "",
 						golden: s.total || 0, quality: q, qualityState: qState(q), deployed: m ? day(m.publishedAt) : "",
 						sourceIds: fl.map(function (f) { return f.sourceSystem; }), flows: fl,
