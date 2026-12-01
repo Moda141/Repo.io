@@ -77,6 +77,27 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Session'}
         '401': {$ref: '#/components/responses/Problem'}
+  /api/v1/users/directory:
+    get:
+      tags: [users]
+      operationId: userDirectory
+      description: Active users to pick as owners or assignees, names and titles only (stewards and admins).
+      responses:
+        '200':
+          description: The directory.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    username: {type: string}
+                    displayName: {type: [string, 'null']}
+                    displayNameAr: {type: [string, 'null']}
+                    jobTitleEn: {type: [string, 'null']}
+                    jobTitleAr: {type: [string, 'null']}
+        '403': {$ref: '#/components/responses/Problem'}
   /api/v1/users:
     get:
       tags: [users]
@@ -894,7 +915,8 @@ components:
         idPrefix: {type: [string, 'null']}
         status: {type: string, enum: [draft, active, archived]}
         modelId: {type: [string, 'null'], format: uuid, description: The published model assigned to the repository.}
-        owner: {type: [string, 'null']}
+        owner: {type: [string, 'null'], description: The first owner.}
+        owners: {type: array, items: {type: string}, description: Usernames of the repository's owners.}
         description: {type: [string, 'null']}
         createdAt: {type: [string, 'null'], format: date-time}
     NewRepository:
@@ -906,6 +928,7 @@ components:
         displayName: {type: string}
         displayNameAr: {type: string}
         description: {type: string}
+        owners: {type: array, items: {type: string}, description: Usernames of active users (GET /users/directory); empty is the creator.}
     AttributeCatalogue:
       type: object
       properties:

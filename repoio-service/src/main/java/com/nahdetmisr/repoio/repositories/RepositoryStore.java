@@ -14,7 +14,11 @@ public class RepositoryStore {
   private static final RowMapper<Repository> MAP = (rs, ctx) -> new Repository(rs.getObject("id", UUID.class),
       rs.getString("name"), rs.getString("domain"), rs.getString("display_name"), rs.getString("display_name_ar"),
       rs.getString("id_prefix"), rs.getString("status"), rs.getObject("model_id", UUID.class), rs.getString("owner"),
-      rs.getString("description"), rs.getObject("created_at", OffsetDateTime.class));
+      owners(rs.getArray("owners")), rs.getString("description"), rs.getObject("created_at", OffsetDateTime.class));
+
+  private static List<String> owners(java.sql.Array a) throws java.sql.SQLException {
+    return a == null ? List.of() : List.of((String[]) a.getArray());
+  }
 
   private final Jdbi jdbi;
 
@@ -44,16 +48,22 @@ public class RepositoryStore {
     }
   }
 
+  /** Usernames among these that are active users of the platform. */
+  public List<String> activeUsers(List<String> usernames) {
+    return jdbi.withHandle(h -> h.createQuery("SELECT username FROM app_user WHERE active AND username = ANY(:u) ORDER BY username")
+        .bind("u", usernames.toArray(new String[0])).mapTo(String.class).list());
+  }
+
   public Repository create(String name, String domain, String displayName, String displayNameAr, String prefix,
-      String owner, String description) {
+      String creator, List<String> owners, String description) {
     UUID id = UUID.randomUUID();
     jdbi.useTransaction(h -> {
-      h.createUpdate("INSERT INTO repository (id, name, domain, display_name, display_name_ar, id_prefix, status, owner, description) "
-          + "VALUES (:id, :n, :d, :dn, :da, :p, 'draft', :o, :desc)")
+      h.createUpdate("INSERT INTO repository (id, name, domain, display_name, display_name_ar, id_prefix, status, owner, owners, description) "
+          + "VALUES (:id, :n, :d, :dn, :da, :p, 'draft', :o, :os, :desc)")
           .bind("id", id).bind("n", name).bind("d", domain).bind("dn", displayName).bind("da", displayNameAr)
-          .bind("p", prefix).bind("o", owner).bind("desc", description).execute();
+          .bind("p", prefix).bind("o", owners.get(0)).bind("os", owners.toArray(new String[0])).bind("desc", description).execute();
       h.createUpdate("INSERT INTO config_event (actor, kind, target, action, detail) VALUES (:a, 'repository', :t, 'create', :x)")
-          .bind("a", owner).bind("t", name).bind("x", "domain " + domain).execute();
+          .bind("a", creator).bind("t", name).bind("x", "domain " + domain + "; owners " + String.join(", ", owners)).execute();
     });
     return byId(id).orElseThrow();
   }

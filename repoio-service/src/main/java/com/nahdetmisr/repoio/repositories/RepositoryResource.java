@@ -26,7 +26,9 @@ import java.util.regex.Pattern;
 public class RepositoryResource {
   private static final Pattern NAME = Pattern.compile("^[a-z0-9][a-z0-9-]{1,59}$");
 
-  public record NewRepository(String name, String domain, String displayName, String displayNameAr, String description) {}
+  /** owners: usernames of active users; empty means the creator. */
+  public record NewRepository(String name, String domain, String displayName, String displayNameAr, String description,
+      List<String> owners) {}
 
   private final RepositoryStore store;
   private final Domains domains;
@@ -79,8 +81,19 @@ public class RepositoryResource {
       throw ProblemException.conflict("name_taken", "A repository named " + name + " already exists.");
     }
     String display = in.displayName() == null || in.displayName().isBlank() ? name : in.displayName().trim();
+    String me = sc.getUserPrincipal().getName();
+    List<String> asked = in.owners() == null ? List.of() : in.owners().stream().filter(o -> o != null && !o.isBlank())
+        .map(String::trim).distinct().toList();
+    List<String> owners = asked.isEmpty() ? List.of(me) : asked;
+    if (!asked.isEmpty()) {
+      List<String> known = store.activeUsers(asked);
+      List<String> unknown = asked.stream().filter(o -> !known.contains(o)).toList();
+      if (!unknown.isEmpty()) {
+        throw ProblemException.badRequest("unknown_owner", "Not active users of the platform: " + String.join(", ", unknown) + ".");
+      }
+    }
     Repository r = store.create(name, in.domain(), display, blank(in.displayNameAr()), domains.get(in.domain()).prefix(),
-        sc.getUserPrincipal().getName(), blank(in.description()));
+        me, owners, blank(in.description()));
     return Response.status(201).entity(r).build();
   }
 
