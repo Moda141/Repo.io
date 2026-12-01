@@ -4,7 +4,7 @@
 	     compact filters, tabs, then the templates grouped by domain. The list is what the templates API returns for the caller's
 	     role→domain grants (server-side), published versions only. Each template shows the workflow its requests run (the
 	     published workflow whose Template step names it, ADR-0015 §1e) or why it cannot be used yet. -->
-	<f:DynamicPage id="catPage" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioTc">
+	<f:DynamicPage id="catPage" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioTc">
 		<f:title>
 			<f:DynamicPageTitle>
 				<f:heading><Title text="{i18n>nav.templatesCatalog}" level="H1"/></f:heading>

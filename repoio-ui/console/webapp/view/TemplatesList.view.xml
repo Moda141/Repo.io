@@ -3,7 +3,7 @@
 	<!-- J6 / ADR-0015: Template authoring, in the analytical list layout of Test cases: visual or compact filters, tabs by
 	     lifecycle, then the templates of the steward's granted domains. Opening one goes to the template studio. The list is
 	     what the templates API returns for the granted domains; author, approve and publish are separate RBAC actions. -->
-	<f:DynamicPage id="tlPage" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioTl">
+	<f:DynamicPage id="tlPage" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioTl">
 		<f:title>
 			<f:DynamicPageTitle>
 				<f:heading><Title text="{i18n>nav.templateAuthoring}" level="H1"/></f:heading>

@@ -5,7 +5,7 @@
 	     to the source), or asks for an exception or a discard, which a second steward approves. -->
 	<f:FlexibleColumnLayout id="fcl" autoFocus="false" layout="{view>/qa/layout}" class="repoioMdFcl">
 		<f:beginColumnPages>
-			<f:DynamicPage id="qaQueue" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioMdQueue">
+			<f:DynamicPage id="qaQueue" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioMdQueue">
 				<f:title>
 					<f:DynamicPageTitle>
 						<f:heading><Title text="{i18n>nav.quarantine}" level="H1"/></f:heading>

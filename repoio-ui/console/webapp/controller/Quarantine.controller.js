@@ -335,7 +335,7 @@ sap.ui.define([
 		onClose: function () {
 			this._openId = null;
 			this.viewModel().setProperty("/qa/layout", "OneColumn");
-			this.byId("qaQueue").setHeaderExpanded(true);
+			this.byId("qaQueue").setHeaderExpanded(false); // filters stay closed until the user opens them
 			this.router().navTo("quarantine", {}, true);
 		},
 		onFull: function () {

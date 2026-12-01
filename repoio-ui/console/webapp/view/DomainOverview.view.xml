@@ -3,7 +3,7 @@
 	<!-- Domain overview (SAP Fiori Overview Page pattern): variant and filter bar over a grid of cards. Analytic cards
 	     carry one KPI in a numeric header with a "By ..." switch and a chart; list cards link to the repositories and to
 	     the work pages of this domain. Read only: every figure comes from the domain, repository and stewardship APIs. -->
-	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDo">
+	<f:DynamicPage id="page" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDo">
 		<f:title>
 			<f:DynamicPageTitle>
 				<f:breadcrumbs>

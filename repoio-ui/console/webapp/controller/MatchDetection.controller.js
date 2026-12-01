@@ -721,7 +721,7 @@ sap.ui.define([
 		onClose: function () {
 			this._openId = null;
 			this.viewModel().setProperty("/md/layout", "OneColumn");
-			this.byId("mdQueue").setHeaderExpanded(true);
+			this.byId("mdQueue").setHeaderExpanded(false); // filters stay closed until the user opens them
 			this.router().navTo("matches", {}, true);
 		},
 		onFull: function () {

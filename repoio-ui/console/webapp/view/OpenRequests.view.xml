@@ -3,7 +3,7 @@
 	<!-- J4: Open change requests, the domain-wide queue of requests in flight, including write-back conflict reviews
 	     (ADR-0021). What the change request API returns for the caller's granted domains. Each row says where the request is,
 	     who holds it and the SLA of the current task; the SLA owner stays with the step's owner on delegation (ADR-0019). -->
-	<f:DynamicPage id="orPage" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioOr">
+	<f:DynamicPage id="orPage" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioOr">
 		<f:title>
 			<f:DynamicPageTitle>
 				<f:heading>

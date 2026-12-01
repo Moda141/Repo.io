@@ -4,7 +4,7 @@
 	     data quality tests (Great Expectations). Repository tests run in the stream on every batch and hold or flag
 	     records; source-table tests profile the source nightly and only warn. Tests are made in the visual builder or in
 	     Python; Python runs only in the isolated workers. -->
-	<f:DynamicPage id="dqPage" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq">
+	<f:DynamicPage id="dqPage" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq">
 		<f:title>
 			<f:DynamicPageTitle>
 				<f:heading><Title text="{i18n>nav.testCases}" level="H1"/></f:heading>

@@ -5,7 +5,7 @@
 	     ADR-0001) and its KPI tags in the title; visual or compact filters (compact: Adapt Filters and Go); tabs by editing
 	     status; then the records table whose columns follow the repository's model. Read only: a golden record changes only
 	     through a change request (J3). -->
-	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="true" headerPinned="false" class="repoioEdge repoioDq repoioGrList">
+	<f:DynamicPage id="page" headerExpanded="false" toggleHeaderOnTitleClick="true" headerPinned="false" class="repoioEdge repoioDq repoioGrList">
 		<f:title>
 			<f:DynamicPageTitle areaShrinkRatio="0.4:2:1.6">
 				<f:heading>

@@ -6,7 +6,7 @@
 	     steward; nobody releases their own request. -->
 	<f:FlexibleColumnLayout id="fcl" autoFocus="false" layout="{view>/md/layout}" class="repoioMdFcl">
 		<f:beginColumnPages>
-			<f:DynamicPage id="mdQueue" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioMdQueue">
+			<f:DynamicPage id="mdQueue" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioMdQueue">
 				<f:title>
 					<f:DynamicPageTitle>
 						<f:heading><Title text="{i18n>nav.matchDetection}" level="H1"/></f:heading>

@@ -2,7 +2,7 @@
 	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%">
 	<!-- J6 step 7 / ADR-0017: Reference data management, in the analytical list layout of Test cases. Every list a template,
 	     condition, cascade or test reads comes from here; lists form hierarchies (parent lists, levels inside a list). -->
-	<f:DynamicPage id="rdPage" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioRd">
+	<f:DynamicPage id="rdPage" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioRd">
 		<f:title>
 			<f:DynamicPageTitle>
 				<f:heading><Title text="{i18n>nav.referenceData}" level="H1"/></f:heading>

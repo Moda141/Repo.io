@@ -3,7 +3,7 @@
 	<!-- J10: job runs on the analytical list layout (same as the J14 reports): variants, visual or compact
 	     filters in the header, a main chart with "view by", and the runs table. The folders panel (ADR-0005)
 	     sits beside the chart and table. Run details open the monitor page. -->
-	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="true" class="repoioAlp repoioJrPage repoioEdge">
+	<f:DynamicPage id="page" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioAlp repoioJrPage repoioEdge">
 		<f:title>
 			<f:DynamicPageTitle>
 				<f:heading>
