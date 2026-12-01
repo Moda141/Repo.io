@@ -8,12 +8,14 @@ sap.ui.define([
 ], function (BaseController, People, A, Fragment, MessageToast, MessageBox) {
 	"use strict";
 
-	var ME = "محمد";
+	var ME = "";
 
 	/* Roles & access (J17, ADR-0009): SAP IBP's Maintain Business Roles. Same records as User management —
 	   a role assigned here shows up on the user's Assigned roles tab, and the reverse. */
 	return BaseController.extend("repoio.console.controller.RolesAccess", {
 		onInit: function () {
+			// the signed-in user, never a sample name
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { ME = u; }); });
 			this.viewModel().setProperty("/ra", { q: "", dom: "", kind: "all", rows: [], d: { users: [], units: [], domains: [] } });
 			this.router().getRoute("roles").attachPatternMatched(this._onMatched, this);
 		},

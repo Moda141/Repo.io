@@ -9,7 +9,7 @@ sap.ui.define([
 ], function (BaseController, People, A, Fragment, MessageToast, MessageBox, Sem) {
 	"use strict";
 
-	var ME = "محمد",
+	var ME = "",
 		TYPE = { info: ["sap-icon://message-information", "#0a6ed1", "Information"], maintenance: ["sap-icon://wrench", "#e9730c", "Warning"], release: ["sap-icon://notification-2", "#107e3e", "Success"] },
 		STATE = Sem.GROUPS.lifecycle;
 
@@ -17,6 +17,8 @@ sap.ui.define([
 	   server-side and audits every transition; Feeds and the Home strip only read. */
 	return BaseController.extend("repoio.console.controller.Announcements", {
 		onInit: function () {
+			// the signed-in user, never a sample name
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { ME = u; }); });
 			this.viewModel().setProperty("/an", { q: "", st: "all", rows: [], e: { vs: {}, history: [], audItems: [] } });
 			this.router().getRoute("announcements").attachPatternMatched(this._onMatched, this);
 		},

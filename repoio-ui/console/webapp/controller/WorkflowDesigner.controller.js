@@ -225,7 +225,7 @@ sap.ui.define([
 			var T = this.text.bind(this), f = this._base("TPL_VENDOR_CREATE", "1"), that = this;
 			var v = f.insert("template_1", "out", "validation", { rule: "dq_tax_eg", source: "golden", threshold: 0.85, severity: "block", fields: [] }, T("fd.n.validation"));
 			f.insert(v, "failed", "notification", Object.assign({ channels: ["inApp"], recipients: ["requester"] }, that._msg("rej")), T("fd.ex.tellRequester"));
-			var a = f.insert(v, "passed", "approval", { mode: "parallel", groups: [{ who: "team:vendor_stewards", rule: "any" }, { who: "user:محمد", rule: "any" }],
+			var a = f.insert(v, "passed", "approval", { mode: "parallel", groups: [{ who: "team:vendor_stewards", rule: "any" }],
 				approverType: "users", approvers: [], rule: "any", sla: "P2D", escalateTo: "team:governance_board", allowReturn: true, maxReturns: 2, sod: true, delegate: true }, T("fd.ex.parallelReview"));
 			var w = f.insert(a, "approved", "writeBack", { connection: "S4_HANA", entity: "Vendor", conflict: "review", retries: 3, mapping: {} }, T("fd.ex.toErp"));
 			f.insert(w, "out", "notification", Object.assign({ channels: ["email"], recipients: ["requester"] }, that._msg("done")), T("fd.ex.tellDone"));
@@ -260,7 +260,7 @@ sap.ui.define([
 			m.setProperty("/wf/version", 2); m.setProperty("/wf/state", "draft"); m.setProperty("/wf/readOnly", false); m.setProperty("/wf/hasPublished", true);
 			m.setProperty("/wf/versions", [
 				{ v: 2, state: "draft", stateText: T("onto.state.draft"), date: T("wf.notSaved") },
-				{ v: 1, state: "published", stateText: T("onto.state.published"), date: "2026-10-12 · " + this._personText("سارة عادل") }
+				{ v: 1, state: "published", stateText: T("onto.state.published"), date: "—" }
 			]);
 			this._hist = []; this._fut = [];
 			this._render(); this._select(""); this._statusText();

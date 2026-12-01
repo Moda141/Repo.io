@@ -7,7 +7,7 @@ sap.ui.define([
 	"use strict";
 
 	var FAV_KEY = "repoio-proto-wf-favs",
-		ME = "محمد",
+		ME = "",
 		STATUS = Sem.GROUPS.lifecycle,
 		COLL = [["all", "sap-icon://world"], ["mine", "sap-icon://employee"], ["shared", "sap-icon://share-2"], ["recent", "sap-icon://history"], ["fav", "sap-icon://favorite"]];
 
@@ -35,6 +35,8 @@ sap.ui.define([
 	/* Workflows list (J7), laid out like the SAP Signavio Process Collaboration Hub. */
 	return BaseController.extend("repoio.console.controller.WorkflowsList", {
 		onInit: function () {
+			// the signed-in user, never a sample name
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { ME = u; }); });
 			this.viewModel().setProperty("/wl", { q: "", coll: "all", fdom: "all", fst: "all", rows: [], suggested: [], selected: 0, page: 1, size: 25, me: {} });
 			this.router().getRoute("workflows").attachPatternMatched(this._onMatched, this);
 		},

@@ -35,6 +35,8 @@ sap.ui.define([
 
 	return BaseController.extend("repoio.console.controller.Ontology", {
 		onInit: function () {
+			var self = this; // the signed-in user owns a new draft
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { self._me = u; }); });
 			this.router().getRoute("ontology").attachPatternMatched(this._onMatched, this);
 		},
 
@@ -583,7 +585,7 @@ sap.ui.define([
 				if (!ok || techErr) { return false; }
 				var p = oParent.getSelectedKey();
 				that._o.concepts.push({ id: tech, nameEn: name, nameAr: name, cat: oCat.getSelectedKey(), parent: p ? [p] : [], descEn: oDesc.getValue(),
-					descAr: oDesc.getValue(), props: [], links: {}, owner: "محمد", draft: true });
+					descAr: oDesc.getValue(), props: [], links: {}, owner: this._me || "", draft: true });
 				that._markChange("new:" + tech);
 				that._refresh();
 				that._select("node", tech, true);

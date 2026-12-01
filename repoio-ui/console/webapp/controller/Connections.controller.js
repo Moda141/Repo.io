@@ -150,6 +150,8 @@ sap.ui.define([
 	/* SAP Datasphere "Connections" layout + "Create Connection" three-step dialog (J9). */
 	return BaseController.extend("repoio.console.controller.Connections", {
 		onInit: function () {
+			var self = this; // the signed-in user, never a sample name
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { self._me = u; }); });
 			this.viewModel().setProperty("/lang", this.lang());
 			this.viewModel().setProperty("/conn", { items: [], count: 0, selected: 0, canPause: false, canResume: false });
 			this.router().getRoute("connections").attachPatternMatched(this._onMatched, this);
@@ -306,7 +308,7 @@ sap.ui.define([
 
 		_deprecate: function (e) {
 			e.state = "deprecated";
-			(e.history = e.history || []).unshift({ at: "2026-11-14 18:05", who: "محمد", what: "deprecated", detail: "" });
+			(e.history = e.history || []).unshift({ at: new Date().toISOString().slice(0, 16).replace("T", " "), who: this._me || "", what: "deprecated", detail: "" });
 		},
 
 		/* Validate: what the backend health check would report (reachability, auth, features). */
@@ -392,9 +394,15 @@ sap.ui.define([
 				edit: !!entry, step: 1, q: "", sortDesc: false, type: entry ? entry.type : "", typeObj: entry ? this._type(entry.type) : {},
 				props: entry ? JSON.parse(JSON.stringify(entry.props)) : {}, propsValid: false,
 				bizName: entry ? (ar ? entry.name : entry.nameEn) : "", techName: entry ? entry.id : "", techTouched: !!entry,
-				owner: entry ? entry.owner : "محمد", desc: entry ? (ar ? entry.descAr : entry.desc) : "",
-				people: people.names().map(function (n) { var p = people.get(n); return { key: n, text: ar ? n : p.en }; })
+				owner: entry ? entry.owner : "", desc: entry ? (ar ? entry.descAr : entry.desc) : "",
+				people: []  // the platform's users, filled below (util/directory)
 			};
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) {
+				Promise.all([Directory.items(ar), Directory.me()]).then(function (r) {
+					that.viewModel().setProperty("/wiz/people", r[0].map(function (u) { return { key: u.key, text: u.text }; }));
+					if (!entry && !that.viewModel().getProperty("/wiz/owner")) { that.viewModel().setProperty("/wiz/owner", r[1]); }
+				});
+			});
 			this._sel = { features: {}, categories: {}, sources: {} };
 			this.viewModel().setProperty("/wiz", wiz);
 			this._editId = entry ? entry.id : null;

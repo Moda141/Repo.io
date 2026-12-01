@@ -16,7 +16,7 @@ sap.ui.define([
 ], function (Live, BaseController, People, A, Fragment, MessageToast, MessageBox, Dialog, Button, Label, DatePicker, TextArea, Text, VBox) {
 	"use strict";
 
-	var ME = "محمد",
+	var ME = "",
 		SRC = { entra: ["Entra ID", "Information", "sap-icon://cloud"], sf: ["SuccessFactors", "Information", "sap-icon://employee"], manual: ["", "Warning", "sap-icon://edit"] },
 		STATUS = {
 			active: ["Success", "sap-icon://chain-link"], notFound: ["Warning", "sap-icon://disconnected"], disabled: ["Error", "sap-icon://locked"],
@@ -36,6 +36,8 @@ sap.ui.define([
 	   Guards shown here (last administrator, sensitive roles, separation of duties) are enforced by the API too. */
 	return BaseController.extend("repoio.console.controller.UserManagement", {
 		onInit: function () {
+			// the signed-in user, never a sample name
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { ME = u; }); });
 			this.viewModel().setProperty("/um", { tab: "employees", unit: "", q: "", src: "all", uq: "", st: "all", roleF: "",
 				u: { roles: [] }, emps: [], users: [], reviews: [], tree: [], sync: {}, c: { vs: {} }, imp: { rows: [] }, asg: { rows: [] }, bu: { items: [] },
 				ud: { roles: [], access: [], history: [], conflicts: [] }, pv: { items: [] }, rv: { items: [] }, rs: {}, selNoUser: 0, selUsers: 0 });
@@ -455,7 +457,7 @@ sap.ui.define([
 
 		onTemplate: function () {
 			this._downloadXlsx("repoio-users-template.xlsx", CSV_COLS,
-				["M-0100", "اسم الموظف", "Employee Name", "employee.name@example.com", "Job title", "المسمى الوظيفي", "t-mdm", "mohamed@example.com"]);
+				["M-0100", "اسم الموظف", "Employee Name", "employee.name@example.com", "Job title", "المسمى الوظيفي", "t-mdm", "manager@example.com"]);
 		},
 		_import: function () {
 			this.viewModel().setProperty("/um/imp", { rows: [], fileName: this.text("um.imp.noFile"), valid: 0, btnText: this.text("um.imp.btn", [0]) });
@@ -579,7 +581,7 @@ sap.ui.define([
 			this._dlg("umAsgDlg").then(function (o) { o.open(); });
 		},
 		onAsgTemplate: function () {
-			if (this._download("repoio-role-assignments-template.csv", ASG_COLS.join(",") + "\nsara.adel@example.com,REQUESTER,2026-12-31\n")) { MessageToast.show(this.text("um.t.template")); }
+			if (this._download("repoio-role-assignments-template.csv", ASG_COLS.join(",") + "\nuser@example.com,REQUESTER,2026-12-31\n")) { MessageToast.show(this.text("um.t.template")); }
 		},
 		onAsgChoose: function () {
 			var that = this, d = this._d;

@@ -23,7 +23,7 @@ sap.ui.define([
 	SegmentedButtonItem, MessageStrip, Title, VBox, HBox, TextArea, Item, Sem) {
 	"use strict";
 
-	var ME = "محمد",
+	var ME = "",
 		EVENTS = ["testFailed", "scoreBelow", "quarantineGrowth", "runFailed", "streamLag", "approvalOverdue", "pythonError", "sourceStale"],
 		/* the condition fields each event takes */
 		COND = { testFailed: [], scoreBelow: ["value"], quarantineGrowth: ["value", "hours"], runFailed: ["attempts"], streamLag: ["minutes"],
@@ -34,6 +34,8 @@ sap.ui.define([
 	/* J10: Alerts. */
 	return BaseController.extend("repoio.console.controller.DqAlerts", {
 		onInit: function () {
+			// the signed-in user, never a sample name
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { ME = u; }); });
 			this.viewModel().setProperty("/al", { tab: "fired", st: "active" });
 			this.router().getRoute("dqAlerts").attachPatternMatched(this._onMatched, this);
 		},

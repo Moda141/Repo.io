@@ -11,7 +11,7 @@ sap.ui.define([
 ], function (BaseController, People, Fragment, Filter, MessageToast, MessageBox, Menu, MenuItem, Sem) {
 	"use strict";
 
-	var TODAY = "2026-11-12", ME = "محمد", SOON_DAYS = 14,
+	var TODAY = "2026-11-12", ME = "", SOON_DAYS = 14,
 		KIND = { rest: ["REST", "sap-icon://chain-link"], graphql: ["GraphQL", "sap-icon://overview-chart"], sql: ["SQL", "sap-icon://syntax"], mcp: ["MCP", "sap-icon://da"] },
 		TOK = Sem.GROUPS.lifecycle,
 		METHOD = { GET: Sem.category("method", "GET"), POST: Sem.category("method", "POST"), QUERY: Sem.category("method", "QUERY"), SQL: Sem.category("method", "SQL"), TOOL: Sem.category("method", "TOOL") };
@@ -22,6 +22,8 @@ sap.ui.define([
 	   Lists come from the admin API in the product; token values and signing secrets never leave the secret store. */
 	return BaseController.extend("repoio.console.controller.ApiManagement", {
 		onInit: function () {
+			// the signed-in user, never a sample name
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { ME = u; }); });
 			this.viewModel().setProperty("/api", { tab: this.store("repoio-api-tab") || "catalog", kind: "all", tq: "", tstate: "all", n: {}, mcp: {},
 				f: { cq: "", cdom: "", cst: "all", otype: "all", scope: "all", wq: "", wev: "", wst: "all", mq: "", mkind: "all", uk: "all", near: false, lq: "", lc: "", lk: "all", lr: "all" }, lpage: 1, lsize: 10 });
 			this.router().getRoute("apiManagement").attachPatternMatched(this._onMatched, this);

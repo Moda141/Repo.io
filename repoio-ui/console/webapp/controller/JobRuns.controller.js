@@ -15,7 +15,7 @@ sap.ui.define([
 		KINDS = ["ingest", "stream", "dq", "hk"],
 		DIMS = ["kind", "status", "error"],
 		COLS = ["type", "runAs", "launched", "duration", "error", "params"],
-		ME = "محمد", // the signed-in user of the prototype
+		ME = "",
 		VARIANTS = {
 			standard: {},
 			failed: { status: ["failed", "timedOut"], range: "168" },
@@ -25,6 +25,8 @@ sap.ui.define([
 
 	return BaseController.extend("repoio.console.controller.JobRuns", {
 		onInit: function () {
+			// the signed-in user, never a sample name
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { ME = u; }); });
 			var vm = this.viewModel();
 			if (!vm.getProperty("/jr")) {
 				var oCols = {};

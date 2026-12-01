@@ -39,6 +39,8 @@ sap.ui.define([
 	   versions. Nothing here runs the rules. */
 	return BaseController.extend("repoio.console.controller.ModelsRules", {
 		onInit: function () {
+			var self = this; // the signed-in user owns a new draft
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { self._me = u; }); });
 			this.viewModel().setProperty("/mr", { tab: "match", q: "", dirtyCount: 0 });
 			this.router().getRoute("models").attachPatternMatched(this._onMatched, this);
 		},
@@ -636,7 +638,7 @@ survivorship: { priority: ((this._repo(repo) || {}).sourceIds || []).slice(), dq
 				r = this._repo(repo) || {};
 			return {
 				key: repo, en: en, ar: ar, domain: domain, repo: repo, descEn: this._ar() ? "" : desc, descAr: this._ar() ? desc : "",
-				status: "draft", version: "1", changed: this._src.now || "2026-11-16", owner: "محمد", icon: DOMAIN_ICON[domain], dirty: true,
+				status: "draft", version: "1", changed: this._src.now || "2026-11-16", owner: this._me || "", icon: DOMAIN_ICON[domain], dirty: true,
 				comparisons: [name && { field: name, method: "jw", levels: [0.95, 0.9], weight: null, on: true },
 					has("phones") && { field: "phones", method: "array", weight: null, on: true }].filter(Boolean),
 				blocking: first ? [{ fields: [first] }] : [],

@@ -17,7 +17,7 @@ sap.ui.define([
 ], function (BaseController, MessageToast, MessageBox, Dialog, Button, Label, Input, Select, CheckBox, TextArea, Item, SimpleForm, MultiComboBox, MessageStrip, Access) {
 	"use strict";
 
-	var ME = "محمد",
+	var ME = "",
 		SECTIONS = [["auth", "sap-icon://shield"], ["mail", "sap-icon://email"], ["regional", "sap-icon://globe"], ["props", "sap-icon://tag"], ["retention", "sap-icon://history"], ["dq", "sap-icon://quality-issue"]],
 		EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/, NAME = /^[a-z][a-zA-Z0-9]{2,39}$/,
 		TYPES = ["string", "number", "date", "enum", "boolean", "user"], APPLIES = ["domain", "repository", "source", "table"];
@@ -28,6 +28,8 @@ sap.ui.define([
 	   also audits each change; the console edits a working copy and saves one section at a time. */
 	return BaseController.extend("repoio.console.controller.SystemConfig", {
 		onInit: function () {
+			// the signed-in user, never a sample name
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { ME = u; }); });
 			this.viewModel().setProperty("/sc", { sec: "auth", dirty: false, w: {}, vs: {}, sections: [] });
 			this.viewModel().setProperty("/lang", this.lang());
 			this.router().getRoute("system").attachPatternMatched(this._onMatched, this);

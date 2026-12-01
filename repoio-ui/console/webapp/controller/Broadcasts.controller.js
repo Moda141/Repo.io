@@ -11,7 +11,7 @@ sap.ui.define([
 ], function (BaseController, people, Fragment, Token, MessageToast, MessageBox, Audit, Sem) {
 	"use strict";
 
-	var ME = "محمد",
+	var ME = "",
 		NOW = new Date(2026, 10, 10, 17, 45),
 		ST = Sem.GROUPS.lifecycle,
 		LAST = Sem.GROUPS.outcome,
@@ -28,6 +28,8 @@ sap.ui.define([
 	   access to the report's domain is skipped (and reported), never sent data they cannot see in the console. */
 	return BaseController.extend("repoio.console.controller.Broadcasts", {
 		onInit: function () {
+			// the signed-in user, never a sample name
+			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { ME = u; }); });
 			this.viewModel().setProperty("/bc", { q: "", coll: "all", showFilters: false, rows: [], facets: [], active: 0, selected: 0, page: 1, size: 25 });
 			this._sel = { objType: {}, schedule: {}, status: {} };
 			this.router().getRoute("broadcasts").attachPatternMatched(this._onMatched, this);
@@ -39,10 +41,13 @@ sap.ui.define([
 				that._reports = oM.getProperty("/reports");
 				if (!that._all) { that._all = JSON.parse(JSON.stringify(oM.getProperty("/broadcasts"))); }
 				that._doms = that.data().getProperty("/domains");
-				that.viewModel().setProperty("/bc/people", people.names().map(function (n) {
-					var p = people.get(n), en = that.lang() === "en";
-					return { key: n, text: en ? p.en : n, role: en ? p.role_en : p.role_ar };
-				}));
+				// recipients and owners are the platform's users (util/directory), never sample names
+				that.viewModel().setProperty("/bc/people", []);
+				sap.ui.require(["repoio/console/util/directory"], function (Directory) {
+					Directory.items(that.lang() === "ar").then(function (items) {
+						that.viewModel().setProperty("/bc/people", items.map(function (u) { return { key: u.key, text: u.text, role: u.sub }; }));
+					});
+				});
 				that._apply(true);
 				that._mailInfo();
 				if (q.report) {
