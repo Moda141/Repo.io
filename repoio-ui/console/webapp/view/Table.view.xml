@@ -29,7 +29,7 @@
 			</VBox>
 			<HBox class="repoioDsTbRight" alignItems="Center" renderType="Bare">
 				<ObjectStatus text="{view>/tb/storageText}" icon="{view>/tb/storageIcon}" class="sapUiSmallMarginEnd"/>
-				<GenericTag text="{i18n>domains.col.quality}" status="{view>/tb/qualityState}" design="StatusIconHidden" class="repoioKpiTag"><value><ObjectNumber number="{view>/tb/qNum}" unit="%" state="{view>/tb/qualityState}" emphasized="false"/></value></GenericTag>
+				<GenericTag text="{i18n>domains.col.quality}" status="{view>/tb/qualityState}" design="StatusIconHidden" class="repoioKpiTag"><value><ObjectNumber number="{view>/tb/qNum}" unit="{= ${view>/tb/qNum} === '—' ? '' : '%' }" state="{view>/tb/qualityState}" emphasized="false"/></value></GenericTag>
 			</HBox>
 		</HBox>
 

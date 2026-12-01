@@ -39,14 +39,9 @@ sap.ui.define([
 	 * data, and the Test run is a preview computed in the browser. In the product the test run calls the
 	 * workflow service (scripts in the isolated workers) and Runs reads the engine's history.
 	 */
-	var ME = "محمد"; // the signed-in designer in the prototype
-	var TEAMS = [
-		{ key: "customer_stewards", en: "Customer data stewards", ar: "أمناء بيانات العملاء", members: ["سارة عادل", "منى فاروق", "كريم فؤاد", "حسام الدين"], lead: "سارة عادل" },
-		{ key: "vendor_stewards", en: "Vendor data stewards", ar: "أمناء بيانات الموردين", members: ["هالة سمير", "عمر طارق"] },
-		{ key: "product_stewards", en: "Product data stewards", ar: "أمناء بيانات المنتجات", members: ["كريم فوزي", "نور الدين"] },
-		{ key: "data_management", en: "Data management", ar: "إدارة البيانات", members: ["محمد", "أحمد ناصر"] },
-		{ key: "governance_board", en: "Data governance board", ar: "مجلس حوكمة البيانات", members: ["محمد", "سارة عادل", "هالة سمير", "كريم فوزي"] }
-	];
+	var ME = ""; // the signed-in designer (the user directory sets it)
+	// Approver teams come with the user directory's teams (ADR-0009); no sample teams
+	var TEAMS = [];
 	var NODE_ICON = {
 		begin: "sap-icon://media-play", template: "sap-icon://form", approval: "sap-icon://approvals", notification: "sap-icon://bell",
 		script: "sap-icon://syntax", validation: "sap-icon://validate", writeBack: "sap-icon://upload-to-cloud", condition: "sap-icon://split", end: "sap-icon://stop"

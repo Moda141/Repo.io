@@ -18,8 +18,7 @@ sap.ui.define([
 		DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"],
 		COLL = [["all", "sap-icon://world"], ["mine", "sap-icon://employee"], ["attention", "sap-icon://alert"]],
 		/* Sample role→domain grants. In the product these come from the access API (Entra ID groups → domains). */
-		GRANTS = { "محمد": "*", "أحمد ناصر": "*", "سارة عادل": ["customers"], "هالة سمير": ["vendors", "customers"], "عمر طارق": ["vendors"],
-			"كريم فوزي": ["products", "authors"], "نور الدين": ["products", "authors", "customers"], "منى حسن": ["employees"], "ياسر جمال": ["stores"] },
+		GRANTS = {},  // recipients' domain grants come with role→domain access (M5); no sample grants
 		VIEWS = { RPT_CUSTOMER_GOLDEN: ["standard", "cairoSchools", "lowDq"], RPT_OPEN_CR: ["standard", "byDomain"], RPT_WRITEBACK_LOG: ["standard", "failedOnly"] };
 
 	function pad(n) { return (n < 10 ? "0" : "") + n; }

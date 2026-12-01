@@ -54,9 +54,10 @@ sap.ui.define([
 					pctNum: share === null ? "" : share >= 0.1 ? share.toFixed(1) : "<0.1", shareKpi: !!(l && l.failed > 0 && share !== null), shareErr: false };
 			}).sort(function (x, y) { var o = { fail: 0, warn: 1, notRun: 2, pass: 3 }; return o[x.result] - o[y.result] || (x.id < y.id ? -1 : 1); });
 			this._tests = tests;
-			var lastRun = mine.map(function (t) { var l = DQ.last(t); return l ? l.d : ""; }).sort().pop() || tbl.profiled;
+			var lastRun = mine.map(function (t) { var l = DQ.last(t); return l ? l.d : ""; }).sort().pop() || "—";
 			var cnt = function (r) { return tests.filter(function (x) { return x.result === r; }).length; },
-				failed = cnt("fail"), score = tbl.quality, target = D.getProperty("/target");
+				failed = cnt("fail"), score = tbl.quality, target = D.getProperty("/target"),
+				none = score === null || score === undefined, prev = X.trend.length > 1 ? X.trend[X.trend.length - 2] : null;
 			var deps = tbl.usedIn.map(function (u) {
 				var r = repos[u.id], d = domains.filter(function (x) { return x.id === r.domainId; })[0];
 				var cols = X.columns.filter(function (c) { return c.usedIn.some(function (v) { return v.repoId === u.id; }); });
@@ -72,7 +73,7 @@ sap.ui.define([
 				cq: "", tf: "all",
 				name: tbl.name, techName: a.table.toUpperCase(), schema: tbl.schema, sourceName: S.name, sourceId: a.source,
 				storageText: T("tb.storage." + X.storage), storageIcon: X.storage === "file" ? "sap-icon://document" : "sap-icon://cloud",
-				qualityText: this.fmt.pct(score), qNum: score.toFixed(1), qualityState: tbl.qualityState,
+				qualityText: this.fmt.pct(score), qNum: none ? "—" : score.toFixed(1), qualityState: tbl.qualityState,
 				general: [
 					g("dsp.businessName", tbl.name), g("dsp.technicalName", a.table.toUpperCase(), { dir: "LTR", mono: true }),
 					g("tb.source", S.name + " · " + S.type), g("src.schemaName", tbl.schema, { dir: "LTR", mono: true }),
@@ -88,9 +89,11 @@ sap.ui.define([
 				sensText: T("tb.sens." + X.sensitivity), sensState: X.sensitivity === "confidential" ? "Warning" : "Information",
 				retention: T("tb.ret." + X.retention), owner: X.owner, steward: X.steward,
 				kpis: [
-					{ label: T("tbl.dqScore"), value: score.toFixed(1), unit: "%", state: tbl.qualityState },
-					{ label: T("tb.target"), value: String(target), unit: "%", state: "None" },
-					{ label: T("tbl.sinceYesterday"), value: (score - X.trend[X.trend.length - 2] >= 0 ? "+" : "") + (score - X.trend[X.trend.length - 2]).toFixed(1), unit: "", state: score >= X.trend[X.trend.length - 2] ? "Success" : "Error" },
+					// no score until data quality tests run: the KPIs stay empty, never derived
+					{ label: T("tbl.dqScore"), value: none ? "—" : score.toFixed(1), unit: none ? "" : "%", state: tbl.qualityState },
+					{ label: T("tb.target"), value: target === null || target === undefined ? "—" : String(target), unit: target === null || target === undefined ? "" : "%", state: "None" },
+					{ label: T("tbl.sinceYesterday"), value: none || prev === null ? "—" : (score - prev >= 0 ? "+" : "") + (score - prev).toFixed(1), unit: "",
+						state: none || prev === null ? "None" : score >= prev ? "Success" : "Error" },
 					{ label: T("tbl.failedTests"), value: String(failed), unit: T("tb.ofN", [tests.length]), state: failed ? "Error" : "Success" },
 					{ label: T("tbl.lastRun"), value: lastRun, unit: "", state: "None" }
 				],
@@ -98,7 +101,7 @@ sap.ui.define([
 					var st = Sem.quality(d.value),
 						col = { Success: "--sapPositiveElementColor", Warning: "--sapCriticalElementColor", Error: "--sapNegativeElementColor" }[st];
 					return { label: T("tb.dim." + d.key), weightText: T("tb.weight", [d.weight]), value: d.value, text: d.value.toFixed(1) + "%", num: d.value.toFixed(1), state: st,
-						bar: "<div class=\"repoioBar\" role=\"presentation\"><span style=\"width:" + d.value + "%;background:var(" + col + ")\"></span><i style=\"inset-inline-start:" + target + "%\"></i></div>" };
+						bar: "<div class=\"repoioBar\" role=\"presentation\"><span style=\"width:" + d.value + "%;background:var(" + col + ")\"></span>" + (target === null || target === undefined ? "" : "<i style=\"inset-inline-start:" + target + "%\"></i>") + "</div>" };
 				}),
 				tests: tests, testsTitle: T("tb.testsN", [tests.length]),
 				tc: { all: T("tb.tc.all", [tests.length]), fail: T("tb.tc.fail", [failed]), warn: T("tb.tc.warn", [cnt("warn")]), pass: T("tb.tc.pass", [cnt("pass")]) },
@@ -143,15 +146,19 @@ sap.ui.define([
 		},
 		_trend: function (X, target) {
 			var c = this.colors, rtl = this.isRtl(), days = (this.data().getProperty("/trend") || []).map(function (t) { return t.d; }).slice(-X.trend.length);
+			if (days.length < X.trend.length) {  // no daily history yet: label the points by day back from today
+				days = X.trend.map(function (_v, i) { var d = new Date(Date.now() - (X.trend.length - 1 - i) * 864e5); return d.toISOString().slice(5, 10); });
+			}
 			this.byId("tbTrend").setOption({
 				animation: false, grid: { left: rtl ? 8 : 36, right: rtl ? 36 : 8, top: 12, bottom: 22 }, tooltip: { trigger: "axis" },
 				xAxis: { type: "category", inverse: rtl, data: days, axisLabel: { color: c.label, fontSize: 11 }, axisLine: { lineStyle: { color: c.grid } } },
-				yAxis: { type: "value", position: rtl ? "right" : "left", min: function (v) { return Math.floor(Math.min(v.min, target) - 3); }, max: 100,
+				yAxis: { type: "value", position: rtl ? "right" : "left", min: function (v) { return Math.max(0, Math.floor(Math.min(v.min, target === null || target === undefined ? v.min : target) - 3)); }, max: 100,
 					axisLabel: { color: c.label, fontSize: 11 }, splitLine: { lineStyle: { color: c.grid } } },
 				series: [{ type: "line", data: X.trend, smooth: true, symbolSize: 5, lineStyle: { color: c.brand, width: 2 }, itemStyle: { color: c.brand },
 					areaStyle: { color: "rgba(88,153,218,0.12)" },
-					markLine: { silent: true, symbol: "none", lineStyle: { color: "#256f3a", type: "dashed" }, label: { formatter: this.text("tb.targetLine", [target]), color: "#256f3a", fontSize: 11, position: "insideEndTop" },
-						data: [{ yAxis: target }] } }]
+					// no target set yet (Admin → data quality targets): no target line
+					markLine: target === null || target === undefined ? undefined : { silent: true, symbol: "none", lineStyle: { color: "#256f3a", type: "dashed" },
+						label: { formatter: this.text("tb.targetLine", [target]), color: "#256f3a", fontSize: 11, position: "insideEndTop" }, data: [{ yAxis: target }] } }]
 			});
 		},
 

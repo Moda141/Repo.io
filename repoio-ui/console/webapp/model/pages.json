@@ -21,13 +21,10 @@
 		"repository",
 		"models",
 		"dataSync",
-		"dataSyncFlow"
+		"dataSyncFlow",
+		"table"
 	],
 	"pending": {
-		"table": {
-			"nav": "domains",
-			"milestone": "M4"
-		},
 		"connections": {
 			"nav": "connections",
 			"milestone": "M9",

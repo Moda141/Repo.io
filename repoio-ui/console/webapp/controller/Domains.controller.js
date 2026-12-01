@@ -32,7 +32,8 @@ sap.ui.define([
 
 		_onMatched: function (oEvent) {
 			var sItem = oEvent.getParameter("arguments").item, that = this;
-			this.data().dataLoaded().then(function () {
+			// source tables join their data sources once ingest has stored records (live tables loader)
+			Promise.all([this.data().dataLoaded(), this.getOwnerComponent().getModel("tables").dataLoaded()]).then(function () {
 				that._build();
 				if (sItem) { that.viewModel().setProperty("/cat/tab", "all"); that.viewModel().setProperty("/cat/q", sItem); }
 				that._apply();

@@ -18,6 +18,7 @@ sap.ui.define([
 			employee: ["الموظفون", "Employee"], store: ["المنافذ", "Store"] },
 		NAME_FIELD = { product: "title" },
 		SOURCE_NAMES = { c4c: "SAP C4C", excel: "Excel", steward: "Change request", erp: "SAP ERP", s4: "SAP S/4HANA" },
+		SOURCE_TYPES = { c4c: "OData v2 (pull)", excel: "CSV / Excel upload", steward: "Change request", erp: "SAP ERP", s4: "OData (pull)" },
 		STALE_MS = 15000;
 
 	/* Empty shapes: every list empty, every lookup empty — what the pages read before (or without) data */
@@ -131,9 +132,10 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 						statusCounts: { deployed: live.length, draft: names.length - live.length, archived: 0 },
 						repoNames: names.map(function (n) { return { id: n, name: repos[n].name, healthState: repos[n].healthState, healthKey: repos[n].healthKey, golden: repos[n].golden }; }) };
 				});
-				var sources = {};
-				Object.keys(SOURCE_NAMES).forEach(function (k) { sources[k] = { id: k, name: SOURCE_NAMES[k], tables: [], schemas: 0 }; });
-				(r[4] || []).forEach(function (b) { if (!sources[b.source_system]) { sources[b.source_system] = { id: b.source_system, name: b.source_system, tables: [], schemas: 0 }; } });
+				// a source keeps the tables the tables loader found until that loader runs again
+				var sources = {}, had = function (k) { return C.getModel("data").getProperty("/sources/" + k + "/tables") || []; };
+				Object.keys(SOURCE_NAMES).forEach(function (k) { sources[k] = { id: k, name: SOURCE_NAMES[k], type: SOURCE_TYPES[k] || k, tables: had(k), schemas: had(k).length ? 1 : 0 }; });
+				(r[4] || []).forEach(function (b) { if (!sources[b.source_system]) { sources[b.source_system] = { id: b.source_system, name: b.source_system, tables: had(b.source_system), schemas: 0 }; } });
 				var c4c = (r[4] || []).filter(function (b) { return b.channel === "pull"; })[0], upl = (r[4] || []).filter(function (b) { return b.channel === "upload"; })[0];
 				// The two channels that exist before the connections hub (M9): console uploads (CSV / Excel) and the SAP C4C pull
 				var connections = [
@@ -149,6 +151,49 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 						descAr: "حسابات العملاء تُسحب كما هي بواسطة Airflow بعد ضبط C4C_BASE_URL وC4C_USERNAME وC4C_PASSWORD (بيئة Docker).", health: { checked: "", ok: null, ms: 0 }, history: [] }
 				];
 				setData("data", { domains: domains, repos: repos, sources: sources, connections: connections, lastRun: lastRun });
+			});
+		},
+		/* Source tables (Domain management → Tables): each source system's records as ingest stored them in raw.<domain>,
+		   from GET /domains/{d}/source-tables: counts, fields, how full each is, where it is mapped and a sample. They are
+		   added to their data source in the data model, and the table page reads them from here. */
+		tables: function () {
+			return C.getModel("data").dataLoaded().then(function () {
+				var M = C.getModel("data"), D = M.getData(), out = {},
+					domains = DOMAINS.filter(function (d) { return Object.keys(D.repos).some(function (k) { return D.repos[k].domainKey === d; }); });
+				return Promise.all(domains.map(function (d) { return api.get("api/v1/domains/" + d + "/source-tables").catch(function () { return []; }); })).then(function (r) {
+					Object.keys(D.sources).forEach(function (k) { D.sources[k].tables = []; });
+					domains.forEach(function (d, i) {
+						(r[i] || []).forEach(function (t) {
+							var sys = t.sourceSystem, src = D.sources[sys] || (D.sources[sys] = { id: sys, name: SOURCE_NAMES[sys] || sys, tables: [], schemas: 0 }),
+								cols = t.columns || [], prof = t.profiled || 0,
+								used = Object.keys(D.repos).filter(function (k) { return D.repos[k].domainKey === d && D.repos[k].sourceIds.indexOf(sys) > -1; }),
+								at = t.lastReceived ? local(t.lastReceived) : "";
+							src.tables.push({ id: d, schema: "raw", name: (sys === "c4c" ? "CorporateAccountCollection" : SOURCE_NAMES[sys] || sys) + " → raw." + d,
+								// no quality score until data quality tests run on the table: empty, never derived
+								rows: t.records || 0, cols: cols.length, quality: null, qualityState: "None", profiled: at,
+								usedIn: used.map(function (k) { return { id: k, name: D.repos[k].name }; }) });
+							src.schemas = 1;
+							out[sys + ".raw." + d] = {
+								storage: "lake", usage: "relational", delta: sys === "c4c", deltaTable: "raw." + d, owner: "", steward: "", sensitivity:
+									cols.some(function (c) { return c.sensitivity !== "none"; }) ? "confidential" : "internal", retention: "kept",
+								descEn: (t.rowsRead || 0) + " rows read in " + (t.batches || 0) + " runs, " + (t.rowsRejected || 0) + " rejected; " + (t.records || 0) +
+									" records (" + (t.rows || 0) + " versions) in raw." + d + ". Empty values per column are counted on the latest " + prof + " records.",
+								descAr: "قُرئ " + (t.rowsRead || 0) + " صفًا في " + (t.batches || 0) + " تشغيلًا، ورُفض " + (t.rowsRejected || 0) + "؛ في raw." + d + " " + (t.records || 0) +
+									" سجلًا (" + (t.rows || 0) + " نسخة). القيم الفارغة لكل عمود محسوبة على آخر " + prof + " سجلًا.", descUpdated: at,
+								terms: [], associations: [], errors: [], trend: [], dims: [],
+								columns: cols.map(function (c) {
+									// key: the record's key column (C4C ObjectID); the other fields are as the source sent them
+									return { key: sys === "c4c" && c.field === "ObjectID", en: c.field, ar: c.field, name: c.field, type: "Text", notNull: false, pii: c.sensitivity !== "none",
+										semantic: "none", nullPct: c.filled === null || c.filled === undefined ? 0 : 100 - c.filled,
+										usedIn: (c.mappedTo || []).map(function (m) { var k = m.split(".")[0]; return { repo: (D.repos[k] || {}).name || k, repoId: k, attr: m.split(".")[1] }; }) };
+								}),
+								sample: (t.sample || []).map(function (row) { var o = {}; cols.forEach(function (c) { o[c.field] = row[c.field] === undefined ? null : row[c.field]; }); return o; })
+							};
+						});
+					});
+					M.refresh(true);
+					setData("tables", { terms: {}, tables: out });
+				});
 			});
 		},
 		/* Data sync (openspec/changes/model-driven-mastering): flows from the API in the prototype's shape. A source object is

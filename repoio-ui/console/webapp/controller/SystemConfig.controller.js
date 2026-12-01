@@ -144,7 +144,7 @@ sap.ui.define([
 		onDiscard: function () { this._busy = true; this._load(); this._busy = false; MessageToast.show(this.text("sc.t.discarded")); },
 
 		onTestMail: function () {
-			var that = this, oIn = new Input({ value: "mohamed@example.com", type: "Email", textDirection: "LTR", width: "100%" });
+			var that = this, oIn = new Input({ value: "", placeholder: "name@company.com", type: "Email", textDirection: "LTR", width: "100%" });
 			var oDlg = new Dialog({ title: this.text("sc.mail.test"), contentWidth: "26rem",
 				content: [new SimpleForm({ editable: true, layout: "ResponsiveGridLayout", labelSpanM: 12, content: [new Label({ text: this.text("sc.mail.to"), required: true }), oIn] })],
 				beginButton: new Button({ text: this.text("sc.mail.send"), type: "Emphasized", press: function () {
