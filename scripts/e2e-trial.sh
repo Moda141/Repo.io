@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end trial of the running stack (make dev), as a user lives it (openspec/changes/model-driven-mastering):
-# empty start → create a repository → its model → ingest a source as it is (test fixtures, labelled as such) → map the
-# source's fields in a Data sync flow → deploy and publish → golden records with the model's attributes, read back
+# empty start → ingest a source as it is, before any repository (test fixtures, labelled as such; openspec/changes/
+# raw-before-repository) → create a repository → its model → map the source's fields in a Data sync flow → deploy and publish → golden records with the model's attributes, read back
 # through Trino and the API; a replay creates no duplicates. The C4C fixture has a known duplicate (E2E-1001 and
 # E2E-1002: same shop, same phone, different spelling).
 set -euo pipefail
@@ -14,7 +14,7 @@ call() { # curl that prints the API answer on failure
   local out code; out=$(curl -sS -w '\n%{http_code}' "$@"); code=${out##*$'\n'}; out=${out%$'\n'*}
   if [ "$code" -ge 400 ]; then echo "HTTP $code from $*: $out" >&2; return 1; fi; printf '%s' "$out"; }
 sql() { $COMPOSE exec -T trino trino --output-format TSV --execute "$1" 2>/dev/null | tail -1; }
-py() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1]))" "$1"; }
+py() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1]))" "$@"; }
 json() { call -b "$JAR/c" -H 'Content-Type: application/json' "$@"; }
 wait_for() { # wait_for <description> <seconds> <command...>
   local what=$1 secs=$2; shift 2
@@ -34,11 +34,17 @@ wait_for "trino" 300 curl -sS --fail-with-body http://localhost:8080/v1/info
 echo "2. sign in admin / admin"
 curl -sS --fail-with-body -c "$JAR/c" -H 'Content-Type: application/json' -d '{"username":"admin","password":"admin"}' "$BASE/api/v1/auth/signin" >/dev/null
 
-echo "3. the platform starts empty; ingest refuses a domain without a repository"
+echo "3. the platform starts empty; a source lands in raw before any repository exists"
 [ "$(call -b "$JAR/c" "$BASE/api/v1/repositories?domain=customer")" = "[]" ]
-code=$(curl -s -o "$JAR/no.json" -w '%{http_code}' -b "$JAR/c" -F "file=@$FIXTURE;type=text/csv" "$INGEST/ingest/v1/customer/files?source=c4c")
-[ "$code" = "409" ] && grep -q no_repository "$JAR/no.json"
-echo "   ok: no repository, no model, nothing pre-configured"
+call -b "$JAR/c" -F "file=@$FIXTURE;type=text/csv" "$INGEST/ingest/v1/customer/files?source=c4c&key=Account%20ID" | tee "$JAR/r1.json"; echo
+grep -q '"records":4' "$JAR/r1.json"
+raw4() { [ "$(sql "SELECT count(*) FROM lake.raw.customer WHERE source_id LIKE 'E2E-%'")" = "4" ]; }
+wait_for "4 raw records with no repository" 300 raw4
+c4c_table() { json "$BASE/api/v1/domains/customer/source-tables" | py '[t["records"] for t in d if t["sourceSystem"] == "c4c"][0]' | grep -qx 4; }
+wait_for "the C4C source table in Tables, before any repository" 60 c4c_table
+[ "$(sql "SELECT count(*) FROM lake.staged.customer")" = "0" ]
+[ "$(sql "SELECT count(*) FROM lake.golden.customer")" = "0" ]
+echo "   ok: no repository, no model: the source is in raw and in Tables, and there are no golden records"
 
 echo "4. create the repository and its model (draft): the owner defines each attribute and its sensitivity (ADR-0028)"
 REPO=$(repository customer customer-master)
@@ -50,12 +56,8 @@ MODEL=$(model "$REPO" "Customers" '[{"name":"name","en":"Name","ar":"الاسم"
   {"name":"governorate","en":"Governorate","ar":"المحافظة","type":"code","sensitivity":"none"}]' c4c)
 [ "$(call -b "$JAR/c" "$BASE/api/v1/repositories/customer-master" | py 'd["status"]')" = "draft" ]
 
-echo "5. upload the C4C export as it is: every column under its own name, nothing mastered yet"
-call -b "$JAR/c" -F "file=@$FIXTURE;type=text/csv" "$INGEST/ingest/v1/customer/files?source=c4c&key=Account%20ID" | tee "$JAR/r1.json"; echo
-grep -q '"records":4' "$JAR/r1.json"
+echo "5. the source's fields are offered for mapping; nothing is mastered yet"
 call -b "$JAR/c" "$BASE/api/v1/domains/customer/source-fields?source=c4c" | grep -q '"field":"Mobile"'
-raw4() { [ "$(sql "SELECT count(*) FROM lake.raw.customer WHERE source_id LIKE 'E2E-%'")" = "4" ]; }
-wait_for "4 raw records" 300 raw4
 [ "$(sql "SELECT json_extract_scalar(record, '\$[\"Account Type\"]') FROM lake.raw.customer WHERE source_id = 'E2E-1001'")" = "02" ]
 sleep 20
 [ "$(sql "SELECT count(*) FROM lake.staged.customer")" = "0" ]
@@ -180,5 +182,16 @@ ENC=$(python3 -c "import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1],
 curl -sf -H "Authorization: Bearer $TOKEN" "$AF/api/v2/dags/$DAG/dagRuns/$ENC" | py 'd["conf"]["max_records"]' | grep -qx 5
 call -b "$JAR/c" "$BASE/api/v1/audit?area=setting" | grep -q 'job:run'
 echo "   ok: paused job refused until turned on, run $RUN in Airflow, audited"
+
+echo "14. every Airflow run is in Data jobs, failed ones too (openspec/changes/raw-before-repository)"
+# No C4C tenant in CI: the run fails, and says why
+afdone() { json "$BASE/api/v1/jobs/$DAG/runs?limit=10" | py '[r["state"] for r in d if r["dagRunId"] == sys.argv[2]][0]' "$RUN" | grep -qx failed; }
+wait_for "the run failed in Airflow, as the service lists it" 300 afdone
+json "$BASE/api/v1/jobs" | py '[j["dagId"] for j in d]' | grep -q "$DAG"
+batch_failed() { call -b "$JAR/c" "$INGEST/ingest/v1/batches" | py '[b["status"] + "|" + (b["error"] or "") for b in d if (b["run_url"] or "").endswith(sys.argv[2])][0]' "$RUN" | grep -q '^failed|Set C4C_BASE_URL'; }
+wait_for "the pull recorded the run as failed, with its reason" 60 batch_failed
+code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR/c" "$BASE/api/v1/jobs/not_a_dag/runs")
+[ "$code" = "400" ]
+echo "   ok: the failed run is in Airflow's list and in the recorded runs with the missing settings named"
 
 echo "trial e2e OK"

@@ -66,7 +66,7 @@ Status: ⬜ not started · 🟨 in progress · ✅ done (verified) ·
 | 41 | Integration | Connections: C4C, ERP / HANA, SQL Server, CSV / Excel, custom REST API; token in the secret store, health, used by | ADR-0016 | M9 | M9 | ⬜ |
 | 42 | Integration | API management: catalog, access tokens (Admin only), webhooks, MCP exposure, usage & limits; API reference (Swagger UI) | J16 | M1 (OpenAPI) · M5 | M4 | ⬜ |
 | 43 | Integration | Data sync: configurations, schedules, field mappings | ADR-0007, ADR-0008 | M2 · M9 | M4 | 🟨 flows map source fields to model attributes and deploy through the API; sources kept as they are (uploads, C4C pull paged, resumable); schedules stay in Airflow |
-| 44 | Integration | Data jobs: runs and streams, run page, consumer lag, replay | J10 | M2 · M3 · M6 | M4 | 🟨 uploads as runs of each domain's upload job in the prototype page; upload from Connections › CSV / Excel uploads; stream status open |
+| 44 | Integration | Data jobs: runs and streams, run page, consumer lag, replay | J10 | M2 · M3 · M6 | M4 | 🟨 uploads and C4C pulls as runs; every Airflow run of Repo.io's DAGs, failed ones with their reason (openspec/changes/raw-before-repository); Run now; upload from Connections › CSV / Excel uploads; stream status open |
 
 ## Cross-cutting
 

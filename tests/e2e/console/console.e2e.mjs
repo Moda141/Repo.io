@@ -89,6 +89,10 @@ async function run(lang) {
   await go("jobs/runs");
   await seen(page, /Excel/).waitFor({ timeout: 20000 });
   ok("uploads listed as runs");
+  // The Run now of the trial fails in CI (no C4C tenant): the failed pull is listed all the same
+  // (openspec/changes/raw-before-repository)
+  await seen(page, /C4C/).waitFor({ timeout: 20000 });
+  ok("the failed C4C pull run is listed");
   await shot("jobs");
   await go("connections");
   await seen(page, /CSV \/ Excel/).waitFor({ timeout: 20000 });
