@@ -48,7 +48,10 @@ public class JobRunResource {
   private final String airflow;
   private final String user;
   private final String password;
-  private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+  // HTTP/1.1: on a plain http:// address the default client asks to upgrade to HTTP/2, which Airflow's server refuses
+  // ("Invalid HTTP request received")
+  private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
+      .connectTimeout(Duration.ofSeconds(10)).build();
 
   public JobRunResource(Jdbi jdbi, String airflowUrl, String user, String password) {
     this.jdbi = jdbi;
