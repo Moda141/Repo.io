@@ -455,11 +455,13 @@ def apply_steward_actions(batch: DataFrame, _batch_id: int) -> None:
 
 # ---------------------------------------------------------------- control plane: repositories, models, flows
 def read_setup() -> dict[str, dict]:
-    """Domains with a repository, and for those with a published model its configuration and deployed flows."""
+    """Domains with a repository or with an ingest run (raw lands without a repository, openspec/changes/
+    raw-before-repository), and for those with a published model its configuration and deployed flows."""
     import psycopg
     out: dict[str, dict] = {}
     with psycopg.connect(DB_DSN) as conn:
-        for (dom,) in conn.execute("SELECT DISTINCT domain FROM repository WHERE status <> 'archived'").fetchall():
+        for (dom,) in conn.execute("SELECT domain FROM repository WHERE status <> 'archived' "
+                                   "UNION SELECT domain FROM ingest_batch").fetchall():
             out[dom] = {"cfg": None, "flows": {}, "stamp": None}
         rows = conn.execute(
             "SELECT r.domain, m.name, m.version, m.attributes, m.required, m.comparisons, m.auto_merge, m.review, "
@@ -499,7 +501,8 @@ def reprocess(s: SparkSession, d: Domain, st: dict) -> int:
 
 
 def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
-    """Starts a domain's queries once it has a repository, and re-merges raw when its model or flows change."""
+    """Starts a domain's queries once it has a repository or an ingest run, and re-merges raw when its model or flows
+    change. Without a published model the records stay in raw."""
     started: set[str] = set()
     while True:
         try:
@@ -523,7 +526,7 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
                 kafka(f"staged.{name}").writeStream.foreachBatch(master_query(d)).queryName(f"master-{name}") \
                     .option("checkpointLocation", f"{CHECKPOINTS}/{name}/master").trigger(processingTime=trigger).start()
                 started.add(name)
-                print(f"repoio: {name} has a repository; its queries started", flush=True)
+                print(f"repoio: {name} has a repository or a source; its queries started", flush=True)
             old = SETUP.get(name) or {}
             if new.get("model") and new.get("stamp") != old.get("stamp"):
                 extend(D[name], attributes(D[name], new["model"]))
