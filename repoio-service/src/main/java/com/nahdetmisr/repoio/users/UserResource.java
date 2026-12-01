@@ -54,14 +54,15 @@ public class UserResource {
   }
 
   /** Who can be picked as an owner or assignee: active users, names and titles only (stewards and admins). */
-  public record DirectoryEntry(String username, String displayName, String displayNameAr, String jobTitleEn, String jobTitleAr) {}
+  public record DirectoryEntry(String username, String displayName, String displayNameAr, String jobTitleEn, String jobTitleAr,
+      Set<Role> roles) {}
 
   @GET
   @Path("/directory")
   @RolesAllowed({Role.STEWARD_NAME, Role.ADMIN_NAME})
   public List<DirectoryEntry> directory() {
     return users.list().stream().filter(User::active)
-        .map(u -> new DirectoryEntry(u.username(), u.displayName(), u.displayNameAr(), u.jobTitleEn(), u.jobTitleAr())).toList();
+        .map(u -> new DirectoryEntry(u.username(), u.displayName(), u.displayNameAr(), u.jobTitleEn(), u.jobTitleAr(), u.roles())).toList();
   }
 
   @POST

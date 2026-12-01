@@ -97,6 +97,7 @@ paths:
                     displayNameAr: {type: [string, 'null']}
                     jobTitleEn: {type: [string, 'null']}
                     jobTitleAr: {type: [string, 'null']}
+                    roles: {type: array, items: {type: string}, description: So a picker can offer stewards only, for example.}
         '403': {$ref: '#/components/responses/Problem'}
   /api/v1/users:
     get:
