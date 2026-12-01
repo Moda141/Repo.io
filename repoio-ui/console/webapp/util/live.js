@@ -488,21 +488,41 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 survivorship: { priority: (m.sourcePriority || []).slice(), dqGate: true, stewardLock: true, tieBreak: "recent", backfill: false, groups: [], rules: [] },
 			stats: { golden: repo ? repo.golden : 0, pairs: [], requests: [] }, impact: {} };
 	}
-	/* A source upload or a pull run as an orchestrator run of its job (Data jobs) */
-function run(b) {
-		var at = String(b.submitted_at || "").replace("T", " ").slice(0, 19), end = b.finished_at ? String(b.finished_at).replace("T", " ").slice(0, 19) : at,
-			pull = b.channel === "pull", status = b.status === "failed" ? "failed" : b.status !== "published" ? "running" : b.rejected_rows ? "succeededWithFailures" : "succeeded";
+	/* A source upload or a pull run as an orchestrator run of its job (Data jobs). Messages are what the control plane
+	   knows of the run (ingest_batch and its row errors); the full log is the Airflow run (logUrl). */
+	function run(b) {
+		var at = local(b.submitted_at), end = b.finished_at ? local(b.finished_at) : "",
+			pull = b.channel === "pull", status = b.status === "failed" ? "failed" : b.status !== "published" ? "running" : b.rejected_rows ? "succeededWithFailures" : "succeeded",
+			src = pull ? "CorporateAccountCollection" : b.file_name || b.channel, tgt = "raw." + b.domain, url = b.run_url || "",
+			msgs = [{ ts: at, cat: "info", key: "jr.m.started", args: [pull ? "pull" : "upload"], detail: url }];
+		if (pull && b.file_name) { msgs.push({ ts: at, cat: "info", key: "jr.m.limit", args: [b.file_name], detail: "" }); }
+		if (b.total_rows) { msgs.push({ ts: end || at, cat: "info", key: "jr.m.batch", args: [String(b.id).slice(0, 8), b.total_rows, pull ? "SAP C4C" : b.file_name || b.channel], detail: "" }); }
+		if (b.accepted_rows) { msgs.push({ ts: end || at, cat: "info", key: "jr.m.publish", args: [b.accepted_rows, tgt], detail: "" }); }
+		if (b.rejected_rows) { msgs.push({ ts: end || at, cat: "warning", key: "jr.m.rejected", args: [b.rejected_rows], detail: "" }); }
+		if (status === "failed") { msgs.push({ ts: end || at, cat: "error", key: "jr.m.failedLog", args: [], detail: url }); }
+		else if (end) { msgs.push({ ts: end, cat: "info", key: "jr.m.done", args: [dur(at, end)], detail: "" }); }
 		return { id: String(b.id).slice(0, 8).toUpperCase(), batchId: b.id, job: jobId(b), start: at, end: end,
-			sec: b.finished_at ? Math.max(0, Math.round((Date.parse(b.finished_at) - Date.parse(b.submitted_at)) / 1000)) : 0,
+			sec: end ? Math.max(0, Math.round((Date.parse(b.finished_at) - Date.parse(b.submitted_at)) / 1000)) : 0,
 			status: status, launched: pull ? "schedule" : "manual", runAs: b.submitted_by,
 			error: b.rejected_rows ? b.rejected_rows + " rows rejected" : "", runType: pull ? "pull" : "upload", params: { file: b.file_name || "" },
-			dagRunId: b.run_url || "", logUrl: b.run_url || "",
-			tasks: pull ? [{ id: "pull_pages", status: status, start: at, sec: 0 }, { id: "publish_raw_kafka", status: status, start: at, sec: 0 }] :
-				[{ id: "read_file", status: "succeeded", start: at, sec: 0 }, { id: "validate_rows", status: b.rejected_rows ? "succeededWithFailures" : "succeeded", start: at, sec: 0 },
-				{ id: "publish_raw_kafka", status: b.status === "published" ? "succeeded" : "failed", start: at, sec: 0 }],
-			objects: [{ src: b.file_name || b.channel, tgt: "raw." + b.domain, load: "upload", status: b.status === "published" ? "succeeded" : "failed", last: at,
-				initOps: b.accepted_rows || 0, deltaOps: 0, rows: b.total_rows, rejected: b.rejected_rows }],
+			dagRunId: url ? decodeURIComponent(url.replace(/.*\/runs\//, "")) : "", logUrl: url,
+			// the pull DAG has one task, "pull"; an upload runs in the ingest API
+			tasks: pull ? [{ id: "pull", status: status, start: at, sec: 0 }] : [{ id: "upload", status: status, start: at, sec: 0 }],
+			objects: [{ src: src, tgt: tgt, load: pull ? (b.file_name ? "sample" : "delta") : "full", status: status, last: end || at,
+				initOps: b.accepted_rows || 0, deltaOps: 0, records: b.accepted_rows || 0, rows: b.total_rows, rejected: b.rejected_rows }],
+			messages: msgs, dq: [], quarantined: 0,
 			rows: b.total_rows, accepted: b.accepted_rows, rejected: b.rejected_rows, file: b.file_name || "" };
+	}
+	/* A control-plane timestamp (UTC with offset) in the browser's time, as the pages show dates */
+	function local(iso) {
+		var t = new Date(iso);
+		if (isNaN(t)) { return String(iso || "").replace("T", " ").slice(0, 19); }
+		var z = function (n) { return ("0" + n).slice(-2); };
+		return t.getFullYear() + "-" + z(t.getMonth() + 1) + "-" + z(t.getDate()) + " " + z(t.getHours()) + ":" + z(t.getMinutes()) + ":" + z(t.getSeconds());
+	}
+	function dur(a, b) {
+		var s = Math.max(0, Math.round((Date.parse(b.replace(" ", "T") + "Z") - Date.parse(a.replace(" ", "T") + "Z")) / 1000));
+		return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + (s % 60) + " s";
 	}
 function jobId(b) { return b.domain + "_" + b.source_system + "_" + (b.channel === "pull" ? "pull" : "upload"); }
 	/* One job per (domain, source, channel) that has run: console uploads and the C4C pull DAG */

@@ -75,6 +75,11 @@ sap.ui.define([
 				MessageToast.show(c.text("jr.af.notAirflow", [c.text("jr.orch." + job.orch)]));
 				return;
 			}
+			// A live run carries its Airflow address: open the run (or its task) there
+			if (run && /^https?:\/\//.test(run.logUrl || "")) {
+				window.open(run.logUrl + (task ? "/tasks/" + encodeURIComponent(task) : ""), "_blank", "noopener");
+				return;
+			}
 			var sPath = H.airflowPath(job, run, task),
 				fnRow = function (l, v) {
 					return new VBox({ items: [new Label({ text: l }), new Text({ textDirection: "LTR" }).setText(v).addStyleClass("repoioMono")] }).addStyleClass("sapUiTinyMarginBottom");

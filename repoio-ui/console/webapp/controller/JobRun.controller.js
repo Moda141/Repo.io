@@ -43,9 +43,11 @@ sap.ui.define([
 				st = latest.status === "running" && latest.runType === "permanent" ? "active" : latest.status,
 				next = "—";
 			if (j.cron) {
-				var hrs = { "c4c_customer_pull": 3, "erp_vendor_pull": 4 }[j.id] || 24, last = R.parse(all.filter(function (r) { return r.launched === "schedule"; })[0].start);
-				var d = new Date(last.getTime() + hrs * 3600e3);
-				while (d < this._now) { d = new Date(d.getTime() + hrs * 3600e3); }
+				// "*/15 * * * *" runs every 15 minutes; the sample jobs give their interval in hours
+				var every = /^\*\/(\d+) /.exec(j.cron), step = every ? Number(every[1]) * 60e3 : ({ "c4c_customer_pull": 3, "erp_vendor_pull": 4 }[j.id] || 24) * 3600e3,
+					sched = all.filter(function (r) { return r.launched === "schedule"; })[0] || all[0], last = R.parse(sched.start);
+				var d = new Date(last.getTime() + step);
+				while (d < this._now) { d = new Date(d.getTime() + step); }
 				d.setSeconds(0);
 				next = R.date(d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":00", lang);
 			}
