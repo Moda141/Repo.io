@@ -64,12 +64,22 @@ sap.ui.define([
 			this._chart.on("click", function (e) {
 				this.fireSelect({ name: e.name, dataIndex: e.dataIndex, seriesName: e.seriesName, data: e.data });
 			}.bind(this));
+			// one redraw once the size settles, not one per step of a resize (side navigation, window drag)
 			this._resizeId = ResizeHandler.register(this, function () {
-				if (this._chart) { this._chart.resize(); }
+				clearTimeout(this._resizeTimer);
+				this._resizeTimer = setTimeout(function () {
+					var d = this.getDomRef();
+					if (!this._chart || !d) { return; }
+					var w = d.clientWidth, h = d.clientHeight;
+					if (w === this._w && h === this._h) { return; }
+					this._w = w; this._h = h;
+					this._chart.resize();
+				}.bind(this), 150);
 			}.bind(this));
 		},
 
 		_dispose: function () {
+			clearTimeout(this._resizeTimer);
 			if (this._resizeId) { ResizeHandler.deregister(this._resizeId); this._resizeId = null; }
 			if (this._chart) { this._chart.dispose(); this._chart = null; }
 		},

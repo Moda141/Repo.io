@@ -2223,3 +2223,7 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 /* Production console (M4): the strip naming the milestone of a page whose data is not available yet */
 .repoioMainCol > .repoioPendingStrip { margin: 0; border-radius: 0; flex: none; }
 .repoioMainCol > .sapMNav { min-height: 0; }
+
+/* The side navigation opens and closes at once: its width animation re-laid out the whole page on every frame, which
+   lagged on pages with tables and charts. */
+.sapTntSideNavigation, .sapTntToolPageAside { transition: none !important; }

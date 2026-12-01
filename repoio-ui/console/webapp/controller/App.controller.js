@@ -75,8 +75,11 @@ sap.ui.define([
 			if (!window.ResizeObserver || !window.MutationObserver) { return; }
 			// The page title floats over the top of the scroll area, so a panel sticks just below it.
 			var measure = function (w) {
-					var t = w.parentElement && w.parentElement.querySelector(":scope > .sapFDynamicPageTitleWrapper"), top = t ? t.offsetHeight : 0;
-					w.style.setProperty("--repoioScrollH", Math.max(0, w.clientHeight - top) + "px");
+					var t = w.parentElement && w.parentElement.querySelector(":scope > .sapFDynamicPageTitleWrapper"), top = t ? t.offsetHeight : 0,
+						v = Math.max(0, w.clientHeight - top) + "px";
+					// only on a real change: setting it restyles the whole page (a width change, such as the side
+					// navigation opening, leaves the height alone)
+					if (w._repoioH !== v) { w._repoioH = v; w.style.setProperty("--repoioScrollH", v); }
 				},
 				oSize = new ResizeObserver(function (entries) {
 					entries.forEach(function (e) { measure(e.target._repoioWrapper || e.target); });
