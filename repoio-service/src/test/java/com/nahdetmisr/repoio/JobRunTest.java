@@ -9,7 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
- * Run now (openspec/changes/console-run-now): who may start a job and which jobs. Starting one in a real Airflow is
+ * Run now (openspec/changes/console-run-now) and the Airflow job and run lists (openspec/changes/raw-before-repository):
+ * who may start or list a job and which jobs. Starting one in a real Airflow is
  * checked by the trial e2e on the Docker stack.
  */
 @ExtendWith(DropwizardExtensionsSupport.class)
@@ -29,5 +30,20 @@ class JobRunTest {
     Http.Res none = steward.post("/api/v1/jobs/" + DAG + "/runs", Map.of("maxRecords", 100));
     assertThat(none.status()).isEqualTo(503);
     assertThat(none.body().path("code").asText()).isEqualTo("airflow_not_configured");
+  }
+
+  @Test
+  void onlyStewardsAndAdminsListJobsAndTheirRuns() {
+    int port = APP.getLocalPort();
+    Http requester = Fixtures.user(port, "REQUESTER");
+    Http steward = Fixtures.user(port, "STEWARD");
+    assertThat(requester.get("/api/v1/jobs").status()).isEqualTo(403);
+    assertThat(requester.get("/api/v1/jobs/" + DAG + "/runs").status()).isEqualTo(403);
+    assertThat(steward.get("/api/v1/jobs/some_other_dag/runs").status()).isEqualTo(400);
+    // no Airflow here: Data jobs falls back to the runs ingest recorded, and says why
+    Http.Res jobs = steward.get("/api/v1/jobs");
+    assertThat(jobs.status()).isEqualTo(503);
+    assertThat(jobs.body().path("code").asText()).isEqualTo("airflow_not_configured");
+    assertThat(steward.get("/api/v1/jobs/" + DAG + "/runs?limit=5").status()).isEqualTo(503);
   }
 }

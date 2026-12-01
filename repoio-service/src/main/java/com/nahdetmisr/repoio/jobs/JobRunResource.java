@@ -8,10 +8,12 @@ import com.nahdetmisr.repoio.auth.Role;
 import com.nahdetmisr.repoio.entities.Domains;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -24,12 +26,18 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 import org.jdbi.v3.core.Jdbi;
 
 /**
- * Starts a Repo.io pull DAG in Airflow from the console (openspec/changes/console-run-now). Stewards and admins only;
- * each run is audited. The Airflow address and API user come from the environment (Key Vault in production).
+ * Repo.io's DAGs in Airflow for Data jobs: starts a pull from the console (openspec/changes/console-run-now) and lists
+ * the DAGs and their runs as Airflow knows them, failed ones included (openspec/changes/raw-before-repository).
+ * Stewards and admins only; each start is audited. The Airflow address and API user come from the environment (Key
+ * Vault in production).
  */
 @Path("/api/v1/jobs")
 @Produces(MediaType.APPLICATION_JSON)
@@ -43,6 +51,15 @@ public class JobRunResource {
   public record RunInput(Integer maxRecords, Boolean turnOn) {}
 
   public record Run(String dagId, String dagRunId, Integer maxRecords, boolean turnedOn) {}
+
+  /** A Repo.io DAG: on or off, its schedule, the next run and its tags (domain:…, kind:…, source:…). */
+  public record Job(String dagId, String domain, boolean paused, String schedule, String nextRun, List<String> tags) {}
+
+  public record TaskState(String taskId, String state, String start, String end, Integer tryNumber) {}
+
+  /** One Airflow run: its state, when it was due and ran, how it started (scheduled, manual), its conf and tasks. */
+  public record AirflowRun(String dagRunId, String state, String runType, String runAfter, String start, String end,
+      JsonNode conf, List<TaskState> tasks) {}
 
   private final Jdbi jdbi;
   private final String airflow;
@@ -60,21 +77,70 @@ public class JobRunResource {
     this.password = password == null ? "" : password;
   }
 
+  @GET
+  public List<Job> jobs() {
+    configured();
+    String token = token();
+    List<Job> out = new ArrayList<>();
+    for (JsonNode d : call("GET", "/api/v2/dags?limit=100&order_by=dag_id", null, token).path("dags")) {
+      String id = d.path("dag_id").asText();
+      var m = DAG.matcher(id);
+      if (!m.matches() || !Domains.NAMES.contains(m.group(1))) {
+        continue;
+      }
+      List<String> tags = new ArrayList<>();
+      d.path("tags").forEach(t -> tags.add(t.isTextual() ? t.asText() : t.path("name").asText()));
+      out.add(new Job(id, m.group(1), d.path("is_paused").asBoolean(false), text(d, "timetable_description"),
+          text(d, "next_dagrun_run_after"), tags));
+    }
+    return out;
+  }
+
+  @GET
+  @Path("/{dagId}/runs")
+  public List<AirflowRun> runs(@PathParam("dagId") String dagId, @QueryParam("limit") Integer limit) {
+    repoioDag(dagId);
+    configured();
+    int n = limit == null ? 25 : Math.max(1, Math.min(100, limit));
+    String token = token();
+    String dagPath = "/api/v2/dags/" + URLEncoder.encode(dagId, StandardCharsets.UTF_8);
+    JsonNode runs = call("GET", dagPath + "/dagRuns?limit=" + n + "&order_by=-run_after", null, token).path("dag_runs");
+    // every task of these runs in one call; without them the runs still answer
+    Map<String, List<TaskState>> tasks = new LinkedHashMap<>();
+    if (runs.size() > 0) {
+      ObjectNode q = M.createObjectNode();
+      q.putArray("dag_ids").add(dagId);
+      var ids = q.putArray("dag_run_ids");
+      runs.forEach(r -> ids.add(r.path("dag_run_id").asText()));
+      q.put("page_limit", 1000);
+      try {
+        for (JsonNode t : call("POST", "/api/v2/dags/~/dagRuns/~/taskInstances/list", q, token).path("task_instances")) {
+          tasks.computeIfAbsent(t.path("dag_run_id").asText(), k -> new ArrayList<>()).add(new TaskState(t.path("task_id").asText(),
+              text(t, "state"), text(t, "start_date"), text(t, "end_date"), t.hasNonNull("try_number") ? t.path("try_number").asInt() : null));
+        }
+      } catch (ProblemException e) {
+        // the task states are a detail of the run list
+      }
+    }
+    List<AirflowRun> out = new ArrayList<>();
+    for (JsonNode r : runs) {
+      String id = r.path("dag_run_id").asText();
+      out.add(new AirflowRun(id, text(r, "state"), text(r, "run_type"), text(r, "run_after"), text(r, "start_date"),
+          text(r, "end_date"), r.path("conf").isObject() ? r.path("conf") : M.createObjectNode(), tasks.getOrDefault(id, List.of())));
+    }
+    return out;
+  }
+
   @POST
   @Path("/{dagId}/runs")
   public Response run(@PathParam("dagId") String dagId, RunInput in, @Context SecurityContext sc) {
-    var m = DAG.matcher(dagId == null ? "" : dagId);
-    if (!m.matches() || !Domains.NAMES.contains(m.group(1))) {
-      throw ProblemException.badRequest("not_a_repoio_dag", "Only Repo.io jobs can be started here: " + dagId);
-    }
+    repoioDag(dagId);
     Integer max = in == null ? null : in.maxRecords();
     if (max != null && max < 0) {
       throw ProblemException.badRequest("bad_max_records", "The number of records cannot be negative.");
     }
     boolean turnOn = in != null && Boolean.TRUE.equals(in.turnOn());
-    if (airflow.isEmpty()) {
-      throw new ProblemException(503, "airflow_not_configured", "Airflow is not configured for this service (REPOIO_AIRFLOW_API_URL).");
-    }
+    configured();
     String token = token();
     String dagPath = "/api/v2/dags/" + URLEncoder.encode(dagId, StandardCharsets.UTF_8);
     JsonNode dag = call("GET", dagPath, null, token);
@@ -98,6 +164,24 @@ public class JobRunResource {
     jdbi.useHandle(h -> h.createUpdate("INSERT INTO config_event (actor, kind, target, action, detail) VALUES (:a, 'job', :t, 'run', :d)")
         .bind("a", who).bind("t", dagId).bind("d", detail).execute());
     return Response.status(201).entity(new Run(dagId, run.path("dag_run_id").asText(), max != null && max > 0 ? max : null, wasPaused)).build();
+  }
+
+  /** Only Repo.io DAGs: &lt;domain&gt;__&lt;repository&gt;__&lt;kind&gt;__&lt;name&gt; with a domain of the enum. */
+  private static void repoioDag(String dagId) {
+    var m = DAG.matcher(dagId == null ? "" : dagId);
+    if (!m.matches() || !Domains.NAMES.contains(m.group(1))) {
+      throw ProblemException.badRequest("not_a_repoio_dag", "Only Repo.io jobs are served here: " + dagId);
+    }
+  }
+
+  private void configured() {
+    if (airflow.isEmpty()) {
+      throw new ProblemException(503, "airflow_not_configured", "Airflow is not configured for this service (REPOIO_AIRFLOW_API_URL).");
+    }
+  }
+
+  private static String text(JsonNode n, String field) {
+    return n.hasNonNull(field) ? n.path(field).asText() : null;
   }
 
   /** A JWT from Airflow's auth endpoint (with every user an admin on local Docker, any credentials do). */

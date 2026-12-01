@@ -310,7 +310,72 @@ paths:
             application/json:
               schema: {type: object}
         '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/jobs:
+    get:
+      tags: [jobs]
+      operationId: listJobs
+      description: >-
+        Repo.io's DAGs in Airflow (ADR-0005 ids) for Data jobs: on or off, schedule, next run, tags
+        (openspec/changes/raw-before-repository). Stewards and admins. 503 when Airflow is not configured or does not answer.
+      responses:
+        '200':
+          description: The DAGs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dagId: {type: string}
+                    domain: {$ref: '#/components/schemas/Domain'}
+                    paused: {type: boolean}
+                    schedule: {type: [string, 'null']}
+                    nextRun: {type: [string, 'null'], format: date-time}
+                    tags: {type: array, items: {type: string}}
+        '403': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
   /api/v1/jobs/{dagId}/runs:
+    get:
+      tags: [jobs]
+      operationId: listJobRuns
+      description: >-
+        The latest Airflow runs of a Repo.io DAG, failed ones included, with the state of each task
+        (openspec/changes/raw-before-repository). Stewards and admins. 503 when Airflow is not configured or does not answer.
+      parameters:
+        - {name: dagId, in: path, required: true, description: '<domain>__<repository>__<kind>__<name> (ADR-0005).', schema: {type: string}}
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+      responses:
+        '200':
+          description: Newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    dagRunId: {type: string}
+                    state: {type: [string, 'null'], description: 'queued, running, success or failed'}
+                    runType: {type: [string, 'null'], description: 'scheduled, manual, backfill or asset_triggered'}
+                    runAfter: {type: [string, 'null'], format: date-time}
+                    start: {type: [string, 'null'], format: date-time}
+                    end: {type: [string, 'null'], format: date-time}
+                    conf: {type: object}
+                    tasks:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          taskId: {type: string}
+                          state: {type: [string, 'null']}
+                          start: {type: [string, 'null'], format: date-time}
+                          end: {type: [string, 'null'], format: date-time}
+                          tryNumber: {type: [integer, 'null']}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
     post:
       tags: [jobs]
       operationId: runJob
