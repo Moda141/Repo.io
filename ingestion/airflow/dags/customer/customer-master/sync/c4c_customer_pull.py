@@ -74,7 +74,7 @@ def c4c_customer_pull():
     def _read(since: str, started: str, skip: int, batch: str, limit: int | None, dsn: str) -> dict:
         import psycopg
         from confluent_kafka import Producer
-        from repoio_ingest.c4c import account_fields, ca_bundle, collection_pages, odata_root
+        from repoio_ingest.c4c import ca_bundle, collection_pages, odata_root
         from repoio_ingest.raw import RowError, add_progress, envelope, note, record_fields
 
         # The tenant address, the service root or a pasted collection URL all work.
@@ -123,12 +123,12 @@ def c4c_customer_pull():
             now = datetime.now(timezone.utc).isoformat()
             failures: list[str] = []
             for n, it in enumerate(items, start=next_skip - len(items) + 1):
-                rec, every = account_fields(it)
+                rec = {k: v for k, v in it.items() if k != "__metadata" and not isinstance(v, dict) and v not in (None, "")}
                 sid = str(rec.get("ObjectID") or "").strip()
                 if not sid:
                     errors.append(RowError(n, None, "ObjectID", "The account has no ObjectID.", "الحساب بدون ObjectID."))
                     continue
-                note(fields, every)  # empty fields too: every column of the account shows in Tables
+                note(fields, rec)
                 m = envelope(SOURCE, sid, rec, batch, "pull", now, "customer")
                 p.produce("raw.customer", key=m["sourceKey"].encode(), value=json.dumps(m, ensure_ascii=False).encode(),
                           on_delivery=lambda e, _m: failures.append(str(e)) if e else None)
