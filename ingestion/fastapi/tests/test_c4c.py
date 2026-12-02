@@ -1,6 +1,6 @@
 import pytest
 
-from repoio_ingest.c4c import odata_root
+from repoio_ingest.c4c import account_fields, odata_root
 
 ROOT = "https://my355841.crm.ondemand.com/sap/c4c/odata/v1/c4codataapi"
 
@@ -113,3 +113,13 @@ def test_a_pull_resumes_where_it_stopped():
     rest = [i["ObjectID"] for _, items in collection_pages(src.get, ROOT, "CorporateAccountCollection", "x", 1000,
                                                            skip=resume) for i in items]
     assert rest == src.ids[1000:]
+
+
+def test_every_field_of_an_account_is_listed_but_raw_keeps_only_values():
+    # The shape of one CorporateAccountCollection item (test values)
+    item = {"__metadata": {"uri": "x", "type": "c4codata.CorporateAccount"}, "ObjectID": "00163E", "Name": "Test account",
+            "Fax": "", "Email": None, "BlockedFlag": False, "CorporateAccountAddress": {"__deferred": {"uri": "y"}}}
+    rec, fields = account_fields(item)
+    assert rec == {"ObjectID": "00163E", "Name": "Test account", "BlockedFlag": False}
+    assert set(fields) == {"ObjectID", "Name", "Fax", "Email", "BlockedFlag"}
+

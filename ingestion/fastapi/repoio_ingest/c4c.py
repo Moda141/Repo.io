@@ -93,3 +93,14 @@ def record_limit(value) -> int | None:
     if n < 0:
         raise ValueError("The number of records cannot be negative.")
     return n or None
+
+
+def account_fields(item: dict) -> tuple[dict, dict]:
+    """One OData account → (the record raw keeps, every field it has).
+
+    The record drops empty values, so raw stays small. The field list keeps them, so a column that is empty in every
+    account read still shows in Tables and Data sync, at 0 % filled. Neither keeps `__metadata` or a navigation property
+    (`{"__deferred": …}`): that is a link to another collection, such as the addresses, not a column of the account."""
+    fields = {k: v for k, v in item.items() if k != "__metadata" and not isinstance(v, (dict, list))}
+    return {k: v for k, v in fields.items() if v not in (None, "")}, fields
+
