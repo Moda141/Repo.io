@@ -236,7 +236,9 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 								repo: k, status: f.status === "deployed" ? "deployed" : f.deployedAt ? "changed" : "draft", interval: f.sourceSystem === "c4c" ? "15m" : "upload", owner: f.createdBy,
 								changed: minute(f.updatedAt), job: "", lastRun: b ? minute(b.submitted_at) : "",
 								lastState: b ? (b.status === "failed" ? "failed" : b.status === "running" ? "running" : b.rejected_rows ? "succeededWithFailures" : "succeeded") : "",
-								objects: [{ id: obj, source: obj, entity: f.domain, load: f.sourceSystem === "c4c" ? "delta" : "initial", truncate: false, projection: true, filters: [],
+								objects: [{ id: obj, source: obj, entity: f.domain, load: f.sourceSystem === "c4c" ? "delta" : "initial", truncate: false, projection: true,
+									// the flow's saved filters (p1-trial): kept through edits and deploy
+									filters: (f.filters || []).map(function (x) { return { col: x.col, op: x.op, val: x.val, val2: x.val2 || "" }; }),
 									mapping: Object.assign({}, f.mapping), last: {}, rows: b ? b.total_rows : null, keyField: f.keyField }] });
 						});
 					});
@@ -811,7 +813,8 @@ body = { type: type, repository: repoName(d), priority: "Medium", payload: type 
 		/* Save a Data sync flow (one source object per flow), then optionally deploy it */
 		saveFlow: function (f, deploy) {
 			var D = C.getModel("data").getProperty("/repos") || {}, repo = D[f.repo] || {}, o = f.objects[0] || {},
-				body = { repositoryId: repo.apiId, name: f.en || f.ar, sourceSystem: String(o.source || "").split(".").slice(1).join("."), keyField: o.keyField || null, mapping: o.mapping || {} };
+				body = { repositoryId: repo.apiId, name: f.en || f.ar, sourceSystem: String(o.source || "").split(".").slice(1).join("."), keyField: o.keyField || null, mapping: o.mapping || {},
+					filters: (o.filters || []).map(function (x) { return { col: x.col, op: x.op, val: String(x.val || ""), val2: x.op === "between" ? String(x.val2 || "") : null }; }) };
 			var save = f.apiId ? api.put("api/v1/flows/" + f.apiId, body) : api.post("api/v1/flows", body);
 			return save.then(function (r) {
 				return deploy ? api.post("api/v1/flows/" + r.body.id + "/deploy", {}) : r;
