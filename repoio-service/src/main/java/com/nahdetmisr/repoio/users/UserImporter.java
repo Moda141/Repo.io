@@ -29,8 +29,12 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
  */
 public class UserImporter {
   public static final List<String> COLUMNS = List.of("employee_id", "name_ar", "name_en", "email", "job_title_en",
-      "job_title_ar", "team_id", "manager_email");
-  private static final Set<String> OPTIONAL = Set.of("manager_email");
+      "job_title_ar", "team_id", "manager_email", "mobile");
+  /** Columns a file may leave out; the others must be in the header (p1-trial: the template says which are required). */
+  public static final Set<String> OPTIONAL = Set.of("manager_email", "mobile", "job_title_en", "job_title_ar", "team_id");
+  /** Values every row must have: an employee ID, a name (Arabic or English) and the e-mail. */
+  public static final List<String> REQUIRED = List.of("employee_id", "name_ar or name_en", "email");
+  private static final Pattern MOBILE = Pattern.compile("^\\+?[0-9][0-9 \\-]{6,18}[0-9]$");
   private static final int MAX_ROWS = 5000;
   private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
@@ -78,33 +82,9 @@ public class UserImporter {
       int line = i + 1;
       String email = v.getOrDefault("email", "").toLowerCase(Locale.ROOT);
       String emp = v.getOrDefault("employee_id", "");
-      List<FieldError> errs = new ArrayList<>();
-      if (emp.isEmpty()) {
-        errs.add(err("employee_id", "required", "Employee ID is required.", "رقم الموظف مطلوب."));
-      }
-      if (v.getOrDefault("name_ar", "").isEmpty() && v.getOrDefault("name_en", "").isEmpty()) {
-        errs.add(err("name_ar", "required", "Enter the name in Arabic or English.", "أدخل الاسم بالعربية أو الإنجليزية."));
-      }
-      if (!EMAIL.matcher(email).matches()) {
-        errs.add(err("email", "format", "Enter a valid e-mail address.", "اكتب بريدًا إلكترونيًا صحيحًا."));
-      }
-      String mgr = v.getOrDefault("manager_email", "");
-      if (!mgr.isEmpty() && !EMAIL.matcher(mgr).matches()) {
-        errs.add(err("manager_email", "format", "Enter a valid manager e-mail address.",
-            "اكتب بريد المدير الإلكتروني بشكل صحيح."));
-      }
-      if (!email.isEmpty() && (existing.contains(email) || !seen.add(email))) {
-        errs.add(err("email", "duplicate", "This e-mail is already a user or appears twice in the file.",
-            "هذا البريد مستخدم بالفعل أو مكرر في الملف."));
-      }
-      if (!emp.isEmpty() && (existing.contains("emp:" + emp) || !seen.add("emp:" + emp))) {
-        errs.add(err("employee_id", "duplicate", "This employee ID already exists or appears twice in the file.",
-            "رقم الموظف موجود بالفعل أو مكرر في الملف."));
-      }
+      List<FieldError> errs = check(v, email, emp, existing, seen);
       if (errs.isEmpty()) {
-        toCreate.add(new NewUser(email, email, blankToNull(v.get("name_en")), blankToNull(v.get("name_ar")), emp,
-            blankToNull(v.get("job_title_en")), blankToNull(v.get("job_title_ar")), blankToNull(v.get("team_id")),
-            blankToNull(mgr)));
+        toCreate.add(toUser(v, email, emp));
         toCreateIndex.add(results.size());
         results.add(new RowResult(line, email, "ready", List.of(), null, null));
       } else {
@@ -126,6 +106,68 @@ public class UserImporter {
     }
     int valid = toCreate.size();
     return new Report(commit && valid > 0, results.size(), valid, results.size() - valid, results);
+  }
+
+  /** The checks of one row, for the import and for the Create user form alike. */
+  private static List<FieldError> check(Map<String, String> v, String email, String emp, Set<String> existing, Set<String> seen) {
+    List<FieldError> errs = new ArrayList<>();
+    if (emp.isEmpty()) {
+      errs.add(err("employee_id", "required", "Employee ID is required.", "رقم الموظف مطلوب."));
+    }
+    if (v.getOrDefault("name_ar", "").isEmpty() && v.getOrDefault("name_en", "").isEmpty()) {
+      errs.add(err("name_ar", "required", "Enter the name in Arabic or English.", "أدخل الاسم بالعربية أو الإنجليزية."));
+    }
+    if (!EMAIL.matcher(email).matches()) {
+      errs.add(err("email", "format", "Enter a valid e-mail address.", "اكتب بريدًا إلكترونيًا صحيحًا."));
+    }
+    String mgr = v.getOrDefault("manager_email", "");
+    if (!mgr.isEmpty() && !EMAIL.matcher(mgr).matches()) {
+      errs.add(err("manager_email", "format", "Enter a valid manager e-mail address.",
+          "اكتب بريد المدير الإلكتروني بشكل صحيح."));
+    }
+    if (!email.isEmpty() && (existing.contains(email) || !seen.add(email))) {
+      errs.add(err("email", "duplicate", "This e-mail is already a user or appears twice in the file.",
+          "هذا البريد مستخدم بالفعل أو مكرر في الملف."));
+    }
+    if (!emp.isEmpty() && (existing.contains("emp:" + emp) || !seen.add("emp:" + emp))) {
+      errs.add(err("employee_id", "duplicate", "This employee ID already exists or appears twice in the file.",
+          "رقم الموظف موجود بالفعل أو مكرر في الملف."));
+    }
+    String mobile = v.getOrDefault("mobile", "");
+    if (!mobile.isEmpty() && !MOBILE.matcher(mobile).matches()) {
+      errs.add(err("mobile", "format", "Enter the mobile number with digits only (a leading + is allowed).",
+          "اكتب رقم الموبايل بالأرقام فقط (يمكن أن يبدأ بـ +)."));
+    }
+    return errs;
+  }
+
+  private static NewUser toUser(Map<String, String> v, String email, String emp) {
+    return new NewUser(email, email, blankToNull(v.get("name_en")), blankToNull(v.get("name_ar")), emp,
+        blankToNull(v.get("job_title_en")), blankToNull(v.get("job_title_ar")), blankToNull(v.get("team_id")),
+        blankToNull(v.get("manager_email")), blankToNull(v.get("mobile")));
+  }
+
+  /**
+   * One user from the Create user form (p1-trial): the same checks as an import row; the account gets a one-time
+   * temporary password that must be changed at the first sign-in (ADR-0026 §4).
+   */
+  public RowResult createOne(Map<String, String> values, String byAdmin) {
+    Map<String, String> v = new HashMap<>();
+    values.forEach((k, x) -> v.put(k, x == null ? "" : x.trim()));
+    String email = v.getOrDefault("email", "").toLowerCase(Locale.ROOT);
+    String emp = v.getOrDefault("employee_id", "");
+    List<FieldError> errs = check(v, email, emp, users.existingKeys(), new HashSet<>());
+    if (!errs.isEmpty()) {
+      return new RowResult(1, email.isEmpty() ? null : email, "error", errs, null, null);
+    }
+    NewUser n = toUser(v, email, emp);
+    String temp = hasher.temporaryPassword();
+    UUID id = users.jdbi().inTransaction(h -> {
+      UUID created = users.create(h, n, "manual", hasher.hash(temp), EnumSet.noneOf(com.nahdetmisr.repoio.auth.Role.class));
+      users.audit(h, n.username(), created, "create", true, "created by " + byAdmin, null);
+      return created;
+    });
+    return new RowResult(1, email, "created", List.of(), id, temp);
   }
 
   private static FieldError err(String col, String rule, String en, String ar) {

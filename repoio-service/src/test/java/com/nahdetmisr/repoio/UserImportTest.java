@@ -120,4 +120,33 @@ class UserImportTest {
     assertThat(admin.put("/api/v1/users/" + id + "/roles", Map.of("roles", List.of("STEWARD"))).status())
         .isEqualTo(409);
   }
+
+  /** p1-trial: the Create user form gives the account a temporary password, to change at the first sign-in. */
+  @Test
+  void aUserCreatedInTheFormSignsInWithATemporaryPassword() {
+    String t = UUID.randomUUID().toString().substring(0, 8);
+    Http admin = Fixtures.admin(APP.getLocalPort());
+    Http.Res bad = admin.post("/api/v1/users", Map.of("employee_id", "M-" + t, "name_en", "Form User", "email",
+        "form." + t + "@example.com", "mobile", "call me"));
+    assertThat(bad.status()).isEqualTo(400);
+    assertThat(bad.body().toString()).contains("mobile");
+    Http.Res r = admin.post("/api/v1/users", Map.of("employee_id", "M-" + t, "name_en", "Form User", "name_ar", "مستخدم",
+        "email", "form." + t + "@example.com", "mobile", "+20 100 123 4567"));
+    assertThat(r.status()).as(String.valueOf(r.body())).isEqualTo(201);
+    String temp = r.body().path("temporaryPassword").asText();
+    assertThat(temp).hasSize(16);
+    assertThat(r.body().path("user").path("mobile").asText()).isEqualTo("+20 100 123 4567");
+    assertThat(r.body().path("user").path("source").asText()).isEqualTo("manual");
+    Http.Res in = new Http(APP.getLocalPort()).signIn("form." + t + "@example.com", temp);
+    assertThat(in.status()).isEqualTo(200);
+    assertThat(in.body().path("mustChangePassword").asBoolean()).isTrue();
+    String id = r.body().path("user").path("id").asText();
+    assertThat(admin.put("/api/v1/users/" + id + "/roles", Map.of("roles", List.of("STEWARD"))).status()).isEqualTo(200);
+    JsonNode hist = admin.get("/api/v1/users/" + id + "/history").body();
+    assertThat(hist.toString()).contains("\"create\"").contains("\"roles\"").contains("\"signin\"");
+    assertThat(admin.post("/api/v1/users", Map.of("employee_id", "M-" + t, "name_en", "Again", "email", "form." + t + "@example.com"))
+        .status()).isEqualTo(400);
+    Http steward = Fixtures.user(APP.getLocalPort(), "STEWARD");
+    assertThat(steward.post("/api/v1/users", Map.of("employee_id", "X", "name_en", "X", "email", "x@example.com")).status()).isEqualTo(403);
+  }
 }

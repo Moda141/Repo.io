@@ -111,13 +111,72 @@ paths:
             application/json:
               schema: {type: array, items: {$ref: '#/components/schemas/User'}}
         '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [users]
+      operationId: createUser
+      description: |
+        ADMIN only (p1-trial). The Create user form: one user, checked like an import row. Required: employee_id, an
+        e-mail, and name_ar or name_en. The account gets a one-time temporary password, returned once, that must be
+        changed at the first sign-in (ADR-0026).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                employee_id: {type: string}
+                name_ar: {type: string}
+                name_en: {type: string}
+                email: {type: string, format: email}
+                mobile: {type: string, description: 'Digits, spaces or dashes, with an optional leading +.'}
+                job_title_en: {type: string}
+                job_title_ar: {type: string}
+                team_id: {type: string}
+                manager_email: {type: string, format: email}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: {$ref: '#/components/schemas/User'}
+                  temporaryPassword: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/users/{id}/history:
+    get:
+      tags: [users]
+      operationId: userHistory
+      description: ADMIN only. A user's sign-ins, password changes and resets, creation and role changes, newest first (at most 200).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: History.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    at: {type: string, format: date-time}
+                    event: {type: string, enum: [signin, signout, password_change, password_reset, bootstrap, import, create, roles]}
+                    success: {type: boolean}
+                    detail: {type: [string, 'null']}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /api/v1/users/import:
     post:
       tags: [users]
       operationId: importUsers
       description: |
         ADMIN only. Body: the users template as Excel (.xlsx, first sheet) or CSV. Columns: employee_id, name_ar,
-        name_en, email, job_title_en, job_title_ar, team_id, manager_email (optional). Every row is validated first;
+        name_en, email, job_title_en, job_title_ar, team_id, manager_email, mobile. Required in every row:
+        employee_id, email and name_ar or name_en; the other columns are optional. Every row is validated first;
         with commit=false (default) nothing is created. With commit=true the valid rows are created and each gets a
         one-time temporary password, returned once in this response.
       parameters:
@@ -334,6 +393,39 @@ paths:
                     nextRun: {type: [string, 'null'], format: date-time}
                     tags: {type: array, items: {type: string}}
         '403': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/jobs/{dagId}/runs/{runId}/stop:
+    post:
+      tags: [jobs]
+      operationId: stopJobRun
+      description: Stops a running or queued Airflow run of a Repo.io DAG (marked failed). Stewards and admins; audited.
+      parameters:
+        - {name: dagId, in: path, required: true, schema: {type: string}}
+        - {name: runId, in: path, required: true, description: The Airflow run id., schema: {type: string}}
+      responses:
+        '204': {description: Stopped.}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/jobs/{dagId}/pause:
+    post:
+      tags: [jobs]
+      operationId: pauseJob
+      description: Turns a Repo.io DAG's schedule off (paused true) or on (false) in Airflow. Stewards and admins; audited.
+      parameters:
+        - {name: dagId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [paused], properties: {paused: {type: boolean}}}
+      responses:
+        '200': {description: The job with its new state.}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
   /api/v1/jobs/{dagId}/runs:
     get:
@@ -975,6 +1067,7 @@ components:
         displayNameAr: {type: [string, 'null']}
         employeeId: {type: [string, 'null']}
         teamId: {type: [string, 'null']}
+        mobile: {type: [string, 'null']}
         roles: {type: array, items: {$ref: '#/components/schemas/Role'}}
         source: {type: string, enum: [bootstrap, import, manual]}
         active: {type: boolean}

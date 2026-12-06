@@ -17,7 +17,7 @@ import org.jdbi.v3.core.Jdbi;
 /** Users, roles and the sign-in audit in the control plane. */
 public class UserStore {
   private static final String COLS = "u.id, u.username, u.email, u.display_name, u.display_name_ar, u.employee_id, "
-      + "u.job_title_en, u.job_title_ar, u.team_id, u.manager_email, u.source, u.password_hash, "
+      + "u.job_title_en, u.job_title_ar, u.team_id, u.manager_email, u.mobile, u.source, u.password_hash, "
       + "u.must_change_password, u.active, u.last_sign_in_at";
 
   private final Jdbi jdbi;
@@ -67,12 +67,12 @@ public class UserStore {
   public UUID create(Handle h, NewUser n, String source, String passwordHash, Set<Role> roles) {
     UUID id = UUID.randomUUID();
     h.createUpdate("INSERT INTO app_user (id, username, email, display_name, display_name_ar, employee_id, "
-            + "job_title_en, job_title_ar, team_id, manager_email, source, password_hash, must_change_password) "
-            + "VALUES (:id, :username, :email, :dn, :dnAr, :emp, :jtEn, :jtAr, :team, :mgr, :source, :hash, TRUE)")
+            + "job_title_en, job_title_ar, team_id, manager_email, mobile, source, password_hash, must_change_password) "
+            + "VALUES (:id, :username, :email, :dn, :dnAr, :emp, :jtEn, :jtAr, :team, :mgr, :mobile, :source, :hash, TRUE)")
         .bind("id", id).bind("username", n.username().toLowerCase()).bind("email", n.email())
         .bind("dn", n.displayName()).bind("dnAr", n.displayNameAr()).bind("emp", n.employeeId())
         .bind("jtEn", n.jobTitleEn()).bind("jtAr", n.jobTitleAr()).bind("team", n.teamId())
-        .bind("mgr", n.managerEmail()).bind("source", source).bind("hash", passwordHash).execute();
+        .bind("mgr", n.managerEmail()).bind("mobile", n.mobile()).bind("source", source).bind("hash", passwordHash).execute();
     for (Role r : roles) {
       h.createUpdate("INSERT INTO user_role (user_id, role) VALUES (:id, :role)").bind("id", id)
           .bind("role", r.name()).execute();
@@ -132,7 +132,7 @@ public class UserStore {
     return new User(rs.getObject("id", UUID.class), rs.getString("username"), rs.getString("email"),
         rs.getString("display_name"), rs.getString("display_name_ar"), rs.getString("employee_id"),
         rs.getString("job_title_en"), rs.getString("job_title_ar"), rs.getString("team_id"),
-        rs.getString("manager_email"), rs.getString("source"), rs.getString("password_hash"),
+        rs.getString("manager_email"), rs.getString("mobile"), rs.getString("source"), rs.getString("password_hash"),
         rs.getBoolean("must_change_password"), rs.getBoolean("active"),
         rs.getObject("last_sign_in_at", OffsetDateTime.class), EnumSet.noneOf(Role.class));
   }
@@ -146,7 +146,7 @@ public class UserStore {
 
   private static User copy(User u, Set<Role> roles) {
     return new User(u.id(), u.username(), u.email(), u.displayName(), u.displayNameAr(), u.employeeId(),
-        u.jobTitleEn(), u.jobTitleAr(), u.teamId(), u.managerEmail(), u.source(), u.passwordHash(),
+        u.jobTitleEn(), u.jobTitleAr(), u.teamId(), u.managerEmail(), u.mobile(), u.source(), u.passwordHash(),
         u.mustChangePassword(), u.active(), u.lastSignInAt(), roles);
   }
 }

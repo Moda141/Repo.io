@@ -36,7 +36,7 @@ public class BootstrapAdmin {
           + "use at least 12 characters and not 'admin'. The password 'admin' is for local Docker only.");
     }
     users.jdbi().useTransaction(h -> {
-      var id = users.create(h, new NewUser("admin", null, "Administrator", "المسؤول", null, null, null, null, null),
+      var id = users.create(h, new NewUser("admin", null, "Administrator", "المسؤول", null, null, null, null, null, null),
           "bootstrap", hasher.hash(password), EnumSet.of(Role.ADMIN));
       users.audit(h, "admin", id, "bootstrap", true, "first account created", null);
     });

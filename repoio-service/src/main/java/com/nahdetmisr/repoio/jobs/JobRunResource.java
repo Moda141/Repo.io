@@ -166,6 +166,55 @@ public class JobRunResource {
     return Response.status(201).entity(new Run(dagId, run.path("dag_run_id").asText(), max != null && max > 0 ? max : null, wasPaused)).build();
   }
 
+  public record PauseInput(Boolean paused) {}
+
+  /** Stops a running or queued run: Airflow marks it failed and stops its tasks (openspec/changes/p1-trial). */
+  @POST
+  @Path("/{dagId}/runs/{runId}/stop")
+  public Response stop(@PathParam("dagId") String dagId, @PathParam("runId") String runId, @Context SecurityContext sc) {
+    repoioDag(dagId);
+    configured();
+    if (runId == null || runId.isBlank() || runId.length() > 250) {
+      throw ProblemException.badRequest("bad_run", "Name the Airflow run to stop.");
+    }
+    String token = token();
+    String runPath = "/api/v2/dags/" + URLEncoder.encode(dagId, StandardCharsets.UTF_8) + "/dagRuns/"
+        + URLEncoder.encode(runId, StandardCharsets.UTF_8).replace("+", "%20");
+    JsonNode run = call("GET", runPath, null, token);
+    String state = run.path("state").asText();
+    if (!"running".equals(state) && !"queued".equals(state)) {
+      throw ProblemException.conflict("run_finished", "The run has already finished (" + state + ").");
+    }
+    call("PATCH", runPath + "?update_mask=state", M.createObjectNode().put("state", "failed"), token);
+    audit(sc, dagId, "stop", runId);
+    return Response.noContent().build();
+  }
+
+  /** Turns a job's schedule off or on in Airflow. */
+  @POST
+  @Path("/{dagId}/pause")
+  public Job pause(@PathParam("dagId") String dagId, PauseInput in, @Context SecurityContext sc) {
+    repoioDag(dagId);
+    configured();
+    if (in == null || in.paused() == null) {
+      throw ProblemException.badRequest("bad_pause", "Say whether the job is paused (true) or running on its schedule (false).");
+    }
+    String token = token();
+    String dagPath = "/api/v2/dags/" + URLEncoder.encode(dagId, StandardCharsets.UTF_8);
+    JsonNode d = call("PATCH", dagPath + "?update_mask=is_paused", M.createObjectNode().put("is_paused", in.paused()), token);
+    audit(sc, dagId, in.paused() ? "pause" : "resume", null);
+    List<String> tags = new ArrayList<>();
+    d.path("tags").forEach(t -> tags.add(t.isTextual() ? t.asText() : t.path("name").asText()));
+    return new Job(dagId, dagId.substring(0, dagId.indexOf("__")), d.path("is_paused").asBoolean(in.paused()),
+        text(d, "timetable_description"), text(d, "next_dagrun_run_after"), tags);
+  }
+
+  private void audit(SecurityContext sc, String dagId, String action, String detail) {
+    String who = sc.getUserPrincipal().getName();
+    jdbi.useHandle(h -> h.createUpdate("INSERT INTO config_event (actor, kind, target, action, detail) VALUES (:a, 'job', :t, :x, :d)")
+        .bind("a", who).bind("t", dagId).bind("x", action).bind("d", detail).execute());
+  }
+
   /** Only Repo.io DAGs: &lt;domain&gt;__&lt;repository&gt;__&lt;kind&gt;__&lt;name&gt; with a domain of the enum. */
   private static void repoioDag(String dagId) {
     var m = DAG.matcher(dagId == null ? "" : dagId);

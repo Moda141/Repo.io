@@ -19,9 +19,11 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -78,6 +80,34 @@ public class UserResource {
     return importer.run(body, excel, commit, sc.getUserPrincipal().getName());
   }
 
+  /** The Create user form (p1-trial): checked like an import row; the answer carries the one-time temporary password. */
+  @POST
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response create(Map<String, String> body, @Context SecurityContext sc) {
+    if (body == null) {
+      throw ProblemException.badRequest("empty_user", "Send the new user's values.");
+    }
+    UserImporter.RowResult r = importer.createOne(body, sc.getUserPrincipal().getName());
+    if (!"created".equals(r.status())) {
+      return Response.status(400).type("application/problem+json").entity(Map.of("status", 400, "code", "invalid_user",
+          "detail", r.errors().stream().map(e -> e.message()).collect(java.util.stream.Collectors.joining(" ")), "errors", r.errors())).build();
+    }
+    return Response.status(201).entity(Map.of("user", users.byId(r.userId()).orElseThrow(), "temporaryPassword", r.temporaryPassword())).build();
+  }
+
+  public record HistoryEntry(java.time.OffsetDateTime at, String event, boolean success, String detail) {}
+
+  /** A user's history: sign-ins, password changes and resets, creation and role changes (newest first). */
+  @GET
+  @Path("/{id}/history")
+  public List<HistoryEntry> history(@PathParam("id") UUID id) {
+    users.byId(id).orElseThrow(() -> ProblemException.notFound("No such user."));
+    return users.jdbi().withHandle(h -> h.createQuery("SELECT at, event, success, detail FROM auth_event WHERE user_id = :id "
+            + "ORDER BY at DESC LIMIT 200").bind("id", id)
+        .map((rs, ctx) -> new HistoryEntry(rs.getObject("at", java.time.OffsetDateTime.class), rs.getString("event"),
+            rs.getBoolean("success"), rs.getString("detail"))).list());
+  }
+
   @PUT
   @Path("/{id}/roles")
   @Consumes(MediaType.APPLICATION_JSON)
@@ -92,6 +122,7 @@ public class UserResource {
       throw ProblemException.conflict("last_admin_guard", "You cannot remove your own administrator role.");
     }
     users.setRoles(id, roles);
+    users.audit(u.username(), id, "roles", true, "roles " + (roles.isEmpty() ? "none" : roles.toString()) + " by " + me.getName(), null);
     return users.byId(id).orElseThrow();
   }
 
