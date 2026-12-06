@@ -5,6 +5,7 @@ URL copied from a browser with its query — and returns the service root the DA
 """
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit, urlunsplit
 
 DEFAULT_SERVICE = "/sap/c4c/odata/v1/c4codataapi"
@@ -93,3 +94,28 @@ def record_limit(value) -> int | None:
     if n < 0:
         raise ValueError("The number of records cannot be negative.")
     return n or None
+
+
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+# C4C's change time and this machine's clock are not the same clock: each window starts a little earlier. Reading an
+# account twice is harmless (same source key, golden stays one record); missing one is not.
+OVERLAP = timedelta(minutes=2)
+
+
+def pull_window(last_full_start: datetime | None, open_run: tuple | None) -> dict:
+    """Where a pull starts, from the control plane (V14, ingest_batch), never from Airflow Variables.
+
+    last_full_start: when the last complete, uncapped pull started (its batch's submitted_at), or None.
+    open_run: (batch id, pull_since, pull_skip) of the newest uncapped pull that started after it and did not finish
+    (failed or stopped), or None. Such a run is continued with its own window and batch, from the page it reached.
+    """
+    if open_run and open_run[1] is not None:
+        batch, since, skip = open_run
+        return {"resume": True, "batch": str(batch), "since": since, "skip": int(skip or 0)}
+    since = (last_full_start - OVERLAP) if last_full_start else EPOCH
+    return {"resume": False, "batch": None, "since": since, "skip": 0}
+
+
+def odata_time(t: datetime) -> str:
+    """A datetimeoffset literal in UTC, as C4C's $filter expects."""
+    return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

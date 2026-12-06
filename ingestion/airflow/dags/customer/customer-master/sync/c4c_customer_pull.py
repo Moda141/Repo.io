@@ -17,10 +17,8 @@ from datetime import datetime, timedelta, timezone
 
 import pendulum
 import requests
-from airflow.sdk import Param, Variable, dag, get_current_context, task
+from airflow.sdk import Param, dag, get_current_context, task
 
-WATERMARK = "c4c_customer_pull_watermark"
-RESUME = "c4c_customer_pull_resume"
 DAG_ID = "customer__customer-master__sync__c4c_customer_pull"
 SOURCE = "c4c"
 
@@ -35,7 +33,7 @@ def c4c_customer_pull():
     @task
     def pull() -> dict:
         import psycopg
-        from repoio_ingest.c4c import record_limit
+        from repoio_ingest.c4c import pull_window, record_limit
         from repoio_ingest.raw import fail_batch, start_batch
 
         dsn = os.environ.get("REPOIO_DB_DSN", "")
@@ -50,31 +48,51 @@ def c4c_customer_pull():
         run_url = (os.environ.get("REPOIO_AIRFLOW_URL", "http://localhost:8081").rstrip("/")
                    + f"/dags/{DAG_ID}/runs/{ctx['run_id']}")
         # The run is recorded before anything can fail, so Data jobs lists it with its reason.
-        # An interrupted pull continues where it stopped, with the same window and batch.
-        resume = json.loads(Variable.get(RESUME, default="null") or "null")
-        if resume:
-            since, started, skip, batch = resume["since"], resume["started"], resume["skip"], resume["batch"]
-            with psycopg.connect(dsn, autocommit=True) as conn:
+        # Where it starts comes from the control plane (V14), not from Airflow Variables: the last complete pull's start,
+        # or an interrupted pull continued with its own window and batch from the page it reached. A capped run (a
+        # sample) neither moves the window nor is continued.
+        with psycopg.connect(dsn, autocommit=True) as conn:
+            last = conn.execute(
+                "SELECT max(submitted_at) FROM ingest_batch WHERE domain = 'customer' AND source_system = %s "
+                "AND channel = 'pull' AND status = 'published' AND file_name IS NULL", (SOURCE,)).fetchone()[0]
+            open_run = None if limit else conn.execute(
+                "SELECT id, pull_since, pull_skip FROM ingest_batch WHERE domain = 'customer' AND source_system = %s "
+                "AND channel = 'pull' AND status IN ('running', 'failed') AND file_name IS NULL AND pull_since IS NOT NULL "
+                "AND (%s::timestamptz IS NULL OR submitted_at > %s) ORDER BY submitted_at DESC LIMIT 1",
+                (SOURCE, last, last)).fetchone()
+            w = pull_window(last, open_run)
+            if w["resume"]:
+                batch = w["batch"]
                 conn.execute("UPDATE ingest_batch SET status = 'running', finished_at = NULL, error = NULL, run_url = %s "
                              "WHERE id = %s", (run_url, batch))
-        else:
-            since = Variable.get(WATERMARK, default="1970-01-01T00:00:00Z")
-            started = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-            skip, batch = 0, str(uuid.uuid4())
-            with psycopg.connect(dsn, autocommit=True) as conn:
+            else:
+                batch = str(uuid.uuid4())
                 start_batch(conn, batch, "customer", SOURCE, "pull", "airflow", run_url=run_url,
                             file_name=f"first {limit} records" if limit else None)
+                conn.execute("UPDATE ingest_batch SET pull_since = %s, pull_skip = 0 WHERE id = %s", (w["since"], batch))
+            # max_active_runs=1: while this run works no other pull runs, so a run still marked running is one that was
+            # stopped (a restart, a deploy); it is closed with that reason instead of showing Running for ever.
+            conn.execute("UPDATE ingest_batch SET status = 'failed', finished_at = now(), error = %s WHERE domain = 'customer' "
+                         "AND source_system = %s AND channel = 'pull' AND status = 'running' AND id <> %s",
+                         (("Interrupted: the pull stopped before it finished (a restart or a deploy). A later run "
+                           "continued from the last complete pull."), SOURCE, batch))
+        since, skip = w["since"], w["skip"]
         try:
-            return _read(since, started, skip, batch, limit, dsn)
+            return _read(since, skip, batch, limit, dsn)
         except Exception as e:
             with psycopg.connect(dsn, autocommit=True) as conn:
                 fail_batch(conn, batch, str(e) or type(e).__name__)
             raise
 
-    def _read(since: str, started: str, skip: int, batch: str, limit: int | None, dsn: str) -> dict:
+    def _read(since: datetime, skip: int, batch: str, limit: int | None, dsn: str) -> dict:
         import psycopg
         from confluent_kafka import Producer
-        from repoio_ingest.c4c import ca_bundle, collection_pages, odata_root
+        from repoio_ingest.c4c import (
+            ca_bundle,
+            collection_pages,
+            odata_root,
+            odata_time,
+        )
         from repoio_ingest.raw import (
             RowError,
             add_progress,
@@ -146,7 +164,7 @@ def c4c_customer_pull():
         # position is saved, and the watermark moves only when the whole collection was read.
         read = skip
         for next_skip, items in collection_pages(get, base, "CorporateAccountCollection",
-                                                 f"{changed_field} ge datetimeoffset'{since}'", page_size, skip):
+                                                 f"{changed_field} ge datetimeoffset'{odata_time(since)}'", page_size, skip):
             if limit and read + len(items) > limit:
                 items = items[: max(0, limit - read)]
             read += len(items)
@@ -174,12 +192,9 @@ def c4c_customer_pull():
             with psycopg.connect(dsn, autocommit=True) as conn:
                 add_progress(conn, batch, len(items), published, errors)
                 record_fields(conn, "customer", SOURCE, fields)
-            Variable.set(RESUME, json.dumps({"since": since, "started": started, "skip": next_skip, "batch": batch}))
+                conn.execute("UPDATE ingest_batch SET pull_skip = %s WHERE id = %s", (next_skip, batch))
             if limit and read >= limit:
                 break
-        if not limit:
-            Variable.set(WATERMARK, started)
-        Variable.set(RESUME, "null")
         with psycopg.connect(dsn, autocommit=True) as conn:
             conn.execute("UPDATE ingest_batch SET status = 'published', finished_at = now() WHERE id = %s", (batch,))
             if conn_id:  # a successful pull is a successful check of the connection

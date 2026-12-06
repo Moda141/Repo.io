@@ -1,5 +1,4 @@
 import pytest
-
 from repoio_ingest.c4c import odata_root
 
 ROOT = "https://my355841.crm.ondemand.com/sap/c4c/odata/v1/c4codataapi"
@@ -53,6 +52,7 @@ def test_certificate_text_multi_line_or_escaped_is_trusted(tmp_path):
 
 def test_certificate_file_pem_or_der_is_trusted(tmp_path):
     import ssl
+
     from repoio_ingest.c4c import ca_bundle
     pem = _root_pem(tmp_path)
     (tmp_path / "root.cer").write_bytes(ssl.PEM_cert_to_DER_cert(pem))
@@ -113,3 +113,38 @@ def test_a_pull_resumes_where_it_stopped():
     rest = [i["ObjectID"] for _, items in collection_pages(src.get, ROOT, "CorporateAccountCollection", "x", 1000,
                                                            skip=resume) for i in items]
     assert rest == src.ids[1000:]
+
+
+# ---- delta window from the control plane (V14): no Airflow Variable decides where a pull starts
+from datetime import datetime, timezone
+
+from repoio_ingest.c4c import EPOCH, OVERLAP, odata_time, pull_window
+
+
+def test_first_pull_reads_everything():
+    w = pull_window(None, None)
+    assert w == {"resume": False, "batch": None, "since": EPOCH, "skip": 0}
+
+
+def test_next_pull_reads_changes_since_the_last_full_pull_with_an_overlap():
+    started = datetime(2026, 12, 6, 20, 27, 12, tzinfo=timezone.utc)
+    w = pull_window(started, None)
+    assert not w["resume"] and w["since"] == started - OVERLAP and w["skip"] == 0
+    assert odata_time(w["since"]) == "2026-12-06T20:25:12Z"
+
+
+def test_an_interrupted_pull_continues_its_own_window_and_batch():
+    since = datetime(2026, 12, 6, 20, 25, 12, tzinfo=timezone.utc)
+    w = pull_window(datetime(2026, 12, 6, 20, 27, 12, tzinfo=timezone.utc), ("b-1", since, 256000))
+    assert w == {"resume": True, "batch": "b-1", "since": since, "skip": 256000}
+
+
+def test_a_run_from_before_v14_is_not_resumed():
+    w = pull_window(None, ("old", None, None))
+    assert not w["resume"] and w["since"] == EPOCH
+
+
+def test_odata_time_is_utc():
+    from datetime import timedelta
+    cairo = timezone(timedelta(hours=2))
+    assert odata_time(datetime(2026, 12, 6, 22, 42, 15, tzinfo=cairo)) == "2026-12-06T20:42:15Z"
