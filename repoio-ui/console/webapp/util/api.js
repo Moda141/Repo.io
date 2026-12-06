@@ -41,6 +41,7 @@ sap.ui.define([], function () {
 		post: function (path, body, headers) { return call("POST", path, body, headers); },
 		put: function (path, body, headers) { return call("PUT", path, body, headers); },
 		patch: function (path, body, headers) { return call("PATCH", path, body, headers); },
+		del: function (path, headers) { return call("DELETE", path, undefined, headers); },
 		ifMatch: function (version) { return { "If-Match": "\"" + version + "\"" }; },
 		/* The domain list is closed (ARCHITECTURE.md §3) and comes from GET /api/v1/domains; routes use the plural. */
 		DOMAINS: ["customer", "vendor", "product", "employee"],  // ADR-0029

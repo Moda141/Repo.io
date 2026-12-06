@@ -36,6 +36,7 @@ sap.ui.define([
 		categories: ["cloud", "onprem", "file"],
 		sources: ["sap", "nonsap"]
 	};
+	var CREATABLE = ["c4c"];  // p1-trial: the connection types the platform can create and run (ADR-0030)
 	var SCHEDULES = ["hourly", "daily_0130", "daily_0200", "weekly"];
 	// The pull DAG a connection type starts with Run now (ADR-0005 ids; only the C4C customer pull exists today)
 	var PULL_DAG = { c4c: "customer__customer-master__sync__c4c_customer_pull" };
@@ -65,21 +66,16 @@ sap.ui.define([
 				{ k: "schedule", kind: "select", o: opts("cp.schedule.", SCHEDULES), d: "daily_0130" },
 				{ k: "writeback", kind: "switch", d: false, hint: "cp.writebackHint" } ] }
 		],
+		/* ADR-0030: what the C4C pull uses. Settings go to the registry; the user name and password only to the
+		   secret store. Left empty on an edit, the stored credentials are kept. */
 		c4c: [
 			{ t: "cp.sec.details", f: [
-				{ k: "url", kind: "text", req: true, ph: "https://myXXXXXX.crm.ondemand.com" },
-				{ k: "service", kind: "select", o: opts("cp.service.", ["c4codataapi", "custom"]), d: "c4codataapi" },
-				{ k: "servicePath", kind: "text", req: true, ph: "/sap/c4c/odata/cust/v1/...", when: function (v) { return v.service === "custom"; } } ] },
+				{ k: "url", kind: "text", req: true, ph: "https://myXXXXXX.crm.ondemand.com" } ] },
 			{ t: "cp.sec.credentials", f: [
-				{ k: "auth", kind: "select", o: opts("cp.auth.", ["oauth", "basic"]), d: "oauth" },
-				{ k: "clientId", kind: "text", req: true, when: function (v) { return v.auth === "oauth"; } },
-				{ k: "clientSecret", kind: "password", req: true, hint: CREDENTIAL_HINT, when: function (v) { return v.auth === "oauth"; } },
-				{ k: "user", kind: "text", req: true, when: function (v) { return v.auth === "basic"; } },
-				{ k: "password", kind: "password", req: true, hint: CREDENTIAL_HINT, when: function (v) { return v.auth === "basic"; } } ] },
+				{ k: "user", kind: "text", req: true, hint: "cp.commUserHint" },
+				{ k: "password", kind: "password", req: true, hint: CREDENTIAL_HINT } ] },
 			{ t: "cp.sec.ingestion", f: [
-				{ k: "mode", kind: "select", o: opts("cp.mode.", ["push_pull", "pull"]), d: "push_pull" },
-				{ k: "schedule", kind: "select", o: opts("cp.schedule.", SCHEDULES), d: "daily_0200" },
-				{ k: "writeback", kind: "switch", d: false, hint: "cp.writebackHint" } ] }
+				{ k: "pageSize", kind: "number", req: true, d: "1000", hint: "cp.pageSizeHint" } ] }
 		],
 		mssql: [
 			{ t: "cp.sec.details", f: [
@@ -160,7 +156,7 @@ sap.ui.define([
 		_onMatched: function (oEvent) {
 			var that = this, sConn = oEvent.getParameter("arguments").conn;
 			this.data().dataLoaded().then(function () {
-				if (!that._all) { that._all = JSON.parse(JSON.stringify(that.data().getProperty("/connections"))); }
+				that._all = that.data().getProperty("/connections") || [];  // always the registry as loaded, never a cached copy
 				that._refresh();
 				// Deep link from a failed run (e.g. AUTH_TOKEN_EXPIRED): open that connection to fix it.
 				var e = sConn && that._entry(sConn);
@@ -219,8 +215,8 @@ sap.ui.define([
 		onSelect: function () {
 			var s = this._selected(), V = this.viewModel();
 			V.setProperty("/conn/selected", s.length);
-			V.setProperty("/conn/canPause", s.length > 0 && s.some(function (c) { return c.state === "active" && c.type !== "file"; }));
-			V.setProperty("/conn/canResume", s.length > 0 && s.some(function (c) { return c.state === "paused"; }));
+			V.setProperty("/conn/canPause", s.some(function (c) { return c.state === "active" && !!c.dagId; }));
+			V.setProperty("/conn/canResume", s.some(function (c) { return c.state === "paused" && !!c.dagId; }));
 			V.setProperty("/conn/canUpload", s.length === 1 && s[0].type === "file" && s[0].state === "active");
 			V.setProperty("/conn/canRun", s.length === 1 && !!PULL_DAG[s[0].type] && s[0].state === "active");
 		},
@@ -251,11 +247,17 @@ sap.ui.define([
 
 		onPause: function () { this._setState("active", "paused", "conn.paused"); },
 		onResume: function () { this._setState("paused", "active", "conn.resumed"); },
-		_setState: function (from, to, msg) {
-			var that = this, n = 0;
-			this._selected().forEach(function (c) { var e = that._entry(c.id); if (e.state === from && e.type !== "file") { e.state = to; n++; } });
-			MessageToast.show(this.text(msg, [n]));
-			this._refresh();
+		/* Pause / resume: turns the connection's pull schedule off or on in Airflow, audited by the service */
+		_setState: function (from, to) {
+			var that = this, sel = this._selected().filter(function (c) { return c.state === from && c.dagId; });
+			if (!sel.length) { return; }
+			sap.ui.require(["repoio/console/util/jobRuns", "repoio/console/util/live"], function (R, Live) {
+				sel.forEach(function (c) {
+					R.pause(that, { dagId: c.dagId, title_ar: c.title, title_en: c.title }, to === "paused", function () {
+						Live.reload("data").then(function () { that._all = that.data().getProperty("/connections") || []; that._refresh(); });
+					});
+				});
+			});
 		},
 
 		/* What uses a connection: deployed or draft sync flows, and workflows whose Write-back Task targets it. */
@@ -278,37 +280,29 @@ sap.ui.define([
 		onDelete: function () {
 			var that = this, sel = this._selected(),
 				used = sel.map(function (c) { return { c: c, u: that._usedBy(c) }; }).filter(function (x) { return x.u.length; });
-			if (used.length) {
-				var dep = this.text("cd.deprecate");
-				MessageBox.error(this.text("cd.deleteBlocked"), {
+			if (used.length) {  // nothing that a flow still reads from is deleted
+				MessageBox.error(this.text("cd.deleteInUse"), {
 					title: this.text("common.delete"),
-					details: used.map(function (x) { return "<strong>" + x.c.title + "</strong>: " + x.u.map(function (u) { return u.title; }).join(", "); }).join("<br/>"),
-					actions: [dep, MessageBox.Action.CANCEL], emphasizedAction: dep,
-					onClose: function (a) {
-						if (a !== dep) { return; }
-						used.forEach(function (x) { that._deprecate(that._entry(x.c.id)); });
-						MessageToast.show(that.text("cd.deprecated", [used.length]));
-						that._refresh();
-					}
+					details: used.map(function (x) { return "<strong>" + x.c.title + "</strong>: " + x.u.map(function (u) { return u.title; }).join(", "); }).join("<br/>")
 				});
 				return;
 			}
+			if (sel.some(function (c) { return !c.apiId; })) { MessageBox.information(this.text("conn.notEditable")); return; }
 			MessageBox.warning(this.text("conn.deleteConfirm", [sel.length]), {
 				title: this.text("common.delete"),
 				actions: [MessageBox.Action.DELETE, MessageBox.Action.CANCEL], emphasizedAction: MessageBox.Action.DELETE,
 				onClose: function (a) {
 					if (a !== MessageBox.Action.DELETE) { return; }
-					var ids = sel.map(function (c) { return c.id; });
-					that._all = that._all.filter(function (c) { return ids.indexOf(c.id) < 0; });
-					MessageToast.show(that.text("conn.deleted", [ids.length]));
-					that._refresh();
+					var gone = sel.filter(function (c) { return c.apiId; });
+					sap.ui.require(["repoio/console/util/live"], function (Live) {
+						Promise.all(gone.map(function (c) { return Live.deleteConnection(c.apiId); })).then(function () {
+							that._all = that.data().getProperty("/connections") || [];
+							MessageToast.show(that.text("conn.deleted", [gone.length]));
+							that._refresh();
+						}, function (e) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
+					});
 				}
 			});
-		},
-
-		_deprecate: function (e) {
-			e.state = "deprecated";
-			(e.history = e.history || []).unshift({ at: new Date().toISOString().slice(0, 16).replace("T", " "), who: this._me || "", what: "deprecated", detail: "" });
 		},
 
 		/* Validate: what the backend health check would report (reachability, auth, features). */
@@ -316,6 +310,21 @@ sap.ui.define([
 		_validate: function (c) {
 			var t = this._type(c.type), that = this;
 			if (c.type === "file") { MessageBox.information(this.text("conn.validateFile"), { title: c.title }); return; }
+			if (c.apiId) {  // a real check: the service signs in to the system with the stored credentials
+				var self = this;
+				sap.ui.require(["repoio/console/util/live"], function (Live) {
+					sap.ui.core.BusyIndicator.show(0);
+					Live.testConnection(c.apiId).then(function (r) {
+						sap.ui.core.BusyIndicator.hide();
+						self._all = self.data().getProperty("/connections") || [];
+						self._refresh();
+						if (self.viewModel().getProperty("/cd/id") === c.id && self._cdDlg && self._cdDlg.isOpen()) { self._openDetail(c.id); }
+						(r.lastCheckOk ? MessageBox.success : MessageBox.error)(self.text(r.lastCheckOk ? "conn.valid" : "conn.invalid", [c.title]),
+							{ title: self.text("dsp.validate"), details: r.lastCheckDetail || "" });
+					}, function (e) { sap.ui.core.BusyIndicator.hide(); MessageBox.error((e && e.detail) || self.text("p.rf.failed")); });
+				});
+				return;
+			}
 			var lines = [this.text("conn.v.reach"), this.text("conn.v.auth")];
 			if (c.type === "rest") {
 				var p = c.props;
@@ -339,7 +348,11 @@ sap.ui.define([
 
 		/* ---------- Create / edit dialog ---------- */
 		onCreate: function () { this._openDialog(null); },
-		onEditSelected: function () { this._openDialog(this._entry(this._selected()[0].id)); },
+		onEditSelected: function () {
+			var e = this._entry(this._selected()[0].id);
+			if (CREATABLE.indexOf(e.type) < 0 || !e.apiId) { MessageBox.information(this.text("conn.notEditable"), { title: e.name }); return; }
+			this._openDialog(e);
+		},
 		onOpen: function (e) { this._openDetail(e.getSource().getBindingContext("view").getProperty("id")); },
 
 		/* ---------- Connection details (overview, used by, history) ---------- */
@@ -352,9 +365,11 @@ sap.ui.define([
 				id: e.id, type: e.type, title: row.title, icon: row.icon, typeText: row.typeText, owner: e.owner, featureText: row.featureText,
 				stateText: row.stateText, stateState: row.stateState, stateIcon: row.stateIcon, tab: "overview", endpoint: endpoint,
 				authText: p.auth ? this.text("cp.auth." + p.auth) : this.text("cd.none"),
-				secretRef: secretKey ? "kv://repoio/connections/" + e.id.toLowerCase() + "/" + secretKey + "  ••••" : this.text("cd.none"),
-				healthText: file ? this.text("cd.health.na") : h.ok ? this.text("cd.health.ok", [h.ms, h.checked]) : this.text("cd.health.fail", [h.error || "", h.checked]),
-				healthState: file ? "None" : h.ok ? "Success" : "Error", healthIcon: file ? "" : h.ok ? "sap-icon://sys-enter-2" : "sap-icon://error",
+				secretRef: e.apiId ? (p.hasCredentials ? this.text("cd.secretStored", [p.credentialsAt || ""]) : this.text("cd.none"))
+					: secretKey ? "kv://repoio/connections/" + e.id.toLowerCase() + "/" + secretKey + "  ••••" : this.text("cd.none"),
+				healthText: file ? this.text("cd.health.na") : !h.checked ? this.text("cd.health.never")
+					: h.ok ? this.text("cd.health.okAt", [h.checked, h.error || ""]) : this.text("cd.health.fail", [h.error || "", h.checked]),
+				healthState: file || !h.checked ? "None" : h.ok ? "Success" : "Error", healthIcon: file || !h.checked ? "" : h.ok ? "sap-icon://sys-enter-2" : "sap-icon://error",
 				deprecatedText: e.state === "deprecated" ? this.text("cd.deprecatedNote") : "",
 				resources: (p.resources || []).map(function (r) {
 					return { name: r.name, path: "GET " + r.path + "  →  " + r.records, entity: that.domainName((that.data().getProperty("/domains") || []).filter(function (d) { return d.id === r.entity; })[0]),
@@ -365,6 +380,15 @@ sap.ui.define([
 					return { at: x.at, who: x.who, text: that.text("cd.h." + x.what, [x.detail]) };
 				})
 			});
+			if (e.apiId) {  // the connection's own audit trail (admins read the audit log; others see none)
+				sap.ui.require(["repoio/console/util/api"], function (api) {
+					api.get("api/v1/audit", { area: "setting", q: e.name, limit: 50 }).then(function (rows) {
+						that.viewModel().setProperty("/cd/history", (rows || []).filter(function (x) { return /^connection:/.test(x.action) && x.object === e.name; })
+							.map(function (x) { return { at: String(x.at || "").replace("T", " ").slice(0, 16), who: x.actor,
+								text: that.text("cd.h.api." + x.action.split(":")[1], [x.detail || ""]) }; }));
+					}, function () { that.viewModel().setProperty("/cd/history", []); });
+				});
+			}
 			var v = this.getView();
 			var open = function () { v.byId("connDetailDlg").open(); };
 			if (this._cdDlg) { open(); return; }
@@ -376,7 +400,9 @@ sap.ui.define([
 		onDetailEdit: function () {
 			var id = this.viewModel().getProperty("/cd/id");
 			this.byId("connDetailDlg").close();
-			this._openDialog(this._entry(id));
+			var e = this._entry(id);
+			if (CREATABLE.indexOf(e.type) < 0 || !e.apiId) { MessageBox.information(this.text("conn.notEditable"), { title: e.name }); return; }
+			this._openDialog(e);
 		},
 		onDetailValidate: function () {
 			var id = this.viewModel().getProperty("/cd/id");
@@ -392,7 +418,8 @@ sap.ui.define([
 			var that = this, ar = this.lang() === "ar";
 			var wiz = {
 				edit: !!entry, step: 1, q: "", sortDesc: false, type: entry ? entry.type : "", typeObj: entry ? this._type(entry.type) : {},
-				props: entry ? JSON.parse(JSON.stringify(entry.props)) : {}, propsValid: false,
+				props: entry ? { url: entry.props.url, pageSize: entry.props.pageSize, user: "", password: "" } : {}, propsValid: false,
+				domainText: this.domainName((this.data().getProperty("/domains") || []).filter(function (d) { return d.key === "customer"; })[0]) || "customer",
 				bizName: entry ? (ar ? entry.name : entry.nameEn) : "", techName: entry ? entry.id : "", techTouched: !!entry,
 				owner: entry ? entry.owner : "", desc: entry ? (ar ? entry.descAr : entry.desc) : "",
 				people: []  // the platform's users, filled below (util/directory)
@@ -433,13 +460,13 @@ sap.ui.define([
 					return f === skip || !vals.length || vals.some(function (v) { return has(t, f, v); });
 				});
 			};
-			var types = TYPES.filter(function (t) { return match(t); }).slice()
+			var types = TYPES.filter(function (t) { return CREATABLE.indexOf(t.key) > -1 && match(t); }).slice()
 				.sort(function (a, b) { return (a.name < b.name ? -1 : 1) * (V.getProperty("/wiz/sortDesc") ? -1 : 1); });
 			var facets = {};
 			Object.keys(FACETS).forEach(function (f) {
 				facets[f] = FACETS[f].map(function (v) {
 					return { key: v, text: that.text((f === "categories" ? "conn.cat." : f === "sources" ? "conn.src." : "conn.feat.") + v),
-						selected: !!sel[f][v], count: TYPES.filter(function (t) { return match(t, f) && has(t, f, v); }).length };
+						selected: !!sel[f][v], count: TYPES.filter(function (t) { return CREATABLE.indexOf(t.key) > -1 && match(t, f) && has(t, f, v); }).length };
 				});
 			});
 			V.setProperty("/wiz/types", types);
@@ -482,7 +509,7 @@ sap.ui.define([
 				form.addContent(new CoreTitle({ text: that.text(sec.t) }));
 				sec.f.forEach(function (f) {
 					/* Editing: a stored secret is never shown; leaving the field empty keeps it. */
-					if (V.getProperty("/wiz/edit") && f.kind === "password") { f = Object.assign({}, f, { req: false, ph: that.text("cp.keepSecret") }); }
+					if (V.getProperty("/wiz/edit") && (f.kind === "password" || (type === "c4c" && f.k === "user"))) { f = Object.assign({}, f, { req: false, ph: that.text("cp.keepSecret") }); }
 					var path = "view>/wiz/props/" + f.k, ctl, lbl = new Label({ text: that.text("cp." + f.k), required: !!f.req });
 					if (f.kind === "select") {
 						ctl = new Select({ selectedKey: "{" + path + "}", width: "100%", change: that._onPropChange.bind(that) });
@@ -560,7 +587,8 @@ sap.ui.define([
 				if (vis && x.def.req) {
 					var val = String(v[x.def.k] === undefined ? "" : v[x.def.k]).trim();
 					var isUrl = ["url", "baseUrl", "tokenUrl"].indexOf(x.def.k) > -1;
-					var bad = !val || (isUrl && !/^https:\/\/.+/.test(val)) || (x.def.kind === "number" && !/^\d{2,5}$/.test(val));
+					var bad = !val || (isUrl && !/^https:\/\/.+/.test(val)) || (x.def.kind === "number" && !/^\d{2,5}$/.test(val))
+						|| (x.def.k === "pageSize" && (+val < 10 || +val > 5000));
 					if (bad) { ok = false; }
 					if (x.ctl.setValueState) {
 						x.ctl.setValueState(bad && val ? "Error" : "None");
@@ -573,6 +601,7 @@ sap.ui.define([
 				var rs = v.resources || [];
 				if (!rs.length || rs.some(function (r) { return !r.name || !/^\//.test(r.path || "") || !/^\$/.test(r.records || "") || !r.key || !r.entity || (v.writeback && r.wbMethod && !/^\//.test(r.wbPath || "")); })) { ok = false; }
 			}
+			if (V.getProperty("/wiz/type") === "c4c" && V.getProperty("/wiz/edit") && !v.user !== !v.password) { ok = false; }  // both or neither
 			V.setProperty("/wiz/propsValid", ok);
 		},
 
@@ -593,8 +622,7 @@ sap.ui.define([
 		},
 		_validateName: function () {
 			var V = this.viewModel(), biz = (V.getProperty("/wiz/bizName") || "").trim(), tech = V.getProperty("/wiz/techName") || "", that = this;
-			var taken = !V.getProperty("/wiz/edit") && (this._all || []).some(function (c) { return c.id === tech; });
-			var techOk = /^[A-Z][A-Z0-9_]{2,39}$/.test(tech) && !taken;
+			var taken = false, techOk = true;  // ADR-0030: the registry names a connection by its business name and id
 			V.setProperty("/wiz/techState", !tech ? "None" : techOk ? "Success" : "Error");
 			V.setProperty("/wiz/techStateText", taken ? that.text("conn.err.taken") : that.text("conn.err.tech"));
 			V.setProperty("/wiz/bizNameErr", false);
@@ -614,25 +642,28 @@ sap.ui.define([
 			V.setProperty("/wiz/step", V.getProperty("/wiz/step") - 1);
 		},
 		onCancel: function () { this._dialog.close(); },
-		onDialogClosed: function () { this.viewModel().setProperty("/wiz/step", 1); },
+		onDialogClosed: function () { this.viewModel().setProperty("/wiz/step", 1); this.viewModel().setProperty("/wiz/props", {}); },
 
+		/* Create or save through the registry (ADR-0030): the service writes the credentials to the secret store and
+		   keeps only a reference; nothing secret is kept in the page. */
 		onFinish: function () {
-			var V = this.viewModel(), w = V.getProperty("/wiz"), ar = this.lang() === "ar", now = "2026-11-08 " + new Date().toTimeString().slice(0, 5);
-			var props = JSON.parse(JSON.stringify(w.props));
-			["password", "clientSecret", "apiKey", "token"].forEach(function (k) { if (props[k]) { props[k] = "kv://repoio/connections/" + w.techName + "/" + k; } });
-			if (w.edit) {
-				var e = this._entry(this._editId);
-				["password", "clientSecret", "apiKey", "token"].forEach(function (k) { if (!props[k] && e.props[k]) { props[k] = e.props[k]; } });
-				e.props = props; e.owner = w.owner; e.changed = now;
-				if (ar) { e.name = w.bizName; e.descAr = w.desc; } else { e.nameEn = w.bizName; e.desc = w.desc; }
-				MessageToast.show(this.text("conn.saved", [w.bizName]));
-			} else {
-				this._all.push({ id: w.techName, name: w.bizName, nameEn: w.bizName, type: w.type, owner: w.owner, changed: now,
-					state: "active", lastSync: "—", syncState: "None", props: props, desc: w.desc, descAr: w.desc });
-				MessageToast.show(this.text("conn.created", [w.bizName]));
-			}
-			this._dialog.close();
-			this._refresh();
+			var that = this, w = this.viewModel().getProperty("/wiz"), p = w.props, apiId = w.edit ? this._entry(this._editId).apiId : null;
+			var body = { kind: "c4c", domain: "customer", name: (w.bizName || "").trim(), baseUrl: (p.url || "").trim(), pageSize: +p.pageSize || 1000 };
+			if (p.user || p.password) { body.username = (p.user || "").trim(); body.password = p.password || ""; }
+			sap.ui.require(["repoio/console/util/live"], function (Live) {
+				sap.ui.core.BusyIndicator.show(0);
+				Live.saveConnection(apiId, body).then(function () {
+					sap.ui.core.BusyIndicator.hide();
+					that.viewModel().setProperty("/wiz/props/password", "");
+					that._all = that.data().getProperty("/connections") || [];
+					MessageToast.show(that.text(apiId ? "conn.saved" : "conn.created", [body.name]));
+					that._dialog.close();
+					that._refresh();
+				}, function (e) {
+					sap.ui.core.BusyIndicator.hide();
+					MessageBox.error((e && e.detail) || that.text("p.rf.failed"), { details: ((e && e.errors) || []).map(function (x) { return x.message || x; }).join("<br/>") });
+				});
+			});
 		}
 	});
 });

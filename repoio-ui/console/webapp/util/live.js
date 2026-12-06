@@ -105,7 +105,8 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 			return Promise.all([api.get("api/v1/repositories"), Promise.all(DOMAINS.map(function (d) {
 				return api.get("api/v1/goldenRecords/" + d + "/stats").catch(function () { return null; });
 			})), api.get("api/v1/models").catch(function () { return []; }), api.get("api/v1/flows").catch(function () { return []; }),
-				api.get("ingest/v1/batches").catch(function () { return []; })]).then(function (r) {
+				api.get("ingest/v1/batches").catch(function () { return []; }),
+				api.get("api/v1/connections").catch(function () { return []; }), api.get("api/v1/jobs").catch(function () { return []; })]).then(function (r) {
 				var repos = {}, byDomain = {}, models = {}, flows = {}, lastRun = {};
 				(r[2] || []).forEach(function (m) { models[m.id] = m; });
 				(r[3] || []).forEach(function (f) { (flows[f.repositoryId] = flows[f.repositoryId] || []).push(f); });
@@ -143,13 +144,20 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 						lastSync: upl ? minute(upl.submitted_at) : "", syncState: upl ? (upl.status === "failed" ? "Error" : "Success") : "None",
 						props: { format: "csv", delimiter: "comma", encoding: "utf8", header: true, method: "console", maxSize: "100" },
 						desc: "Source records uploaded from the console, kept as they are: every column under its own name. Map them to a model in Data sync.",
-						descAr: "سجلات مصدر تُرفع من الواجهة كما هي: كل عمود باسمه. اربطها بنموذج في مزامنة البيانات.", health: { checked: "", ok: true, ms: 0 }, history: [] },
-					{ id: "C4C", name: "SAP C4C", nameEn: "SAP C4C", type: "c4c", owner: "", changed: "", state: "active",
-						lastSync: c4c ? minute(c4c.submitted_at) : "", syncState: c4c ? (c4c.status === "failed" ? "Error" : c4c.status === "running" ? "Warning" : "Success") : "None",
-						props: { url: "${C4C_BASE_URL}", service: "c4codataapi", auth: "basic", user: "${C4C_USERNAME}", mode: "pull", schedule: "airflow", writeback: false },
-						desc: "Customer accounts pulled as they are by the Airflow DAG once C4C_BASE_URL, C4C_USERNAME and C4C_PASSWORD are set (Docker environment).",
-						descAr: "حسابات العملاء تُسحب كما هي بواسطة Airflow بعد ضبط C4C_BASE_URL وC4C_USERNAME وC4C_PASSWORD (بيئة Docker).", health: { checked: "", ok: null, ms: 0 }, history: [] }
+						descAr: "سجلات مصدر تُرفع من الواجهة كما هي: كل عمود باسمه. اربطها بنموذج في مزامنة البيانات.", health: { checked: "", ok: true, ms: 0 }, history: [] }
 				];
+				// SAP C4C connections made in Connections (ADR-0030): settings from the registry, never a secret; the
+				// state follows the pull DAG's schedule in Airflow, the health its last check (a test or a pull)
+				var dags = r[6] || [];
+				(r[5] || []).forEach(function (cn) {
+					var dag = dags.filter(function (j) { return j.domain === cn.domain && (j.tags || []).indexOf("source:" + cn.kind) > -1; })[0];
+					connections.push({ id: cn.domain === "customer" ? "C4C" : "C4C_" + cn.domain.toUpperCase(), apiId: cn.id, name: cn.name, nameEn: cn.name, type: cn.kind, domain: cn.domain, owner: cn.createdBy,
+						changed: local(cn.updatedAt), state: dag && dag.paused ? "paused" : "active", dagId: dag ? dag.dagId : "",
+						lastSync: c4c ? minute(c4c.submitted_at) : "", syncState: c4c ? (c4c.status === "failed" ? "Error" : c4c.status === "running" ? "Warning" : "Success") : "None",
+						props: { url: cn.baseUrl, auth: "basic", pageSize: String(cn.pageSize), mode: "pull", hasCredentials: cn.hasCredentials, credentialsAt: local(cn.credentialsUpdatedAt) },
+						desc: "", descAr: "", health: { checked: cn.lastCheckAt ? local(cn.lastCheckAt) : "", ok: cn.lastCheckOk, ms: 0, error: cn.lastCheckDetail || "", by: cn.lastCheckBy || "" },
+						history: [] });
+				});
 				setData("data", { domains: domains, repos: repos, sources: sources, connections: connections, lastRun: lastRun });
 			});
 		},
@@ -837,6 +845,15 @@ body = { type: type, repository: repoName(d), priority: "Medium", payload: type 
 		},
 		setRoles: function (userId, roles) { return api.put("api/v1/users/" + userId + "/roles", { roles: roles }).then(function () { return load("users", true); }); },
 		resetPassword: function (userId) { return api.post("api/v1/users/" + userId + "/resetPassword", {}).then(function (r) { return r.body; }); },
+		/* Connections (ADR-0030): settings to the registry, credentials to the secret store, a test as the last check */
+		saveConnection: function (apiId, body) {
+			return (apiId ? api.put("api/v1/connections/" + apiId, body) : api.post("api/v1/connections", body))
+				.then(function (r) { return refresh(["data"]).then(function () { return r.body; }); });
+		},
+		testConnection: function (apiId) {
+			return api.post("api/v1/connections/" + apiId + "/test", {}).then(function (r) { return refresh(["data"]).then(function () { return r.body; }); });
+		},
+		deleteConnection: function (apiId) { return api.del("api/v1/connections/" + apiId).then(function () { return refresh(["data"]); }); },
 		/* The Create user form (p1-trial): the account and its one-time temporary password */
 		createUser: function (values) {
 			return api.post("api/v1/users", values).then(function (r) { return load("users", true).then(function () { return r.body; }); });

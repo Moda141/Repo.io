@@ -77,16 +77,9 @@
 								<Label text="{i18n>dsp.businessName}" required="true" labelFor="fBizName"/>
 								<Input id="fBizName" value="{view>/wiz/bizName}" valueLiveUpdate="true" liveChange=".onNameChange" maxLength="80"
 									valueState="{= ${view>/wiz/bizNameErr} ? 'Error' : 'None' }" valueStateText="{i18n>conn.err.required}"/>
-								<Label text="{i18n>dsp.technicalName}" required="true" labelFor="fTechName" class="sapUiSmallMarginTop"/>
-								<Input id="fTechName" value="{view>/wiz/techName}" valueLiveUpdate="true" liveChange=".onTechChange" maxLength="40" editable="{= !${view>/wiz/edit} }"
-									valueState="{view>/wiz/techState}" valueStateText="{view>/wiz/techStateText}"/>
-								<Label text="{i18n>conn.techHint}" wrapping="true" class="repoioMuted sapUiTinyMarginTop"/>
-								<Label text="{i18n>domain.owner}" labelFor="fOwner" class="sapUiSmallMarginTop"/>
-								<Select id="fOwner" selectedKey="{view>/wiz/owner}" items="{view>/wiz/people}" width="100%">
-									<core:Item key="{view>key}" text="{view>text}"/>
-								</Select>
-								<Label text="{i18n>common.description}" labelFor="fDesc" class="sapUiSmallMarginTop"/>
-								<TextArea id="fDesc" value="{view>/wiz/desc}" rows="4" width="100%" maxLength="400" showExceededText="true"/>
+								<!-- ADR-0030: the registry keeps the name, the domain the pull feeds and who created it; the C4C pull feeds Customers -->
+								<Label text="{i18n>conn.domain}" labelFor="fConnDomain" class="sapUiSmallMarginTop"/>
+								<Text id="fConnDomain" text="{view>/wiz/domainText}"/>
 								<MessageStrip text="{i18n>conn.governanceNote}" type="Information" showIcon="true" class="sapUiSmallMarginTop"/>
 							</VBox>
 						</ScrollContainer>
