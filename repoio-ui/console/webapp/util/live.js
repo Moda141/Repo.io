@@ -816,7 +816,13 @@ body = { type: type, repository: repoName(d), priority: "Medium", payload: type 
 			var save = m.apiId && m.apiStatus === "draft" ? api.put("api/v1/models/" + m.apiId, body) : api.post("api/v1/models", body);
 			return save.then(function (r) {
 				return publish ? api.post("api/v1/models/" + r.body.id + "/publish", {}) : r;
-			}).then(function (r) { return refresh(["data", "sync", "rules", "golden"]).then(function () { return r.body; }); });
+			}).then(function (r) {
+				// p1-trial B13: a draft change touches only the model and the mapping targets; the golden lists (Trino) and
+				// the repository stats change only when a model is created or published
+				var created = !(m.apiId && m.apiStatus === "draft");
+				return refresh(publish ? ["data", "sync", "rules", "golden"] : created ? ["data", "sync", "rules"] : ["rules", "sync"])
+					.then(function () { return r.body; });
+			});
 		},
 		/* Save a Data sync flow (one source object per flow), then optionally deploy it */
 		saveFlow: function (f, deploy) {
