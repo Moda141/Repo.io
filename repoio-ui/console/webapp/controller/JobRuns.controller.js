@@ -37,6 +37,11 @@ sap.ui.define([
 					filterMode: "compact", mode: "hybrid", viewBy: "time", chartType: "column", variant: "standard", tokens: [] });
 			}
 			this.router().getRoute("jobs").attachPatternMatched(this._onMatched, this);
+			// runs read again in the background or after Run now / Stop: rebuild the list while the page is shown
+			sap.ui.getCore().getEventBus().subscribe("repoio", "loaded", function (ch, ev, d) {
+				if (d && d.name === "runs" && this._jobs && this.getView().getDomRef() && this.getView().getParent() &&
+					this.getView().getParent().getCurrentPage && this.getView().getParent().getCurrentPage() === this.getView()) { this._onMatched(); }
+			}, this);
 		},
 
 		_emptyFilters: function () { return { folder: "", name: "", kind: [], runAs: "all", range: "48", status: [], runId: "", error: [] }; },
@@ -432,7 +437,7 @@ sap.ui.define([
 					try { navigator.clipboard.writeText(o.id).catch(function () { /* clipboard blocked */ }); } catch (e) { /* clipboard blocked */ }
 					MessageToast.show(that.text("jr.t.copied", [o.id]));
 				} })
-			], closed: function () { oMenu.destroy(); } });
+			], closed: function () { setTimeout(function () { oMenu.destroy(); }, 0); }  /* after the item's press, which fires after closed */ });
 			this.getView().addDependent(oMenu);
 			oMenu.openBy(oBtn);
 		},

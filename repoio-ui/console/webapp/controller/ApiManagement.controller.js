@@ -466,7 +466,7 @@ sap.ui.define([
 				webhook: [item("api.a.test", "sap-icon://paper-plane", this.onTestWebhook), item("api.a.log", "sap-icon://list", this.onWebhookLog),
 					item(o.status === "paused" ? "api.a.resume" : "api.a.pause", o.status === "paused" ? "sap-icon://media-play" : "sap-icon://media-pause", this.onToggleWebhook)]
 			}[kind] || [];
-			var oMenu = new Menu({ items: items, closed: function () { oMenu.destroy(); } });
+			var oMenu = new Menu({ items: items, closed: function () { setTimeout(function () { oMenu.destroy(); }, 0); }  /* after the item's press, which fires after closed */ });
 			this.getView().addDependent(oMenu);
 			oMenu.openBy(btn);
 		},
