@@ -31,8 +31,14 @@ fails if it is out of date.
 
 - Sign in as `admin` with `REPOIO_ADMIN_PASSWORD`, create users in User management (each gets a temporary password
   shown once and must change it), then create the SAP C4C connection in Connections and run Validate.
-- Backups: the `backup` service writes a compressed dump of the control plane to the `backups` volume every 24 hours
-  and keeps 14 days. The OpenBao unseal key is in the `baokeys` volume: copy it somewhere safe once, outside the VM —
-  without it the stored C4C credentials cannot be read after a restore. Iceberg data is in the `s3data` volume;
-  include it in the VM's block-volume backup policy.
+- Backups:
+  - PostgreSQL: the `backup` service writes a compressed control-plane dump to the `backups` volume every 24 hours
+    and keeps 14 days.
+  - Lakehouse: the `lakehouse-backup` service copies the `repoio` S3 bucket from SeaweedFS to
+    `backups/lakehouse/` every 24 hours and keeps 14 days of completed copies.
+  - Both backup types are stored on the same VM. They are not a substitute for off-VM backups.
+    Configure OCI block-volume backups to protect the `backups`, `s3data`, `pgdata`, `baokeys`,
+    and other required persistent volumes.
+  - The OpenBao unseal key is in the `baokeys` volume: copy it somewhere safe outside the VM.
+    Without it, stored C4C credentials cannot be read after a restore.
 - Logs: `docker compose -p repoio -f ~/repoio/docker/compose/production.yml logs -f repoio-service`.

@@ -88,6 +88,53 @@ S["backup"] = {
                 "&& echo backup $$f; find /backups -name 'repoio-*.sql.gz' -mtime +14 -delete; sleep 86400; done"],
     "volumes": ["backups:/backups"],
 }
+
+# Nightly copy of the Lakehouse S3 bucket, with 14-day retention.
+# Each completed backup is stored in its own UTC timestamp directory.
+S["lakehouse-backup"] = {
+    "image": "amazon/aws-cli:2.32.15",
+    "restart": "unless-stopped",
+    "depends_on": {
+        "seaweedfs": {"condition": "service_healthy"}
+    },
+    "environment": {
+        "REPOIO_S3_ENDPOINT": "http://seaweedfs:8333",
+        "AWS_ACCESS_KEY_ID": "${REPOIO_S3_ACCESS_KEY:?set REPOIO_S3_ACCESS_KEY in the env file}",
+        "AWS_SECRET_ACCESS_KEY": "${REPOIO_S3_SECRET_KEY:?set REPOIO_S3_SECRET_KEY in the env file}",
+        "AWS_DEFAULT_REGION": "us-east-1",
+        "AWS_EC2_METADATA_DISABLED": "true",
+    },
+    "entrypoint": ["/bin/sh", "-c"],
+    "command": ["""set -eu
+mkdir -p /backups/lakehouse
+printf '[default]\\ns3 =\\n    addressing_style = path\\n' > /tmp/aws-config
+export AWS_CONFIG_FILE=/tmp/aws-config
+
+while true; do
+  stamp=$$(date -u +%Y%m%d-%H%M%S)
+  dest="/backups/lakehouse/$$stamp"
+  mkdir "$$dest"
+
+  if aws s3 sync s3://repoio "$$dest" \
+      --endpoint-url "$$REPOIO_S3_ENDPOINT" \
+      --no-progress --only-show-errors; then
+    touch "$$dest/.complete"
+    echo "Lakehouse backup completed: $$dest"
+
+    find /backups/lakehouse -mindepth 2 -maxdepth 2 \
+      -type f -name .complete -mtime +14 \
+      -exec sh -c 'for marker do dir=$${marker%/.complete}; rm -rf -- "$$dir"; done' sh {} +
+  else
+    echo "Lakehouse backup failed: $$dest" >&2
+    rm -rf -- "$$dest"
+  fi
+
+  sleep 86400
+done
+"""],
+    "volumes": ["backups:/backups"],
+}
+
 doc["services"] = S
 doc.setdefault("configs", {})["caddyfile"] = {"content": (
     "{$$REPOIO_SITE} {\n"
