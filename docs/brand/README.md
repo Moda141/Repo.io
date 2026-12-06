@@ -11,8 +11,10 @@
   - [`reference/repoio-brand-sheet.png`](reference/repoio-brand-sheet.png): the
     brand sheet, for colours, layouts and the style of slides and documents.
   - [`imagery/hero-banner.jpg`](imagery/hero-banner.jpg): the approved hero image,
-    with the current logo and tagline. It is the console's Home banner and can be
-    used as a cover image.
+    with the current logo and tagline. It can be used as a cover image.
+  - [`imagery/pattern-violet-layers.webp`](imagery/pattern-violet-layers.webp): the
+    violet layered-glass pattern. It is the background of the sign-in page and of the
+    console's Home banner (p1-trial: the console shows no photographs of people).
 - Source of the logo files: [`source/gen-logo.js`](source/gen-logo.js).
 
 Scope: the brand covers the logo, presentations, documentation, the PDF and PPT
@@ -112,7 +114,8 @@ in a dark navy, and the master logo's wordmark is `#061235`. The logo files use
   Quality · Innovation" still works as a subtitle on covers. An Arabic tagline is
   not defined yet.
 - **Imagery:**
-  - Use `imagery/hero-banner.jpg` for covers and banners.
+  - Use `imagery/hero-banner.jpg` for covers, and the violet pattern for backgrounds
+    and banners in the console.
   - The sheet's other photography and device mock-ups illustrate the style; they
     are not assets.
   - Never present the sheet's dashboard mock-up as a product screenshot. Use real

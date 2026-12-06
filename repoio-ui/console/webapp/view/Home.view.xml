@@ -15,7 +15,7 @@
 			<VBox>
 			<!-- Datasphere Home: a compact banner with a short brief about the tool (smaller, so the work below is in view) -->
 			<VBox class="repoioHero repoioHeroCompact">
-				<Image src="img/welcome.jpg" alt="{i18n>home.hero.alt}" width="100%" class="repoioHeroImg" decorative="false"/>
+				<Image src="img/pattern.webp" width="100%" class="repoioHeroImg" decorative="true"/>
 				<FlexBox direction="Column" justifyContent="Center" alignItems="Start" class="repoioHeroBody">
 					<VBox class="repoioHeroText">
 						<Title text="{i18n>home.hero.title}" level="H2" titleStyle="H4" wrapping="true"/>

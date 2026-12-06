@@ -491,7 +491,7 @@ html:root, html:root .sapUiBody {
 /* Home: compact hero banner (image kept, smaller) and the "needs me now" tiles */
 .repoioHero.repoioHeroCompact.sapMFlexBox { grid-template-columns: minmax(13rem, 1.1fr) minmax(0, 3fr); height: auto; min-height: 9.5rem; margin-block: 1rem 0.75rem; }
 /* The image adds no height of its own (height 0) and stretches to the row the text sets (min-height 100%) */
-.repoioHeroCompact .repoioHeroImg, .repoioHeroCompact img.repoioHeroImg { height: 0; min-height: 100%; width: 100%; object-fit: cover; object-position: center 40%; }
+.repoioHeroCompact .repoioHeroImg, .repoioHeroCompact img.repoioHeroImg { height: 0; min-height: 100%; width: 100%; object-fit: cover; object-position: right center; }
 .repoioHeroCompact .repoioHeroBody { padding: 0.875rem 1.5rem; }
 .repoioHeroCompact .repoioHeroText .sapMText { line-height: 1.5; color: #556b82; }
 @media (max-width: 900px) { .repoioHero.repoioHeroCompact.sapMFlexBox { grid-template-columns: 1fr; height: auto; } .repoioHeroCompact .repoioHeroImg, .repoioHeroCompact img.repoioHeroImg { height: 6.5rem; min-height: 0; } }
@@ -2199,17 +2199,16 @@ html[dir="rtl"] .repoioPfChev { transform: scaleX(-1); }
 html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 
 /* ---------- Sign-in (ADR-0026) ----------
-   Hero band with the approved brand photo, the form on white below a slanted edge, as in the SAP sign-in pages. */
+   Hero band with the brand's violet layered-glass pattern (no photo), the form on white below a slanted edge. */
 .repoioSignIn { position: fixed; inset: 0; z-index: 1; overflow-y: auto; background: #ffffff; display: flex; flex-direction: column; }
 .repoioSignInHero {
 	flex: 0 0 auto; height: 38vh; min-height: 13rem; max-height: 22rem;
 	background:
-		url("../img/signin-hero.webp") right 0 top 0 / auto 165% no-repeat,
-		linear-gradient(180deg, #5b6ea8 0%, #8798cf 45%, #c9d0f5 100%);
+		url("../img/pattern.webp") center / cover no-repeat,
+		#ffffff;
 	clip-path: polygon(0 0, 100% 0, 100% 72%, 0 100%);
 }
-/* Arabic: the whole band is mirrored, so the photo sits on the left with its blended edge toward the form and the
-   slant falls the other way (moving the picture alone left its cut edge in the middle of the band) */
+/* Arabic: the whole band is mirrored, so the pattern and the slant follow the reading direction */
 [dir="rtl"] .repoioSignInHero { transform: scaleX(-1); }
 .repoioSignInBody { flex: 1 0 auto; padding: 1.25rem 1rem 2rem; margin-top: -2.5rem; }
 .repoioSignInForm { max-width: calc(100vw - 2rem); }
