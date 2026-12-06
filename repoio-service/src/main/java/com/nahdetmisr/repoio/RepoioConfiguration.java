@@ -32,6 +32,24 @@ public class RepoioConfiguration extends Configuration {
   private String airflowUser = "";
   private String airflowPassword = "";
 
+  /** The secret store for connection credentials (ADR-0030): OpenBao's address and the file holding the service's token. */
+  private String secretsUrl = "";
+  private String secretsTokenFile = "";
+  private String secretsMount = "repoio";
+
+  /** A company network's root certificate for HTTPS to C4C (PEM text or a file path); empty for none. */
+  private String c4cCaCertificate = "";
+
+  @JsonProperty public String getC4cCaCertificate() { return c4cCaCertificate; }
+  @JsonProperty public void setC4cCaCertificate(String c) { this.c4cCaCertificate = c == null ? "" : c; }
+
+  @JsonProperty public String getSecretsUrl() { return secretsUrl; }
+  @JsonProperty public void setSecretsUrl(String u) { this.secretsUrl = u == null ? "" : u.trim(); }
+  @JsonProperty public String getSecretsTokenFile() { return secretsTokenFile; }
+  @JsonProperty public void setSecretsTokenFile(String f) { this.secretsTokenFile = f == null ? "" : f.trim(); }
+  @JsonProperty public String getSecretsMount() { return secretsMount; }
+  @JsonProperty public void setSecretsMount(String m) { this.secretsMount = m == null || m.isBlank() ? "repoio" : m.trim(); }
+
   @JsonProperty public String getAirflowApiUrl() { return airflowApiUrl; }
   @JsonProperty public void setAirflowApiUrl(String u) { this.airflowApiUrl = u == null ? "" : u.trim(); }
   @JsonProperty public String getAirflowUser() { return airflowUser; }

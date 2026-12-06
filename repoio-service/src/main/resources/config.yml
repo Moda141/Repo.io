@@ -30,6 +30,14 @@ airflowApiUrl: ${REPOIO_AIRFLOW_API_URL:-}
 airflowUser: ${REPOIO_AIRFLOW_USER:-}
 airflowPassword: ${REPOIO_AIRFLOW_PASSWORD:-}
 
+# Connection credentials live in the secret store (ADR-0030): OpenBao's address and the file with the service's token,
+# written by the OpenBao init step. Empty: connections cannot be saved or tested (503).
+secretsUrl: ${REPOIO_SECRETS_URL:-}
+secretsTokenFile: ${REPOIO_SECRETS_TOKEN_FILE:-}
+secretsMount: ${REPOIO_SECRETS_MOUNT:-repoio}
+# The company root certificate for HTTPS to C4C on a network that inspects HTTPS (PEM text or a file path).
+c4cCaCertificate: ${C4C_CA_CERTIFICATE:-}
+
 session:
   idleMinutes: 30
   absoluteHours: 12

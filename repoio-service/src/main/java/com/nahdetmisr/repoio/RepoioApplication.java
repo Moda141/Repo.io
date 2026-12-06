@@ -84,6 +84,9 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
         config.getAirflowPassword()));
     env.jersey().register(new com.nahdetmisr.repoio.stewardship.StewardshipResource(golden, domains, jdbi, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.audit.AuditResource(jdbi));
+    env.jersey().register(new com.nahdetmisr.repoio.connections.ConnectionResource(jdbi,
+        new com.nahdetmisr.repoio.connections.OpenBaoSecretStore(config.getSecretsUrl(), config.getSecretsMount(), config.getSecretsTokenFile()),
+        config.getC4cCaCertificate()));
 
     env.healthChecks().register("database", new DatabaseHealthCheck(jdbi));
   }

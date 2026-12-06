@@ -52,4 +52,25 @@ class JobRunTest {
     assertThat(steward.post("/api/v1/jobs/" + DAG + "/pause", Map.of()).status()).isEqualTo(503);
     assertThat(steward.post("/api/v1/jobs/" + DAG + "/runs/manual__1/stop", Map.of()).status()).isEqualTo(503);
   }
+
+  /** ADR-0030: connections are read by stewards and admins, changed by admins, and need the secret store. */
+  @Test
+  void connectionsNeedAnAdminAndTheSecretStore() {
+    int port = APP.getLocalPort();
+    Http requester = Fixtures.user(port, "REQUESTER");
+    Http steward = Fixtures.user(port, "STEWARD");
+    Http admin = Fixtures.admin(port);
+    Map<String, Object> c4c = Map.of("kind", "c4c", "domain", "customer", "baseUrl", "my1.crm.ondemand.com", "username", "u", "password", "p");
+    assertThat(requester.get("/api/v1/connections").status()).isEqualTo(403);
+    assertThat(steward.get("/api/v1/connections").status()).isEqualTo(200);
+    assertThat(steward.post("/api/v1/connections", c4c).status()).isEqualTo(403);
+    assertThat(admin.post("/api/v1/connections", Map.of("kind", "c4c", "domain", "store", "baseUrl", "x.com", "username", "u", "password", "p"))
+        .status()).isEqualTo(400);
+    assertThat(admin.post("/api/v1/connections", Map.of("kind", "c4c", "domain", "customer", "baseUrl", "http://x.com", "username", "u",
+        "password", "p")).status()).isEqualTo(400);
+    Http.Res noStore = admin.post("/api/v1/connections", c4c);
+    assertThat(noStore.status()).isEqualTo(503);
+    assertThat(noStore.body().path("code").asText()).isEqualTo("secret_store_unavailable");
+    assertThat(admin.get("/api/v1/connections").body().size()).isZero();  // nothing saved without the store
+  }
 }
