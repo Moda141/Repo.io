@@ -42,7 +42,7 @@ public final class Fixtures {
    */
   public static void repositories(int port) {
     Http admin = admin(port);
-    for (String d : List.of("customer", "vendor", "product", "author", "employee", "store")) {
+    for (String d : List.of("customer", "vendor", "product", "employee")) {
       String name = d + "-master";
       Http.Res existing = admin.get("/api/v1/repositories/" + name);
       if (existing.status() == 200 && existing.body().path("status").asText().equals("active")) {

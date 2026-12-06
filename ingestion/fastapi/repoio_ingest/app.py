@@ -20,7 +20,7 @@ KAFKA = os.environ.get("REPOIO_KAFKA_BOOTSTRAP", "kafka:9092")
 DB = os.environ.get("REPOIO_DB_DSN", "")
 MAX_BYTES = int(os.environ.get("REPOIO_INGEST_MAX_BYTES", str(100 * 1024 * 1024)))
 UPLOAD_ROLES = {"ADMIN", "STEWARD"}
-DOMAINS = ["customer", "vendor", "product", "author", "employee", "store"]
+DOMAINS = ["customer", "vendor", "product", "employee"]  # ADR-0029
 
 app = FastAPI(title="Repo.io push ingest", version="0.3.0", root_path="")
 _producer: Producer | None = None

@@ -52,7 +52,7 @@ class UnitRulesTest {
   @Test
   void everyDomainHasAContractAndAMasterIdPattern() {
     assertThat(D.all()).extracting(Domains.Domain::name)
-        .containsExactly("customer", "vendor", "product", "author", "employee", "store");
+        .containsExactly("customer", "vendor", "product", "employee");
     for (Domains.Domain d : D.all()) {
       assertThat(d.masterId().matcher(d.example()).matches()).as(d.name()).isTrue();
       assertThat(d.fields()).as(d.name()).isNotEmpty();
@@ -78,7 +78,7 @@ class UnitRulesTest {
     assertThat(D.get("product").validator().validate(isbn, false).errors()).extracting(e -> e.path() + " " + e.rule())
         .contains("$.isbn pattern");
     ObjectNode unknown = M.valueToTree(Map.of("name", "x", "colour", "red"));
-    assertThat(D.get("store").validator().validate(unknown, false).valid()).isFalse();
+    assertThat(D.get("employee").validator().validate(unknown, false).valid()).isFalse();
   }
 
   @Test

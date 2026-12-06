@@ -29,15 +29,15 @@ class ModelingTest {
     assertThat(cat.path("attributes").toString()).contains("\"name\":\"name\"").contains("\"type\":\"name\"");
 
     // only stewards and admins create repositories; names are technical
-    assertThat(requester.post("/api/v1/repositories", Map.of("name", "stores-x", "domain", "store")).status()).isEqualTo(403);
-    assertThat(steward.post("/api/v1/repositories", Map.of("name", "Bad Name", "domain", "store")).status()).isEqualTo(400);
-    assertThat(steward.post("/api/v1/repositories", Map.of("name", "stores-x", "domain", "galaxy")).status()).isEqualTo(400);
-    Http.Res repo = steward.post("/api/v1/repositories", Map.of("name", "stores-x", "domain", "store", "displayName", "Stores X"));
+    assertThat(requester.post("/api/v1/repositories", Map.of("name", "employees-x", "domain", "employee")).status()).isEqualTo(403);
+    assertThat(steward.post("/api/v1/repositories", Map.of("name", "Bad Name", "domain", "employee")).status()).isEqualTo(400);
+    assertThat(steward.post("/api/v1/repositories", Map.of("name", "employees-x", "domain", "galaxy")).status()).isEqualTo(400);
+    Http.Res repo = steward.post("/api/v1/repositories", Map.of("name", "employees-x", "domain", "employee", "displayName", "Employees X"));
     assertThat(repo.status()).isEqualTo(201);
     assertThat(repo.body().path("status").asText()).isEqualTo("draft");
-    assertThat(steward.post("/api/v1/repositories", Map.of("name", "stores-x", "domain", "store")).status()).isEqualTo(409);
+    assertThat(steward.post("/api/v1/repositories", Map.of("name", "employees-x", "domain", "employee")).status()).isEqualTo(409);
     String repoId = repo.body().path("id").asText();
-    assertThat(steward.get("/api/v1/repositories/" + repoId).body().path("name").asText()).isEqualTo("stores-x");
+    assertThat(steward.get("/api/v1/repositories/" + repoId).body().path("name").asText()).isEqualTo("employees-x");
 
     // a model starts empty; its owner defines each attribute and its sensitivity (ADR-0028)
     Http.Res draft = steward.post("/api/v1/models", Map.of("repositoryId", repoId, "name", "Stores"));
@@ -101,7 +101,7 @@ class ModelingTest {
     assertThat(steward.post("/api/v1/models/" + v2.body().path("id").asText() + "/publish", null).status()).isEqualTo(200);
 
     // one receiving repository per domain for now
-    Http.Res second = steward.post("/api/v1/repositories", Map.of("name", "stores-y", "domain", "store"));
+    Http.Res second = steward.post("/api/v1/repositories", Map.of("name", "employees-y", "domain", "employee"));
     Http.Res m2 = steward.post("/api/v1/models", Map.of("repositoryId", second.body().path("id").asText(), "name", "Y",
         "attributes", List.of("name")));
     Http.Res refused = steward.post("/api/v1/models/" + m2.body().path("id").asText() + "/publish", null);

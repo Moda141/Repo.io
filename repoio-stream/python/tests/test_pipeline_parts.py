@@ -76,12 +76,8 @@ def test_first_batch_without_golden_records_dedupes_itself():
      {"name": "مطبعة النصر", "taxNumber": "987654321"}),
     ("product", {"title": "الرياضيات للصف الأول", "isbn": "9789771234567"}, {"title": "الرياضيات للصف الاول", "isbn": "978-977-123-456-7"},
      {"title": "العلوم للصف الأول", "isbn": "9789779999999"}),
-    ("author", {"name": "أحمد سامي", "nationalId": "29001011234567"}, {"name": "احمد سامى", "nationalId": "29001011234567"},
-     {"name": "منى عادل", "nationalId": "28505051234567"}),
     ("employee", {"employeeId": "E-1001", "name": "سارة عادل", "email": "sara@nahdetmisr.com"},
      {"employeeId": "E-1001", "name": "ساره عادل", "email": "SARA@nahdetmisr.com"}, {"employeeId": "E-2002", "name": "كريم حسن"}),
-    ("store", {"storeCode": "ST-01", "name": "مكتبة نهضة مصر المهندسين", "phone": "0233334444"},
-     {"storeCode": "ST-01", "name": "مكتبه نهضه مصر المهندسين", "phone": "02 3333 4444"}, {"storeCode": "ST-09", "name": "فرع مدينة نصر"}),
 ])
 def test_every_domain_matches_its_duplicates(name, a, b, c):
     from repoio_stream.match import cluster, score

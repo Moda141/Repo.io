@@ -181,9 +181,7 @@ class ChangeRequestFlowTest {
         "vendor-master", Map.of("name", "Al Ahram Paper Mills", "taxNumber", "123456789",
             "banks", List.of(Map.of("bankKey", "NBE", "accountNumber", "1001"))),
         "product-master", Map.of("title", "Arabic Grammar — Grade 4", "isbn", "9789771234567"),
-        "author-master", Map.of("name", "Ahmed Khaled Tawfik"),
-        "employee-master", Map.of("name", "Mona Saleh", "employeeId", "E-1042"),
-        "store-master", Map.of("name", "Nahdet Misr Bookshop Heliopolis", "storeCode", "ST-07"));
+        "employee-master", Map.of("name", "Mona Saleh", "employeeId", "E-1042"));
     for (Map.Entry<String, Map<String, Object>> e : payloads.entrySet()) {
       Http.Res r = requester.post(CR, Map.of("type", "Create", "repository", e.getKey(), "payload", e.getValue()));
       assertThat(r.status()).as(e.getKey() + " " + r.body()).isEqualTo(201);
@@ -205,9 +203,10 @@ class ChangeRequestFlowTest {
   @Test
   void domainContracts() {
     JsonNode list = requester.get("/api/v1/domains").body();
-    assertThat(list.size()).isEqualTo(6);
-    assertThat(requester.get("/api/v1/repositories?domain=store").body().get(0).path("name").asText())
-        .isEqualTo("store-master");
+    assertThat(list.size()).isEqualTo(4);  // ADR-0029
+    assertThat(requester.get("/api/v1/repositories?domain=employee").body().get(0).path("name").asText())
+        .isEqualTo("employee-master");
+    assertThat(requester.get("/api/v1/repositories?domain=store").status()).isIn(400, 404);
     assertThat(requester.get("/api/v1/schemas/vendor").body().path("$id").asText())
         .isEqualTo("https://repoio.io/schemas/entity/vendor.json");
     assertThat(requester.get("/api/v1/schemas/planets").status()).isEqualTo(404);

@@ -9,7 +9,7 @@ import yaml
 
 from .standardise import digits, email, normalise_name, phone_e164
 
-DOMAINS = ["customer", "vendor", "product", "author", "employee", "store"]
+DOMAINS = ["customer", "vendor", "product", "employee"]  # ADR-0029
 
 
 @dataclass

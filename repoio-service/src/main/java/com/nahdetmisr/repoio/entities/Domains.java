@@ -20,9 +20,9 @@ import java.util.regex.Pattern;
  * job stores them (repoio-stream/config/&lt;domain&gt;.yaml).
  */
 public final class Domains {
-  public static final List<String> NAMES = List.of("customer", "vendor", "product", "author", "employee", "store");
-  private static final Map<String, String> PREFIX = Map.of("customer", "C", "vendor", "V", "product", "P",
-      "author", "A", "employee", "E", "store", "S");
+  /** ADR-0029: four domains. */
+  public static final List<String> NAMES = List.of("customer", "vendor", "product", "employee");
+  private static final Map<String, String> PREFIX = Map.of("customer", "C", "vendor", "V", "product", "P", "employee", "E");
 
   /**
    * One golden column: its JSON name, parent object (address) or null, classification or null, array or not, and its
