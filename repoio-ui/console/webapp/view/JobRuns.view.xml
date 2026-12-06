@@ -194,7 +194,7 @@
 						<ToolbarSpacer/>
 						<SearchField width="14rem" value="{view>/jr/f/name}" placeholder="{i18n>jr.f.name}" liveChange=".onFilter" search=".onFilter" visible="{= ${view>/jr/filterMode} === 'visual' }"/>
 						<Button icon="sap-icon://table-column" type="Transparent" tooltip="{i18n>jr.columns}" press=".onColumns"/>
-						<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>rp.exportXlsx}" press=".onExport"/>
+						<Button icon="sap-icon://download" type="Transparent" tooltip="{i18n>jr.a.exportCsv}" press=".onExport"/>
 					</OverflowToolbar>
 					<Table id="jrTable" contextualWidth="Auto" items="{view>/jr/rows}" class="repoioDenseTable repoioJrTable" popinLayout="GridSmall" sticky="ColumnHeaders"
 						noDataText="{i18n>jr.noData}">

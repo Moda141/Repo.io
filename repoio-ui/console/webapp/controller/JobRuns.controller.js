@@ -396,13 +396,27 @@ sap.ui.define([
 			this._apply();
 		},
 		onRefresh: function () { this._apply(); MessageToast.show(this.text("jr.t.refreshed")); },
-		onExport: function () { MessageToast.show(this.text("jr.t.export", [this.fmt.num((this._rows || []).length)])); },
+		/* The runs the filters show, saved as a CSV file (UTF-8 with BOM, so Excel reads Arabic) */
+		onExport: function () {
+			var that = this, rows = this._rows || [], q = function (v) { v = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(v) ? "\"" + v.replace(/"/g, "\"\"") + "\"" : v; },
+				head = ["jr.col.start", "jr.col.job", "jr.col.type", "jr.col.runAs", "jr.col.launched", "jr.col.duration", "jr.col.status", "jr.col.error", "jr.col.params"].map(function (k) { return q(that.text(k)); }),
+				body = rows.map(function (r) { return [r.startText, r.title, r.kindText, r.runAs, r.launchedText, r.durText, r.statusText, r.error, r.paramText].map(q).join(","); }),
+				a = document.createElement("a");
+			a.href = URL.createObjectURL(new Blob(["\ufeff" + [head.join(",")].concat(body).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+			a.download = "data-job-runs.csv";
+			document.body.appendChild(a); a.click(); a.remove();
+			setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+			MessageToast.show(this.text("jr.t.export", [this.fmt.num(rows.length)]));
+		},
 
 		_row: function (oEvent) { return oEvent.getSource().getBindingContext("view").getObject(); },
 
 		onOpenRun: function (oEvent) { this.router().navTo("jobRun", { runId: this._row(oEvent).id }); },
 
-		onStop: function (oEvent) { MessageToast.show(this.text("jr.t.stopped", [this._row(oEvent).id])); },
+		onStop: function (oEvent) {
+			var o = this._row(oEvent), oRun = this.getOwnerComponent().getModel("runs").getProperty("/runs").filter(function (r) { return r.id === o.id; })[0];
+			R.stop(this, this._jobs[o.job], oRun);
+		},
 
 		onRowMenu: function (oEvent) {
 			var o = this._row(oEvent), oBtn = oEvent.getSource(), that = this,
@@ -411,9 +425,9 @@ sap.ui.define([
 			var oMenu = new Menu({ items: [
 				new MenuItem({ text: this.text("jr.a.open"), icon: "sap-icon://detail-view", press: function () { that.router().navTo("jobRun", { runId: o.id }); } }),
 				new MenuItem({ text: this.text("jr.a.airflow"), icon: "sap-icon://popup-window", visible: o.airflow, press: function () { R.openAirflow(that, oBtn, oJob, oRun); } }),
-				new MenuItem({ text: this.text("jr.a.replay"), icon: "sap-icon://replay", enabled: R.finished(oRun.status), press: function () { R.requestReplay(that, oJob, oRun, that.lang()); } }),
+				new MenuItem({ text: this.text("jr.a.replay"), icon: "sap-icon://replay", enabled: R.finished(oRun.status), press: function () { R.requestReplay(that, oJob, oRun); } }),
 				new MenuItem({ text: oFix ? this.text("jr.fix.menu", [oFix.text]) : "", icon: "sap-icon://wrench", visible: !!oFix, press: function () { R.runFix(that, oRun.error, oJob, oRun, that.lang()); } }),
-				new MenuItem({ text: this.text("jr.a.stop"), icon: "sap-icon://stop", visible: o.active, press: function () { MessageToast.show(that.text("jr.t.stopped", [o.id])); } }),
+				new MenuItem({ text: this.text("jr.a.stop"), icon: "sap-icon://stop", visible: o.active, press: function () { R.stop(that, oJob, oRun); } }),
 				new MenuItem({ text: this.text("jr.a.copyId"), icon: "sap-icon://copy", press: function () {
 					try { navigator.clipboard.writeText(o.id).catch(function () { /* clipboard blocked */ }); } catch (e) { /* clipboard blocked */ }
 					MessageToast.show(that.text("jr.t.copied", [o.id]));

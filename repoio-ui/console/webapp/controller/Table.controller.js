@@ -76,11 +76,11 @@ sap.ui.define([
 				qualityText: this.fmt.pct(score), qNum: none ? "—" : score.toFixed(1), qualityState: tbl.qualityState,
 				general: [
 					g("dsp.businessName", tbl.name), g("dsp.technicalName", a.table.toUpperCase(), { dir: "LTR", mono: true }),
-					g("tb.source", S.name + " · " + S.type), g("src.schemaName", tbl.schema, { dir: "LTR", mono: true }),
+					g("tb.source", S.type ? S.name + " · " + S.type : S.name), g("src.schemaName", tbl.schema, { dir: "LTR", mono: true }),
 					g("tb.usage", T("tb.usage." + X.usage)), g("tb.storage", T("tb.storage." + X.storage)),
 					g("tb.delta", "", { type: "switch", on: X.delta }), g("tb.deltaTable", X.deltaTable || "—", { dir: "LTR", mono: true }),
 					g("repo.rows", n(tbl.rows), { dir: "LTR" }), g("src.columns", String(X.columns.length), { dir: "LTR" }),
-					g("src.profiled", tbl.profiled, { dir: "LTR" }), g("domain.owner", X.owner, { type: "person" })
+					g("src.profiled", tbl.profiled, { dir: "LTR" }), g("domain.owner", X.owner || "—", { type: X.owner ? "person" : "text" })
 				],
 				colsTab: T("tb.tab.columns", [X.columns.length]), columns: this._cols,
 				assocTab: T("tb.tab.assoc", [assoc.length]), associations: assoc,
@@ -164,7 +164,10 @@ sap.ui.define([
 
 		onColSearch: function (e) {
 			var q = (e.getParameter("newValue") || "").toLowerCase();
-			this.viewModel().setProperty("/tb/columns", this._cols.filter(function (c) { return !q || (c.label + " " + c.name + " " + c.termText).toLowerCase().indexOf(q) > -1; }));
+			var hits = this._cols.filter(function (c) { return !q || (c.label + " " + c.name + " " + c.termText).toLowerCase().indexOf(q) > -1; });
+			this.viewModel().setProperty("/tb/columns", hits);
+			// the section title counts what the search shows: "Columns (12 of 88)"
+			this.viewModel().setProperty("/tb/colsTab", q ? this.text("tb.tab.columnsOf", [hits.length, this._cols.length]) : this.text("tb.tab.columns", [this._cols.length]));
 		},
 		/* Links to Data quality → Test cases */
 		onTest: function (e) { this.router().navTo("dqTest", { id: e.getSource().getBindingContext("view").getProperty("id") }); },

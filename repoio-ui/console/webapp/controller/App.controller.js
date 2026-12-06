@@ -674,6 +674,8 @@ sap.ui.define([
 				vm.setProperty("/signin/busy", false);
 				if (r.status === 200) {
 					that._resetSignIn();
+					// every sign-in opens on Home and its welcome, never on the last page of an earlier session (p1-trial)
+					HashChanger.getInstance().replaceHash("");
 					that._session(r.body);
 					if (r.body.mustChangePassword) { that.onChangePw(true); } else if (!Tour.seen("platform")) { setTimeout(that.onTour.bind(that), 1200); }
 					return;
@@ -740,8 +742,9 @@ sap.ui.define([
 			clearInterval(this._inboxTimer);
 			Live.reset();
 			this._api("POST", "api/v1/auth/signout").finally(function () {
-				that._resetSignIn();
-				that.getOwnerComponent().getModel("view").setProperty("/shell/signedIn", false);
+				// a clean start: the next sign-in begins on Home with nothing left over from this session's pages
+				window.location.replace(window.location.pathname + window.location.search + "#/");
+				window.location.reload();
 			});
 		},
 

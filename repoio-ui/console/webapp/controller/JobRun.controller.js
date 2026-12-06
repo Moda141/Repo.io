@@ -42,7 +42,10 @@ sap.ui.define([
 				lastOk = all.filter(function (r) { return r.status === "succeeded"; })[0],
 				st = latest.status === "running" && latest.runType === "permanent" ? "active" : latest.status,
 				next = "—";
-			if (j.cron) {
+			if (j.dagId && j.paused !== null && j.paused !== undefined) {
+				// Airflow knows the next run; a paused job has none
+				next = j.paused ? this.text("jr.d.noNextPaused") : (j.nextRun || "—");
+			} else if (j.cron) {
 				// "*/15 * * * *" runs every 15 minutes; the sample jobs give their interval in hours
 				var every = /^\*\/(\d+) /.exec(j.cron), step = every ? Number(every[1]) * 60e3 : ({ "c4c_customer_pull": 3, "erp_vendor_pull": 4 }[j.id] || 24) * 3600e3,
 					sched = all.filter(function (r) { return r.launched === "schedule"; })[0] || all[0], last = R.parse(sched.start);
@@ -53,6 +56,7 @@ sap.ui.define([
 			}
 			vm.setProperty("/jd/job", {
 				id: j.id, kind: j.kind, title: lang === "ar" ? j.title_ar : j.title_en, cron: j.cron, airflow: j.orch === "airflow",
+				dagId: j.dagId || "", paused: !!j.paused,
 				statusText: that.text("jr.st." + st), statusState: R.state(st),
 				delta: j.delta, source: j.source, conn: j.conn, srcObj: j.srcObj, target: j.target,
 				orchText: this.text("jr.orch." + j.orch) + (j.dagId ? " · " + j.dagId : ""),
@@ -223,8 +227,8 @@ sap.ui.define([
 			if (id) { this.router().navTo("jobRun", { runId: id }, true); }
 		},
 		onAirflow: function (oEvent) { R.openAirflow(this, oEvent.getSource(), this._job, this._run); },
-		onReplay: function () { R.requestReplay(this, this._job, this._run, this.lang()); },
-		onStop: function () { MessageToast.show(this.text("jr.t.stopped", [this._run.id])); },
+		onReplay: function () { R.requestReplay(this, this._job, this._run); },
+		onStop: function () { R.stop(this, this._job, this._run); },
 		/* A pull job starts its DAG in Airflow; an upload job has nothing to start, so it opens Connections to upload */
 		onRunNow: function () {
 			var that = this, j = this._job, title = this.lang() === "ar" ? j.title_ar : j.title_en;
@@ -234,8 +238,11 @@ sap.ui.define([
 				that.router().navTo("jobs");
 			});
 		},
-		onEditSchedule: function () { MessageToast.show(this.text("jr.t.schedule")); },
-		onPauseSchedule: function () { MessageToast.show(this.text("jr.t.paused", [this.lang() === "ar" ? this._job.title_ar : this._job.title_en])); },
+		/* The schedule lives in the DAG (ADR-0005); the console turns it off or on */
+		onPauseSchedule: function () {
+			var that = this, paused = !this._job.paused;
+			R.pause(this, this._job, paused, function () { that.viewModel().setProperty("/jd/job/paused", paused); });
+		},
 		onRefresh: function () { this._fillJob(); this._fillRun(); this._fillRuns(); MessageToast.show(this.text("jr.t.refreshed")); },
 		onOpenConnection: function () { this.router().navTo("connections"); },
 		onQuarantine: function () { this.navKey("quarantine"); },

@@ -20,14 +20,9 @@
 						</Menu>
 					</menu>
 				</MenuButton>
-				<MenuButton text="{i18n>jr.a.schedule}" type="Transparent" enabled="{= !!${view>/jd/job/cron} }">
-					<menu>
-						<Menu>
-							<MenuItem text="{i18n>jr.a.editSchedule}" icon="sap-icon://edit" press=".onEditSchedule"/>
-							<MenuItem text="{i18n>jr.a.pauseSchedule}" icon="sap-icon://pause" press=".onPauseSchedule"/>
-						</Menu>
-					</menu>
-				</MenuButton>
+				<Button text="{= ${view>/jd/job/paused} ? ${i18n>jr.a.resumeSchedule} : ${i18n>jr.a.pauseSchedule} }"
+					icon="{= ${view>/jd/job/paused} ? 'sap-icon://media-play' : 'sap-icon://pause' }" type="Transparent"
+					visible="{= !!${view>/jd/job/dagId} }" press=".onPauseSchedule"/>
 				<Button icon="sap-icon://refresh" type="Transparent" tooltip="{i18n>jr.a.refresh}" press=".onRefresh"/>
 				<Button icon="sap-icon://popup-window" type="Transparent" tooltip="{i18n>jr.a.airflow}" visible="{view>/jd/job/airflow}" press=".onAirflow"/>
 			</OverflowToolbar>

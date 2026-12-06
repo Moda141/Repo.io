@@ -61,7 +61,7 @@ sap.ui.define([
 		runFix: function (c, code, job, run, lang) {
 			if ((code === "AUTH_TOKEN_EXPIRED" || code === "SOURCE_TIMEOUT") && job.conn) { c.router().navTo("connections", { conn: job.conn }); }
 			else if (code === "SCHEMA_DRIFT") { MessageToast.show(c.text("jr.t.modelVersion", ["SeriesISSN", job.entity])); c.navKey("modelsRules"); }
-			else { H.requestReplay(c, job, run, lang); }
+			else { H.requestReplay(c, job, run); }
 		},
 
 		/* Airflow deep link. The base URL belongs to the Airflow connection (Connections, J9);
@@ -72,8 +72,8 @@ sap.ui.define([
 		},
 		/* Run now (openspec/changes/console-run-now): starts a pull DAG in Airflow through repoio-service, with an
 		   optional number of records. A turned-off DAG is turned on only after the user agrees (its schedule starts). */
-		runNow: function (c, dagId, title, fnDone) {
-			var oNum = new Input({ type: "Number", width: "100%", placeholder: c.text("jr.rn.allPh") }),
+		runNow: function (c, dagId, title, fnDone, preset) {
+			var oNum = new Input({ type: "Number", width: "100%", placeholder: c.text("jr.rn.allPh"), value: preset ? String(preset) : "" }),
 				go = function (turnOn, oDlg) {
 					var n = oNum.getValue().trim(), max = n === "" ? null : Number(n);
 					if (max !== null && (!(max >= 0) || Math.floor(max) !== max)) {
@@ -145,43 +145,39 @@ sap.ui.define([
 			oPop.openBy(oSource);
 		},
 
-		/* Replay is governed (J10 edge case): it creates a request the job owner approves
-		   and carries an idempotency key; it is never a plain "run it again" button. */
-		requestReplay: function (c, job, run, lang) {
-			if (!H.finished(run.status)) { MessageToast.show(c.text("jr.rp.notFailed")); return; }
-			var bFailed = ["failed", "timedOut", "succeededWithFailures", "canceled"].indexOf(run.status) > -1,
-				oScope = new RadioButtonGroup({ buttons: [
-					new RadioButton({ text: c.text("jr.rp.scopeFailed"), enabled: bFailed }),
-					new RadioButton({ text: c.text("jr.rp.scopeAll") }),
-					new RadioButton({ text: c.text("jr.rp.scopeQ"), enabled: run.quarantined > 0 })
-				], selectedIndex: bFailed ? 0 : 1 }),
-				oKey = new Input({ value: run.id + "-replay-1", editable: false, textDirection: "LTR" }),
-				oReason = new TextArea({ rows: 3, width: "100%", placeholder: c.text("jr.rp.reasonPh"), required: true, liveChange: function (e) {
-					oSend.setEnabled(!!e.getParameter("value").trim());
-				} }),
-				sOwner = H.person(job.owner, lang),
-				oSend = new Button({ text: c.text("jr.rp.submit"), type: "Emphasized", enabled: false, press: function () {
-					var sReq = "RQ-" + (7300 + Math.floor(Math.random() * 600));
-					MessageToast.show(c.text("jr.rp.sent", [sReq, sOwner]));
-					oDlg.close();
-				} }),
-				oDlg = new Dialog({
-					title: c.text("jr.rp.title", [run.id]), contentWidth: "32rem",
-					content: [
-						new MessageStrip({ text: c.text("jr.rp.intro"), type: "Information", showIcon: true }).addStyleClass("sapUiSmallMargin"),
-						new SimpleForm({ editable: true, layout: "ResponsiveGridLayout", labelSpanL: 4, labelSpanM: 4, content: [
-							new Label({ text: c.text("jr.rp.scope") }), oScope,
-							new Label({ text: c.text("jr.rp.key") }), oKey,
-							new Label({ text: c.text("jr.rp.approver") }), new Text({ text: sOwner }),
-							new Label({ text: c.text("jr.rp.reason"), required: true }), oReason
-						] })
-					],
-					beginButton: oSend,
-					endButton: new Button({ text: c.text("common.cancel"), press: function () { oDlg.close(); } }),
-					afterClose: function () { oDlg.destroy(); }
-				});
-			c.getView().addDependent(oDlg);
-			oDlg.open();
+		/* Run again: a pull run starts its DAG again with the same number of records; an upload is uploaded again from
+		   Connections (openspec/changes/p1-trial). */
+		requestReplay: function (c, job, run) {
+			if (!job || job.orch !== "airflow" || !job.dagId) { MessageToast.show(c.text("jr.t.notAirflowRun")); c.router().navTo("connections"); return; }
+			var max = run && run.params && /^first (\d+) records$/.exec(run.params.file || "");
+			H.runNow(c, job.dagId, c.lang() === "ar" ? job.title_ar : job.title_en, function () { H.reloadRuns(); }, max ? Number(max[1]) : null);
+		},
+		/* Stop a running or queued pull run in Airflow (POST /api/v1/jobs/{dag}/runs/{run}/stop) */
+		stop: function (c, job, run, fnDone) {
+			if (!job || job.orch !== "airflow" || !job.dagId || !run || !run.dagRunId) { MessageToast.show(c.text("jr.t.notAirflowRun")); return; }
+			sap.ui.require(["repoio/console/util/api", "sap/m/MessageBox"], function (api, MessageBox) {
+				MessageBox.confirm(c.text("jr.t.stopConfirm", [run.id]), { onClose: function (a) {
+					if (a !== MessageBox.Action.OK) { return; }
+					api.post("api/v1/jobs/" + encodeURIComponent(job.dagId) + "/runs/" + encodeURIComponent(run.dagRunId) + "/stop", {}).then(function () {
+						MessageToast.show(c.text("jr.t.stopped", [run.id]));
+						H.reloadRuns(); if (fnDone) { fnDone(); }
+					}, function (e) { MessageBox.error((e && e.detail) || c.text("p.rf.failed")); });
+				} });
+			});
+		},
+		/* Turn a pull job's schedule off or on in Airflow (POST /api/v1/jobs/{dag}/pause) */
+		pause: function (c, job, paused, fnDone) {
+			if (!job || !job.dagId) { MessageToast.show(c.text("jr.t.notAirflowRun")); return; }
+			sap.ui.require(["repoio/console/util/api", "sap/m/MessageBox"], function (api, MessageBox) {
+				api.post("api/v1/jobs/" + encodeURIComponent(job.dagId) + "/pause", { paused: !!paused }).then(function () {
+					job.paused = !!paused;
+					MessageToast.show(c.text(paused ? "jr.t.paused" : "jr.t.resumed", [c.lang() === "ar" ? job.title_ar : job.title_en]));
+					H.reloadRuns(); if (fnDone) { fnDone(); }
+				}, function (e) { MessageBox.error((e && e.detail) || c.text("p.rf.failed")); });
+			});
+		},
+		reloadRuns: function () {
+			sap.ui.require(["repoio/console/util/live"], function (Live) { setTimeout(function () { Live.reload("runs"); }, 3000); });
 		}
 	};
 	return H;

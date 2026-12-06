@@ -84,28 +84,30 @@
 		<content>
 			<MessageStrip text="{= ${view>/um/c/mode} === 'edit' ? ${i18n>um.edit.note} : ${i18n>um.create.note} }" type="Warning" showIcon="true" class="sapUiSmallMargin"/>
 			<f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanL="4" labelSpanM="4" labelSpanS="12" columnsL="1" columnsM="1">
-				<Label text="{i18n>um.f.nameAr}" required="true"/>
-				<Input value="{view>/um/c/nameAr}" textDirection="RTL" valueState="{view>/um/c/vs/nameAr}"/>
-				<Label text="{i18n>um.f.nameEn}" required="true"/>
-				<Input value="{view>/um/c/nameEn}" textDirection="LTR" valueState="{view>/um/c/vs/nameEn}"/>
-				<Label text="{i18n>um.col.empId}"/>
-				<Input value="{view>/um/c/id}" editable="false" class="repoioMono"/>
+				<Label text="{i18n>um.f.nameAr}"/>
+				<Input value="{view>/um/c/nameAr}" textDirection="RTL" valueState="{view>/um/c/vs/nameAr}" placeholder="{i18n>um.f.nameOneOf}"/>
+				<Label text="{i18n>um.f.nameEn}"/>
+				<Input value="{view>/um/c/nameEn}" textDirection="LTR" valueState="{view>/um/c/vs/nameEn}" placeholder="{i18n>um.f.nameOneOf}"/>
+				<Label text="{i18n>um.col.empId}" required="true"/>
+				<Input value="{view>/um/c/id}" class="repoioMono" valueState="{view>/um/c/vs/id}" textDirection="LTR"/>
 				<Label text="{i18n>um.col.email}" required="true"/>
 				<Input value="{view>/um/c/email}" type="Email" textDirection="LTR" valueState="{view>/um/c/vs/email}" valueStateText="{view>/um/c/emailMsg}"/>
+				<Label text="{i18n>um.f.mobile}"/>
+				<Input value="{view>/um/c/mobile}" type="Tel" textDirection="LTR" valueState="{view>/um/c/vs/mobile}" placeholder="+20 100 000 0000"/>
 				<Label text="{i18n>um.f.titleEn}"/>
 				<Input value="{view>/um/c/titleEn}" textDirection="LTR"/>
 				<Label text="{i18n>um.f.titleAr}"/>
 				<Input value="{view>/um/c/titleAr}" textDirection="RTL"/>
-				<Label text="{i18n>um.f.team}" required="true"/>
-				<Select selectedKey="{view>/um/c/team}" items="{view>/um/teams}" width="100%" forceSelection="false" valueState="{view>/um/c/vs/team}">
+				<Label text="{i18n>um.f.team}"/>
+				<ComboBox value="{view>/um/c/team}" items="{view>/um/teams}" width="100%">
 					<core:Item key="{view>key}" text="{view>text}"/>
-				</Select>
+				</ComboBox>
 				<Label text="{i18n>um.f.manager}"/>
 				<ComboBox selectedKey="{view>/um/c/manager}" items="{view>/um/peopleList}" width="100%" showSecondaryValues="true">
 					<core:ListItem key="{view>key}" text="{view>text}" additionalText="{view>email}"/>
 				</ComboBox>
-				<Label text="" visible="{= ${view>/um/c/mode} === 'create' }"/>
-				<CheckBox text="{i18n>um.f.makeUser}" selected="{view>/um/c/makeUser}" visible="{= ${view>/um/c/mode} === 'create' }"/>
+				<Label text=""/>
+				<Text text="{i18n>um.f.tempNote}" class="repoioUmMuted"/>
 			</f:SimpleForm>
 		</content>
 		<beginButton><Button text="{view>/um/c/btn}" type="Emphasized" press=".onCreateSave"/></beginButton>

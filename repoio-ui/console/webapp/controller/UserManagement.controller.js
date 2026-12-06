@@ -22,7 +22,9 @@ sap.ui.define([
 			active: ["Success", "sap-icon://chain-link"], notFound: ["Warning", "sap-icon://disconnected"], disabled: ["Error", "sap-icon://locked"],
 			expired: ["Error", "sap-icon://past"], locked: ["Error", "sap-icon://locked"], left: ["None", "sap-icon://leave-request"], notYet: ["Information", "sap-icon://pending"]
 		},
-		CSV_COLS = ["employee_id", "name_ar", "name_en", "email", "job_title_en", "job_title_ar", "team_id", "manager_email"],
+		CSV_COLS = ["employee_id", "name_ar", "name_en", "email", "mobile", "job_title_en", "job_title_ar", "team_id", "manager_email"],
+		/* p1-trial: what each template column needs (the service checks the same) */
+		COL_RULE = { employee_id: "req", name_ar: "oneName", name_en: "oneName", email: "req", mobile: "opt", job_title_en: "opt", job_title_ar: "opt", team_id: "opt", manager_email: "opt" },
 		ASG_COLS = ["user_email", "role_id", "valid_until"],
 		EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/, DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -131,13 +133,25 @@ sap.ui.define([
 			inp.click();
 		},
 		/* Excel template: one sheet with the column names and an example row. */
-		_downloadXlsx: function (sName, aCols, aExample) {
+		_downloadXlsx: function (sName, aCols, aExample, oRules) {
 			var that = this;
 			sap.ui.require(["repoio/console/thirdparty/exceljs.min"], function () {
 				var wb = new window.ExcelJS.Workbook(), ws = wb.addWorksheet("Users");
 				ws.addRow(aCols).font = { bold: true };
 				ws.addRow(aExample);
 				ws.columns.forEach(function (col) { col.width = 24; });
+				if (oRules) {
+					// required columns stand out in the header, and a second sheet says what each column needs
+					aCols.forEach(function (c, i) {
+						var cell = ws.getRow(1).getCell(i + 1), rule = oRules[c];
+						cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rule === "opt" ? "FFEFF1F5" : "FFFFE2B3" } };
+						cell.note = that.text("um.tpl." + rule);
+					});
+					var info = wb.addWorksheet(that.text("um.tpl.sheet"));
+					info.addRow([that.text("um.tpl.col"), that.text("um.tpl.need"), that.text("um.tpl.example")]).font = { bold: true };
+					aCols.forEach(function (c, i) { info.addRow([c, that.text("um.tpl." + oRules[c]), aExample[i] || ""]); });
+					info.columns.forEach(function (col) { col.width = 34; });
+				}
 				wb.xlsx.writeBuffer().then(function (buf) {
 					var a = document.createElement("a"), url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
 					a.href = url; a.download = sName; document.body.appendChild(a); a.click(); a.remove();
@@ -200,8 +214,10 @@ sap.ui.define([
 				return { id: r, text: that._t(o), icon: o.icon, own: own, tip: that._domainsText(o), fromText: oFrom ? that.text("um.unit.from", [that._t(oFrom)]) : "" };
 			};
 			(d.unitRoles[k] || []).forEach(function (r) { if (A.role(d, r)) { roles.push(chip(r, true)); } });
-			if (u.type === "team") {
-				var dep = this._idx[this._idx[k].path[2]].unit;
+			// a team inherits its department's roles; a team directly under the organisation (local users) has none
+			var depId = u.type === "team" ? this._idx[k].path.filter(function (x) { return that._idx[x] && that._idx[x].unit.type === "department"; })[0] : null;
+			if (depId) {
+				var dep = this._idx[depId].unit;
 				(d.unitRoles[dep.id] || []).forEach(function (r) { if (A.role(d, r) && !roles.some(function (x) { return x.id === r; })) { roles.push(chip(r, false, dep)); } });
 			}
 			vm.setProperty("/um/u", {
@@ -226,7 +242,7 @@ sap.ui.define([
 				return !q || [e.id, e.name, that._pname(e.name), e.email, e.title_en, e.title_ar].join(" ").toLowerCase().indexOf(q) > -1;
 			}).map(function (e) {
 				var s = SRC[e.source], hasUser = !!A.user(d, e.id);
-				return { id: e.id, name: e.name, nameText: that._pname(e.name), email: e.email, title: that._ar() ? e.title_ar : e.title_en,
+				return { initials: that._initials(e.nameEn || e.name), id: e.id, name: e.name, nameText: that._pname(e.name), email: e.email, title: that._ar() ? e.title_ar : e.title_en,
 					unitText: that._unitPath(e.team), unitTip: that._unitPath(e.team, true), hasUser: hasUser, manual: e.source === "manual" && !e.left, flagged: !!e.flagged,
 					sourceText: e.left ? that.text("um.st.left") : e.source === "manual" ? that.text(e.flagged ? "um.src.flaggedShort" : "um.src.manual") : s[0],
 					sourceState: e.left ? "None" : e.flagged ? "Error" : s[1], sourceIcon: e.left ? STATUS.left[1] : e.flagged ? "sap-icon://alert" : s[2],
@@ -242,7 +258,7 @@ sap.ui.define([
 			}).map(function (u) {
 				var e = that._emp(u.employee), eff = A.effective(d, that._idx, u, e), st = A.status(d, u, e), sv = STATUS[st],
 					cf = A.conflicts(d, that._idx, u, e);
-				return { id: e.id, name: e.name, nameText: that._pname(e.name), upn: u.upn,
+				return { initials: that._initials(e.nameEn || e.name), id: e.id, name: e.name, nameText: that._pname(e.name), upn: u.upn,
 					statusText: that.text("um.st." + st), statusState: sv[0], statusIcon: sv[1], statusTip: u.locked ? that.text("um.lockedBy", [u.lockReason || "—"]) : "",
 					unitText: that._unitPath(e.team), unitTip: that._unitPath(e.team, true),
 					rolesText: that.text("um.rolesCount", [eff.length, eff.filter(function (x) { return x.type === "direct"; }).length]),
@@ -410,7 +426,7 @@ sap.ui.define([
 		},
 		_create: function () {
 			var k = this.viewModel().getProperty("/um/unit"), team = k && this._idx[k].unit.type === "team" ? k : "";
-			this.viewModel().setProperty("/um/c", { mode: "create", title: this.text("um.create"), btn: this.text("um.create.btn"), nameAr: "", nameEn: "", id: this._nextManualId(), email: "", titleEn: "", titleAr: "", team: team, manager: "", makeUser: true, vs: {}, emailMsg: "" });
+			this.viewModel().setProperty("/um/c", { mode: "create", title: this.text("um.create"), btn: this.text("um.create.btn"), nameAr: "", nameEn: "", id: "", email: "", mobile: "", titleEn: "", titleAr: "", team: team, manager: "", makeUser: true, vs: {}, emailMsg: "" });
 			this._dlg("umCreateDlg").then(function (o) { o.open(); });
 		},
 		onEditEmp: function (oEvent) {
@@ -436,28 +452,32 @@ sap.ui.define([
 			this._d.employees.push({ id: o.id, name: o.nameAr, email: o.email, title_en: o.titleEn, title_ar: o.titleAr, team: o.team, source: "manual", manager: o.manager || "" });
 			if (bUser) { this._d.users.push({ employee: o.id, upn: o.email, link: "notFound", validFrom: this._today(), validTo: "", lastSignIn: "", direct: [], until: {} }); }
 		},
+		/* Create user (p1-trial): POST /api/v1/users checks it like an import row; the temporary password is shown once */
 		onCreateSave: function (oEvent) {
-			var vm = this.viewModel(), o = vm.getProperty("/um/c"), edit = o.mode === "edit", err = this._validEmp(o, edit ? o.orig : "");
-			vm.setProperty("/um/c/vs", { nameAr: o.nameAr ? "None" : "Error", nameEn: o.nameEn ? "None" : "Error", email: EMAIL.test(o.email || "") ? "None" : "Error", team: o.team ? "None" : "Error" });
-			if (err.length) { MessageBox.error(err.join("\n")); return; }
-			if (edit) {
-				var e = this._emp(o.orig), u = A.user(this._d, o.orig), moved = e.team !== o.team;
-				People.put(o.nameAr, this._person(o), o.origName);
-				Object.assign(e, { name: o.nameAr, email: o.email, title_en: o.titleEn, title_ar: o.titleAr, team: o.team, manager: o.manager || "" });
-				if (u) { u.upn = o.email; }
-				this._audit(o.orig, "Manual record edited" + (moved ? " — moved to " + this._idx[o.team].unit.en : ""), "تعديل السجل اليدوي" + (moved ? " — نقل إلى " + this._idx[o.team].unit.ar : ""));
-			} else {
-				this._addEmp(o, o.makeUser);
-				this._audit(o.id, "Created manually" + (o.makeUser ? " and made a business user" : ""), "أُنشئ يدويًا" + (o.makeUser ? " وتحوّل لمستخدم" : ""));
-			}
-			this.onCloseDlg(oEvent);
-			this._refresh();
-			MessageToast.show(this.text(edit ? "um.t.saved" : "um.t.created", [o.nameEn]));
+			var that = this, vm = this.viewModel(), o = vm.getProperty("/um/c"), oDlg = oEvent.getSource().getParent(),
+				mobileOk = !o.mobile || /^\+?[0-9][0-9 \-]{6,18}[0-9]$/.test(o.mobile.trim());
+			vm.setProperty("/um/c/vs", { nameAr: o.nameAr || o.nameEn ? "None" : "Error", nameEn: o.nameAr || o.nameEn ? "None" : "Error",
+				id: (o.id || "").trim() ? "None" : "Error", email: EMAIL.test(o.email || "") ? "None" : "Error", mobile: mobileOk ? "None" : "Error" });
+			if (!(o.nameAr || o.nameEn) || !(o.id || "").trim() || !EMAIL.test(o.email || "") || !mobileOk) { MessageBox.error(this.text("um.v.form")); return; }
+			oDlg.setBusy(true);
+			Live.createUser({ employee_id: o.id.trim(), name_ar: o.nameAr, name_en: o.nameEn, email: o.email.trim(), mobile: o.mobile, job_title_en: o.titleEn,
+				job_title_ar: o.titleAr, team_id: o.team, manager_email: o.manager }).then(function (r) {
+				oDlg.setBusy(false);
+				that.onCloseDlg(oEvent);
+				that._d = that.getOwnerComponent().getModel("users").getData();
+				that._idx = A.index(that._d.org);
+				that._refresh();
+				MessageBox.information(that.text("p.um.createdOne", [r.user.username, r.temporaryPassword]), { title: that.text("um.create") });
+			}).catch(function (e) {
+				oDlg.setBusy(false);
+				var ar = that._ar(), errs = (e && e.errors) || [];
+				MessageBox.error(errs.length ? errs.map(function (x) { return ar && x.messageAr ? x.messageAr : x.message; }).join("\n") : (e && e.detail) || that.text("p.rf.failed"));
+			});
 		},
 
 		onTemplate: function () {
 			this._downloadXlsx("repoio-users-template.xlsx", CSV_COLS,
-				["M-0100", "اسم الموظف", "Employee Name", "employee.name@example.com", "Job title", "المسمى الوظيفي", "t-mdm", "manager@example.com"]);
+				["M-0100", "اسم الموظف", "Employee Name", "employee.name@example.com", "+20 100 000 0000", "Job title", "المسمى الوظيفي", "t-mdm", "manager@example.com"], COL_RULE);
 		},
 		_import: function () {
 			this.viewModel().setProperty("/um/imp", { rows: [], fileName: this.text("um.imp.noFile"), valid: 0, btnText: this.text("um.imp.btn", [0]) });
@@ -538,7 +558,7 @@ sap.ui.define([
 			var that = this, d = this._d, items = this.byId("empTable").getSelectedItems().map(function (it) { return it.getBindingContext("view").getObject(); })
 				.filter(function (r) { return !A.user(d, r.id); }).map(function (r) {
 					var e = that._emp(r.id), l = e.source === "manual" ? "notFound" : "active";
-					return { id: e.id, name: e.name, nameText: that._pname(e.name), email: e.email, link: l === "active" ? "linked" : l, linkText: that.text("um.st." + l), linkState: STATUS[l][0], linkIcon: STATUS[l][1] };
+					return { initials: that._initials(e.nameEn || e.name), id: e.id, name: e.name, nameText: that._pname(e.name), email: e.email, link: l === "active" ? "linked" : l, linkText: that.text("um.st." + l), linkState: STATUS[l][0], linkIcon: STATUS[l][1] };
 				});
 			this.viewModel().setProperty("/um/bu", { items: items, from: this._today(), to: "", intro: this.text("um.bu.intro", [items.length]), btnText: this.text("um.bu.btn", [items.length]) });
 			this._dlg("umBuDlg").then(function (o) { o.open(); });
@@ -633,6 +653,11 @@ sap.ui.define([
 			}
 		},
 
+		/* Two letters for a person's avatar (the name is shown next to it once) */
+		_initials: function (n) {
+			return String(n || "").split(/[\s.@_-]+/).filter(Boolean).slice(0, 2).map(function (x) { return x[0].toUpperCase(); }).join("") || "?";
+		},
+
 		/* ---------- business user details ---------- */
 		onOpenUser: function (oEvent) {
 			var o = oEvent.getSource().getBindingContext("view").getObject();
@@ -644,6 +669,17 @@ sap.ui.define([
 			if (!e || !u) { return; }
 			this._ud = sEmp;
 			this._fillUser("general");
+			// History from the service: sign-ins, password changes, creation and role changes (auth_event)
+			if (u.userId) {
+				Live.userHistory(u.userId).then(function (list) {
+					if (that._ud !== sEmp) { return; }
+					that.viewModel().setProperty("/um/ud/history", (list || []).map(function (h) {
+						var key = "um.h." + h.event + (h.event === "signin" && !h.success ? ".fail" : "");
+						return { text: that.text(key) + (h.detail ? " · " + h.detail : ""), at: String(h.at || "").replace("T", " ").slice(0, 16), by: "", byText: "",
+							icon: h.event === "signin" || h.event === "signout" ? "sap-icon://log" : h.event === "roles" ? "sap-icon://role" : "sap-icon://edit" };
+					}));
+				}).catch(function () { /* the history stays empty */ });
+			}
 			this._dlg("umUserDlg").then(function (o) {
 				if (!o.isOpen()) { o.attachEventOnce("afterClose", function () { if (!that._noBack && /^admin\/users\/./.test(that.router().getHashChanger().getHash())) { that.router().navTo("users", {}, true); } that._noBack = false; }); o.open(); }
 			});
@@ -808,7 +844,7 @@ sap.ui.define([
 				canClose: r.status === "open" && items.every(function (i) { return i.decision; }),
 				items: items.map(function (i) {
 					var e = that._emp(i.user);
-					return { key: i.user + "|" + i.role, name: e ? e.name : i.user, nameText: e ? that._pname(e.name) : i.user, role: that._roleText(i.role), reviewer: i.reviewer,
+					return { initials: that._initials(e ? e.nameEn || e.name : i.user), key: i.user + "|" + i.role, name: e ? e.name : i.user, nameText: e ? that._pname(e.name) : i.user, role: that._roleText(i.role), reviewer: i.reviewer,
 						decision: i.decision, decisionText: i.decision ? that.text("um.rv.d." + i.decision) + (i.at ? " · " + i.at : "") : "",
 						decisionState: i.decision === "remove" ? "Error" : "Success", pending: !i.decision && r.status === "open" };
 				}) });

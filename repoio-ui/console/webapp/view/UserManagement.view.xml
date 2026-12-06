@@ -107,7 +107,7 @@
 									<items>
 										<ColumnListItem>
 											<HBox alignItems="Center" renderType="Bare" class="repoioUmWho">
-												<rc:PersonLink name="{view>name}"/>
+												<Avatar displaySize="XS" initials="{view>initials}" fallbackIcon="sap-icon://person-placeholder" class="sapUiTinyMarginEnd"/>
 												<Text text="{view>nameText}" wrapping="false" class="repoioUmName"/>
 											</HBox>
 											<Text text="{view>id}" class="repoioMono"/>
@@ -121,7 +121,7 @@
 											</HBox>
 											<HBox justifyContent="End">
 												<Button icon="sap-icon://merge" type="Transparent" tooltip="{i18n>um.rs.btn}" press=".onResolve" visible="{view>flagged}"/>
-												<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>um.edit.btn}" press=".onEditEmp" visible="{view>manual}"/>
+												<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>um.edit.btn}" press=".onEditEmp" visible="false"/>
 											</HBox>
 										</ColumnListItem>
 									</items>
@@ -167,7 +167,7 @@
 									<items>
 										<ColumnListItem type="Navigation" press=".onOpenUser">
 											<HBox alignItems="Center" renderType="Bare" class="repoioUmWho">
-												<rc:PersonLink name="{view>name}"/>
+												<Avatar displaySize="XS" initials="{view>initials}" fallbackIcon="sap-icon://person-placeholder" class="sapUiTinyMarginEnd"/>
 												<Link text="{view>nameText}" press=".onOpenUser" wrapping="false" class="repoioUmName"/>
 											</HBox>
 											<Text text="{view>upn}" textDirection="LTR" wrapping="false" tooltip="{view>upn}"/>

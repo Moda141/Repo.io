@@ -202,11 +202,13 @@
 								</VBox>
 								<VBox class="repoioTbField" renderType="Bare">
 									<Label text="{i18n>domain.owner}"/>
-									<rc:PersonLink name="{view>/tb/owner}"/>
+									<rc:PersonLink name="{view>/tb/owner}" visible="{= !!${view>/tb/owner} }"/>
+									<Text text="—" visible="{= !${view>/tb/owner} }"/>
 								</VBox>
 								<VBox class="repoioTbField" renderType="Bare">
 									<Label text="{i18n>tbl.steward}"/>
-									<rc:PersonLink name="{view>/tb/steward}"/>
+									<rc:PersonLink name="{view>/tb/steward}" visible="{= !!${view>/tb/steward} }"/>
+									<Text text="—" visible="{= !${view>/tb/steward} }"/>
 								</VBox>
 							</FlexBox>
 							<MessageStrip text="{i18n>tb.purposeNote}" type="Information" showIcon="true" class="sapUiSmallMarginTop"/>

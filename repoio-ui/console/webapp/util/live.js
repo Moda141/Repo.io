@@ -160,11 +160,20 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 			return C.getModel("data").dataLoaded().then(function () {
 				// every domain: a source lands in raw before any repository exists (openspec/changes/raw-before-repository)
 				var M = C.getModel("data"), D = M.getData(), out = {}, domains = DOMAINS.slice();
-				return Promise.all(domains.map(function (d) { return api.get("api/v1/domains/" + d + "/source-tables").catch(function () { return []; }); })).then(function (r) {
+				return Promise.all(domains.map(function (d) { return api.get("api/v1/domains/" + d + "/source-tables").catch(function () { return []; }); })
+					.concat([api.get("ingest/v1/batches").catch(function () { return []; }), api.get("api/v1/connections").catch(function () { return []; })])).then(function (r) {
+					// the owner of a source table: the person who made its connection, else who uploaded it last
+					var batches = r[domains.length] || [], conns = r[domains.length + 1] || [],
+						ownerOf = function (d, sys) {
+							var c = conns.filter(function (x) { return x.kind === sys && x.domain === d; })[0];
+							if (c && c.createdBy) { return c.createdBy; }
+							var b = batches.filter(function (x) { return x.domain === d && x.source_system === sys && x.submitted_by && x.submitted_by !== "airflow"; })[0];
+							return b ? b.submitted_by : "";
+						};
 					Object.keys(D.sources).forEach(function (k) { D.sources[k].tables = []; });
 					domains.forEach(function (d, i) {
 						(r[i] || []).forEach(function (t) {
-							var sys = t.sourceSystem, src = D.sources[sys] || (D.sources[sys] = { id: sys, name: SOURCE_NAMES[sys] || sys, tables: [], schemas: 0 }),
+							var sys = t.sourceSystem, src = D.sources[sys] || (D.sources[sys] = { id: sys, name: SOURCE_NAMES[sys] || sys, type: SOURCE_TYPES[sys] || sys, tables: [], schemas: 0 }),
 								cols = t.columns || [], prof = t.profiled || 0,
 								used = Object.keys(D.repos).filter(function (k) { return D.repos[k].domainKey === d && D.repos[k].sourceIds.indexOf(sys) > -1; }),
 								at = t.lastReceived ? local(t.lastReceived) : "";
@@ -174,7 +183,7 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 								usedIn: used.map(function (k) { return { id: k, name: D.repos[k].name }; }) });
 							src.schemas = 1;
 							out[sys + ".raw." + d] = {
-								storage: "lake", usage: "relational", delta: sys === "c4c", deltaTable: "raw." + d, owner: "", steward: "", sensitivity:
+								storage: "lake", usage: "relational", delta: sys === "c4c", deltaTable: "raw." + d, owner: ownerOf(d, sys), steward: "", sensitivity:
 									cols.some(function (c) { return c.sensitivity !== "none"; }) ? "confidential" : "internal", retention: "kept",
 								descEn: (t.rowsRead || 0) + " rows read in " + (t.batches || 0) + " runs, " + (t.rowsRejected || 0) + " rejected; " + (t.records || 0) +
 									" records (" + (t.rows || 0) + " versions) in raw." + d + ". Empty values per column are counted on the latest " + prof + " records.",
@@ -315,7 +324,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 					(list || []).forEach(function (u) {
 						var id = u.employeeId || u.username;
 						if (u.teamId) { teams[u.teamId] = 1; }
-						employees.push({ id: id, name: u.displayNameAr || u.displayName || u.username, nameEn: u.displayName || u.username, email: u.email || u.username,
+						employees.push({ id: id, name: u.displayNameAr || u.displayName || u.username, nameEn: u.displayName || u.username, email: u.email || u.username, mobile: u.mobile || "",
 							title_en: u.jobTitleEn || "", title_ar: u.jobTitleAr || u.jobTitleEn || "", team: u.teamId || "", source: "manual", manager: u.managerEmail || "", userId: u.id });
 						users.push({ employee: id, upn: u.username, link: "linked", validFrom: "", validTo: "", lastSignIn: u.lastSignInAt ? String(u.lastSignInAt).slice(0, 19) : "",
 							direct: (u.roles || []).slice(), until: {}, userId: u.id, locked: !u.active, mustChange: u.mustChangePassword, source: u.source });
@@ -825,6 +834,11 @@ body = { type: type, repository: repoName(d), priority: "Medium", payload: type 
 		},
 		setRoles: function (userId, roles) { return api.put("api/v1/users/" + userId + "/roles", { roles: roles }).then(function () { return load("users", true); }); },
 		resetPassword: function (userId) { return api.post("api/v1/users/" + userId + "/resetPassword", {}).then(function (r) { return r.body; }); },
+		/* The Create user form (p1-trial): the account and its one-time temporary password */
+		createUser: function (values) {
+			return api.post("api/v1/users", values).then(function (r) { return load("users", true).then(function () { return r.body; }); });
+		},
+		userHistory: function (userId) { return api.get("api/v1/users/" + userId + "/history"); },
 		/* approve | reject | withdraw | submit on the request with the version the page loaded */
 		act: function (crNumber, action, comment) {
 			var r = (C.getModel("requests").getProperty("/requests") || []).filter(function (x) { return x.id === crNumber; })[0];
