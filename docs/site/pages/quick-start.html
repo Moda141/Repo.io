@@ -11,7 +11,7 @@
 <ol class="steps">
 <li><b>Download the compose file of the latest release</b>
 <pre data-lang="bash"><code>mkdir repoio &amp;&amp; cd repoio
-curl -sSLO {{REPO}}/releases/download/v0.5.10/docker-compose.yml</code></pre>
+curl -sSLO {{REPO}}/releases/download/v0.5.11/docker-compose.yml</code></pre>
 <p>Other releases: {{REPO}}/releases. On Windows PowerShell use <code>curl.exe</code> or download the file from the release page.</p></li>
 <li><b>Start the platform</b>
 <pre data-lang="bash"><code>docker compose up -d</code></pre>
@@ -40,14 +40,10 @@ curl -sSLO {{REPO}}/releases/download/v0.5.10/docker-compose.yml</code></pre>
 </tbody></table>
 
 <h2>Pull customers from SAP C4C</h2>
-<p>Create a <code>.env</code> file next to <code>docker-compose.yml</code> with a read-only technical user, start again, then turn on the C4C DAG in Airflow:</p>
-<pre data-lang="bash"><code>C4C_BASE_URL=https://myXXXXXX.crm.ondemand.com
-C4C_USERNAME=...
-C4C_PASSWORD=...</code></pre>
-<pre data-lang="bash"><code>docker compose up -d</code></pre>
-<p>To read only a sample, add <code>C4C_MAX_RECORDS=1000</code> to <code>.env</code> (every run reads at most that many accounts), or in Airflow choose <b>Trigger</b> on the DAG and fill <b>Number of records</b> for that run only. Leave it empty to read every account. A run with a number does not move the pull's starting point, so the next full run still reads everything.</p>
+<p>Open <b>Connections</b>, choose <b>Create</b> and pick <b>SAP Cloud for Customer</b>. Enter the tenant address (<code>https://myXXXXXX.crm.ondemand.com</code>), a read-only technical user and its password, then <b>Validate</b>: Repo.io signs in to check them. The user name and password are kept in the secret store (OpenBao), never in the database or in a file.</p>
+<p>Then open <b>Data jobs</b> and choose <b>Run now</b> on the C4C pull. Fill <b>Number of records</b> to read only a sample (for example 1000); leave it empty to read every account. A run with a number does not move the pull's starting point, so the next full run still reads everything.</p>
 <p>The pull needs a repository in the customer domain. Each run is listed under <b>Data jobs</b> with a link to its Airflow run, and the C4C fields it saw are offered in <b>Data sync</b> as <code>customer.c4c</code>.</p>
-<p><code>C4C_BASE_URL</code> takes the tenant address (<code>https://myXXXXXX.crm.ondemand.com</code>) or the OData service root; a collection URL copied from the browser works too.</p>
+<p>The address can be the tenant address or the OData service root; a collection URL copied from the browser works too.</p>
 <h3>On a company network that inspects HTTPS</h3>
 <p>If the pull fails with <i>the C4C certificate is not trusted</i>, the network replaces the certificates of HTTPS sites with its own. Add the network's root certificate to the connection in <code>.env</code> and run <code>docker compose up -d</code> again. Get it from IT, or from the browser: the padlock → certificate → the top of the chain → Export as Base-64. Paste its text in double quotes:</p>
 <pre data-lang="bash"><code>C4C_CA_CERTIFICATE="-----BEGIN CERTIFICATE-----
