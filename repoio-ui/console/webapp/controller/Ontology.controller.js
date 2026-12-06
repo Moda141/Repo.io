@@ -25,7 +25,7 @@ sap.ui.define([
 
 	/* Relationship types are defined between the six governed domains only (README §3, CLAUDE.md rule 14);
 	   sub-concepts (School, Book …) belong to their domain's concept. */
-	var DOMAIN_CONCEPTS = ["Customer", "Vendor", "Product", "Author", "Employee", "Store"];
+	var DOMAIN_CONCEPTS = ["Customer", "Vendor", "Product", "Employee"];
 	var DOMAIN_ITEM = { customer: "customers", vendor: "vendors", product: "products", author: "authors", employee: "employees", store: "stores" };
 	var CATS = ["master", "governance", "asset", "business"];
 	/* Tree icon per concept category (instead of a plain circle that reads like a radio button). */

@@ -14,7 +14,7 @@ sap.ui.define([
 	"use strict";
 
 	var PREVIEW_ROWS = 50;
-	var DOMAINS = ["customer", "vendor", "product", "author", "employee", "store"];
+	var DOMAINS = ["customer", "vendor", "product", "employee"];  // ADR-0029
 	/* Columns that usually identify a record, so the key is pre-selected; the user can pick another. */
 	var KEYS = /^(sourceid|objectid|accountid|id|code|customerid|vendorid|productid|employeeid|storecode|isbn)$/;
 	var norm = function (s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };

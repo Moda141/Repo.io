@@ -10,7 +10,7 @@
 			{ "key": "domains", "icon": "sap-icon://database", "route": "domains" },
 			{ "key": "goldenRecords", "icon": "sap-icon://badge", "items": [
 				{ "key": "goldenCustomers", "domain": "customers" }, { "key": "goldenVendors", "domain": "vendors" }, { "key": "goldenProducts", "domain": "products" },
-				{ "key": "goldenAuthors", "domain": "authors" }, { "key": "goldenEmployees", "domain": "employees" }, { "key": "goldenStores", "domain": "stores" }
+				{ "key": "goldenEmployees", "domain": "employees" }
 			] },
 			{ "key": "relationships", "icon": "sap-icon://chain-link", "items": [
 				{ "key": "relationshipsList" }, { "key": "relationshipBuilder" }

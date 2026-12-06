@@ -14,8 +14,8 @@ sap.ui.define([
 		ICON = { customer: "sap-icon://customer", vendor: "sap-icon://supplier", product: "sap-icon://product", author: "sap-icon://employee-pane",
 			employee: "sap-icon://employee", store: "sap-icon://retail-store" },
 		COLOR = { customer: "#0070F2", vendor: "#C35500", product: "#7858FF", author: "#188918", employee: "#D20A0A", store: "#0F828F" },
-		NAME = { customer: ["العملاء", "Customer"], vendor: ["الموردون", "Vendor"], product: ["المنتجات", "Product"], author: ["المؤلفون", "Author"],
-			employee: ["الموظفون", "Employee"], store: ["المنافذ", "Store"] },
+		NAME = { customer: ["العملاء", "Customer"], vendor: ["الموردون", "Vendor"], product: ["المنتجات", "Product"],
+			employee: ["الموظفون", "Employee"] },
 		NAME_FIELD = { product: "title" },
 		SOURCE_NAMES = { c4c: "SAP C4C", excel: "Excel", steward: "Change request", erp: "SAP ERP", s4: "SAP S/4HANA" },
 		SOURCE_TYPES = { c4c: "OData v2 (pull)", excel: "CSV / Excel upload", steward: "Change request", erp: "SAP ERP", s4: "OData (pull)" },
@@ -450,7 +450,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 		{ id: "STEWARD", en: "Data steward", ar: "أمين بيانات", desc_en: "Approves change requests, uploads source data, reviews pairs and quarantine.", desc_ar: "يعتمد طلبات التغيير ويرفع بيانات المصادر ويراجع الأزواج والحجر.", domains: ["*"], perms: ["gr.read", "cr.approve"] },
 		{ id: "REQUESTER", en: "Requester", ar: "مقدم طلبات", desc_en: "Creates and submits change requests.", desc_ar: "ينشئ طلبات التغيير ويرسلها.", domains: ["*"], perms: ["gr.read", "cr.create"] }
 	];
-	var NAV = { customer: "goldenCustomers", vendor: "goldenVendors", product: "goldenProducts", author: "goldenAuthors", employee: "goldenEmployees", store: "goldenStores" };
+	var NAV = { customer: "goldenCustomers", vendor: "goldenVendors", product: "goldenProducts", employee: "goldenEmployees" };
 	/* The domain schema as the template studio's field definitions: scalar fields, the address, and tables for arrays */
 	function schemaGroups(sc, label, B) {
 		var req = sc.required || [], main = [], address = [], tables = [];

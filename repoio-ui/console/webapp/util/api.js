@@ -43,7 +43,7 @@ sap.ui.define([], function () {
 		patch: function (path, body, headers) { return call("PATCH", path, body, headers); },
 		ifMatch: function (version) { return { "If-Match": "\"" + version + "\"" }; },
 		/* The domain list is closed (ARCHITECTURE.md §3) and comes from GET /api/v1/domains; routes use the plural. */
-		DOMAINS: ["customer", "vendor", "product", "author", "employee", "store"],
+		DOMAINS: ["customer", "vendor", "product", "employee"],  // ADR-0029
 		domainOfRoute: function (s) { var d = (s || "").replace(/s$/, ""); return this.DOMAINS.indexOf(d) > -1 ? d : "customer"; },
 		message: function (e, ar) {
 			if (!e) { return ""; }

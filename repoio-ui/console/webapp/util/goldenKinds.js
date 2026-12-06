@@ -8,7 +8,7 @@ sap.ui.define([], function () {
 	"use strict";
 
 	var KIND_OF_REPO = { "customer-master": "customer", schools: "customer", distribution: "partner", "vendor-master": "vendor", catalog: "book", digital: "book",
-		"product-master": "product", "author-master": "author", "employee-master": "employee", "store-master": "store" };
+		"product-master": "product", "employee-master": "employee" };
 
 	/* ctx: { T: text function, ar: bool, mask(col, value): the value as the reader may see it (ADR-0022), list(listCode, code): label, gov(code): name, seg(key): segment label, n(number): text } */
 	var KINDS = {

@@ -93,7 +93,7 @@ sap.ui.define([
 					cols.push({ key: c.col, name: c.col, label: ar ? c.ar : c.en, icon: that._icon(c.kind), meta: T("dqe.kind." + (c.kind || "text")), kind: c.kind || "text" });
 				});
 				mine = tests.filter(function (t) { return t.level === "repository" && t.repo === repo; });
-				this._target = { level: lvl, repo: repo, table: "staged." + ({ customers: "customer", products: "product", vendors: "vendor", authors: "author", employees: "employee", stores: "store" })[this.data().getProperty("/repos/" + repo + "/domainId")] };
+				this._target = { level: lvl, repo: repo, table: "staged." + ({ customers: "customer", products: "product", vendors: "vendor", employees: "employee" })[this.data().getProperty("/repos/" + repo + "/domainId")] };
 			} else {
 				var key = vm.getProperty("/dqe/tableKey"), X = this.getOwnerComponent().getModel("tables").getProperty("/tables/" + key) || { columns: [] }, p = key.split(".");
 				X.columns.forEach(function (c) {

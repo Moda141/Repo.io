@@ -24,12 +24,12 @@ sap.ui.define([
 			apiManagement: "apiManagement", users: "users", rolesAccess: "roles", systemConfiguration: "system", announcements: "announcements",
 			auditLog: "audit", modelsRules: "models", goldenRecords: "goldenRecords", matchDetection: "matches", quarantine: "quarantine",
 			testCases: "dqTests", alerts: "dqAlerts", feeds: "feeds", templateAuthoring: "templates", referenceData: "refdata", templatesCatalog: "catalog", openChangeRequests: "openRequests",
-			goldenCustomers: "goldenEntity", goldenVendors: "goldenEntity", goldenProducts: "goldenEntity", goldenAuthors: "goldenEntity", goldenEmployees: "goldenEntity", goldenStores: "goldenEntity"
+			goldenCustomers: "goldenEntity", goldenVendors: "goldenEntity", goldenProducts: "goldenEntity", goldenEmployees: "goldenEntity"
 		},
 		/* Route arguments for navigation keys that open one page with a parameter: Golden records per entity (domain) */
 		NAV_ARGS: {
 			goldenCustomers: { domain: "customers" }, goldenVendors: { domain: "vendors" }, goldenProducts: { domain: "products" },
-			goldenAuthors: { domain: "authors" }, goldenEmployees: { domain: "employees" }, goldenStores: { domain: "stores" }
+			goldenEmployees: { domain: "employees" }
 		},
 		/* Open a person's business card from a control that is not a PersonLink (a feed sender, a card header). */
 		openPerson: function (sName, oOpener) { PersonLink.openFor(sName, oOpener); },
