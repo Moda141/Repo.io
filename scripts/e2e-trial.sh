@@ -87,6 +87,21 @@ sleep 40
 check_golden
 echo "   ok: idempotent"
 
+echo "7b. one account edited at the source: raw keeps a new version, golden stays one record per account (p1-trial B3)"
+python3 - "$FIXTURE" "$JAR/edited.csv" <<'PY'
+import sys
+rows = open(sys.argv[1], encoding="utf-8").read().splitlines()
+out = [r.replace("الإسكندرية", "برج العرب") if r.startswith("E2E-1004,") else r for r in rows]
+open(sys.argv[2], "w", encoding="utf-8").write("\n".join(out) + "\n")
+PY
+call -b "$JAR/c" -F "file=@$JAR/edited.csv;type=text/csv" "$INGEST/ingest/v1/customer/files?source=c4c&key=Account%20ID" >/dev/null
+edited() { [ "$(sql "SELECT city FROM lake.golden.customer WHERE contains(source_keys, 'c4c:E2E-1004')")" = "برج العرب" ]; }
+wait_for "the edited city reached the golden record" 300 edited
+[ "$(sql "SELECT count(*) FROM lake.raw.customer WHERE source_id LIKE 'E2E-%'")" = "5" ]
+[ "$(sql "SELECT count(DISTINCT source_id) FROM lake.raw.customer WHERE source_id LIKE 'E2E-%'")" = "4" ]
+check_golden
+echo "   ok: 5 raw versions of 4 accounts, still 3 golden records, the change applied"
+
 echo "8. engine matrix: every table is Iceberg format v3 (Spark 4.0.1 + Iceberg 1.10 write, Trino 483 reads)"
 for t in raw.customer staged.customer quarantine.customer matched.customer_pairs golden.customer golden.customer_xref golden.customer_change_log; do
   $COMPOSE exec -T trino trino --execute "SHOW CREATE TABLE lake.$t" 2>/dev/null | grep -q "format_version = 3" \
@@ -188,10 +203,34 @@ echo "14. every Airflow run is in Data jobs, failed ones too (openspec/changes/r
 afdone() { json "$BASE/api/v1/jobs/$DAG/runs?limit=10" | py '[r["state"] for r in d if r["dagRunId"] == sys.argv[2]][0]' "$RUN" | grep -qx failed; }
 wait_for "the run failed in Airflow, as the service lists it" 300 afdone
 json "$BASE/api/v1/jobs" | py '[j["dagId"] for j in d]' | grep -q "$DAG"
-batch_failed() { call -b "$JAR/c" "$INGEST/ingest/v1/batches" | py '[b["status"] + "|" + (b["error"] or "") for b in d if (b["run_url"] or "").endswith(sys.argv[2])][0]' "$RUN" | grep -q '^failed|Set C4C_BASE_URL'; }
+batch_failed() { call -b "$JAR/c" "$INGEST/ingest/v1/batches" | py '[b["status"] + "|" + (b["error"] or "") for b in d if (b["run_url"] or "").endswith(sys.argv[2])][0]' "$RUN" | grep -q '^failed|Create the SAP C4C connection'; }
 wait_for "the pull recorded the run as failed, with its reason" 60 batch_failed
 code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR/c" "$BASE/api/v1/jobs/not_a_dag/runs")
 [ "$code" = "400" ]
 echo "   ok: the failed run is in Airflow's list and in the recorded runs with the missing settings named"
+
+echo "15. the C4C connection is made in the console's API: settings in Postgres, credentials only in OpenBao (ADR-0030)"
+# Test values, labelled as such: a host under .invalid never resolves, so the check fails and says why
+PW="e2e-only-$(date +%s)"
+CONN=$(json -d "{\"kind\":\"c4c\",\"domain\":\"customer\",\"name\":\"E2E C4C\",\"baseUrl\":\"https://c4c.e2e.invalid\",\"pageSize\":100,\"username\":\"E2E_USER\",\"password\":\"$PW\"}" "$BASE/api/v1/connections" | py 'd["id"]')
+[ -n "$CONN" ] || { echo "FAILED: no connection id"; exit 1; }
+code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR/c" -H 'Content-Type: application/json' -d '{"kind":"c4c","domain":"customer","name":"twice","baseUrl":"https://c4c.e2e.invalid","username":"u","password":"p"}' "$BASE/api/v1/connections")
+[ "$code" = "409" ] || { echo "FAILED: a second C4C customer connection gave $code"; exit 1; }
+PG="$COMPOSE exec -T postgres psql -U ${REPOIO_DB_USER:-repoio} -d repoio -tAc"
+[ "$($PG "SELECT count(*) FROM connection WHERE row_to_json(connection)::text LIKE '%$PW%'")" = "0" ] || { echo "FAILED: the password is in Postgres"; exit 1; }
+[ "$($PG "SELECT count(*) FROM config_event WHERE coalesce(detail, '') LIKE '%$PW%'")" = "0" ] || { echo "FAILED: the password is in the audit trail"; exit 1; }
+$COMPOSE exec -T openbao-init sh -c "BAO_ADDR=http://openbao:8200 BAO_TOKEN=\$(cat /tokens/airflow) bao kv get -mount=repoio -field=password connections/$CONN" | grep -qx "$PW" \
+  || { echo "FAILED: the airflow token cannot read the credentials from OpenBao"; exit 1; }
+call -b "$JAR/c" "$BASE/api/v1/connections/$CONN" | grep -q "$PW" && { echo "FAILED: the API returned the password"; exit 1; }
+json -X POST "$BASE/api/v1/connections/$CONN/test" | py 'str(d["lastCheckOk"]) + "|" + d["lastCheckDetail"]' | tee "$JAR/test.txt"; echo
+grep -q '^False|' "$JAR/test.txt" || { echo "FAILED: a check of an unreachable host did not fail"; exit 1; }
+RUN2=$(json -d '{"maxRecords":5}' "$BASE/api/v1/jobs/$DAG/runs" | py 'd["dagRunId"]')
+conn_used() { call -b "$JAR/c" "$INGEST/ingest/v1/batches" | py '[b["status"] + "|" + (b["error"] or "") for b in d if (b["run_url"] or "").endswith(sys.argv[2])][0]' "$RUN2" | grep '^failed|' | grep -vq 'Create the SAP C4C connection'; }
+wait_for "the pull used the connection (and failed on the unreachable test host)" 300 conn_used
+json -X DELETE "$BASE/api/v1/connections/$CONN" >/dev/null
+$COMPOSE exec -T openbao-init sh -c "BAO_ADDR=http://openbao:8200 BAO_TOKEN=\$(cat /tokens/airflow) bao kv get -mount=repoio connections/$CONN" >/dev/null 2>&1 \
+  && { echo "FAILED: the credentials outlived the connection"; exit 1; }
+call -b "$JAR/c" "$BASE/api/v1/audit?area=setting" | grep -q 'connection:create'
+echo "   ok: one C4C connection per domain, no secret in Postgres, the API or the audit, the pull reads it, delete removes it"
 
 echo "trial e2e OK"
