@@ -1210,6 +1210,18 @@ components:
         sourceSystem: {type: string}
         keyField: {type: [string, 'null']}
         mapping: {type: object, additionalProperties: {type: string}, description: Attribute technical name → source field.}
+        filters:
+          type: array
+          maxItems: 20
+          description: The source records the flow takes are those every condition holds for (p1-trial). Omitted on update, they are kept.
+          items:
+            type: object
+            required: [col, op, val]
+            properties:
+              col: {type: string, description: Source field.}
+              op: {type: string, enum: [eq, ne, in, notIn, between]}
+              val: {type: string, description: 'The value; for in and notIn a comma-separated list.'}
+              val2: {type: [string, 'null'], description: The upper bound of between.}
     SyncFlow:
       allOf:
         - {$ref: '#/components/schemas/SyncFlowInput'}

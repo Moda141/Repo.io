@@ -24,7 +24,7 @@ class ModelingTest {
 
     // suggestions come from the contract; a requester may read them
     assertThat(steward.get("/api/v1/repositories").body().size()).isZero();  // the platform starts empty
-    JsonNode cat = requester.get("/api/v1/domains/store/attributes").body();
+    JsonNode cat = requester.get("/api/v1/domains/employee/attributes").body();
     assertThat(cat.path("nameAttribute").asText()).isEqualTo("name");
     assertThat(cat.path("attributes").toString()).contains("\"name\":\"name\"").contains("\"type\":\"name\"");
 
@@ -75,19 +75,28 @@ class ModelingTest {
     assertThat(steward.post("/api/v1/flows/" + flowId + "/deploy", null).body().path("detail").asText()).contains("store_name");
     assertThat(steward.put("/api/v1/flows/" + flowId, Map.of("mapping", Map.of("store_name", "Store name", "store_code", "Code"))).status())
         .isEqualTo(200);
-    assertThat(steward.post("/api/v1/flows/" + flowId + "/deploy", null).body().path("status").asText()).isEqualTo("deployed");
+    // filters (p1-trial): checked, saved, and kept through edits that do not send them and through deploy
+    assertThat(steward.put("/api/v1/flows/" + flowId, Map.of("filters", List.of(Map.of("col", "Type", "op", "like", "val", "x")))).status())
+        .isEqualTo(400);
+    Http.Res filtered = steward.put("/api/v1/flows/" + flowId, Map.of("filters", List.of(Map.of("col", "Type", "op", "in", "val", "02, 03"))));
+    assertThat(filtered.status()).isEqualTo(200);
+    assertThat(steward.put("/api/v1/flows/" + flowId, Map.of("name", "Excel stores")).body().path("filters").get(0).path("val").asText())
+        .isEqualTo("02, 03");
+    JsonNode deployed = steward.post("/api/v1/flows/" + flowId + "/deploy", null).body();
+    assertThat(deployed.path("status").asText()).isEqualTo("deployed");
+    assertThat(deployed.path("filters").get(0).path("op").asText()).isEqualTo("in");
 
-    assertThat(steward.get("/api/v1/repositories/stores-x/schema").status()).isEqualTo(404);  // nothing published yet
+    assertThat(steward.get("/api/v1/repositories/employees-x/schema").status()).isEqualTo(404);  // nothing published yet
     Http.Res published = steward.post("/api/v1/models/" + modelId + "/publish", null);
     assertThat(published.status()).as(published.body().toString()).isEqualTo(200);
     assertThat(published.body().path("status").asText()).isEqualTo("published");
-    JsonNode active = steward.get("/api/v1/repositories/stores-x").body();
+    JsonNode active = steward.get("/api/v1/repositories/employees-x").body();
     assertThat(active.path("status").asText()).isEqualTo("active");
     assertThat(active.path("modelId").asText()).isEqualTo(modelId);
     assertThat(steward.put("/api/v1/models/" + modelId, Map.of("name", "x")).status()).isEqualTo(409);
 
     // the repository's contract comes from its model
-    JsonNode schema = requester.get("/api/v1/repositories/stores-x/schema").body();
+    JsonNode schema = requester.get("/api/v1/repositories/employees-x/schema").body();
     assertThat(schema.path("required").toString()).isEqualTo("[\"store_name\",\"store_code\"]");
     assertThat(schema.path("properties").path("owner_mobile").path("x-classification").asText()).isEqualTo("restricted");
     assertThat(schema.path("properties").path("owner_mobile").path("x-title-ar").asText()).isEqualTo("موبايل المالك");
@@ -109,8 +118,8 @@ class ModelingTest {
     assertThat(refused.body().path("code").asText()).isEqualTo("domain_has_receiving_repository");
 
     // source tables: stewards only; nothing ingested in this database yet
-    assertThat(requester.get("/api/v1/domains/store/source-tables").status()).isEqualTo(403);
-    assertThat(steward.get("/api/v1/domains/store/source-tables").body().size()).isZero();
+    assertThat(requester.get("/api/v1/domains/product/source-tables").status()).isEqualTo(403);
+    assertThat(steward.get("/api/v1/domains/product/source-tables").body().size()).isZero();
 
     // every change is in the audit log
     String audit = Fixtures.admin(port).get("/api/v1/audit?area=setting").body().toString();  // the audit log is for admins
