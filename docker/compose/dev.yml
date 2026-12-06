@@ -178,7 +178,10 @@ services:
         export BAO_TOKEN="$$ROOT"
         bao secrets list -format=json | grep -q '"repoio/"' || bao secrets enable -path=repoio -version=2 kv
         printf 'path "repoio/data/connections/*" { capabilities = ["create", "update", "read"] }\npath "repoio/metadata/connections/*" { capabilities = ["delete", "read"] }\n' | bao policy write repoio-service -
-        printf 'path "repoio/data/connections/*" { capabilities = ["read"] }\n' | bao policy write repoio-airflow -
+        printf 'path "repoio/data/connections/*" { capabilities = ["read"] }\npath "repoio/data/airflow/*" { capabilities = ["read"] }\n' | bao policy write repoio-airflow -
+        # Airflow's Fernet key, made once and kept: a new container reads the Variables the old one encrypted
+        bao kv get -mount=repoio airflow/fernet >/dev/null 2>&1 \
+          || bao kv put -mount=repoio airflow/fernet key="$$(head -c 32 /dev/urandom | base64 | tr '+/' '-_')" >/dev/null
         for who in service airflow; do
           if [ ! -s /tokens/$$who ] || ! BAO_TOKEN=$$(cat /tokens/$$who) bao token lookup >/dev/null 2>&1; then
             bao token create -orphan -no-default-policy -policy=repoio-$$who -ttl=87600h -field=token > /tokens/$$who.tmp
@@ -268,6 +271,8 @@ services:
     environment:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      # A fixed Fernet key from OpenBao (made once by openbao-init), so a recreated container still reads its Variables
+      AIRFLOW__CORE__FERNET_KEY_CMD: python -m repoio_ingest.fernet
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__PARALLELISM: "4"
       # Two API workers: one serves the web UI, the other answers running tasks (heartbeats, Variables); with one,

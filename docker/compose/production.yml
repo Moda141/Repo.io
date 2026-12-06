@@ -263,8 +263,11 @@ services:
       \ unseal \"$$KEY\" >/dev/null\nexport BAO_TOKEN=\"$$ROOT\"\nbao secrets list -format=json | grep -q '\"repoio/\"' ||\
       \ bao secrets enable -path=repoio -version=2 kv\nprintf 'path \"repoio/data/connections/*\" { capabilities = [\"create\"\
       , \"update\", \"read\"] }\\npath \"repoio/metadata/connections/*\" { capabilities = [\"delete\", \"read\"] }\\n' | bao\
-      \ policy write repoio-service -\nprintf 'path \"repoio/data/connections/*\" { capabilities = [\"read\"] }\\n' | bao\
-      \ policy write repoio-airflow -\nfor who in service airflow; do\n  if [ ! -s /tokens/$$who ] || ! BAO_TOKEN=$$(cat /tokens/$$who)\
+      \ policy write repoio-service -\nprintf 'path \"repoio/data/connections/*\" { capabilities = [\"read\"] }\\npath \"\
+      repoio/data/airflow/*\" { capabilities = [\"read\"] }\\n' | bao policy write repoio-airflow -\n# Airflow's Fernet key,\
+      \ made once and kept: a new container reads the Variables the old one encrypted\nbao kv get -mount=repoio airflow/fernet\
+      \ >/dev/null 2>&1 \\\n  || bao kv put -mount=repoio airflow/fernet key=\"$$(head -c 32 /dev/urandom | base64 | tr '+/'\
+      \ '-_')\" >/dev/null\nfor who in service airflow; do\n  if [ ! -s /tokens/$$who ] || ! BAO_TOKEN=$$(cat /tokens/$$who)\
       \ bao token lookup >/dev/null 2>&1; then\n    bao token create -orphan -no-default-policy -policy=repoio-$$who -ttl=87600h\
       \ -field=token > /tokens/$$who.tmp\n    mv /tokens/$$who.tmp /tokens/$$who\n    chmod 644 /tokens/$$who\n  fi\ndone\n\
       echo \"openbao ready\"\ntouch /tmp/ready\nwhile true; do\n  sleep 30\n  bao status >/dev/null 2>&1 || { echo \"unsealing\"\
@@ -364,6 +367,7 @@ services:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:?set REPOIO_DB_PASSWORD
         in the env file}@postgres:5432/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: 'False'
+      AIRFLOW__CORE__FERNET_KEY_CMD: python -m repoio_ingest.fernet
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__PARALLELISM: '4'
       AIRFLOW__API__WORKERS: '2'

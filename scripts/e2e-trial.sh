@@ -233,4 +233,16 @@ $COMPOSE exec -T openbao-init sh -c "BAO_ADDR=http://openbao:8200 BAO_TOKEN=\$(c
 call -b "$JAR/c" "$BASE/api/v1/audit?area=setting" | grep -q 'connection:create'
 echo "   ok: one C4C connection per domain, no secret in Postgres, the API or the audit, the pull reads it, delete removes it"
 
+echo "16. Airflow keeps one Fernet key from OpenBao, so a recreated container still reads its Variables"
+K1=$($COMPOSE exec -T airflow airflow config get-value core fernet_key 2>/dev/null | tail -1)
+[ -n "$K1" ] && [ "$K1" = "$($COMPOSE exec -T airflow python -m repoio_ingest.fernet)" ] || { echo "FAILED: Airflow's Fernet key is not the stored one"; exit 1; }
+$COMPOSE up -d --force-recreate --no-deps airflow >/dev/null
+af_up() { $COMPOSE exec -T airflow airflow config get-value core fernet_key >/dev/null 2>&1; }
+wait_for "Airflow back after a recreate" 300 af_up
+[ "$($COMPOSE exec -T airflow airflow config get-value core fernet_key 2>/dev/null | tail -1)" = "$K1" ] || { echo "FAILED: the Fernet key changed with the container"; exit 1; }
+# the pull window lives in the control plane (V14): the e2e pulls recorded where they read from
+[ "$($COMPOSE exec -T postgres psql -U ${REPOIO_DB_USER:-repoio} -d repoio -tAc "SELECT count(*) FROM ingest_batch WHERE channel = 'pull' AND pull_since IS NOT NULL")" -ge 1 ] \
+  || { echo "FAILED: pulls do not record their window"; exit 1; }
+echo "   ok: same Fernet key after a recreate; pull windows in ingest_batch"
+
 echo "trial e2e OK"
