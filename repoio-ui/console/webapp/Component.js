@@ -28,8 +28,29 @@ sap.ui.define([
 				var oRouter = this.getRouter();
 				oRouter.attachRouteMatched(this._pending, this);
 				oRouter.initialize();
+				oRouter.attachRouteMatched(this._warmUp, this);
 				return oBundle;
 			}.bind(this));
+		},
+
+		/* p1-trial B18: the first open of a page builds its view (XML to controls), ~100–300 ms on a fast laptop. Once
+		   the first page shows, the P1 pages are built one at a time while the browser is idle, into the router's own view
+		   cache, so opening them later only places them. A page opened before its turn is built as before. */
+		_warmUp: function () {
+			var oRouter = this.getRouter(), T = this.getManifestEntry("/sap.ui5/routing/targets") || {};
+			oRouter.detachRouteMatched(this._warmUp, this);
+			var queue = ["domains", "repository", "connections", "jobs", "jobRun", "table", "dataSync", "dataSyncFlow", "models",
+				"goldenRecords", "goldenRecord", "users", "roles", "audit", "quarantine"].filter(function (k) { return T[k]; });
+			var idle = window.requestIdleCallback || function (fn) { return setTimeout(fn, 200); };
+			var next = function () {
+				var k = queue.shift();
+				if (!k) { return; }
+				idle(function () {
+					oRouter.getViews().getView({ viewName: "repoio.console.view." + T[k].name, type: "XML", id: T[k].id })
+						.then(next, next);
+				}, { timeout: 3000 });
+			};
+			setTimeout(next, 2500);  // after the first page and its data
 		},
 
 		/* A page whose backend is not built yet keeps its layout and shows a strip naming the milestone (model/pages.json). */

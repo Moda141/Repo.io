@@ -757,9 +757,17 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 		var s = state[name] || (state[name] = {});
 		if (!LOAD[name]) { return Promise.resolve(); }
 		if (!force && s.p && (s.pending || Date.now() - s.at < STALE_MS)) { return s.p; }
+		// p1-trial B18: older data is shown at once and read again in the background (the bound lists update when it
+		// arrives); a page no longer waits on every API, Trino included, each time it opens. Actions that change data
+		// still wait for the fresh copy (refresh / reload).
+		if (!force && s.p && s.at) { var shown = s.p; load(name, true); return shown; }
 		s.pending = true;
 		s.p = Promise.resolve().then(LOAD[name]).catch(function () { /* the page shows its empty state */ })
-			.then(function () { s.pending = false; s.at = Date.now(); });
+			.then(function () {
+				s.pending = false; s.at = Date.now();
+				// pages that copy a model into their own view state rebuild on this (e.g. Data jobs after a background read)
+				sap.ui.getCore().getEventBus().publish("repoio", "loaded", { name: name });
+			});
 		return s.p;
 	}
 
