@@ -47,25 +47,25 @@ beyond what sign-in needs are out of P1.
 
 ## Problems to fix (مشاكل.docx)
 
-| # | Problem | Where |
-|---|---------|-------|
-| 1 | The row action button of a run in the Data jobs list does nothing | Data jobs |
-| 2 | Owner of a source table shows `undefined` | Tables |
-| 3 | 1000 accounts, one edited → 1001: the count must stay 1000 (the edit is a new version, not a record) | Tables / golden |
-| 4 | After leaving or signing in again, the console reopens the last page instead of the welcome | Shell |
-| 5 | The C4C card says the last check failed although the run succeeded | Connections |
-| 6 | Access review and a user's history are not shown on the role or user page (they are in the audit log) | Users and roles |
-| 7 | The manual user template lacks `mobile` and does not say which columns are required | Users |
-| 8 | Names are shown twice on one line | Pickers and lists |
-| 9 | Choosing a team in the side panel does not filter the users list | Users |
-| 10 | Open user works only after Ctrl+Shift+R | Users |
-| 11 | Searching the columns of a source table keeps the total column count instead of the matches | Tables |
-| 12 | Manual users have no password | Users (decision 3) |
-| 13 | The repository page lags after attributes are added | Repository |
-| 14 | Quarantine shows cases although no data quality tests exist | Quarantine |
-| 15 | The Data sync filter is removed after deploy | Data sync |
-| 16, 17 | Domains, and the golden records per domain, are the four of decision 1 | Everywhere |
-| 18 | A short lag the first time each page opens | Console |
+| # | Problem | Where | Status |
+|---|---------|-------|--------|
+| 1 | The row action button of a run in the Data jobs list does nothing | Data jobs | Fixed: Stop, Run again, Pause / Resume and CSV export call Airflow through the service |
+| 2 | Owner of a source table shows `undefined` | Tables | Fixed: the connection's creator, else the last uploader, else — |
+| 3 | 1000 accounts, one edited → 1001: the count must stay 1000 (the edit is a new version, not a record) | Tables / golden | Explained and checked in the e2e (step 7b): raw keeps versions; golden stays one record per account |
+| 4 | After leaving or signing in again, the console reopens the last page instead of the welcome | Shell | Fixed: sign-in and sign-out open the welcome page |
+| 5 | The C4C card says the last check failed although the run succeeded | Connections | Fixed: the card shows the connection's last check (Validate or a pull), not an older failure |
+| 6 | Access review and a user's history are not shown on the role or user page (they are in the audit log) | Users and roles | User history done; access review persistence is not built yet (deferred, stated in the report) |
+| 7 | The manual user template lacks `mobile` and does not say which columns are required | Users | Fixed: mobile column, required headers coloured, a How to fill sheet |
+| 8 | Names are shown twice on one line | Pickers and lists | Fixed: avatar initials instead of a second name |
+| 9 | Choosing a team in the side panel does not filter the users list | Users | Fixed |
+| 10 | Open user works only after Ctrl+Shift+R | Users | Fixed |
+| 11 | Searching the columns of a source table keeps the total column count instead of the matches | Tables | Fixed |
+| 12 | Manual users have no password | Users (decision 3) | Fixed: Create user returns a one-time temporary password; change required at first sign-in |
+| 13 | The repository page lags after attributes are added | Repository | Fixed: draft attribute saves reload the model and mapping only, not the golden lists |
+| 14 | Quarantine shows cases although no data quality tests exist | Quarantine | Explained: built-in hold rules (missing name or required attributes) quarantine records even with no tests |
+| 15 | The Data sync filter is removed after deploy | Data sync | Fixed: filters saved with the flow (V12) and applied in staging |
+| 16, 17 | Domains, and the golden records per domain, are the four of decision 1 | Everywhere | Done: ADR-0029, V10 |
+| 18 | A short lag the first time each page opens | Console | Open: needs profiling on the VM; views and controllers are already preloaded |
 
 ## Acceptance
 
