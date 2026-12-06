@@ -126,17 +126,13 @@ class SpecContractTest {
             "banks", List.of(Map.of("bankKey", "NBE", "accountNumber", "1001")),
             "address", Map.of("city", "Giza")),
         "product", Map.of("title", "Arabic Grammar 4", "isbn", "9789771234567", "authorIds", List.of("GR-A-000001")),
-        "author", Map.of("name", "Ahmed Khaled Tawfik", "nationalId", "29001011234567", "birthYear", "1962"),
-        "employee", Map.of("name", "Mona Saleh", "employeeId", "E-1042", "hireDate", "2021-03-01"),
-        "store", Map.of("name", "Heliopolis bookshop", "storeCode", "ST-07", "email", "helio@example.com"));
+        "employee", Map.of("name", "Mona Saleh", "employeeId", "E-1042", "hireDate", "2021-03-01"));
     valid.forEach((d, payload) -> assertThat(entity(d).validate(JSON.valueToTree(payload))).as(d).isEmpty());
     assertThat(entity("product").validate(JSON.valueToTree(Map.of("isbn", "9789771234567"))))
         .extracting(ValidationMessage::getType).contains("required");
-    assertThat(entity("author").validate(JSON.valueToTree(Map.of("name", "x", "nationalId", "123"))))
-        .extracting(ValidationMessage::getType).contains("pattern");
     assertThat(entity("vendor").validate(JSON.valueToTree(Map.of("name", "x", "banks", List.of(Map.of("iban", "EG1"))))))
         .extracting(ValidationMessage::getType).contains("required");
-    assertThat(entity("store").validate(JSON.valueToTree(Map.of("name", "x", "masterId", "GR-C-000001"))))
+    assertThat(entity("employee").validate(JSON.valueToTree(Map.of("name", "x", "masterId", "GR-C-000001"))))
         .extracting(ValidationMessage::getType).contains("pattern");
   }
 

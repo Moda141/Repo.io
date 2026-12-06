@@ -9,7 +9,7 @@
     "id": {"type": "string", "format": "uuid"},
     "crNumber": {"type": "string", "pattern": "^CR-[0-9]{4}-[0-9]{5,}$"},
     "type": {"type": "string", "enum": ["Create", "Change", "Merge", "Deactivate"]},
-    "domain": {"type": "string", "enum": ["customer", "vendor", "product", "author", "employee", "store"]},
+    "domain": {"type": "string", "enum": ["customer", "vendor", "product", "employee"]},
     "repository": {"type": "string", "description": "Repository name, e.g. customer-master."},
     "masterId": {"type": ["string", "null"], "description": "The golden record a Change or Deactivate request is about."},
     "baseVersion": {"type": ["integer", "null"], "description": "Version of the golden record the change was made against; null until golden reads exist (M3)."},

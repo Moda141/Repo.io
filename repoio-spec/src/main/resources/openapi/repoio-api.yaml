@@ -177,7 +177,7 @@ paths:
     get:
       tags: [customers]
       operationId: listDomains
-      description: The closed domain list (customer, vendor, product, author, employee, store) with each master ID pattern.
+      description: The closed domain list (customer, vendor, product, employee; ADR-0029) with each master ID pattern.
       responses:
         '200':
           description: Domains.
@@ -199,7 +199,7 @@ paths:
       operationId: entitySchema
       parameters:
         - {name: resolved, in: query, description: true inlines the shared types (phone, address, sales area) for form renderers., schema: {type: boolean, default: false}}
-        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
       responses:
         '200':
           description: The domain's JSON Schema (repoio-spec json/schema/entity/<domain>.json).
@@ -213,7 +213,7 @@ paths:
       operationId: validateEntity
       description: Validates a payload of the domain against its schema and uniqueness rules. Creates nothing.
       parameters:
-        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
         - name: partial
           in: query
           description: true for the changed fields of a Change request (required fields are not demanded).
@@ -761,7 +761,7 @@ paths:
       operationId: listGoldenRecords
       description: Golden records of the domain from Iceberg (through Trino), newest change first. Sensitive values are masked by classification and role (ADR-0022).
       parameters:
-        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
         - {name: q, in: query, description: name, English name, master ID or phone (any format), schema: {type: string}}
         - {name: status, in: query, schema: {type: string, enum: [Active, Deactivated]}}
         - {name: offset, in: query, schema: {type: integer, default: 0}}
@@ -783,7 +783,7 @@ paths:
       tags: [goldenRecords]
       operationId: goldenRecordStats
       parameters:
-        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
       responses:
         '200':
           description: Counts for Home and the domain overview.
@@ -797,7 +797,7 @@ paths:
       operationId: getGoldenRecord
       description: The golden record, its contributing source records and its change log.
       parameters:
-        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
         - {name: masterId, in: path, required: true, schema: {type: string, pattern: '^GR-[CVPAES]-[0-9]{6,}$'}}
       responses:
         '200':
@@ -813,7 +813,7 @@ paths:
       operationId: listPairs
       description: Possible duplicate pairs from matched.<domain>_pairs (Iceberg, through Trino), each side named, phones masked. STEWARD or ADMIN.
       parameters:
-        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
         - {name: status, in: query, schema: {type: string, enum: [open, decided, confirmed, rejected], default: open}}
         - {name: limit, in: query, schema: {type: integer, default: 200, maximum: 500}}
       responses:
@@ -830,7 +830,7 @@ paths:
       operationId: decidePair
       description: Records a steward decision (confirm = same record, reject = different records); the mastering job applies it.
       parameters:
-        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
         - {name: pairId, in: path, required: true, schema: {type: string}}
       requestBody:
         required: true
@@ -852,7 +852,7 @@ paths:
       operationId: listQuarantine
       description: Source records held by the data quality gate (quarantine.<domain>). STEWARD or ADMIN.
       parameters:
-        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
         - {name: status, in: query, schema: {type: string, enum: [open, released, discarded], default: open}}
         - {name: limit, in: query, schema: {type: integer, default: 200, maximum: 500}}
       responses:
@@ -869,7 +869,7 @@ paths:
       operationId: decideQuarantine
       description: Release (accept as it is, a comment is required) or discard a held record; the mastering job applies it.
       parameters:
-        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, author, employee, store]}}
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
         - {name: sourceKey, in: path, required: true, schema: {type: string}}
       requestBody:
         required: true
@@ -940,7 +940,7 @@ components:
         comment: {type: string, maxLength: 2000}
     Domain:
       type: string
-      enum: [customer, vendor, product, author, employee, store]
+      enum: [customer, vendor, product, employee]
     Role:
       type: string
       enum: [ADMIN, REQUESTER, STEWARD]
