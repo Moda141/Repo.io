@@ -19,8 +19,11 @@ tags:
   - name: stewardship
   - name: audit
   - name: modeling
-  - name: jobs
     description: Repositories, models and Data sync flows the user configures (openspec/changes/model-driven-mastering).
+  - name: jobs
+    description: Repo.io's DAGs and runs in Airflow (openspec/changes/console-run-now, raw-before-repository).
+  - name: connections
+    description: Connections made in the console; credentials in the secret store (ADR-0030).
 security:
   - session: []
 paths:
@@ -369,6 +372,101 @@ paths:
             application/json:
               schema: {type: object}
         '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/connections:
+    get:
+      tags: [connections]
+      operationId: listConnections
+      description: Connections made in the console (ADR-0030), with whether credentials are set and the last check. Never a secret. Stewards and admins.
+      responses:
+        '200':
+          description: Connections.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Connection'}}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [connections]
+      operationId: createConnection
+      description: |
+        ADMIN only. A SAP C4C connection for a domain. The user name and password go to the secret store (OpenBao or
+        Azure Key Vault); the connection keeps a reference only (CLAUDE.md rule 13). Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConnectionInput'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Connection'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/connections/{id}:
+    get:
+      tags: [connections]
+      operationId: getConnection
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: The connection.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Connection'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [connections]
+      operationId: updateConnection
+      description: ADMIN only. Settings change; user name and password left empty are kept. A new address or credentials clear the last check.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConnectionInput'}
+      responses:
+        '200':
+          description: Changed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Connection'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [connections]
+      operationId: deleteConnection
+      description: ADMIN only. Removes the connection and its credentials from the secret store. Audited.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Removed.}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/connections/{id}/test:
+    post:
+      tags: [connections]
+      operationId: testConnection
+      description: ADMIN only. Signs in to the source with the stored credentials; the result is the connection's last check. Audited.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: The connection with its new last check.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Connection'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
   /api/v1/jobs:
     get:
       tags: [jobs]
@@ -1202,6 +1300,34 @@ components:
             createdBy: {type: string}
             publishedBy: {type: [string, 'null']}
             publishedAt: {type: [string, 'null'], format: date-time}
+    ConnectionInput:
+      type: object
+      properties:
+        kind: {type: string, enum: [c4c]}
+        domain: {$ref: '#/components/schemas/Domain'}
+        name: {type: string}
+        baseUrl: {type: string, description: 'The tenant address, the OData service root or a collection URL (https).'}
+        pageSize: {type: integer, minimum: 10, maximum: 5000, default: 1000}
+        username: {type: string, writeOnly: true}
+        password: {type: string, format: password, writeOnly: true}
+    Connection:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [c4c]}
+        domain: {$ref: '#/components/schemas/Domain'}
+        name: {type: string}
+        baseUrl: {type: string}
+        pageSize: {type: integer}
+        hasCredentials: {type: boolean}
+        credentialsUpdatedAt: {type: [string, 'null'], format: date-time}
+        lastCheckAt: {type: [string, 'null'], format: date-time}
+        lastCheckOk: {type: [boolean, 'null']}
+        lastCheckDetail: {type: [string, 'null']}
+        lastCheckBy: {type: [string, 'null']}
+        createdBy: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
     SyncFlowInput:
       type: object
       properties:
