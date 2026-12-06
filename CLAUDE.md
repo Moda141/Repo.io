@@ -40,8 +40,8 @@ Spark Structured Streaming, FastAPI and a Jena ontology service.
 - **Repo state:** M0 (scaffold, 12 modules, pom, Makefile, CI) is complete.
   M1–M9 are pending. Work milestone by milestone, in order.
 - **Phase 1 entities:** Customer, Vendor, Product (all sold items: books,
-  e-books, educational kits, stationery…), Author, Employee,
-  Store/Outlet. `repoio-spec` owns their JSON Schemas.
+  e-books, educational kits, stationery…), Employee (ADR-0029 removed
+  Author and Store). `repoio-spec` owns their JSON Schemas.
 - **Two planes, cleanly split:** Postgres 15 is the *control plane*
   (metadata, workflow state, scripts, audit). Apache Iceberg is the *data
   plane* (raw / staged / matched / golden / change_log / audit tables).
@@ -242,8 +242,7 @@ rule has a reason — understand it, then follow it.
     `changes.<entity>`.
 14. **Templates and reference data are domain-scoped.** One template
     belongs to exactly one domain; the closed domain enum is the Entity
-    list in ARCHITECTURE.md §3 (Customer, Vendor, Product, Author, Employee,
-    Store). A domain holds one or more repositories (ADR-0001), each
+    list in ARCHITECTURE.md §3 (Customer, Vendor, Product, Employee — ADR-0029). A domain holds one or more repositories (ADR-0001), each
     with one assigned model version, fed by every business line's
     sources; a source may feed several repositories. The Templates catalog is filtered **server-side** by the
     user's role→domain grants — hiding rows in the UI is presentation,
@@ -353,7 +352,9 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   variable, `admin` / `admin` on local Docker only) and users imported
   from Excel; Entra ID joins the same page in M5; ADR-0028: a repository's
   attributes, their type and sensitivity are defined by the people who create
-  repositories, start empty, and mask on the server. Platform KPIs and their targets:
+  repositories, start empty, and mask on the server; ADR-0029: four domains (customer,
+  vendor, product, employee); ADR-0030: connections are created in the console, their
+  secrets in OpenBao (trial VM, Local Docker) or Azure Key Vault (production). Platform KPIs and their targets:
   `docs/architecture/kpis.md`.
 - **Feature coverage:** every page and feature of the approved prototype
   has a row in `docs/feature-coverage.md` with its milestone; a

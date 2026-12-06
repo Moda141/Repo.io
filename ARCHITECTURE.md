@@ -362,7 +362,7 @@ account type), and the reference lists in request forms follow that target
 system (ADR-0015).**
 
 - A domain is a master-data entity type — Customer, Vendor, Product,
-  Author, Employee, Store (the Entity list in §3) — and nothing else.
+  Employee (the Entity list in §3, ADR-0029) — and nothing else.
   **A domain holds one or more repositories** (ADR-0001). A repository
   is a governed mastering scope inside the domain — for example Customer
   holds *Customer Master*, *Distribution partners* and *School accounts*
@@ -635,9 +635,7 @@ Never split across emails, never stored for linking.
 | **Customer**        | Sales / Marketing   | SAP C4C, CRM, campaigns, loyalty       |
 | **Vendor**          | Procurement         | SAP ERP, payments                      |
 | **Product**         | Publishing / Supply | Books, e-books, educational kits, stationery and other sold items: ISBN registry (books), warehouse, bookshops |
-| **Author**          | Publishing          | Contracts, royalties                   |
 | **Employee**        | HR                  | Orgarise (default) or SAP SuccessFactors sync — ADR-0018 |
-| **Store / Outlet**  | Retail              | POS, inventory                         |
 
 `repoio-spec/src/main/resources/json/schema/entity/` holds the JSON
 Schemas; `repoio-service` exposes the APIs and `repoio-ui` consumes them.
@@ -1067,9 +1065,9 @@ The platform is measured against the KPIs in `docs/architecture/kpis.md`
   assets.
 - Benchmark Jena/Fuseki/TDB2 against expected graph size, query patterns and
   concurrency before production sizing.
-- Author, Employee and Store are domains (§3) but have no JSON Schema in
-  M1 scope; templates for those domains cannot be validated until their
-  schemas land. Decide which milestone adds them.
+- Employee is a domain (§3) but has no JSON Schema in M1 scope; templates
+  for it cannot be validated until its schema lands. Author and Store were
+  removed as domains (ADR-0029).
 
 Each milestone should live in a dedicated spec under
 [`openspec/changes/`](../../openspec/changes/) before implementation. Keep
