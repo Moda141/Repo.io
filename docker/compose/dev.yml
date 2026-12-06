@@ -110,7 +110,7 @@ services:
     command:
       - |
         set -e
-        for d in customer vendor product author employee store; do
+        for d in customer vendor product employee; do
           for t in raw staged matched golden changes; do
             /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic $$t.$$d --partitions 3 --replication-factor 1
           done
@@ -146,10 +146,63 @@ services:
     depends_on: {catalog-init: {condition: service_completed_successfully}}
     healthcheck: {test: ["CMD", "curl", "-sf", "http://localhost:8080/v1/info"], interval: 5s, timeout: 5s, retries: 40}
 
+  openbao:
+    # The secret store for connection credentials (ADR-0030): OpenBao, file storage on a volume. Never exposed on a
+    # host port; only the service (write) and Airflow (read) reach it, each with its own token.
+    image: openbao/openbao:2.1.0
+    command: ["server"]
+    environment:
+      BAO_LOCAL_CONFIG: '{"storage": {"file": {"path": "/openbao/file"}}, "listener": [{"tcp": {"address": "0.0.0.0:8200", "tls_disable": true}}], "disable_mlock": true, "ui": false, "max_lease_ttl": "87600h", "default_lease_ttl": "87600h"}'
+    volumes: [baodata:/openbao/file]
+    healthcheck: {test: ["CMD-SHELL", "wget -q -O /dev/null 'http://127.0.0.1:8200/v1/sys/health?uninitcode=200&sealedcode=200&standbyok=true' || exit 1"], interval: 3s, timeout: 3s, retries: 40}
+    restart: unless-stopped
+
+  openbao-init:
+    # First start: initialise OpenBao (one unseal key, kept on the volume baokeys), enable the repoio KV store and
+    # issue two tokens: the service's (write connection credentials) and Airflow's (read them). Then it stays up and
+    # unseals OpenBao again whenever it restarts sealed. Enough for a trial VM; production uses Azure Key Vault.
+    image: openbao/openbao:2.1.0
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        export BAO_ADDR=http://openbao:8200
+        mkdir -p /keys /tokens
+        if [ ! -s /keys/init.json ]; then
+          bao operator init -key-shares=1 -key-threshold=1 -format=json > /keys/init.json
+          chmod 600 /keys/init.json
+        fi
+        KEY=$$(tr -d '\n' < /keys/init.json | sed -e 's/.*"unseal_keys_b64": *\[ *"\([^"]*\)".*/\1/')
+        ROOT=$$(tr -d '\n' < /keys/init.json | sed -e 's/.*"root_token": *"\([^"]*\)".*/\1/')
+        bao status >/dev/null 2>&1 || bao operator unseal "$$KEY" >/dev/null
+        export BAO_TOKEN="$$ROOT"
+        bao secrets list -format=json | grep -q '"repoio/"' || bao secrets enable -path=repoio -version=2 kv
+        printf 'path "repoio/data/connections/*" { capabilities = ["create", "update", "read"] }\npath "repoio/metadata/connections/*" { capabilities = ["delete", "read"] }\n' | bao policy write repoio-service -
+        printf 'path "repoio/data/connections/*" { capabilities = ["read"] }\n' | bao policy write repoio-airflow -
+        for who in service airflow; do
+          if [ ! -s /tokens/$$who ] || ! BAO_TOKEN=$$(cat /tokens/$$who) bao token lookup >/dev/null 2>&1; then
+            bao token create -orphan -no-default-policy -policy=repoio-$$who -ttl=87600h -field=token > /tokens/$$who.tmp
+            mv /tokens/$$who.tmp /tokens/$$who
+            chmod 644 /tokens/$$who
+          fi
+        done
+        echo "openbao ready"
+        touch /tmp/ready
+        while true; do
+          sleep 30
+          bao status >/dev/null 2>&1 || { echo "unsealing"; bao operator unseal "$$KEY" >/dev/null || true; }
+        done
+    volumes: [baokeys:/keys, secrettokens:/tokens]
+    depends_on: {openbao: {condition: service_healthy}}
+    healthcheck: {test: ["CMD-SHELL", "test -f /tmp/ready && test -s /tokens/service && test -s /tokens/airflow"], interval: 3s, timeout: 3s, retries: 60}
+    restart: unless-stopped
+
   repoio-service:
     build: {context: ../.., dockerfile: docker/Dockerfile}
     image: ghcr.io/moda141/repoio-service:dev
-    depends_on: {postgres: {condition: service_healthy}}
+    depends_on:
+      postgres: {condition: service_healthy}
+      openbao-init: {condition: service_healthy}
     environment:
       <<: *db
       REPOIO_DB_URL: jdbc:postgresql://postgres:5432/repoio
@@ -158,7 +211,12 @@ services:
       REPOIO_TRINO_URL: jdbc:trino://trino:8080/lake
       # "Run now" in Data jobs (openspec/changes/console-run-now); local Airflow makes every user an admin
       REPOIO_AIRFLOW_API_URL: http://airflow:8080
+      # Connection credentials (ADR-0030): written to OpenBao with the service's own token
+      REPOIO_SECRETS_URL: http://openbao:8200
+      REPOIO_SECRETS_TOKEN_FILE: /run/repoio-secrets/service
+      C4C_CA_CERTIFICATE: ${C4C_CA_CERTIFICATE:-}
       JAVA_TOOL_OPTIONS: ${REPOIO_SERVICE_JAVA_OPTS:--Xmx512m}
+    volumes: [secrettokens:/run/repoio-secrets:ro]
     ports: ["127.0.0.1:8586:8586"]
 
   repoio-console:
@@ -194,7 +252,7 @@ services:
       REPOIO_DB_DSN: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/repoio
       REPOIO_SPARK_MEMORY: ${REPOIO_SPARK_MEMORY:-1536m}
       REPOIO_SPARK_CORES: ${REPOIO_SPARK_CORES:-2}
-      REPOIO_DOMAINS: ${REPOIO_DOMAINS:-customer,vendor,product,author,employee,store}
+      REPOIO_DOMAINS: ${REPOIO_DOMAINS:-customer,vendor,product,employee}
       REPOIO_PIPELINE_CONFIG_DIR: /opt/repoio/config
     volumes: [streamstate:/var/lib/repoio-stream]
     depends_on:
@@ -220,6 +278,10 @@ services:
       REPOIO_KAFKA_BOOTSTRAP: kafka:9092
       # Pull runs and the source fields they saw are recorded in the control plane (Data jobs, Data sync)
       REPOIO_DB_DSN: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/repoio
+      # The C4C connection made in Connections: its credentials are read from OpenBao (read-only token, ADR-0030).
+      # Without a connection the pull falls back to the three C4C_* settings below.
+      REPOIO_SECRETS_URL: http://openbao:8200
+      REPOIO_SECRETS_TOKEN_FILE: /run/repoio-secrets/airflow
       C4C_BASE_URL: ${C4C_BASE_URL:-}
       C4C_USERNAME: ${C4C_USERNAME:-}
       C4C_PASSWORD: ${C4C_PASSWORD:-}
@@ -228,11 +290,16 @@ services:
       # Optional: read at most this many accounts per run (a sample); empty reads every changed account
       C4C_MAX_RECORDS: ${C4C_MAX_RECORDS:-}
     ports: ["127.0.0.1:8081:8080"]
+    volumes: [secrettokens:/run/repoio-secrets:ro]
     depends_on:
       postgres: {condition: service_healthy}
       repoio-init: {condition: service_completed_successfully}
+      openbao-init: {condition: service_healthy}
 
 volumes:
+  baodata:
+  baokeys:
+  secrettokens:
   pgdata:
   s3data:
   kafkadata:

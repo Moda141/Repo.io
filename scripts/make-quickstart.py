@@ -19,9 +19,9 @@ header = f"""# Repo.io quickstart {version} — one file, one command:
 #   2. Start everything:    docker compose up -d        (first start pulls the images; give it a few minutes)
 #   3. Open the console:    http://localhost:8585 and sign in with admin / admin — you are asked for a new password.
 # Needs Docker with about 12 GB of memory. Ports are bound to 127.0.0.1 only. For a laptop trial, not production.
-# Live SAP C4C pull: set C4C_BASE_URL, C4C_USERNAME and C4C_PASSWORD (a read-only technical user) before step 2,
-# then turn on the DAG in Airflow (http://localhost:8081). On a company network that inspects HTTPS, also set
-# C4C_CA_CERTIFICATE to the network's root certificate.
+# Live SAP C4C pull: create the SAP C4C connection in Connections (its password is kept in OpenBao, never in the
+# database), then use Run now in Data jobs. On a company network that inspects HTTPS, set C4C_CA_CERTIFICATE to the
+# network's root certificate before step 2.
 """
 out = root / "docker/quickstart/docker-compose.yml"
 out.write_text(header + yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
