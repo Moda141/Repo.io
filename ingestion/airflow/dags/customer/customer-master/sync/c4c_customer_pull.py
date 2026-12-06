@@ -75,15 +75,39 @@ def c4c_customer_pull():
         import psycopg
         from confluent_kafka import Producer
         from repoio_ingest.c4c import ca_bundle, collection_pages, odata_root
-        from repoio_ingest.raw import RowError, add_progress, envelope, note, record_fields
+        from repoio_ingest.raw import (
+            RowError,
+            add_progress,
+            envelope,
+            note,
+            record_fields,
+        )
+        from repoio_ingest.secrets import SecretStoreError
+        from repoio_ingest.secrets import read as read_secret
 
-        # The tenant address, the service root or a pasted collection URL all work.
-        base = odata_root(os.environ.get("C4C_BASE_URL", ""))
-        user, password = os.environ.get("C4C_USERNAME", ""), os.environ.get("C4C_PASSWORD", "")
-        if not base or not user or not password:
-            raise RuntimeError("Set C4C_BASE_URL, C4C_USERNAME and C4C_PASSWORD (a read-only technical user) first.")
+        # The C4C connection made in the console (ADR-0030): its address in the control plane, its user name and
+        # password in the secret store. Without one, the C4C_* settings of .env are used, as before.
+        with psycopg.connect(dsn) as conn:
+            made = conn.execute("SELECT id, base_url, page_size, secret_ref FROM connection WHERE kind = 'c4c' AND domain = 'customer'").fetchone()
+        if made:
+            conn_id, base_url, page_size, ref = made
+            try:
+                cred = read_secret(ref)
+            except SecretStoreError as e:
+                raise RuntimeError(f"The C4C connection's credentials could not be read: {e}") from None
+            base, user, password = odata_root(base_url), cred.get("username", ""), cred.get("password", "")
+            if not user or not password:
+                raise RuntimeError("The C4C connection has no user name or password: enter them again in Connections.")
+        else:
+            conn_id = None
+            # The tenant address, the service root or a pasted collection URL all work.
+            base = odata_root(os.environ.get("C4C_BASE_URL", ""))
+            user, password = os.environ.get("C4C_USERNAME", ""), os.environ.get("C4C_PASSWORD", "")
+            if not base or not user or not password:
+                raise RuntimeError("Create the SAP C4C connection in Connections (or set C4C_BASE_URL, C4C_USERNAME and "
+                                   "C4C_PASSWORD) first.")
+            page_size = int(os.environ.get("C4C_PAGE_SIZE", "1000"))
         changed_field = os.environ.get("C4C_CHANGED_FIELD", "ChangedOn")
-        page_size = int(os.environ.get("C4C_PAGE_SIZE", "1000"))
         if limit:
             page_size = min(page_size, limit)
         session = requests.Session()
@@ -93,16 +117,25 @@ def c4c_customer_pull():
         if bundle:
             session.verify = bundle
 
+        def check_failed(why: str) -> None:
+            """A sign-in or certificate failure is a failed check of the connection (its card shows it)."""
+            if conn_id:
+                with psycopg.connect(dsn, autocommit=True) as c:
+                    c.execute("UPDATE connection SET last_check_at = now(), last_check_ok = FALSE, last_check_by = 'airflow', "
+                              "last_check_detail = %s WHERE id = %s", (why, conn_id))
+
         def get(url: str) -> dict:
             try:
                 r = session.get(url, timeout=120)
             except requests.exceptions.SSLError as e:
+                check_failed("The C4C certificate is not trusted (C4C_CA_CERTIFICATE).")
                 raise RuntimeError(
                     "The C4C certificate is not trusted. On a company network that inspects HTTPS, set C4C_CA_CERTIFICATE "
                     "in .env to the network's root certificate (from IT, or the browser's padlock: the top of the "
                     "certificate chain, exported as Base-64) and run docker compose up -d again.") from e
             if r.status_code == 401:
-                raise RuntimeError("C4C refused the sign-in: check C4C_USERNAME and C4C_PASSWORD.")
+                check_failed("C4C refused the user name or password (401).")
+                raise RuntimeError("C4C refused the sign-in: check the user name and password of the C4C connection.")
             r.raise_for_status()
             return r.json()
 
@@ -149,6 +182,9 @@ def c4c_customer_pull():
         Variable.set(RESUME, "null")
         with psycopg.connect(dsn, autocommit=True) as conn:
             conn.execute("UPDATE ingest_batch SET status = 'published', finished_at = now() WHERE id = %s", (batch,))
+            if conn_id:  # a successful pull is a successful check of the connection
+                conn.execute("UPDATE connection SET last_check_at = now(), last_check_ok = TRUE, last_check_by = 'airflow', "
+                             "last_check_detail = %s WHERE id = %s", (f"Pulled {accounts} accounts.", conn_id))
         return {"accounts": accounts, "batchId": batch, "limit": limit}
 
     pull()
