@@ -145,7 +145,7 @@ sap.ui.define([
 					: [{ label: H("a"), value: ca.v + (ca.sub ? " · " + ca.sub : "") }, { label: H("c"), value: cc.v + (cc.sub ? " · " + cc.sub : "") }].concat(K.d ? [{ label: H("d"), value: K.d.cell(rec, ctx).v + (K.d.cell(rec, ctx).sub ? " · " + K.d.cell(rec, ctx).sub : "") }] : []),
 				facet2: (cust ? [{ label: this.text("go.f.mobile"), value: sv("mobile_1", rec.mobile).text, dir: "LTR" }] : [{ label: H("b"), value: cb.state ? cb.v : sv(K.b.col, cb.v).text, dir: "LTR" }]).concat([{ label: this.text("go.f.sources"), value: rec.sources.map(this._srcName, this).join(" · ") },
 					{ label: this.text("go.f.since"), value: rec.since, dir: "LTR" }, { label: this.text("go.f.changed"), value: rec.changed + " ·", dir: "Inherit", person: rec.changedBy }]),
-				qualityText: rec.quality.toFixed(1), qualityState: Sem.quality(rec.quality),
+				qualityText: typeof rec.quality === "number" ? rec.quality.toFixed(1) : "—", qualityState: typeof rec.quality === "number" ? Sem.quality(rec.quality) : "None",
 				probPct: rec.prob === null ? null : Math.round(rec.prob * 100), probText: rec.prob === null ? "—" : rec.prob.toFixed(3), matchNote: this.text("go.matchNote", [d.sourceRows.length]),
 				banner: st ? this.text(st[1], openCr ? [openCr.id, this.text("cr.st." + openCr.status)] : d.review ? [d.review.pair, d.review.prob.toFixed(2)] : [d.requests[0] ? d.requests[0].id : ""]) : "",
 				bannerType: openCr && ["conflict", "failed"].indexOf(openCr.status) > -1 ? "Warning" : st ? st[0] : "None",

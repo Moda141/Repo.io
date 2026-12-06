@@ -174,7 +174,7 @@ sap.ui.define([
 					stars: r.rating ? r.rating.stars : 0, rating: r.rating, ratingTip: r.rating ? that.text("rt.tip", [r.rating.stars, r.rating.score]) : "",
 					srcText: r.sources.map(function (s) { return that._srcName(s); }).join(" · "),
 					srcList: r.sources.map(function (s) { return that._srcName(s); }),
-					qualityText: r.quality.toFixed(1), qualityState: r.quality >= 90 ? "Success" : r.quality >= 80 ? "Warning" : "Error",
+					qualityText: typeof r.quality === "number" ? r.quality.toFixed(1) : "—", qualityState: typeof r.quality !== "number" ? "None" : r.quality >= 90 ? "Success" : r.quality >= 80 ? "Warning" : "Error",
 					statusText: that.text("gr.st." + (OPEN[r.id] ? "openCr" : r.status)), statusState: ST[OPEN[r.id] ? "openCr" : r.status][0], statusIcon: ST[OPEN[r.id] ? "openCr" : r.status][1],
 					crId: OPEN[r.id] ? OPEN[r.id].id : "", crTip: OPEN[r.id] ? that.text("cr.st." + OPEN[r.id].status) : "",
 					selected: (g.selIds || []).indexOf(r.id) > -1 };

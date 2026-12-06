@@ -53,16 +53,16 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 			// Attributes: repository columns with their role in matching and survivorship rule (from the match model)
 			var role = function (col) {
 				if (!M) { return "—"; }
-				var c = M.comparisons.filter(function (x) { return x.field === col && x.on; })[0],
-					b = M.blocking.some(function (x) { return x.fields.indexOf(col) > -1; }), out = [];
+				var c = (M.comparisons || []).filter(function (x) { return x.field === col && x.on; })[0],
+					b = (M.blocking || []).some(function (x) { return x.fields.indexOf(col) > -1; }), out = [];
 				if (c) { out.push(T("rp.role." + c.method)); }
 				if (b) { out.push(T("rp.role.block")); }
 				return out.join(" · ") || "—";
 			};
 			var surv = function (col) {
 				if (!M) { return "—"; }
-				var S = M.survivorship, r1 = S.rules.filter(function (x) { return x.col === col; })[0],
-					g = S.groups.filter(function (x) { return x.cols.indexOf(col) > -1; })[0];
+				var S = M.survivorship || {}, r1 = (S.rules || []).filter(function (x) { return x.col === col; })[0],
+					g = (S.groups || []).filter(function (x) { return x.cols.indexOf(col) > -1; })[0];
 				return T("mr.rule." + (r1 ? r1.rule : g ? g.rule : "sourcePriority"));
 			};
 			this._attrs = cols.map(function (c) {
@@ -72,13 +72,15 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 					clsIcon: sf ? "sap-icon://locked" : "", maskText: sf ? T("sens.rule." + sf.rule) : "" };
 			});
 
-			var prio = (M ? M.survivorship.priority : r.sourceRows.slice().sort(function (a, b) { return a.priority - b.priority; }).map(function (s) { return s.id; }))
+			var prio = (M && M.survivorship ? M.survivorship.priority || [] : r.sourceRows.slice().sort(function (a, b) { return a.priority - b.priority; }).map(function (s) { return s.id; }))
 				.map(function (s, i) { return (i + 1) + ". " + (sources[s] ? sources[s].name : s); }).join("  ›  ");
+			// A draft model may have no thresholds yet (only attributes): show "—", never fail the page
+			var f2 = function (v) { return typeof v === "number" ? v.toFixed(2) : "—"; }, K = M ? M.consolidation || {} : {};
 			var matchFacts = M ? [
-				{ label: T("rp.autoMerge"), value: M.consolidation.auto ? "≥ " + M.consolidation.autoMerge.toFixed(2) : T("rp.off"), dir: "LTR" },
-				{ label: T("rp.review"), value: M.consolidation.review.toFixed(2) + " – " + M.consolidation.autoMerge.toFixed(2), dir: "LTR" },
-				{ label: T("rp.requestStop"), value: "≥ " + M.requestCheck.stop.toFixed(2), dir: "LTR" },
-				{ label: T("repo.blocking"), value: M.blocking.map(function (b) { return b.fields.join(" + "); }).join("  ·  "), dir: "LTR" },
+				{ label: T("rp.autoMerge"), value: K.auto && typeof K.autoMerge === "number" ? "≥ " + f2(K.autoMerge) : K.auto ? "—" : T("rp.off"), dir: "LTR" },
+				{ label: T("rp.review"), value: f2(K.review) + " – " + f2(K.autoMerge), dir: "LTR" },
+				{ label: T("rp.requestStop"), value: "≥ " + f2((M.requestCheck || {}).stop), dir: "LTR" },
+				{ label: T("repo.blocking"), value: (M.blocking || []).map(function (b) { return b.fields.join(" + "); }).join("  ·  "), dir: "LTR" },
 				{ label: T("rp.segmentBy"), value: M.segmentBy ? M.segmentBy + " (" + M.segments.length + ")" : "—", dir: "LTR" },
 				{ label: T("repo.priority"), value: prio, dir: "Inherit" }
 			] : [];
@@ -94,8 +96,8 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 					srcText: g.sources.map(function (s) { return s.name; }).join(" · "), rating: g.rating, stateKey: g.stateKey,
 					stateText: T(GOLDEN[g.stateKey] || "golden.pos"), state: g.state, lastMerge: g.lastMerge };
 			})).map(function (g) {
-				return Object.assign(g, { avatar: g.image || "sap-icon://customer", qualityText: g.quality.toFixed(2) + "%", qNum: g.quality.toFixed(1),
-					qualityState: Sem.quality(g.quality), probText: (g.prob * 100).toFixed(1) + "%",
+				return Object.assign(g, { avatar: g.image || "sap-icon://customer", qualityText: typeof g.quality === "number" ? g.quality.toFixed(2) + "%" : "—", qNum: typeof g.quality === "number" ? g.quality.toFixed(1) : "—",
+					qualityState: Sem.quality(g.quality), probText: typeof g.prob === "number" ? (g.prob * 100).toFixed(1) + "%" : "—",
 					stars: g.rating ? g.rating.stars : 0, ratingTip: g.rating ? T("rt.tip", [g.rating.stars, g.rating.score]) : "",
 					stateIcon: STATE_ICON[g.state] || "", open: !!goldenIds[g.id], attn: g.stateKey !== "pos" || (g.rating && g.rating.stars < 3) });
 			});
@@ -133,7 +135,7 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 				code: T("rp.sub", [r.code]), deployedText: deployed ? r.deployed : T("repo.notDeployed"),
 				big: [
 					{ label: T("domains.col.status"), value: T("health." + r.healthKey), dir: "Inherit", state: r.healthKey === "healthy" ? "Success" : r.healthState, icon: HEALTH_ICON[r.healthKey] || "" },
-					{ label: T("domains.col.quality"), value: deployed ? r.quality.toFixed(1) + "%" : "—", dir: "LTR" },
+					{ label: T("domains.col.quality"), value: deployed && typeof r.quality === "number" ? r.quality.toFixed(1) + "%" : "—", dir: "LTR" },
 					{ label: T("repo.golden"), value: deployed ? n(r.golden) : "—", dir: "LTR" }
 				],
 				capBar: bar(deployed ? r.golden : 0, r.cap, deployed ? n(r.golden) : "0", T("rp.capOf", [n(r.cap)])),
@@ -144,7 +146,7 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 					{ label: T("domains.col.status"), text: T("health." + r.healthKey), state: r.healthState, icon: HEALTH_ICON[r.healthKey] || "sap-icon://status-inactive" },
 					{ label: T("repo.golden"), value: deployed ? n(r.golden) : "—", unit: "", state: "None" },
 					{ label: T("repo.sources"), value: String(r.sourceIds.length), unit: "", state: "None" },
-					{ label: T("domains.col.quality"), value: deployed ? r.quality.toFixed(1) : "—", unit: deployed ? "%" : "", state: deployed ? r.qualityState : "None" },
+					{ label: T("domains.col.quality"), value: deployed && typeof r.quality === "number" ? r.quality.toFixed(1) : "—", unit: deployed && typeof r.quality === "number" ? "%" : "", state: deployed ? r.qualityState : "None" },
 					{ label: T("repo.deployed"), value: deployed ? r.deployed : T("repo.notDeployed"), unit: "", state: "None" }
 				],
 				modelFacts: [
