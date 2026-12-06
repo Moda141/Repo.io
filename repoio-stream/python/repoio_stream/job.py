@@ -23,7 +23,7 @@ from pyspark.sql import functions as F
 from .domain import DOMAINS, Domain
 from .dq import Gate
 from .match import blocking_values, cluster, match_cols, score
-from .model import attributes, effective, extend, to_record
+from .model import attributes, effective, extend, passes, to_record
 from .model import names as attribute_names
 from .model import model_domain as typed_domain
 from .survivorship import changes, survive
@@ -156,8 +156,8 @@ def stage(s: SparkSession, d: Domain, st: dict, items: list[tuple[dict, datetime
     md, recs = model_domain(d, st), []
     for m, received in items:
         flow = st["flows"].get(m["sourceSystem"])
-        if not flow:
-            continue
+        if not flow or not passes(m["record"], flow.get("filters")):
+            continue  # no flow for the source, or the flow's filters leave the record out (p1-trial)
         rec = to_record(d, m["record"], flow["mapping"], st["attributes"])
         out = md.standardise(rec)
         out.update(source_key=m["sourceKey"], source_system=m["sourceSystem"], source_id=m["sourceId"],
@@ -471,13 +471,13 @@ def read_setup() -> dict[str, dict]:
             out[dom]["model"] = {"name": mname, "version": ver, "attributes": attrs, "required": req, "comparisons": cmp_,
                                  "autoMerge": auto, "review": rev, "sourcePriority": prio}
             out[dom]["stamp"] = [str(pub)]
-        for dom, src, key, mapping, dep in conn.execute(
-                "SELECT f.domain, f.source_system, f.key_field, f.mapping, f.deployed_at FROM sync_flow f "
+        for dom, src, key, mapping, filters, dep in conn.execute(
+                "SELECT f.domain, f.source_system, f.key_field, f.mapping, f.filters, f.deployed_at FROM sync_flow f "
                 "JOIN repository r ON r.id = f.repository_id WHERE f.status = 'deployed' AND r.model_id IS NOT NULL "
                 "ORDER BY f.source_system").fetchall():
             if dom in out and out[dom].get("model"):
-                out[dom]["flows"][src] = {"key": key, "mapping": mapping}
-                out[dom]["stamp"].append(f"{src}:{dep}")
+                out[dom]["flows"][src] = {"key": key, "mapping": mapping, "filters": filters or []}
+                out[dom]["stamp"].append(f"{src}:{dep}:{json.dumps(filters or [], sort_keys=True)}")
     return out
 
 

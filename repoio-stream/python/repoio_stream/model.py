@@ -233,3 +233,37 @@ def validate(d: Domain, model: dict) -> list[str]:
     if not problems and not effective(d, model)["match"]["comparisons"]:
         problems.append("Switch on at least one comparison the model's attributes allow.")
     return problems
+
+
+def _num(v):
+    try:
+        return float(str(v).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def passes(raw: dict, filters: list | None) -> bool:
+    """A Data sync flow's filters (openspec/changes/p1-trial): the record is taken when every condition holds.
+    Values compare as text, trimmed; between compares numbers when both bounds and the value are numbers."""
+    for f in filters or []:
+        v = raw.get(f.get("col"))
+        v = "" if v is None else str(v).strip()
+        op, val = f.get("op"), str(f.get("val") or "").strip()
+        if op == "eq" and v != val:
+            return False
+        if op == "ne" and v == val:
+            return False
+        if op in ("in", "notIn"):
+            opts = {x.strip() for x in val.split(",") if x.strip()}
+            if (v in opts) != (op == "in"):
+                return False
+        if op == "between":
+            lo, hi = val, str(f.get("val2") or "").strip()
+            n, a, b = _num(v), _num(lo), _num(hi)
+            if None not in (n, a, b):
+                if not a <= n <= b:
+                    return False
+            elif not (v and lo <= v <= hi):
+                return False
+    return True
+
