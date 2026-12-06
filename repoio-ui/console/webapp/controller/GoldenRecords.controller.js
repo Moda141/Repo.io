@@ -229,8 +229,8 @@ sap.ui.define([
 				T = C.getModel("templates").getData(), D = C.getModel("requests").getData() || { requests: [] },
 				open = (D.requests || []).filter(function (r) { var t = Req.template(T, r.template); return t && t.domain === domain && Req.isOpen(r); }).length;
 			var k = (rd && rd.kpis || []).map(function (x) {
-				var st = x.key === "quality" ? (x.value >= 90 ? "Success" : x.value >= 80 ? "Warning" : "Error") : ["review", "blocked", "outOfPrint"].indexOf(x.key) >= 0 && x.value ? "Warning" : "None";
-				return { key: x.key, label: that.text("gr.kpi." + x.key), value: that.fmt.num(x.value), unit: x.unit || "", state: st, sub: that.text("gr.kpiSub." + x.key) };
+				var st = x.key === "quality" ? (typeof x.value !== "number" ? "None" : x.value >= 90 ? "Success" : x.value >= 80 ? "Warning" : "Error") : ["review", "blocked", "outOfPrint"].indexOf(x.key) >= 0 && x.value ? "Warning" : "None";
+				return { key: x.key, label: that.text("gr.kpi." + x.key), value: that.fmt.num(x.value), unit: typeof x.value === "number" ? x.unit || "" : "", state: st, sub: that.text("gr.kpiSub." + x.key) };
 			});
 			if (rd) { k.push({ key: "openCr", label: this.text("gr.kpi.openCr"), value: this.fmt.num(open), unit: "", state: open ? "Information" : "None", sub: this.text("gr.kpiSub.openCr") }); }
 			vm.setProperty("/gr/kpis", k);
