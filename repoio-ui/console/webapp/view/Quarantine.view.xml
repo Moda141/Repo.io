@@ -93,7 +93,7 @@
 							<OverflowToolbar style="Clear">
 								<Title text="{view>/qa/listTitle}" level="H2" visible="{= ${view>/qa/layout} === 'OneColumn' }"/>
 								<ToolbarSpacer/>
-								<SearchField value="{view>/qa/f/q}" liveChange=".onFilter" placeholder="{i18n>qa.search}" width="14rem">
+								<SearchField value="{view>/qa/f/q}" liveChange=".onSearch" search=".onSearch" placeholder="{i18n>qa.search}" width="14rem">
 									<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
 								</SearchField>
 								<Button text="{view>/qa/byRuleText}" type="Transparent" visible="{= !!${view>/qa/byRuleText} }" press=".onReprocessRule"/>
@@ -130,7 +130,7 @@
 							</ColumnListItem>
 						</items>
 					</Table>
-					<Button text="{view>/qa/moreText}" visible="{= !!${view>/qa/moreVisible} }" press=".onLoadMore" type="Transparent" width="100%" class="sapUiTinyMarginTop"/>
+					<rc:Pager total="{view>/qa/count}" page="{view>/qa/page}" pageSize="{view>/qa/size}" change=".onPage"/>
 					</VBox>
 				</f:content>
 			</f:DynamicPage>

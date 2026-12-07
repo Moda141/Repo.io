@@ -26,8 +26,13 @@ sap.ui.define([], function () {
 		});
 	}
 	function q(params) {
-		var a = Object.keys(params || {}).filter(function (k) { return params[k] !== undefined && params[k] !== null && params[k] !== ""; })
-			.map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); });
+		// an array repeats the parameter (rule=a&rule=b); an empty one is left out
+		var a = [];
+		Object.keys(params || {}).forEach(function (k) {
+			[].concat(params[k]).forEach(function (v) {
+				if (v !== undefined && v !== null && v !== "") { a.push(encodeURIComponent(k) + "=" + encodeURIComponent(v)); }
+			});
+		});
 		return a.length ? "?" + a.join("&") : "";
 	}
 	return {

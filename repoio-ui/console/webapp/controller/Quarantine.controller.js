@@ -34,18 +34,21 @@ sap.ui.define([
 	   the console never edits a golden record. */
 	return BaseController.extend("repoio.console.controller.Quarantine", {
 		onInit: function () {
-			this.viewModel().setProperty("/qa", { layout: "OneColumn", f: { q: "", repo: "", src: [], status: [], severity: "", rules: [] }, filterMode: "compact", it: {}, selCount: 0 });
+			this.viewModel().setProperty("/qa", { layout: "OneColumn", f: { q: "", repo: "", src: [], status: [], severity: "", rules: [] }, filterMode: "compact", it: {}, selCount: 0, page: 1, size: 50 });
 			this.router().getRoute("quarantine").attachPatternMatched(this._onMatched, this);
 		},
 		_onMatched: function (oEvent) {
 			var that = this, a = oEvent.getParameter("arguments") || {}, oS = this.getOwnerComponent().getModel("stewardship"), oR = this.getOwnerComponent().getModel("rules");
 			Promise.all([oS.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null]).then(function () {
-				if (!that._q) {
+				var first = !that._cfg;
+				if (first) {
 					var d = JSON.parse(JSON.stringify(oS.getData()));
-					that._cfg = d; that._q = d.quarantine; that._qt = d.quarantineTotals || {}; that._done = 0;
+					that._cfg = d; that._q = d.quarantine || []; that._all = d.quarantineTotals || {}; that._qt = that._all; that._done = 0;
+					that.viewModel().setProperty("/qa/page", 1);
 				}
-				that._refresh();
-				if (a.id) { that._open(a.id); } else { that._openId = null; that.viewModel().setProperty("/qa/layout", "OneColumn"); that._refresh(); }
+				(first ? that._load() : Promise.resolve()).then(function () {
+					if (a.id) { that._open(a.id); } else { that._openId = null; that.viewModel().setProperty("/qa/layout", "OneColumn"); that._refresh(); }
+				});
 			});
 		},
 		_ar: function () { return this.lang() === "ar"; },
@@ -75,24 +78,72 @@ sap.ui.define([
 			});
 			this._header(rows, f, T);
 		},
-		_total: function () {
-			var that = this, keys = Object.keys(this._qt || {});
-			return keys.length ? keys.reduce(function (n, k) { return n + (that._qt[k].total || 0); }, 0) : this._q.length;
-		},
-		/* The next page of every domain that has more held records than are shown. */
-		onLoadMore: function () {
-			var that = this, view = this.getView(), have = {};
-			this._q.forEach(function (x) { have[x.domain] = (have[x.domain] || 0) + 1; });
-			var todo = Object.keys(this._qt || {}).filter(function (d) { return (have[d] || 0) < (that._qt[d].total || 0); });
-			view.setBusy(true);
-			Promise.all(todo.map(function (d) {
-				return Live.quarantinePage(d, have[d] || 0).then(function (r) {
-					var seen = {};
-					that._q.forEach(function (x) { seen[x.id] = 1; });
-					that._q = that._q.concat(r.items.filter(function (x) { return !seen[x.id]; }));
-					that._qt[d] = Object.assign({}, r.totals);
+		/* One page from the server (50 held records); search, rule, severity, source and repository filter there. The
+		   status filter (waiting for a second steward) applies to the page, as those decisions live in the control plane. */
+		_load: function () {
+			var that = this, vm = this.viewModel(), f = vm.getProperty("/qa/f"), size = vm.getProperty("/qa/size") || 50, page = vm.getProperty("/qa/page") || 1,
+				rules = f.rules.slice();
+			if (f.severity) {
+				var sev = (this._cfg.rules || []).filter(function (r) { return r.severity === f.severity; }).map(function (r) { return r.key; });
+				rules = rules.length ? rules.filter(function (k) { return sev.indexOf(k) > -1; }) : sev;
+				if (!rules.length) { rules = ["-"]; }
+			}
+			var params = { rule: rules, source: f.src, q: (f.q || "").trim() },
+				doms = Object.keys(this._all).filter(function (d) { return that._all[d].total > 0 && (!f.repo || that._all[d].repo === f.repo); }),
+				seq = ++this._seq || (this._seq = 1);
+			this.getView().setBusy(true);
+			var counts = doms.length > 1 ? Promise.all(doms.map(function (d) { return Live.quarantinePage(d, 0, 1, params); })) : Promise.resolve(null);
+			return counts.then(function (c) {
+				// the page's slice of each domain, the domains one after another
+				var start = (page - 1) * size, at = 0, calls = [];
+				doms.forEach(function (d, i) {
+					var n = c ? c[i].totals.total : Infinity, from = Math.max(0, start - at), take = Math.min(size - calls.reduce(function (m, x) { return m + x.take; }, 0), n - from);
+					if (take > 0 && from < n) { calls.push({ d: d, from: from, take: take }); }
+					at += c ? n : 0;
 				});
-			})).then(function () { view.setBusy(false); that._refresh(); }, function () { view.setBusy(false); MessageToast.show(that.text("p.rf.failed")); });
+				if (!doms.length) { return []; }
+				return Promise.all((calls.length ? calls : [{ d: doms[0], from: 0, take: size }]).map(function (x) {
+					return Live.quarantinePage(x.d, x.from, x.take, params).then(function (r) { return { d: x.d, r: r }; });
+				})).then(function (got) {
+					var qt = {};
+					doms.forEach(function (d, i) { if (c) { qt[d] = c[i].totals; } });
+					got.forEach(function (g) { qt[g.d] = g.r.totals; });
+					return { qt: qt, items: got.reduce(function (a, g) { return a.concat(g.r.items); }, []) };
+				});
+			}).then(function (res) {
+				if (seq !== that._seq) { return; }  // a newer filter or page was asked for meanwhile
+				that.getView().setBusy(false);
+				that._q = res.items || [];
+				that._qt = res.qt || {};
+				var none = !params.q && !f.src.length && !rules.length && !f.repo;
+				if (none) { Object.keys(that._qt).forEach(function (d) { that._all[d] = Object.assign({}, that._all[d], that._qt[d]); }); }
+				that._refresh();
+			}, function () {
+				if (seq !== that._seq) { return; }
+				that.getView().setBusy(false);
+				MessageToast.show(that.text("p.rf.failed"));
+			});
+		},
+		_count: function () {
+			var that = this;
+			return Object.keys(this._qt || {}).reduce(function (n, d) { return n + (that._qt[d].total || 0); }, 0);
+		},
+		_sum: function (key) {
+			var that = this, m = {};
+			Object.keys(this._qt || {}).forEach(function (d) { var b = that._qt[d][key] || {}; Object.keys(b).forEach(function (k) { m[k] = (m[k] || 0) + b[k]; }); });
+			return m;
+		},
+		onPage: function (oEvent) {
+			this.viewModel().setProperty("/qa/size", oEvent.getParameter("pageSize") || 50);
+			this.viewModel().setProperty("/qa/page", oEvent.getParameter("page"));
+			this._load();
+		},
+		/* A filter change goes back to the first page; typing in search waits for a pause. */
+		_reload: function () { this.viewModel().setProperty("/qa/page", 1); this._load(); },
+		onSearch: function () {
+			var that = this;
+			clearTimeout(this._typing);
+			this._typing = setTimeout(function () { that._reload(); }, 350);
 		},
 		_statusKey: function (x) { return this._pending(x) ? "pending" : x.status; },
 		/* skip: the dimension a visual filter card counts, so each card shows the other filters applied (ALP behaviour). */
@@ -110,23 +161,27 @@ sap.ui.define([
 		_header: function (rows, f, T) {
 			var that = this, vm = this.viewModel();
 			vm.setProperty("/qa/rows", rows);
-			// The list holds the pages loaded so far; the summary and the title count every held record (the API's totals)
-			var total = this._total(), loaded = this._q.length;
-			vm.setProperty("/qa/listTitle", loaded < total ? T("qa.listOf", [this.fmt.num(rows.length), this.fmt.num(total)]) : T("qa.list", [rows.length]));
-			vm.setProperty("/qa/moreVisible", loaded < total);
-			vm.setProperty("/qa/moreText", T("qa.loadMore", [this.fmt.num(Math.min(500, total - loaded)), this.fmt.num(total - loaded)]));
-			var repos = {}, srcs = {};
+			// The table shows one page; the title and the pager count what the filters match on the server, the summary
+			// every held record
+			var count = this._count(), all = Object.keys(this._all || {}).reduce(function (n, d) { return n + (that._all[d].total || 0); }, 0);
+			vm.setProperty("/qa/listTitle", T("qa.list", [this.fmt.num(count)]));
+			vm.setProperty("/qa/count", count);
+			var repos = {}, srcs = this._sum("bySource");
+			Object.keys(this._all || {}).forEach(function (d) { if (that._all[d].total && that._all[d].repo) { repos[that._all[d].repo] = 1; } });
 			this._q.forEach(function (x) { repos[x.repo] = 1; srcs[x.source] = 1; });
+			(vm.getProperty("/qa/f/src") || []).forEach(function (k) { srcs[k] = 1; });
 			vm.setProperty("/qa/repos", [{ key: "", text: T("gr.st.all") }].concat(Object.keys(repos).map(function (k) { return { key: k, text: that._repoName(k) }; })));
 			vm.setProperty("/qa/srcs", Object.keys(srcs).map(function (k) { return { key: k, text: that._srcName(k) }; }));
-			var oldest = Object.keys(this._qt || {}).map(function (k) { return that._qt[k].oldest; }).filter(Boolean).sort()[0]
+			var oldest = Object.keys(this._all || {}).map(function (k) { return that._all[k].oldest; }).filter(Boolean).sort()[0]
 				|| this._q.map(function (x) { return x.held; }).sort()[0] || "";
-			vm.setProperty("/qa/summary", T("qa.summary", [this.fmt.num(Math.max(0, total - this._q.filter(this._pending).length)), this._q.filter(function (x) { return x.status === "ready"; }).length,
+			vm.setProperty("/qa/summary", T("qa.summary", [this.fmt.num(Math.max(0, all - this._q.filter(this._pending).length)), this._q.filter(function (x) { return x.status === "ready"; }).length,
 				this._q.filter(this._pending).length, oldest.slice(0, 10), this._done]));
 			var n = f.src.length + f.status.length + f.rules.length + (f.repo ? 1 : 0) + (f.severity ? 1 : 0);
 			vm.setProperty("/qa/active", n);
 			vm.setProperty("/qa/clearText", T("md.clear", [n]));
-			vm.setProperty("/qa/ruleList", this._cfg.rules.map(function (r) { return { key: r.key, text: T("go.dq." + r.key) }; }));
+			var known = (this._cfg.rules || []).map(function (r) { return r.key; }), B = this.getOwnerComponent().bundle,
+				seen = Object.keys(this._sum("byRule")).concat(f.rules).filter(function (k, i, a) { return k && known.indexOf(k) < 0 && a.indexOf(k) === i; });
+			vm.setProperty("/qa/ruleList", known.concat(seen).map(function (k) { return { key: k, text: B.hasText("go.dq." + k) ? T("go.dq." + k) : k }; }));
 			this._charts();
 			var one = f.rules.length === 1 ? f.rules[0] : "";
 			vm.setProperty("/qa/byRuleText", one ? T("qa.a.byRule", [T("go.dq." + one), this._q.filter(function (x) { return x.rule === one && !that._pending(x); }).length]) : "");
@@ -137,14 +192,17 @@ sap.ui.define([
 			this.viewModel().setProperty("/qa/selCount", n);
 			this.viewModel().setProperty("/qa/batchText", this.text("qa.a.reprocessN", [n]));
 		},
-		onFilter: function () { this._refresh(); },
+		onFilter: function () { this._reload(); },
 		/* Visual filter cards: held by rule, by status, by source system. */
 		_charts: function () {
 			var that = this, f = this.viewModel().getProperty("/qa/f"), C = this.colors, T = this.text.bind(this),
 				cnt = function (dim, keyOf) { var m = {}; that._q.filter(function (x) { return that._match(x, dim); }).forEach(function (x) { var k = keyOf(x); m[k] = (m[k] || 0) + 1; }); return m; },
-				rules = this._ruleCounts(f) || cnt("rules", function (x) { return x.rule; }), st = cnt("status", function (x) { return that._statusKey(x); }), src = cnt("src", function (x) { return x.source; });
-			this.byId("vfQaRule").setOption(VF.hbar(this, this._cfg.rules.map(function (r) {
-				return { key: r.key, name: T("go.dq." + r.key), value: rules[r.key] || 0, color: r.severity === "error" ? C.neg : C.crit };
+				rules = this._sum("byRule"), st = cnt("status", function (x) { return that._statusKey(x); }), src = this._sum("bySource"),
+				known = (this._cfg.rules || []).map(function (r) { return r.key; }),
+				ruleKeys = known.concat(Object.keys(rules).filter(function (k) { return k && known.indexOf(k) < 0; }));
+			this.byId("vfQaRule").setOption(VF.hbar(this, ruleKeys.map(function (k) {
+				var r = that._rule(k), bundle = that.getOwnerComponent().bundle;
+				return { key: k, name: bundle.hasText("go.dq." + k) ? T("go.dq." + k) : k, value: rules[k] || 0, color: r.severity === "warning" ? C.crit : C.neg };
 			}).filter(function (x) { return x.value || f.rules.indexOf(x.key) > -1; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 5), f.rules, { labelWidth: 150, empty: T("qa.none") }), true);
 			this.byId("vfQaStatus").setOption(VF.donut(this, [["held", C.neg], ["ready", C.info], ["pending", C.crit]].map(function (s2) {
 				return { key: s2[0], name: T("qa.st." + s2[0]), value: st[s2[0]] || 0, color: s2[1] };
@@ -153,25 +211,16 @@ sap.ui.define([
 				return { key: k, name: that._srcName(k), value: src[k], color: C.brand };
 			}), f.src, { labelWidth: 110, empty: T("qa.none") }), true);
 		},
-		/* While only part of the list is loaded and no other filter is set, the rule card counts every held record
-		   (the API's byRule), not only the loaded pages. */
-		_ruleCounts: function (f) {
-			var that = this, keys = Object.keys(this._qt || {});
-			if (this._q.length >= this._total() || (f.q || "").trim() || f.repo || f.src.length || f.status.length || f.severity) { return null; }
-			var m = {};
-			keys.forEach(function (d) { var b = that._qt[d].byRule || {}; Object.keys(b).forEach(function (k) { m[k] = (m[k] || 0) + b[k]; }); });
-			return m;
-		},
 		onVfSelect: function (oEvent) {
 			var d = oEvent.getParameter("data"), dim = oEvent.getSource().data("dim"), vm = this.viewModel();
 			if (!d || !d.key) { return; }
 			vm.setProperty("/qa/f/" + dim, VF.toggle(vm.getProperty("/qa/f/" + dim), d.key));
-			this._refresh();
+			if (dim === "status") { this._refresh(); } else { this._reload(); }
 		},
 		onClear: function () {
 			var vm = this.viewModel();
 			vm.setProperty("/qa/f", { q: vm.getProperty("/qa/f/q"), repo: "", src: [], status: [], severity: "", rules: [] });
-			this._refresh();
+			this._reload();
 		},
 		onSelectRows: function (oEvent) {
 			var that = this;

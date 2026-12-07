@@ -383,7 +383,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 					DOMAINS.forEach(function (d, i) {
 						pairs = pairs.concat((r[i][0].items || []).map(function (p) { return pair(d, p); }));
 						quarantine = quarantine.concat((r[i][1].items || []).map(function (q) { return held(d, q); }));
-						qTotals[d] = qTotal(r[i][1]);
+						qTotals[d] = qTotal(r[i][1], d);
 					});
 					setData("stewardship", { me: m ? m.user.displayName || m.user.username : "", pairs: pairs, quarantine: quarantine, quarantineTotals: qTotals });
 				});
@@ -692,10 +692,11 @@ function jobId(b) { return b.domain + "_" + b.source_system + "_" + (b.channel =
 	}
 	/* A quarantined source record (quarantine.<domain>) */
 	/* The quarantine list comes in pages; total, byRule and oldest count every held record. */
-	var QPAGE = 500;
-	function qTotal(r) {
+	var QPAGE = 50;
+	function qTotal(r, d) {
 		var items = (r && r.items) || [];
-		return { total: r && typeof r.total === "number" ? r.total : items.length, byRule: (r && r.byRule) || null, oldest: (r && r.oldest) || "", loaded: items.length };
+		return { total: r && typeof r.total === "number" ? r.total : items.length, byRule: (r && r.byRule) || {}, bySource: (r && r.bySource) || {},
+			oldest: (r && r.oldest) || "", repo: repoName(d) };
 	}
 	function held(d, q) {
 		var fails = Array.isArray(q.dqFailures) ? q.dqFailures : [];
@@ -780,9 +781,9 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 
 	return {
 		/* The next page of a domain's held records, after the ones already shown. */
-		quarantinePage: function (domain, offset) {
-			return api.get("api/v1/stewardship/" + domain + "/quarantine", { limit: QPAGE, offset: offset }).then(function (r) {
-				return { items: (r.items || []).map(function (q) { return held(domain, q); }), totals: qTotal(r) };
+		quarantinePage: function (domain, offset, limit, filters) {
+			return api.get("api/v1/stewardship/" + domain + "/quarantine", Object.assign({ limit: limit || QPAGE, offset: offset }, filters || {})).then(function (r) {
+				return { items: (r.items || []).map(function (q) { return held(domain, q); }), totals: qTotal(r, domain) };
 			});
 		},
 		/* Create the shared models (config from the manifest merged into the empty shapes) and make dataLoaded() wait for the APIs */
