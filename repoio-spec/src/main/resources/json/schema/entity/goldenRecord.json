@@ -10,7 +10,7 @@
     "repository":{"$ref":"../type/reference.json"},
     "parent":{"$ref":"../type/reference.json"},
     "children":{"type":"array","items":{"$ref":"../type/reference.json"}},
-    "status":{"type":"string","enum":["Draft","Active","Pending approval","Deactivated"]},
+    "status":{"type":"string","enum":["Draft","Active","Pending approval","Deactivated","Absent"],"description":"Absent: no source holds the record any more (left out of a replace upload); kept, never deleted."},
     "qualityScore":{"type":"number"},
     "rating":{"$ref":"../type/recordRating.json"},
     "image":{"$ref":"../type/recordImage.json"},
