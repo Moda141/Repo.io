@@ -377,14 +377,15 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 			return session().then(function (m) {
 				return Promise.all(DOMAINS.map(function (d) {
 					return Promise.all([api.get("api/v1/stewardship/" + d + "/pairs").catch(function () { return { items: [] }; }),
-						api.get("api/v1/stewardship/" + d + "/quarantine").catch(function () { return { items: [] }; })]);
+						api.get("api/v1/stewardship/" + d + "/quarantine", { limit: QPAGE }).catch(function () { return { items: [] }; })]);
 				})).then(function (r) {
-					var pairs = [], quarantine = [];
+					var pairs = [], quarantine = [], qTotals = {};
 					DOMAINS.forEach(function (d, i) {
 						pairs = pairs.concat((r[i][0].items || []).map(function (p) { return pair(d, p); }));
 						quarantine = quarantine.concat((r[i][1].items || []).map(function (q) { return held(d, q); }));
+						qTotals[d] = qTotal(r[i][1]);
 					});
-					setData("stewardship", { me: m ? m.user.displayName || m.user.username : "", pairs: pairs, quarantine: quarantine });
+					setData("stewardship", { me: m ? m.user.displayName || m.user.username : "", pairs: pairs, quarantine: quarantine, quarantineTotals: qTotals });
 				});
 			});
 		},
@@ -690,6 +691,12 @@ function jobId(b) { return b.domain + "_" + b.source_system + "_" + (b.channel =
 			state: p.pendingAction ? "second" : "open", pending: p.pendingAction || "", owner: "", model: p.modelVersion, uids: [p.left.uid, p.right.uid] };
 	}
 	/* A quarantined source record (quarantine.<domain>) */
+	/* The quarantine list comes in pages; total, byRule and oldest count every held record. */
+	var QPAGE = 500;
+	function qTotal(r) {
+		var items = (r && r.items) || [];
+		return { total: r && typeof r.total === "number" ? r.total : items.length, byRule: (r && r.byRule) || null, oldest: (r && r.oldest) || "", loaded: items.length };
+	}
 	function held(d, q) {
 		var fails = Array.isArray(q.dqFailures) ? q.dqFailures : [];
 		return { id: q.sourceKey, repo: repoName(d), domain: d, source: q.sourceSystem, sourceKey: q.sourceKey, rule: fails[0] || "", also: fails.slice(1),
@@ -772,6 +779,12 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 	}
 
 	return {
+		/* The next page of a domain's held records, after the ones already shown. */
+		quarantinePage: function (domain, offset) {
+			return api.get("api/v1/stewardship/" + domain + "/quarantine", { limit: QPAGE, offset: offset }).then(function (r) {
+				return { items: (r.items || []).map(function (q) { return held(domain, q); }), totals: qTotal(r) };
+			});
+		},
 		/* Create the shared models (config from the manifest merged into the empty shapes) and make dataLoaded() wait for the APIs */
 		attach: function (oComponent) {
 			C = oComponent;

@@ -86,6 +86,7 @@
 					</f:DynamicPageHeader>
 				</f:header>
 				<f:content>
+					<VBox renderType="Bare">
 					<Table id="qaTable" items="{view>/qa/rows}" mode="MultiSelect" selectionChange=".onSelectRows" fixedLayout="false" popinLayout="GridSmall"
 						class="repoioDenseTable repoioMdTable" noDataText="{i18n>qa.none}" sticky="ColumnHeaders,HeaderToolbar">
 						<headerToolbar>
@@ -129,6 +130,8 @@
 							</ColumnListItem>
 						</items>
 					</Table>
+					<Button text="{view>/qa/moreText}" visible="{= !!${view>/qa/moreVisible} }" press=".onLoadMore" type="Transparent" width="100%" class="sapUiTinyMarginTop"/>
+					</VBox>
 				</f:content>
 			</f:DynamicPage>
 		</f:beginColumnPages>

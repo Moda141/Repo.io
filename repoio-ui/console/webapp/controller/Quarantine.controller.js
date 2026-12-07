@@ -42,7 +42,7 @@ sap.ui.define([
 			Promise.all([oS.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null]).then(function () {
 				if (!that._q) {
 					var d = JSON.parse(JSON.stringify(oS.getData()));
-					that._cfg = d; that._q = d.quarantine; that._done = 0;
+					that._cfg = d; that._q = d.quarantine; that._qt = d.quarantineTotals || {}; that._done = 0;
 				}
 				that._refresh();
 				if (a.id) { that._open(a.id); } else { that._openId = null; that.viewModel().setProperty("/qa/layout", "OneColumn"); that._refresh(); }
@@ -75,6 +75,25 @@ sap.ui.define([
 			});
 			this._header(rows, f, T);
 		},
+		_total: function () {
+			var that = this, keys = Object.keys(this._qt || {});
+			return keys.length ? keys.reduce(function (n, k) { return n + (that._qt[k].total || 0); }, 0) : this._q.length;
+		},
+		/* The next page of every domain that has more held records than are shown. */
+		onLoadMore: function () {
+			var that = this, view = this.getView(), have = {};
+			this._q.forEach(function (x) { have[x.domain] = (have[x.domain] || 0) + 1; });
+			var todo = Object.keys(this._qt || {}).filter(function (d) { return (have[d] || 0) < (that._qt[d].total || 0); });
+			view.setBusy(true);
+			Promise.all(todo.map(function (d) {
+				return Live.quarantinePage(d, have[d] || 0).then(function (r) {
+					var seen = {};
+					that._q.forEach(function (x) { seen[x.id] = 1; });
+					that._q = that._q.concat(r.items.filter(function (x) { return !seen[x.id]; }));
+					that._qt[d] = Object.assign({}, r.totals);
+				});
+			})).then(function () { view.setBusy(false); that._refresh(); }, function () { view.setBusy(false); MessageToast.show(that.text("p.rf.failed")); });
+		},
 		_statusKey: function (x) { return this._pending(x) ? "pending" : x.status; },
 		/* skip: the dimension a visual filter card counts, so each card shows the other filters applied (ALP behaviour). */
 		_match: function (x, skip) {
@@ -91,13 +110,18 @@ sap.ui.define([
 		_header: function (rows, f, T) {
 			var that = this, vm = this.viewModel();
 			vm.setProperty("/qa/rows", rows);
-			vm.setProperty("/qa/listTitle", T("qa.list", [rows.length]));
+			// The list holds the pages loaded so far; the summary and the title count every held record (the API's totals)
+			var total = this._total(), loaded = this._q.length;
+			vm.setProperty("/qa/listTitle", loaded < total ? T("qa.listOf", [this.fmt.num(rows.length), this.fmt.num(total)]) : T("qa.list", [rows.length]));
+			vm.setProperty("/qa/moreVisible", loaded < total);
+			vm.setProperty("/qa/moreText", T("qa.loadMore", [this.fmt.num(Math.min(500, total - loaded)), this.fmt.num(total - loaded)]));
 			var repos = {}, srcs = {};
 			this._q.forEach(function (x) { repos[x.repo] = 1; srcs[x.source] = 1; });
 			vm.setProperty("/qa/repos", [{ key: "", text: T("gr.st.all") }].concat(Object.keys(repos).map(function (k) { return { key: k, text: that._repoName(k) }; })));
 			vm.setProperty("/qa/srcs", Object.keys(srcs).map(function (k) { return { key: k, text: that._srcName(k) }; }));
-			var oldest = this._q.map(function (x) { return x.held; }).sort()[0] || "";
-			vm.setProperty("/qa/summary", T("qa.summary", [this._q.filter(function (x) { return x.status === "held"; }).length, this._q.filter(function (x) { return x.status === "ready"; }).length,
+			var oldest = Object.keys(this._qt || {}).map(function (k) { return that._qt[k].oldest; }).filter(Boolean).sort()[0]
+				|| this._q.map(function (x) { return x.held; }).sort()[0] || "";
+			vm.setProperty("/qa/summary", T("qa.summary", [this.fmt.num(Math.max(0, total - this._q.filter(this._pending).length)), this._q.filter(function (x) { return x.status === "ready"; }).length,
 				this._q.filter(this._pending).length, oldest.slice(0, 10), this._done]));
 			var n = f.src.length + f.status.length + f.rules.length + (f.repo ? 1 : 0) + (f.severity ? 1 : 0);
 			vm.setProperty("/qa/active", n);
@@ -118,7 +142,7 @@ sap.ui.define([
 		_charts: function () {
 			var that = this, f = this.viewModel().getProperty("/qa/f"), C = this.colors, T = this.text.bind(this),
 				cnt = function (dim, keyOf) { var m = {}; that._q.filter(function (x) { return that._match(x, dim); }).forEach(function (x) { var k = keyOf(x); m[k] = (m[k] || 0) + 1; }); return m; },
-				rules = cnt("rules", function (x) { return x.rule; }), st = cnt("status", function (x) { return that._statusKey(x); }), src = cnt("src", function (x) { return x.source; });
+				rules = this._ruleCounts(f) || cnt("rules", function (x) { return x.rule; }), st = cnt("status", function (x) { return that._statusKey(x); }), src = cnt("src", function (x) { return x.source; });
 			this.byId("vfQaRule").setOption(VF.hbar(this, this._cfg.rules.map(function (r) {
 				return { key: r.key, name: T("go.dq." + r.key), value: rules[r.key] || 0, color: r.severity === "error" ? C.neg : C.crit };
 			}).filter(function (x) { return x.value || f.rules.indexOf(x.key) > -1; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 5), f.rules, { labelWidth: 150, empty: T("qa.none") }), true);
@@ -128,6 +152,15 @@ sap.ui.define([
 			this.byId("vfQaSrc").setOption(VF.hbar(this, Object.keys(src).sort(function (a, b) { return src[b] - src[a]; }).map(function (k) {
 				return { key: k, name: that._srcName(k), value: src[k], color: C.brand };
 			}), f.src, { labelWidth: 110, empty: T("qa.none") }), true);
+		},
+		/* While only part of the list is loaded and no other filter is set, the rule card counts every held record
+		   (the API's byRule), not only the loaded pages. */
+		_ruleCounts: function (f) {
+			var that = this, keys = Object.keys(this._qt || {});
+			if (this._q.length >= this._total() || (f.q || "").trim() || f.repo || f.src.length || f.status.length || f.severity) { return null; }
+			var m = {};
+			keys.forEach(function (d) { var b = that._qt[d].byRule || {}; Object.keys(b).forEach(function (k) { m[k] = (m[k] || 0) + b[k]; }); });
+			return m;
 		},
 		onVfSelect: function (oEvent) {
 			var d = oEvent.getParameter("data"), dim = oEvent.getSource().data("dim"), vm = this.viewModel();
