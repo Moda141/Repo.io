@@ -93,7 +93,7 @@ public class GoldenRecordResource {
     String n = d.name();
     ObjectNode out = M.createObjectNode();
     ArrayNode g = store.query("SELECT count(*) AS total, count_if(status = 'Active') AS active, "
-        + "count_if(status = 'Deactivated') AS deactivated, avg(quality_score) AS avg_quality, "
+        + "count_if(status = 'Deactivated') AS deactivated, count_if(status = 'Absent') AS absent, avg(quality_score) AS avg_quality, "
         + "CAST(max(changed_at) AS varchar) AS last_change FROM golden." + n);
     ArrayNode pairs = store.query("SELECT count_if(status = 'open') AS open_pairs, count(*) AS pairs FROM matched." + n + "_pairs");
     ArrayNode q = store.query("SELECT count_if(status = 'open') AS quarantined FROM quarantine." + n);
@@ -103,6 +103,7 @@ public class GoldenRecordResource {
     out.put("total", a.path("total").asLong(0));
     out.put("active", a.path("active").asLong(0));
     out.put("deactivated", a.path("deactivated").asLong(0));
+    out.put("absent", a.path("absent").asLong(0));  // left out of a replace upload (openspec/changes/upload-replace)
     out.set("avgQuality", a.path("avg_quality").isMissingNode() ? M.nullNode() : a.path("avg_quality"));
     out.set("lastChange", a.path("last_change").isMissingNode() ? M.nullNode() : a.path("last_change"));
     out.put("openPairs", pairs.isEmpty() ? 0 : pairs.get(0).path("open_pairs").asLong(0));
