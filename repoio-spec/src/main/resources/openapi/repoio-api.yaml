@@ -1044,11 +1044,14 @@ paths:
       parameters:
         - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
         - {name: status, in: query, schema: {type: string, enum: [open, released, discarded], default: open}}
-        - {name: limit, in: query, schema: {type: integer, default: 200, maximum: 500}}
+        - {name: limit, in: query, schema: {type: integer, default: 50, maximum: 500}}
         - {name: offset, in: query, description: Records to skip, newest first., schema: {type: integer, default: 0, minimum: 0}}
+        - {name: rule, in: query, description: First failed check; repeat for several., schema: {type: array, items: {type: string}}, explode: true}
+        - {name: source, in: query, description: Source system; repeat for several., schema: {type: array, items: {type: string}}, explode: true}
+        - {name: q, in: query, description: Part of the name or the source key., schema: {type: string}}
       responses:
         '200':
-          description: A page of held records; total, byRule and oldest count every record with the status, not only the page.
+          description: A page of held records. total and oldest apply every filter; byRule and bySource apply the other filters.
           content:
             application/json:
               schema:
@@ -1060,6 +1063,7 @@ paths:
                   offset: {type: integer}
                   oldest: {type: [string, "null"], description: Received time of the oldest record with the status.}
                   byRule: {type: object, additionalProperties: {type: integer}, description: Records per first failed check.}
+                  bySource: {type: object, additionalProperties: {type: integer}, description: Records per source system.}
         '403': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
   /api/v1/stewardship/{domain}/quarantine/{sourceKey}:

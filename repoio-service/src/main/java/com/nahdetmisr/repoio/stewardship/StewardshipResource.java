@@ -157,43 +157,72 @@ public class StewardshipResource {
   @GET
   @Path("/quarantine")
   public ObjectNode quarantine(@PathParam("domain") String domain, @QueryParam("status") @DefaultValue("open") String status,
-      @QueryParam("limit") @DefaultValue("200") int limit, @QueryParam("offset") @DefaultValue("0") int offset) {
+      @QueryParam("limit") @DefaultValue("50") int limit, @QueryParam("offset") @DefaultValue("0") int offset,
+      @QueryParam("rule") List<String> rules, @QueryParam("source") List<String> sources, @QueryParam("q") String q) {
     Domains.Domain d = attributes.golden(domain);  // the name attribute is the model's (ADR-0028)
+    // One page, filtered on the server; the counts per rule and per source apply the other filters (each card counts
+    // what the other filters leave), and total applies all of them.
+    Filter all = filter(d, status, rules, sources, q);
     ArrayNode rows = store.query("SELECT source_key, source_system, source_id, batch_id, CAST(received_at AS varchar) AS received_at, "
         + d.nameColumn() + " AS name, json_format(CAST(dq_failures AS JSON)) AS dq_failures, quality_score, status, "
-        + "CAST(resolved_at AS varchar) AS resolved_at, resolved_by FROM quarantine." + d.name()
-        + " WHERE status = ? ORDER BY received_at DESC, source_key OFFSET " + Math.max(0, offset)
-        + " LIMIT " + Math.max(1, Math.min(limit, 500)), status);
+        + "CAST(resolved_at AS varchar) AS resolved_at, resolved_by FROM quarantine." + d.name() + all.where
+        + " ORDER BY received_at DESC, source_key OFFSET " + Math.max(0, offset) + " LIMIT " + Math.max(1, Math.min(limit, 500)),
+        all.params.toArray());
     Map<String, String> waiting = pending(d.name(), "quarantine");
     ObjectNode out = M.createObjectNode();
     ArrayNode items = out.putArray("items");
     rows.forEach(r -> {
-      ObjectNode q = items.addObject();
-      q.put("sourceKey", r.path("source_key").asText());
-      q.put("sourceSystem", r.path("source_system").asText(null));
-      q.put("sourceId", r.path("source_id").asText(null));
-      q.put("batchId", r.path("batch_id").asText(null));
-      q.put("receivedAt", r.path("received_at").asText(null));
-      q.put("name", r.path("name").asText(null));
-      q.set("dqFailures", r.path("dq_failures"));
-      q.set("quality", r.path("quality_score"));
-      q.put("status", r.path("status").asText());
-      q.put("pendingAction", waiting.get(r.path("source_key").asText()));
+      ObjectNode it = items.addObject();
+      it.put("sourceKey", r.path("source_key").asText());
+      it.put("sourceSystem", r.path("source_system").asText(null));
+      it.put("sourceId", r.path("source_id").asText(null));
+      it.put("batchId", r.path("batch_id").asText(null));
+      it.put("receivedAt", r.path("received_at").asText(null));
+      it.put("name", r.path("name").asText(null));
+      it.set("dqFailures", r.path("dq_failures"));
+      it.set("quality", r.path("quality_score"));
+      it.put("status", r.path("status").asText());
+      it.put("pendingAction", waiting.get(r.path("source_key").asText()));
     });
-    // A page of the list; the counts are over every record with this status, not only the page
-    long total = 0;
+    Filter noRule = filter(d, status, List.of(), sources, q);
     ObjectNode byRule = out.putObject("byRule");
-    for (JsonNode r : store.query("SELECT COALESCE(element_at(dq_failures, 1), '') AS rule, count(*) AS n FROM quarantine." + d.name()
-        + " WHERE status = ? GROUP BY 1", status)) {
-      long n = r.path("n").asLong();
-      total += n;
-      byRule.put(r.path("rule").asText(), n);
-    }
-    ArrayNode first = store.query("SELECT CAST(min(received_at) AS varchar) AS oldest FROM quarantine." + d.name() + " WHERE status = ?", status);
-    out.put("oldest", first.isEmpty() ? null : first.get(0).path("oldest").asText(null));
+    store.query("SELECT COALESCE(element_at(dq_failures, 1), '') AS k, count(*) AS n FROM quarantine." + d.name() + noRule.where
+        + " GROUP BY 1", noRule.params.toArray()).forEach(r -> byRule.put(r.path("k").asText(), r.path("n").asLong()));
+    Filter noSource = filter(d, status, rules, List.of(), q);
+    ObjectNode bySource = out.putObject("bySource");
+    store.query("SELECT source_system AS k, count(*) AS n FROM quarantine." + d.name() + noSource.where + " GROUP BY 1",
+        noSource.params.toArray()).forEach(r -> bySource.put(r.path("k").asText(), r.path("n").asLong()));
+    ArrayNode t = store.query("SELECT count(*) AS n, CAST(min(received_at) AS varchar) AS oldest FROM quarantine." + d.name() + all.where,
+        all.params.toArray());
+    out.put("total", t.isEmpty() ? 0 : t.get(0).path("n").asLong());
+    out.put("oldest", t.isEmpty() ? null : t.get(0).path("oldest").asText(null));
     out.put("offset", Math.max(0, offset));
-    out.put("total", total);
     return out;
+  }
+
+  private record Filter(String where, List<Object> params) {
+  }
+
+  private static Filter filter(Domains.Domain d, String status, List<String> rules, List<String> sources, String q) {
+    StringBuilder w = new StringBuilder(" WHERE status = ?");
+    List<Object> p = new ArrayList<>(List.of(status));
+    List<String> rs = rules == null ? List.of() : rules.stream().filter(x -> x != null && !x.isBlank()).toList();
+    if (!rs.isEmpty()) {
+      w.append(" AND element_at(dq_failures, 1) IN (").append(placeholders(rs.size())).append(")");
+      p.addAll(rs);
+    }
+    List<String> ss = sources == null ? List.of() : sources.stream().filter(x -> x != null && !x.isBlank()).toList();
+    if (!ss.isEmpty()) {
+      w.append(" AND source_system IN (").append(placeholders(ss.size())).append(")");
+      p.addAll(ss);
+    }
+    if (q != null && !q.isBlank()) {
+      String like = "%" + q.trim().toLowerCase() + "%";
+      w.append(" AND (lower(coalesce(").append(d.nameColumn()).append(", '')) LIKE ? OR lower(source_key) LIKE ?)");
+      p.add(like);
+      p.add(like);
+    }
+    return new Filter(w.toString(), p);
   }
 
   @POST
