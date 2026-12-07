@@ -12,8 +12,10 @@ sap.ui.define([
 	"sap/m/DatePicker",
 	"sap/m/TextArea",
 	"sap/m/Text",
-	"sap/m/VBox"
-], function (Live, BaseController, People, A, Fragment, MessageToast, MessageBox, Dialog, Button, Label, DatePicker, TextArea, Text, VBox) {
+	"sap/m/VBox",
+	"sap/ui/core/BusyIndicator",
+	"repoio/console/util/tabular"
+], function (Live, BaseController, People, A, Fragment, MessageToast, MessageBox, Dialog, Button, Label, DatePicker, TextArea, Text, VBox, Busy, tabular) {
 	"use strict";
 
 	var ME = "",
@@ -97,38 +99,29 @@ sap.ui.define([
 				return true;
 			} catch (e) { MessageToast.show(this.text("um.t.downloadFail")); return false; }
 		},
-		/* Uploads take Excel (.xlsx, the first sheet) or CSV. Excel is read in the browser with ExcelJS (MIT, pinned 4.4.0,
-		   thirdparty/exceljs.min.js) and turned into the same rows as a CSV, so both go through one validation. In the
-		   product the file goes to the users API, which validates every row again (ADR-0026). */
+		/* Uploads take Excel (.xlsx, the first sheet) or CSV. Excel is read off the page's thread (util/tabular, a Web Worker),
+		   the same reader as the source upload — ExcelJS on the page froze it on big sheets (p1 test feedback, 2026-12-07) —
+		   and turned into the same rows as a CSV, so both go through one validation. The users API validates every row
+		   again (ADR-0026). */
 		_chooseCsv: function (fnText) {
 			var that = this, inp = document.createElement("input");
 			inp.type = "file"; inp.accept = ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv";
 			inp.onchange = function () {
 				var f = inp.files && inp.files[0]; if (!f) { return; }
-				var r = new FileReader();
+				Busy.show(0);
+				var fail = function () { Busy.hide(); MessageBox.error(that.text("um.imp.badFile")); };
 				if (/\.csv$/i.test(f.name)) {
-					r.onload = function () { fnText(f.name, String(r.result || "")); };
-					r.readAsText(f, "utf-8");
+					f.text().then(function (t) { Busy.hide(); fnText(f.name, t); }, fail);
 					return;
 				}
-				r.onload = function () {
-					sap.ui.require(["repoio/console/thirdparty/exceljs.min"], function () {
-						var wb = new window.ExcelJS.Workbook();
-						wb.xlsx.load(r.result).then(function () {
-							var ws = wb.worksheets[0], lines = [],
+				f.arrayBuffer().then(function (buf) { return tabular.openXlsx(buf); })
+						.then(function (x) { return x.read(x.sheets[0]); })
+						.then(function (rows) {
+							var width = rows.reduce(function (n, r) { return Math.max(n, r.length); }, 0),
 								q = function (v) { v = String(v == null ? "" : v).trim(); return /[",\n]/.test(v) ? "\"" + v.replace(/"/g, "\"\"") + "\"" : v; };
-							if (ws) {
-								ws.eachRow({ includeEmpty: false }, function (row) {
-									var vals = [];
-									for (var i = 1; i <= ws.columnCount; i++) { vals.push(q(row.getCell(i).text)); }
-									lines.push(vals.join(","));
-								});
-							}
-							fnText(f.name, lines.join("\n"));
-						}).catch(function () { MessageBox.error(that.text("um.imp.badFile")); });
-					});
-				};
-				r.readAsArrayBuffer(f);
+							Busy.hide();
+							fnText(f.name, rows.map(function (r) { var o = []; for (var i = 0; i < width; i++) { o.push(q(r[i])); } return o.join(","); }).join("\n"));
+						}, fail);
 			};
 			inp.click();
 		},
@@ -489,27 +482,31 @@ sap.ui.define([
 			var that = this, vm = this.viewModel(), ar = this._ar();
 			this._impText = sText;
 			vm.setProperty("/um/imp", { rows: [], fileName: sName, valid: 0, btnText: this.text("um.imp.btn", [0]) });
+			Busy.show(0);
 			Live.importUsers(sText, false).then(function (rep) {
+				Busy.hide();
 				var rows = (rep.rows || []).map(function (r) {
 					var e = r.errors || [];
 					return { line: r.line, id: "", name: r.email, email: r.email, ok: !e.length, msg: e.length ? e.map(function (x) { return ar && x.messageAr ? x.messageAr : x.message; }).join(" · ") : that.text("um.imp.ok") };
 				});
 				vm.setProperty("/um/imp", { rows: rows, fileName: sName, valid: rep.valid, btnText: that.text("um.imp.btn", [rep.valid]),
 					summary: that.text("um.imp.summary", [rep.total, rep.valid, rep.invalid]), state: rep.invalid ? "Warning" : "Success" });
-			}).catch(function (e) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
+			}).catch(function (e) { Busy.hide(); MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
 		},
 		/* Create the valid rows; each new account gets a temporary password, shown once here and never stored by the console */
 		onImportSave: function (oEvent) {
 			var that = this;
 			this.onCloseDlg(oEvent);
+			Busy.show(0);  // every new account gets an Argon2id hash on the server: a few hundred take a while
 			Live.importUsers(this._impText || "", true).then(function (rep) {
+				Busy.hide();
 				var created = (rep.rows || []).filter(function (r) { return r.temporaryPassword; });
 				that._d = that.getOwnerComponent().getModel("users").getData();
 				that._idx = A.index(that._d.org);
 				that._refresh();
 				MessageBox.information(created.map(function (r) { return r.email + "  →  " + r.temporaryPassword; }).join("\n") || that.text("um.t.imported", [0]),
 					{ title: that.text("p.um.created", [rep.total, created.length, rep.invalid]) });
-			}).catch(function (e) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
+			}).catch(function (e) { Busy.hide(); MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
 		},
 		onResetPassword: function () {
 			var that = this, u = A.user(this._d, this._ud) || {};
