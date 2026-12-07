@@ -500,13 +500,56 @@ sap.ui.define([
 			Busy.show(0);  // every new account gets an Argon2id hash on the server: a few hundred take a while
 			Live.importUsers(this._impText || "", true).then(function (rep) {
 				Busy.hide();
-				var created = (rep.rows || []).filter(function (r) { return r.temporaryPassword; });
 				that._d = that.getOwnerComponent().getModel("users").getData();
 				that._idx = A.index(that._d.org);
 				that._refresh();
-				MessageBox.information(created.map(function (r) { return r.email + "  →  " + r.temporaryPassword; }).join("\n") || that.text("um.t.imported", [0]),
-					{ title: that.text("p.um.created", [rep.total, created.length, rep.invalid]) });
+				that._importResult(rep);
 			}).catch(function (e) { Busy.hide(); MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
+		},
+		/* The import result as a table (p1 test feedback): each row with its outcome and, for a new account, its temporary
+		   password, shown once. Download saves the same table to Excel for handing the passwords out; the console
+		   keeps nothing, so the file is the only copy outside the dialog. */
+		_importResult: function (rep) {
+			var that = this, ar = this._ar(), rows = (rep.rows || []).map(function (r) {
+				var e = r.errors || [];
+				return { line: r.line, email: r.email || "", password: r.temporaryPassword || "",
+					outcome: r.temporaryPassword ? that.text("um.res.created") : e.length ? e.map(function (x) { return ar && x.messageAr ? x.messageAr : x.message; }).join(" · ") : that.text("um.res.skipped"),
+					state: r.temporaryPassword ? "Success" : e.length ? "Error" : "None" };
+			}), created = rows.filter(function (r) { return r.password; }).length;
+			sap.ui.require(["sap/m/Table", "sap/m/Column", "sap/m/ColumnListItem", "sap/m/ObjectStatus", "sap/m/MessageStrip",
+				"sap/ui/model/json/JSONModel"], function (Table, Column, ColumnListItem, ObjectStatus, MessageStrip, JSONModel) {
+				var oTable = new Table({ sticky: ["ColumnHeaders"], growing: true, growingThreshold: 100,
+					columns: [
+						new Column({ width: "4rem", header: new Text({ text: that.text("um.res.line") }) }),
+						new Column({ header: new Text({ text: that.text("um.res.email") }) }),
+						new Column({ width: "14rem", header: new Text({ text: that.text("um.res.password") }) }),
+						new Column({ header: new Text({ text: that.text("um.res.outcome") }) })],
+					items: { path: "res>/rows", template: new ColumnListItem({ cells: [
+						new Text({ text: "{res>line}" }),
+						new Text({ text: "{res>email}", textDirection: "LTR" }),
+						new Text({ text: "{res>password}", textDirection: "LTR" }).addStyleClass("repoioMono"),
+						new ObjectStatus({ text: "{res>outcome}", state: "{res>state}" })] }) } });
+				var oDlg = new Dialog({
+					title: that.text("um.res.title", [rep.total, created, rep.invalid]), contentWidth: "56rem", contentHeight: "60%", resizable: true,
+					content: [new MessageStrip({ type: "Warning", showIcon: true, text: that.text("um.res.once") }).addStyleClass("sapUiSmallMargin"), oTable],
+					buttons: [
+						new Button({ text: that.text("um.res.download"), icon: "sap-icon://excel-attachment", type: "Emphasized",
+							press: function () {
+								var blob = tabular.writeXlsx([{ name: that.text("um.res.sheet"), rtl: ar, widths: [8, 36, 22, 50],
+									rows: [[that.text("um.res.line"), that.text("um.res.email"), that.text("um.res.password"), that.text("um.res.outcome")]]
+										.concat(rows.map(function (r) { return [r.line, r.email, r.password, r.outcome]; })) }]);
+								var a = document.createElement("a"), url = URL.createObjectURL(blob), d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
+								a.href = url; a.download = "repoio-users-imported-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + ".xlsx";
+								document.body.appendChild(a); a.click(); a.remove();
+								setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+							} }),
+						new Button({ text: that.text("common.close"), press: function () { oDlg.close(); } })],
+					afterClose: function () { oDlg.destroy(); }
+				});
+				oDlg.setModel(new JSONModel({ rows: rows }), "res");
+				that.getView().addDependent(oDlg);
+				oDlg.open();
+			});
 		},
 		onResetPassword: function () {
 			var that = this, u = A.user(this._d, this._ud) || {};
