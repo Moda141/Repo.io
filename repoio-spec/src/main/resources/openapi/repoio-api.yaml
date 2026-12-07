@@ -1045,12 +1045,21 @@ paths:
         - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
         - {name: status, in: query, schema: {type: string, enum: [open, released, discarded], default: open}}
         - {name: limit, in: query, schema: {type: integer, default: 200, maximum: 500}}
+        - {name: offset, in: query, description: Records to skip, newest first., schema: {type: integer, default: 0, minimum: 0}}
       responses:
         '200':
-          description: Held records.
+          description: A page of held records; total, byRule and oldest count every record with the status, not only the page.
           content:
             application/json:
-              schema: {type: object, required: [items, total]}
+              schema:
+                type: object
+                required: [items, total, byRule]
+                properties:
+                  items: {type: array, items: {type: object}}
+                  total: {type: integer, description: Every record with the status.}
+                  offset: {type: integer}
+                  oldest: {type: [string, "null"], description: Received time of the oldest record with the status.}
+                  byRule: {type: object, additionalProperties: {type: integer}, description: Records per first failed check.}
         '403': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
   /api/v1/stewardship/{domain}/quarantine/{sourceKey}:

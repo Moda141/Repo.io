@@ -157,12 +157,13 @@ public class StewardshipResource {
   @GET
   @Path("/quarantine")
   public ObjectNode quarantine(@PathParam("domain") String domain, @QueryParam("status") @DefaultValue("open") String status,
-      @QueryParam("limit") @DefaultValue("200") int limit) {
+      @QueryParam("limit") @DefaultValue("200") int limit, @QueryParam("offset") @DefaultValue("0") int offset) {
     Domains.Domain d = attributes.golden(domain);  // the name attribute is the model's (ADR-0028)
     ArrayNode rows = store.query("SELECT source_key, source_system, source_id, batch_id, CAST(received_at AS varchar) AS received_at, "
         + d.nameColumn() + " AS name, json_format(CAST(dq_failures AS JSON)) AS dq_failures, quality_score, status, "
         + "CAST(resolved_at AS varchar) AS resolved_at, resolved_by FROM quarantine." + d.name()
-        + " WHERE status = ? ORDER BY received_at DESC LIMIT " + Math.max(1, Math.min(limit, 500)), status);
+        + " WHERE status = ? ORDER BY received_at DESC, source_key OFFSET " + Math.max(0, offset)
+        + " LIMIT " + Math.max(1, Math.min(limit, 500)), status);
     Map<String, String> waiting = pending(d.name(), "quarantine");
     ObjectNode out = M.createObjectNode();
     ArrayNode items = out.putArray("items");
@@ -179,7 +180,19 @@ public class StewardshipResource {
       q.put("status", r.path("status").asText());
       q.put("pendingAction", waiting.get(r.path("source_key").asText()));
     });
-    out.put("total", items.size());
+    // A page of the list; the counts are over every record with this status, not only the page
+    long total = 0;
+    ObjectNode byRule = out.putObject("byRule");
+    for (JsonNode r : store.query("SELECT COALESCE(element_at(dq_failures, 1), '') AS rule, count(*) AS n FROM quarantine." + d.name()
+        + " WHERE status = ? GROUP BY 1", status)) {
+      long n = r.path("n").asLong();
+      total += n;
+      byRule.put(r.path("rule").asText(), n);
+    }
+    ArrayNode first = store.query("SELECT CAST(min(received_at) AS varchar) AS oldest FROM quarantine." + d.name() + " WHERE status = ?", status);
+    out.put("oldest", first.isEmpty() ? null : first.get(0).path("oldest").asText(null));
+    out.put("offset", Math.max(0, offset));
+    out.put("total", total);
     return out;
   }
 
