@@ -2225,3 +2225,10 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 
 /* The shell Back button is hidden with a class, not "visible", so a navigation does not re-render the header */
 .repoioBackHidden { display: none !important; }
+
+/* Golden records grid table (sap.ui.table): the list's dense type, two-line cells */
+.repoioGrid .sapUiTableCell .sapMText,
+.repoioGrid .sapUiTableCell .sapMLnk,
+.repoioGrid .sapUiTableCell .sapMObjStatusText { font-size: 0.8125rem; }
+.repoioGrid .sapUiTableCell .repoioMono.sapMText { font-size: 0.75rem; }
+.repoioGrid .sapUiTableCell .sapMLnk.repoioGrName { font-weight: 600; }

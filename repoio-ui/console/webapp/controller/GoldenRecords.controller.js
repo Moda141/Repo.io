@@ -168,15 +168,22 @@ sap.ui.define([
 				eq = [].concat((f.a || []).map(function (v) { return K.a.field + "=" + v; }), (f.c || []).map(function (v) { return K.c.field + "=" + v; })),
 				like = [f.id ? "masterId~" + f.id.trim() : "", f.name ? "name~" + f.name.trim() : ""].filter(Boolean),
 				params = { q: (f.q || "").trim() || (f.b || "").trim(), source: f.src, quality: f.quality, eq: eq, like: like, tab: tab, open: open },
-				sig = JSON.stringify([domain, params]), seq = this._seqG = (this._seqG || 0) + 1;
+				sig = JSON.stringify([domain, params]), seq;
 			if (sig !== this._sig) { params.facet = [K.a.field, K.c.field].filter(Boolean); }
 			params.offset = (Math.max(1, g.page) - 1) * g.size;
 			params.limit = g.size;
 			var key = sig + "|" + params.offset + "|" + params.limit;
 			if (this._inflight === key) { return; }  // the same page is already on its way (a background reload asked again)
 			// the page shown again within a few seconds: the page already read, not another round trip and render
-			if (this._last && this._last.key === key && Date.now() - this._last.at < 15000) { this._render(this._last.res); return; }
+			if (this._last && this._last.key === key && Date.now() - this._last.at < 15000) {
+				this._seqG = (this._seqG || 0) + 1;  // an older request still on its way must not replace this page
+				this._inflight = null;
+				vm.setProperty("/gr/busy", false);
+				this._render(this._last.res);
+				return;
+			}
 			this._inflight = key;
+			seq = this._seqG = (this._seqG || 0) + 1;  // counted only for a request that goes out
 			vm.setProperty("/gr/busy", true);
 			Live.goldenPage(domain, params).then(function (res) {
 				if (that._inflight === key) { that._inflight = null; }
@@ -220,9 +227,9 @@ sap.ui.define([
 					qualityText: typeof r.quality === "number" ? r.quality.toFixed(1) : "—", qualityState: typeof r.quality !== "number" ? "None" : r.quality >= 90 ? "Success" : r.quality >= 80 ? "Warning" : "Error",
 					// a record no source holds any more (left out of a replace upload) says so (openspec/changes/upload-replace)
 					statusText: that.text("gr.st." + stKey(r)), statusState: ST[stKey(r)][0], statusIcon: ST[stKey(r)][1],
-					crId: OPEN[r.id] ? OPEN[r.id].id : "", crTip: OPEN[r.id] ? that.text("cr.st." + OPEN[r.id].status) : "",
-					selected: (g.selIds || []).indexOf(r.id) > -1 };
+					crId: OPEN[r.id] ? OPEN[r.id].id : "", crTip: OPEN[r.id] ? that.text("cr.st." + OPEN[r.id].status) : "" };
 			}));
+			this._syncSelection();
 			vm.setProperty("/gr/countText", this.text("gr.count", [this.fmt.num(res.total)]));
 			var all = typeof fc.tabTotal === "number" ? fc.tabTotal : res.total, openN = fc.openCount || 0,
 				tn = function (k) { return that.fmt.num(k === "all" ? all : k === "openCr" ? openN : k === "unchanged" ? Math.max(0, all - openN) : 0); };
@@ -372,14 +379,35 @@ sap.ui.define([
 			this._apply();
 		},
 		/* Several rows can be selected: one opens, copies or shows lineage; two or three can be compared side by side */
-		onSelect: function (oEvent) {
-			var vm = this.viewModel(), ids = (vm.getProperty("/gr/selIds") || []).slice();
-			(oEvent.getParameter("listItems") || [oEvent.getParameter("listItem")]).forEach(function (it) {
-				var id = it.getBindingContext("view").getProperty("id"), i = ids.indexOf(id);
-				if (it.getSelected() && i < 0) { ids.push(id); } else if (!it.getSelected() && i > -1) { ids.splice(i, 1); }
-			});
+		/* The grid table selects by row index on the page: the page's records are replaced by the selected ones, records
+		   chosen on other pages stay chosen. */
+		onSelect: function () {
+			if (this._syncingSel) { return; }
+			var vm = this.viewModel(), rows = vm.getProperty("/gr/rows") || [], t = this.byId("grTable"),
+				onPage = rows.map(function (r) { return r.id; }), picked = t.getSelectedIndices().map(function (i) { return rows[i] && rows[i].id; }).filter(Boolean),
+				ids = (vm.getProperty("/gr/selIds") || []).filter(function (id) { return onPage.indexOf(id) < 0; }).concat(picked);
 			vm.setProperty("/gr/selIds", ids);
 			vm.setProperty("/gr/sel", ids.length === 1 ? ids[0] : "");
+		},
+		/* After a page is shown: the table's selection follows the records chosen (on this page) */
+		_syncSelection: function () {
+			var t = this.byId("grTable"), rows = this.viewModel().getProperty("/gr/rows") || [], ids = this.viewModel().getProperty("/gr/selIds") || [];
+			if (!t || !t.getSelectedIndices) { return; }
+			this._syncingSel = true;
+			var want = [];
+			rows.forEach(function (r, i) { if (ids.indexOf(r.id) > -1) { want.push(i); } });
+			if (JSON.stringify(want) !== JSON.stringify(t.getSelectedIndices())) {
+				t.clearSelection();
+				want.forEach(function (i) { t.addSelectionInterval(i, i); });
+			}
+			this._syncingSel = false;
+		},
+		onRowNav: function (oEvent) { this._go(oEvent.getParameter("row").getBindingContext("view").getProperty("id")); },
+		/* A click on a cell's text opens the record, as the row did in the list; buttons and links in a cell keep their
+		   own action (the table does not report a click on them). */
+		onCellClick: function (oEvent) {
+			var c = oEvent.getParameter("rowBindingContext");
+			if (c) { this._go(c.getProperty("id")); }
 		},
 		onOpenCr: function (oEvent) { this.router().navTo("request", { id: oEvent.getSource().getBindingContext("view").getProperty("crId") }); },
 		onRowRequest: function (oEvent) { this.router().navTo("catalog", { "?query": { record: oEvent.getSource().getBindingContext("view").getProperty("id") } }); },
