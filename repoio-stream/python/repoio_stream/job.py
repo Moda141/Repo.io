@@ -24,8 +24,9 @@ from .domain import DOMAINS, Domain
 from .dq import Gate
 from .match import blocking_values, cluster, match_cols, score
 from .model import attributes, effective, extend, passes, to_record
-from .model import names as attribute_names
 from .model import model_domain as typed_domain
+from .model import names as attribute_names
+from .presence import absent_keys, golden_status
 from .survivorship import changes, survive
 
 ENV = os.environ.get
@@ -67,6 +68,9 @@ def ddl(s: SparkSession, d: Domain) -> None:
     n = d.name
     for ns in ("raw", "staged", "quarantine", "matched", "golden"):
         s.sql(f"CREATE NAMESPACE IF NOT EXISTS lake.{ns}")
+    # Records a replace upload left out (openspec/changes/upload-replace): current state, not history — raw keeps them
+    s.sql(f"""CREATE TABLE IF NOT EXISTS lake.raw.{n}_absent (
+  source_key STRING, source_system STRING, batch_id STRING, marked_at TIMESTAMP) USING iceberg TBLPROPERTIES ({props})""")
     s.sql(f"""CREATE TABLE IF NOT EXISTS lake.raw.{n} (
   idempotency_key STRING, source_key STRING, source_system STRING, source_id STRING, batch_id STRING, channel STRING,
   received_at TIMESTAMP, record STRING, kafka_partition INT, kafka_offset BIGINT, loaded_at TIMESTAMP)
@@ -186,25 +190,57 @@ def _in(keys: list[str]) -> str:
     return ", ".join("'" + k.replace("'", "''") + "'" for k in keys) or "''"
 
 
+def mark_absent(s: SparkSession, d: Domain, st: dict | None, mk: dict, loaded: datetime) -> int:
+    """A replace upload: the source's other records stop contributing; raw keeps them, golden records left with no
+    source become Absent. Returns how many keys were marked."""
+    src = mk["sourceSystem"]
+    seen = {r.source_key for r in s.table(f"lake.raw.{d.name}").where(F.col("source_system") == src)
+            .select("source_key").distinct().collect()}
+    gone = absent_keys(seen, src, mk.get("presentIds") or [])
+    if not gone:
+        return 0
+    s.createDataFrame([(k, src, mk["batchId"], loaded) for k in gone], s.table(f"lake.raw.{d.name}_absent").schema) \
+        .createOrReplaceTempView(f"absent_in_{d.name}")
+    s.sql(f"MERGE INTO lake.raw.{d.name}_absent t USING absent_in_{d.name} s ON t.source_key = s.source_key "
+          "WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *")
+    if st is None:
+        return len(gone)  # nothing mastered yet; reprocess() skips them once a model is published
+    masters = sorted({r.master_id for r in s.table(f"lake.golden.{d.name}_xref").where(F.col("source_key").isin(gone))
+                      .select("master_id").distinct().collect()})
+    s.sql(f"DELETE FROM lake.staged.{d.name} WHERE source_key IN ({_in(gone)})")
+    if masters:
+        with GOLDEN_LOCK:
+            survive_masters(s, model_domain(d, st), masters, deactivate=set())
+    return len(gone)
+
+
 def ingest(d: Domain):
     def run(batch: DataFrame, _batch_id: int) -> None:
         s = batch.sparkSession
         rows = batch.selectExpr("CAST(value AS STRING) AS v", "partition", "offset").collect()
         if not rows:
             return
-        loaded, raw, latest = now(), [], {}
+        loaded, raw, latest, markers = now(), [], {}, []
         for r in rows:
             m = json.loads(r.v)
+            if m.get("type") == "replace":
+                markers.append(m)
+                continue
             received = datetime.fromisoformat(m["receivedAt"].replace("Z", "+00:00")).astimezone(timezone.utc).replace(tzinfo=None)
             raw.append((m["idempotencyKey"], m["sourceKey"], m["sourceSystem"], m["sourceId"], m["batchId"], m["channel"],
                         received, json.dumps(m["record"], ensure_ascii=False), int(r.partition), int(r.offset), loaded))
             latest[m["sourceKey"]] = (m, received)
         with RAW_LOCK:
-            s.createDataFrame(raw, s.table(f"lake.raw.{d.name}").schema).createOrReplaceTempView(f"raw_in_{d.name}")
-            s.sql(f"MERGE INTO lake.raw.{d.name} t USING raw_in_{d.name} s ON t.idempotency_key = s.idempotency_key "
-                  "WHEN NOT MATCHED THEN INSERT *")
+            if raw:
+                s.createDataFrame(raw, s.table(f"lake.raw.{d.name}").schema).createOrReplaceTempView(f"raw_in_{d.name}")
+                s.sql(f"MERGE INTO lake.raw.{d.name} t USING raw_in_{d.name} s ON t.idempotency_key = s.idempotency_key "
+                      "WHEN NOT MATCHED THEN INSERT *")
+                # a record that comes back is no longer absent; it is staged again below (its staged row was removed)
+                s.sql(f"DELETE FROM lake.raw.{d.name}_absent WHERE source_key IN ({_in(list(latest))})")
             st = setup(d.name)
-            if st is None:  # no published model yet: the records wait in raw
+            for mk in markers:
+                mark_absent(s, d, st, mk, loaded)
+            if st is None or not latest:  # no published model yet: the records wait in raw
                 return
             existing = {r.source_key: r.idempotency_key for r in s.table(f"lake.staged.{d.name}")
                         .select("source_key", "idempotency_key").where(F.col("source_key").isin(list(latest))).collect()}
@@ -286,7 +322,7 @@ def survive_masters(s: SparkSession, d: Domain, masters: list[str], deactivate: 
         prev = old.get(m)
         if not sources and prev is None:
             continue
-        status = "Deactivated" if m in deactivate or (prev is not None and prev.get("status") == "Deactivated") else "Active"
+        status = golden_status(m in deactivate, prev.get("status") if prev is not None else None, bool(sources))
         if sources:
             g, prov = survive(sources, d.cfg, d)
         else:
@@ -488,7 +524,8 @@ def reprocess(s: SparkSession, d: Domain, st: dict) -> int:
         return 0
     s.sql(f"REFRESH TABLE lake.raw.{d.name}")  # the latest snapshot, not the catalog's cached one
     latest = s.sql(f"SELECT * FROM (SELECT *, row_number() OVER (PARTITION BY source_key ORDER BY received_at DESC, "
-                   f"kafka_offset DESC) AS rn FROM lake.raw.{d.name} WHERE source_system IN ({_in(sources)})) WHERE rn = 1")
+                   f"kafka_offset DESC) AS rn FROM lake.raw.{d.name} WHERE source_system IN ({_in(sources)}) "
+                   f"AND source_key NOT IN (SELECT source_key FROM lake.raw.{d.name}_absent)) WHERE rn = 1")
     loaded, n, chunk = now(), 0, []
     for r in latest.toLocalIterator():
         m = {"sourceKey": r.source_key, "sourceSystem": r.source_system, "sourceId": r.source_id,
