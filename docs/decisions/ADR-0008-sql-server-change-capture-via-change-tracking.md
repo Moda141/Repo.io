@@ -24,7 +24,10 @@ SQL Server CDC (the mechanism Debezium reads).
 
 1. SQL Server change capture uses **Change Tracking**, enabled by the DBA
    on the source database and on each tracked table.
-2. The DAG keeps the last synchronised version per table, reads
+2. The DAG keeps the last synchronised version per table in the control
+   plane with the run (`ingest_batch`, as the C4C pull does since V14),
+   never in Airflow Variables or a container file: a recreated Airflow
+   must not lose it (amended 2026-12-07). It reads
    `CHANGETABLE(CHANGES …)` for keys and operations (insert, update,
    delete), and joins back to the table for current values. Deletes are
    emitted to `raw.<entity>` as delete events with provenance.

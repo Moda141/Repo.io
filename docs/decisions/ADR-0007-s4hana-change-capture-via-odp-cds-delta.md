@@ -42,7 +42,10 @@ support third-party reads of ERP database tables or logs.
 
 ## Consequences
 
-- The ERP DAG keeps a delta token per view; a lost token triggers a
-  governed re-initialisation, never a silent full reload.
+- The ERP DAG keeps a delta token per view in the control plane with the
+  run (`ingest_batch`, as the C4C pull does since V14), never in Airflow
+  Variables or a container file, so a recreated Airflow keeps it (amended
+  2026-12-07). A lost token triggers a governed re-initialisation, never a
+  silent full reload.
 - Near-real-time ERP events (IDoc or business events) stay out of scope
   until a separate decision.

@@ -56,6 +56,13 @@ per entity. Downstream stages subscribe; they never call connectors.
 6. **No user Python here.** Never execute user-submitted code in the
    FastAPI process (that is M8's isolated workers, see the
    `repoio-workflow-python` skill).
+7. **Delta state lives with the run in the control plane.** A pull's
+   watermark, delta token or Change Tracking version, and its resume point,
+   are stored in Postgres (`ingest_batch`, V14), never in Airflow Variables
+   or a file in a container. Airflow encrypts Variables with a Fernet key;
+   on 2026-12-06 a recreated container could not read the C4C watermark and
+   the next run read a million accounts again. A lost position stops the
+   run and asks for a governed re-initialisation, never a silent full reload.
 
 ## Implementation notes
 
