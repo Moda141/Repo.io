@@ -69,12 +69,21 @@ public class StewardshipResource {
   @GET
   @Path("/pairs")
   public ObjectNode pairs(@PathParam("domain") String domain, @QueryParam("status") @DefaultValue("open") String status,
-      @QueryParam("limit") @DefaultValue("200") int limit) {
+      @QueryParam("limit") @DefaultValue("50") int limit, @QueryParam("offset") @DefaultValue("0") int offset,
+      @QueryParam("band") List<String> bands, @QueryParam("hiMin") @DefaultValue("0.95") double hiMin,
+      @QueryParam("midMin") @DefaultValue("0.9") double midMin, @QueryParam("age") List<String> ages,
+      @QueryParam("slaDays") @DefaultValue("3") int slaDays, @QueryParam("pending") String pending, @QueryParam("q") String q) {
     Domains.Domain d = attributes.golden(domain);  // the name attribute is the model's (ADR-0028)
     String name = d.nameColumn();
+    // One page; total applies every filter, byBand and byAge the other filters (a visual filter card each). The band
+    // and age limits are the console's (the model's review thresholds, the steward SLA).
+    Map<String, String> waiting = pending(d.name(), "pair");
+    PairQuery pq = new PairQuery(status, bands, hiMin, midMin, ages, slaDays, pending, q, List.copyOf(waiting.keySet()));
+    Filter all = pq.where(null);
     ArrayNode rows = store.query("SELECT pair_id, left_uid, right_uid, match_probability, match_weight, decision, model_version, status, "
         + "CAST(created_at AS varchar) AS created_at, decided_by, CAST(decided_at AS varchar) AS decided_at FROM matched." + d.name()
-        + "_pairs WHERE status = ? ORDER BY match_probability DESC LIMIT " + Math.max(1, Math.min(limit, 500)), status);
+        + "_pairs" + all.where + " ORDER BY match_probability DESC, pair_id OFFSET " + Math.max(0, offset)
+        + " LIMIT " + Math.max(1, Math.min(limit, 500)), all.params.toArray());
     List<String> keys = new ArrayList<>();
     List<String> masters = new ArrayList<>();
     rows.forEach(r -> List.of(r.path("left_uid").asText(), r.path("right_uid").asText()).forEach(u -> {
@@ -96,7 +105,6 @@ public class StewardshipResource {
           + " WHERE master_id IN (" + placeholders(masters.size()) + ")", masters.toArray())
           .forEach(r -> side.put("g:" + r.path("master_id").asText(), r));
     }
-    Map<String, String> waiting = pending(d.name(), "pair");
     ObjectNode out = M.createObjectNode();
     ArrayNode items = out.putArray("items");
     rows.forEach(r -> {
@@ -111,8 +119,87 @@ public class StewardshipResource {
       p.set("left", sideOf(r.path("left_uid").asText(), side));
       p.set("right", sideOf(r.path("right_uid").asText(), side));
     });
-    out.put("total", items.size());
+    ArrayNode t = store.query("SELECT count(*) AS n FROM matched." + d.name() + "_pairs" + all.where, all.params.toArray());
+    out.put("total", t.isEmpty() ? 0 : t.get(0).path("n").asLong());
+    out.put("offset", Math.max(0, offset));
+    Filter nb = pq.where("band");
+    ObjectNode byBand = out.putObject("byBand");
+    store.query("SELECT " + pq.bandSql() + " AS k, count(*) AS n FROM matched." + d.name() + "_pairs" + nb.where + " GROUP BY 1",
+        withBand(pq, nb.params).toArray()).forEach(r -> byBand.put(r.path("k").asText(), r.path("n").asLong()));
+    Filter na = pq.where("age");
+    ObjectNode byAge = out.putObject("byAge");
+    store.query("SELECT " + pq.ageSql() + " AS k, count(*) AS n FROM matched." + d.name() + "_pairs" + na.where + " GROUP BY 1",
+        withAge(pq, na.params).toArray()).forEach(r -> byAge.put(r.path("k").asText(), r.path("n").asLong()));
+    Filter np = pq.where("pending");
+    List<Object> pp = new ArrayList<>(np.params);
+    long second = 0;
+    if (!waiting.isEmpty()) {
+      pp.addAll(waiting.keySet());
+      ArrayNode c = store.query("SELECT count(*) AS n FROM matched." + d.name() + "_pairs" + np.where + (np.where.isEmpty() ? " WHERE" : " AND")
+          + " pair_id IN (" + placeholders(waiting.size()) + ")", pp.toArray());
+      second = c.isEmpty() ? 0 : c.get(0).path("n").asLong();
+    }
+    out.put("pendingCount", second);
     return out;
+  }
+
+  private static List<Object> withBand(PairQuery pq, List<Object> params) {
+    List<Object> p = new ArrayList<>(List.of(pq.hiMin, pq.midMin));
+    p.addAll(params);
+    return p;
+  }
+
+  private static List<Object> withAge(PairQuery pq, List<Object> params) {
+    List<Object> p = new ArrayList<>(List.of(pq.slaDays));
+    p.addAll(params);
+    return p;
+  }
+
+  /** The review queue's filters; where(skip) leaves one out ("band", "age" or "pending"). */
+  private record PairQuery(String status, List<String> bands, double hiMin, double midMin, List<String> ages, int slaDays,
+      String pending, String q, List<String> waiting) {
+    String bandSql() {
+      return "CASE WHEN match_probability >= ? THEN 'hi' WHEN match_probability >= ? THEN 'mid' ELSE 'lo' END";
+    }
+
+    String ageSql() {
+      return "CASE WHEN date_diff('day', CAST(created_at AS date), current_date) <= 1 THEN 'new' "
+          + "WHEN date_diff('day', CAST(created_at AS date), current_date) <= ? THEN 'near' ELSE 'over' END";
+    }
+
+    Filter where(String skip) {
+      StringBuilder w = new StringBuilder(" WHERE status = ?");
+      List<Object> p = new ArrayList<>(List.of(status));
+      List<String> bs = bands == null ? List.of() : bands.stream().filter(x -> List.of("hi", "mid", "lo").contains(x)).toList();
+      if (!"band".equals(skip) && !bs.isEmpty()) {
+        w.append(" AND ").append(bandSql()).append(" IN (").append(placeholders(bs.size())).append(")");
+        p.add(hiMin);
+        p.add(midMin);
+        p.addAll(bs);
+      }
+      List<String> as = ages == null ? List.of() : ages.stream().filter(x -> List.of("new", "near", "over").contains(x)).toList();
+      if (!"age".equals(skip) && !as.isEmpty()) {
+        w.append(" AND ").append(ageSql()).append(" IN (").append(placeholders(as.size())).append(")");
+        p.add(slaDays);
+        p.addAll(as);
+      }
+      if (!"pending".equals(skip) && ("only".equals(pending) || "exclude".equals(pending))) {
+        if (waiting.isEmpty()) {
+          w.append("only".equals(pending) ? " AND 1 = 0" : "");
+        } else {
+          w.append(" AND pair_id ").append("only".equals(pending) ? "" : "NOT ").append("IN (").append(placeholders(waiting.size())).append(")");
+          p.addAll(waiting);
+        }
+      }
+      if (q != null && !q.isBlank()) {
+        String like = "%" + q.trim().toLowerCase() + "%";
+        w.append(" AND (lower(left_uid) LIKE ? OR lower(right_uid) LIKE ? OR pair_id = ?)");
+        p.add(like);
+        p.add(like);
+        p.add(q.trim());
+      }
+      return new Filter(w.toString(), p);
+    }
   }
 
   private static ObjectNode sideOf(String uid, Map<String, JsonNode> side) {

@@ -1019,13 +1019,30 @@ paths:
       parameters:
         - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
         - {name: status, in: query, schema: {type: string, enum: [open, decided, confirmed, rejected], default: open}}
-        - {name: limit, in: query, schema: {type: integer, default: 200, maximum: 500}}
+        - {name: limit, in: query, schema: {type: integer, default: 50, maximum: 500}}
+        - {name: offset, in: query, schema: {type: integer, default: 0, minimum: 0}}
+        - {name: band, in: query, description: hi (from hiMin), mid (from midMin) or lo; repeat for several., schema: {type: array, items: {type: string, enum: [hi, mid, lo]}}, explode: true}
+        - {name: hiMin, in: query, schema: {type: number, default: 0.95}}
+        - {name: midMin, in: query, schema: {type: number, default: 0.9}}
+        - {name: age, in: query, description: new (a day or less), near (up to slaDays) or over; repeat for several., schema: {type: array, items: {type: string, enum: [new, near, over]}}, explode: true}
+        - {name: slaDays, in: query, schema: {type: integer, default: 3}}
+        - {name: pending, in: query, description: only keeps the pairs waiting for a second steward, exclude leaves them out., schema: {type: string, enum: [only, exclude]}}
+        - {name: q, in: query, description: Part of a side's key or the pair ID., schema: {type: string}}
       responses:
         '200':
-          description: Pairs.
+          description: A page of pairs. total applies every filter; byBand and byAge the other filters; pendingCount the pairs waiting for a second steward.
           content:
             application/json:
-              schema: {type: object, required: [items, total]}
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items: {type: array, items: {type: object}}
+                  total: {type: integer}
+                  offset: {type: integer}
+                  byBand: {type: object, additionalProperties: {type: integer}}
+                  byAge: {type: object, additionalProperties: {type: integer}}
+                  pendingCount: {type: integer}
         '403': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
   /api/v1/stewardship/{domain}/pairs/{pairId}:
