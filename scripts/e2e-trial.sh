@@ -102,6 +102,24 @@ wait_for "the edited city reached the golden record" 300 edited
 check_golden
 echo "   ok: 5 raw versions of 4 accounts, still 3 golden records, the change applied"
 
+echo "7c. replace upload: an account left out of the file is Absent, and Active again once the file has it (openspec/changes/upload-replace)"
+grep -v '^E2E-1004,' "$JAR/edited.csv" > "$JAR/without.csv"
+code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR/c" -F "file=@$JAR/without.csv;type=text/csv" \
+  "$INGEST/ingest/v1/customer/files?source=c4c&key=Account%20ID&replace=true&limit=1")
+[ "$code" = "400" ] || { echo "FAILED: replace with a row limit gave $code"; exit 1; }
+call -b "$JAR/c" -F "file=@$JAR/without.csv;type=text/csv" "$INGEST/ingest/v1/customer/files?source=c4c&key=Account%20ID&replace=true" \
+  | grep -q '"replace":true' || { echo "FAILED: the upload did not take replace"; exit 1; }
+gone() { [ "$(sql "SELECT status FROM lake.golden.customer WHERE contains(source_keys, 'c4c:E2E-1004')")" = "Absent" ]; }
+wait_for "the left-out account's golden record is Absent" 300 gone
+[ "$(sql "SELECT count(*) FROM lake.golden.customer WHERE status = 'Active' AND any_match(source_keys, k -> k LIKE 'c4c:E2E-%')")" = "2" ] \
+  || { echo "FAILED: the other golden records did not stay Active"; exit 1; }
+[ "$(sql "SELECT count(*) FROM lake.raw.customer WHERE source_id = 'E2E-1004'")" -ge 1 ] || { echo "FAILED: raw lost the account"; exit 1; }
+call -b "$JAR/c" -F "file=@$JAR/edited.csv;type=text/csv" "$INGEST/ingest/v1/customer/files?source=c4c&key=Account%20ID&replace=true" >/dev/null
+back() { [ "$(sql "SELECT status FROM lake.golden.customer WHERE contains(source_keys, 'c4c:E2E-1004')")" = "Active" ]; }
+wait_for "the account is back in the file and Active again" 300 back
+check_golden
+echo "   ok: left out = Absent (raw kept), back in the file = Active, still 3 golden records"
+
 echo "8. engine matrix: every table is Iceberg format v3 (Spark 4.0.1 + Iceberg 1.10 write, Trino 483 reads)"
 for t in raw.customer staged.customer quarantine.customer matched.customer_pairs golden.customer golden.customer_xref golden.customer_change_log; do
   $COMPOSE exec -T trino trino --execute "SHOW CREATE TABLE lake.$t" 2>/dev/null | grep -q "format_version = 3" \
