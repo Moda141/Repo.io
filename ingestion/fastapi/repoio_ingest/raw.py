@@ -96,6 +96,12 @@ def envelope(source_system: str, source_id: str, record: dict, batch_id: str, ch
     }
 
 
+def replace_marker(source_system: str, batch_id: str, present_ids: list[str], received_at: str, entity: str) -> dict:
+    """The control message after a replace upload: the ids the file holds (openspec/changes/upload-replace)."""
+    return {"type": "replace", "entity": entity, "sourceSystem": source_system, "batchId": batch_id,
+            "presentIds": list(present_ids), "receivedAt": received_at}
+
+
 # ---------------------------------------------------------------- control plane (psycopg connection)
 def record_fields(conn, domain: str, source_system: str, fields: dict[str, str]) -> None:
     for f, sample in fields.items():

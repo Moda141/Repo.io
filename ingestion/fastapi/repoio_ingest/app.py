@@ -13,7 +13,8 @@ from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
 
 from .files import UnreadableFile, read_table
-from .raw import SOURCE, BadKey, Records, RowError, envelope, fail_batch, finish_batch, from_rows, note, record_fields, start_batch
+from .raw import (SOURCE, BadKey, Records, RowError, envelope, fail_batch, finish_batch, from_rows, note, record_fields,
+                  replace_marker, start_batch)
 
 SERVICE_URL = os.environ.get("REPOIO_SERVICE_URL", "http://repoio-service:8585")
 KAFKA = os.environ.get("REPOIO_KAFKA_BOOTSTRAP", "kafka:9092")
@@ -70,7 +71,7 @@ def health():
 
 
 def _publish(recs: Records, batch_id: str, channel: str, source_system: str, file_name: str | None, user: str,
-             domain: str) -> dict:
+             domain: str, replace: bool = False) -> dict:
     """Records as they are → raw.<domain>; the batch, its rejected rows and the source's field names → control plane."""
     now = datetime.now(timezone.utc).isoformat()
     p = producer()
@@ -80,6 +81,12 @@ def _publish(recs: Records, batch_id: str, channel: str, source_system: str, fil
         p.produce(f"raw.{domain}", key=msg["sourceKey"].encode(), value=json.dumps(msg, ensure_ascii=False).encode(),
                   on_delivery=lambda err, _m: failures.append(str(err)) if err else None)
         p.poll(0)
+    if replace:
+        # openspec/changes/upload-replace: after the records, the list of ids this file holds; the stream marks the
+        # source's other records absent (kept in raw, their golden records Absent, never deleted)
+        msg = replace_marker(source_system, batch_id, sorted(recs.records), now, domain)
+        p.produce(f"raw.{domain}", key=f"{source_system}:__replace__".encode(), value=json.dumps(msg, ensure_ascii=False).encode(),
+                  on_delivery=lambda err, _m: failures.append(str(err)) if err else None)
     p.flush(30)
     status = "failed" if failures else "published"
     accepted = 0 if failures else len(recs.records)
@@ -94,6 +101,7 @@ def _publish(recs: Records, batch_id: str, channel: str, source_system: str, fil
     if failures:
         raise Problem(503, "kafka_unavailable", "The event bus did not accept the records; nothing was published.")
     return {"batchId": batch_id, "sourceSystem": source_system, "keyField": recs.key, "totalRows": recs.total_rows,
+            "replace": replace,
             "records": len(recs.records), "rejectedRows": len(recs.errors), "fields": sorted(recs.fields),
             "errors": [e.__dict__ | {"messageAr": e.message_ar} for e in recs.errors[:200]], "status": status}
 
@@ -109,12 +117,15 @@ def _check(domain: str, source: str) -> None:
 
 @app.post("/ingest/v1/{domain}/files")
 async def upload_file(domain: str, source: str = "excel", key: str | None = None, limit: int | None = None,
-                      file: UploadFile = File(...), me: dict = Depends(current_user)):
+                      replace: bool = False, file: UploadFile = File(...), me: dict = Depends(current_user)):
     """A sheet (.xlsx/.csv) as it is: every column kept under its own name. `key` names the column that identifies a
 record (default: the first column); `source` names the source system (default excel); `limit`, optional, keeps
-    only the first rows."""
+    only the first rows. `replace`: the file is the whole source — records of this source not in it are marked absent
+    (openspec/changes/upload-replace); not with `limit`, since a sample is not the whole source."""
     if limit is not None and limit < 0:
         raise Problem(400, "bad_limit", "The number of records cannot be negative.")
+    if replace and limit:
+        raise Problem(400, "replace_with_limit", "Replace needs the whole file, not only its first rows.")
     _check(domain, source)
     content = await file.read(MAX_BYTES + 1)
     if len(content) > MAX_BYTES:
@@ -123,7 +134,7 @@ record (default: the first column); `source` names the source system (default ex
         recs = from_rows(read_table(content, file.filename or ""), key, limit or None)
     except (UnreadableFile, BadKey) as e:
         raise Problem(400, "bad_file", str(e)) from e
-    return _publish(recs, str(uuid.uuid4()), "upload", source, file.filename, me["user"]["username"], domain)
+    return _publish(recs, str(uuid.uuid4()), "upload", source, file.filename, me["user"]["username"], domain, replace)
 
 
 @app.post("/ingest/v1/{domain}/records")

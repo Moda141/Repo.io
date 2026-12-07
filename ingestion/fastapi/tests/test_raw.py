@@ -44,3 +44,11 @@ def test_the_record_limit_is_optional_and_checked():
     for bad in ("ten", -1):
         with pytest.raises(ValueError):
             record_limit(bad)
+
+
+def test_replace_marker_lists_the_ids_the_file_holds():
+    from repoio_ingest.raw import replace_marker
+    m = replace_marker("excel", "b-1", ["A-2", "A-1"], "2026-12-07T10:00:00+00:00", "customer")
+    assert m == {"type": "replace", "entity": "customer", "sourceSystem": "excel", "batchId": "b-1",
+                 "presentIds": ["A-2", "A-1"], "receivedAt": "2026-12-07T10:00:00+00:00"}
+    assert "sourceKey" not in m  # never taken for a record
