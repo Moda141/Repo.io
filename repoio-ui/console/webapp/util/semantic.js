@@ -57,7 +57,8 @@ sap.ui.define([], function () {
 		},
 		/* Golden record status: only exceptions get a color. */
 		record: {
-			unchanged: ["None", ""], openCr: ["Information", "sap-icon://request"], review: ["Warning", "sap-icon://inspect"]
+			unchanged: ["None", ""], openCr: ["Information", "sap-icon://request"], review: ["Warning", "sap-icon://inspect"],
+			absent: ["Warning", "sap-icon://past"]
 		},
 		/* Quality gate of a match model run. */
 		gate: {

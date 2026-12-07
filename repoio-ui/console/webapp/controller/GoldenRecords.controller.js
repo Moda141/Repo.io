@@ -163,7 +163,7 @@ sap.ui.define([
 			this._all = all;
 			vm.setProperty("/gr/page", page);
 			vm.setProperty("/gr/count", all.length);
-			var sens = this._sens();
+			var sens = this._sens(), stKey = function (r) { return OPEN[r.id] ? "openCr" : r.lifecycle === "Absent" ? "absent" : r.status; };
 			vm.setProperty("/gr/rows", all.slice((page - 1) * size, page * size).map(function (r) {
 				var a = K.a.cell(r, ctx), b = K.b.cell(r, ctx), c = K.c.cell(r, ctx), d = K.d ? K.d.cell(r, ctx) : {},
 					bv = b.state ? null : Sens.view(K.b.col, b.v, sens);
@@ -175,7 +175,8 @@ sap.ui.define([
 					srcText: r.sources.map(function (s) { return that._srcName(s); }).join(" · "),
 					srcList: r.sources.map(function (s) { return that._srcName(s); }),
 					qualityText: typeof r.quality === "number" ? r.quality.toFixed(1) : "—", qualityState: typeof r.quality !== "number" ? "None" : r.quality >= 90 ? "Success" : r.quality >= 80 ? "Warning" : "Error",
-					statusText: that.text("gr.st." + (OPEN[r.id] ? "openCr" : r.status)), statusState: ST[OPEN[r.id] ? "openCr" : r.status][0], statusIcon: ST[OPEN[r.id] ? "openCr" : r.status][1],
+					// a record no source holds any more (left out of a replace upload) says so (openspec/changes/upload-replace)
+					statusText: that.text("gr.st." + stKey(r)), statusState: ST[stKey(r)][0], statusIcon: ST[stKey(r)][1],
 					crId: OPEN[r.id] ? OPEN[r.id].id : "", crTip: OPEN[r.id] ? that.text("cr.st." + OPEN[r.id].status) : "",
 					selected: (g.selIds || []).indexOf(r.id) > -1 };
 			}));

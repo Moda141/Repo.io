@@ -64,6 +64,7 @@ sap.ui.define([
 			if (!m.getProperty("/domain")) { issues.push(T("p.imp.noRepo")); }
 			if (!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(m.getProperty("/source") || "")) { issues.push(T("p.imp.badSource")); }
 			if (!/^\d*$/.test(String(m.getProperty("/limit") || "").trim())) { issues.push(T("p.imp.badLimit")); }
+			if (m.getProperty("/replace") && String(m.getProperty("/limit") || "").trim()) { issues.push(T("p.imp.replaceLimit")); }
 			m.setProperty("/issues", issues.join(" "));
 			m.setProperty("/ready", cols.length > 0 && m.getProperty("/total") > 0 && !issues.length);
 		};
@@ -148,11 +149,13 @@ sap.ui.define([
 				file = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" });
 			m.setProperty("/busy", true);
 			sap.ui.require(["repoio/console/util/live"], function (Live) {
-				Live.upload(d, m.getProperty("/source"), file, name, cols[m.getProperty("/key")].name, parseInt(m.getProperty("/limit"), 10) || null).then(function (b) {
+				Live.upload(d, m.getProperty("/source"), file, name, cols[m.getProperty("/key")].name, parseInt(m.getProperty("/limit"), 10) || null,
+					m.getProperty("/replace")).then(function (b) {
 					m.setProperty("/busy", false);
 					oDlg.close();
 					var errs = (b.errors || []).slice(0, 8).map(function (e) { return T("p.imp.err", [e.line, e.field || "", ar && e.messageAr ? e.messageAr : e.message]); }).join("\n");
-					MessageBox[b.rejectedRows ? "warning" : "success"](T("p.imp.done2", [b.totalRows, b.records, b.rejectedRows, "raw." + d, (b.fields || []).length]) + (errs ? "\n\n" + errs : ""), { title: T("imp.title") });
+					MessageBox[b.rejectedRows ? "warning" : "success"](T("p.imp.done2", [b.totalRows, b.records, b.rejectedRows, "raw." + d, (b.fields || []).length]) +
+						(b.replace ? "\n\n" + T("p.imp.replaced") : "") + (errs ? "\n\n" + errs : ""), { title: T("imp.title") });
 					if (fnDone) { fnDone({ rows: b.totalRows, table: "raw." + d, batch: b.batchId, file: name }); }
 				}).catch(function (e) {
 					m.setProperty("/busy", false);
@@ -189,7 +192,7 @@ sap.ui.define([
 				new Label({ text: T("imp.file", [maxMb]), labelFor: oUploader }),
 				new HBox({ alignItems: "Center", items: [oUploader] }),
 				new HBox({ wrap: "Wrap", items: [
-					new CheckBox({ text: T("imp.replace"), selected: "{imp>/replace}", tooltip: T("imp.replaceHint") }).addStyleClass("sapUiMediumMarginEnd"),
+					new CheckBox({ text: T("imp.replace"), selected: "{imp>/replace}", tooltip: T("imp.replaceHint"), select: validate }).addStyleClass("sapUiMediumMarginEnd"),
 					new CheckBox({ text: T("imp.header"), selected: "{imp>/header}", select: applyMatrix })
 				] }).addStyleClass("sapUiTinyMarginTop"),
 				new HBox({ wrap: "Wrap", alignItems: "Center", items: [
