@@ -168,7 +168,7 @@
 					</additionalContent>
 				</IllustratedMessage>
 				<MessageStrip text="{view>/gr/maskText}" type="Information" showIcon="true" customIcon="sap-icon://locked" visible="{= ${view>/gr/state} === 'ok' &amp;&amp; ${view>/gr/masked} }" class="sapUiSmallMarginBeginEnd sapUiTinyMarginBottom"/>
-				<Table id="grTable" visible="{= ${view>/gr/state} === 'ok' }" items="{view>/gr/rows}" mode="MultiSelect" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall"
+				<Table id="grTable" busy="{= !!${view>/gr/busy} }" busyIndicatorDelay="300" visible="{= ${view>/gr/state} === 'ok' }" items="{view>/gr/rows}" mode="MultiSelect" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall"
 					class="repoioDenseTable repoioGrTable" noDataText="{view>/gr/noData}" sticky="ColumnHeaders,HeaderToolbar">
 					<headerToolbar>
 						<OverflowToolbar style="Clear">

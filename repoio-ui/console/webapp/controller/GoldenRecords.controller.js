@@ -20,8 +20,9 @@ sap.ui.define([
 	"sap/m/VBox",
 	"sap/m/ObjectStatus",
 	"sap/m/MessageStrip",
-	"repoio/console/util/sensitive"
-], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens) {
+	"repoio/console/util/sensitive",
+	"repoio/console/util/live"
+], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens, Live) {
 	"use strict";
 
 	var FILTERS = ["status", "id", "name", "b", "a", "c", "src", "quality"],
@@ -46,6 +47,10 @@ sap.ui.define([
 			// Charts follow the filter mode: drawn when the visual filters show
 			this.viewModel().attachPropertyChange(function (e) { if (e.getParameter("path") === "/gr/filterMode" || e.getParameter("path") === "filterMode") { this._charts(); } }, this);
 			this.router().getRoute("goldenRecords").attachPatternMatched(this._onMatched, this);
+			// the repository's golden list or the repositories read in the background: the page's state and counts follow
+			sap.ui.getCore().getEventBus().subscribe("repoio", "loaded", function (ch, ev, d) {
+				if (this._g && d && (d.name === "golden" || d.name === "data") && this.getView().getDomRef()) { this._lists(); this._apply(); }
+			}, this);
 			this.router().getRoute("goldenEntity").attachPatternMatched(this._onMatched, this);
 		},
 		_onMatched: function (oEvent) {
@@ -61,6 +66,7 @@ sap.ui.define([
 					sRepo = mine.filter(function (k) { return that._g.repos[k] && repos[k].statusKey === "deployed"; })[0] || mine.filter(function (k) { return repos[k].statusKey !== "archived"; })[0] || mine[0] || "";
 				}
 				if (vm.getProperty("/gr/repo") !== sRepo || vm.getProperty("/gr/domain") !== domain) {
+					that._facets = null; that._sig = null;
 					vm.setProperty("/gr/variant", "standard"); vm.setProperty("/gr/tab", "all"); vm.setProperty("/gr/f", EMPTY()); vm.setProperty("/gr/applied", EMPTY()); vm.setProperty("/gr/page", 1); vm.setProperty("/gr/sel", ""); vm.setProperty("/gr/selIds", []);
 				}
 				vm.setProperty("/gr/domain", domain);
@@ -119,11 +125,13 @@ sap.ui.define([
 			vm.setProperty("/gr/masked", masked);
 			vm.setProperty("/gr/maskTip", repo ? this.text("sens.tip", [repo.name]) : "");
 			vm.setProperty("/gr/maskText", masked ? this.text("sens.list", [repo.name, owner]) : "");
-			var rows = rd ? rd.rows : [], uniq = function (f) { return rows.map(f).filter(function (v, i, a) { return v && a.indexOf(v) === i; }); };
+			// values offered by the filter fields: the repository's counts from the API, with the sample rows until they come
+			var rows = rd ? rd.rows : [], fc = this._facets || {}, extra = { a: Object.keys((fc.facets || {})[K.a.field] || {}), c: Object.keys((fc.facets || {})[K.c.field] || {}) },
+				uniq = function (f, dim) { return rows.map(f).concat(extra[dim] || []).filter(function (v, i, a) { return v && a.indexOf(v) === i; }); };
 			vm.setProperty("/gr/optA", K.key === "customer" ? this._segments().map(function (s) { return { key: s.key, text: that._t(s) }; })
-				: uniq(K.a.key).sort().map(function (k) { return { key: k, text: K.a.label(k, ctx) }; }));
-			vm.setProperty("/gr/optC", uniq(K.c.key).sort().map(function (k) { return { key: k, text: K.c.label(k, ctx) }; }));
-			vm.setProperty("/gr/srcs", uniq(function (r) { return r.sources.join(","); }).join(",").split(",").filter(function (v, i, a) { return v && a.indexOf(v) === i; })
+				: uniq(K.a.key, "a").sort().map(function (k) { return { key: k, text: K.a.label(k, ctx) }; }));
+			vm.setProperty("/gr/optC", uniq(K.c.key, "c").sort().map(function (k) { return { key: k, text: K.c.label(k, ctx) }; }));
+			vm.setProperty("/gr/srcs", uniq(function (r) { return r.sources.join(","); }).concat(Object.keys(fc.bySource || {})).join(",").split(",").filter(function (v, i, a) { return v && a.indexOf(v) === i; })
 				.map(function (k) { return { key: k, text: that._srcName(k) }; }));
 		},
 		_match: function (r, f) {
@@ -151,20 +159,52 @@ sap.ui.define([
 		_same: function (a, b) { return JSON.stringify(a) === JSON.stringify(b); },
 		_variantFilters: function (k) { var f = EMPTY(), v = this._variants()[k] || {}; Object.keys(v).forEach(function (x) { f[x] = JSON.parse(JSON.stringify(v[x])); }); return f; },
 
+		/* One page from the server with the applied filters (the console never holds the whole repository). The counts for
+		   the tabs and the visual filter cards are asked again only when the filters change, not on paging. */
 		_apply: function () {
+			var that = this, vm = this.viewModel(), g = vm.getProperty("/gr"), rd = this._repoData(), K = this._kind(), f = g.applied;
+			if (vm.getProperty("/gr/state") !== "ok") { this._render({ rows: [], total: 0 }); return; }
+			var domain = Live.domainOfRepo(g.repo), tab = g.tab === "all" && f.status ? f.status : g.tab, open = Live.openRecords(),
+				eq = [].concat((f.a || []).map(function (v) { return K.a.field + "=" + v; }), (f.c || []).map(function (v) { return K.c.field + "=" + v; })),
+				like = [f.id ? "masterId~" + f.id.trim() : "", f.name ? "name~" + f.name.trim() : ""].filter(Boolean),
+				params = { q: (f.q || "").trim() || (f.b || "").trim(), source: f.src, quality: f.quality, eq: eq, like: like, tab: tab, open: open },
+				sig = JSON.stringify([domain, params]), seq = this._seqG = (this._seqG || 0) + 1;
+			if (sig !== this._sig) { params.facet = [K.a.field, K.c.field].filter(Boolean); }
+			params.offset = (Math.max(1, g.page) - 1) * g.size;
+			params.limit = g.size;
+			var key = sig + "|" + params.offset + "|" + params.limit;
+			if (this._inflight === key) { return; }  // the same page is already on its way (a background reload asked again)
+			this._inflight = key;
+			vm.setProperty("/gr/busy", true);
+			Live.goldenPage(domain, params).then(function (res) {
+				if (that._inflight === key) { that._inflight = null; }
+				if (seq !== that._seqG) { return; }  // a newer page or filter was asked for meanwhile
+				vm.setProperty("/gr/busy", false);
+				if (params.facet) { that._sig = sig; that._facets = res; that._lists(); }
+				that._render(res);
+			}, function () {
+				if (that._inflight === key) { that._inflight = null; }
+				if (seq !== that._seqG) { return; }
+				vm.setProperty("/gr/busy", false);
+				that._render({ rows: [], total: 0 });
+				MessageToast.show(that.text("p.rf.failed"));
+			});
+		},
+		_render: function (res) {
 			var that = this, vm = this.viewModel(), g = vm.getProperty("/gr"), rd = this._repoData(), K = this._kind(), ctx = this._ctx(),
-				base = rd ? rd.rows.filter(function (r) { return that._match(r, g.applied); }) : [],
-				all = base.filter(function (r) { return g.tab === "all" || r.status === g.tab; }),
-				size = g.size, pages = Math.max(1, Math.ceil(all.length / size)), page = Math.min(g.page, pages),
-				ST = Sem.GROUPS.record, T = this.getOwnerComponent().getModel("templates").getData(),
+				size = g.size, pages = Math.max(1, Math.ceil(res.total / size)), page = Math.min(g.page, pages),
+				ST = Sem.GROUPS.record, fc = this._facets || {},
 				// Open change requests per record, from the change request API: the row links to the request
 				OPEN = {};
 			(this.getOwnerComponent().getModel("requests").getProperty("/requests") || []).forEach(function (q) { if (q.record && Req.isOpen(q) && !OPEN[q.record]) { OPEN[q.record] = q; } });
-			this._all = all;
+			// the flag filter (e.g. no tax number) has no server filter yet: it applies to the page
+			var rows = res.rows.filter(function (r) { return !g.applied.flag || !K.flag || K.flag(r); });
+			this._page = rows;
+			this._count = res.total;
 			vm.setProperty("/gr/page", page);
-			vm.setProperty("/gr/count", all.length);
+			vm.setProperty("/gr/count", res.total);
 			var sens = this._sens(), stKey = function (r) { return OPEN[r.id] ? "openCr" : r.lifecycle === "Absent" ? "absent" : r.status; };
-			vm.setProperty("/gr/rows", all.slice((page - 1) * size, page * size).map(function (r) {
+			vm.setProperty("/gr/rows", rows.map(function (r) {
 				var a = K.a.cell(r, ctx), b = K.b.cell(r, ctx), c = K.c.cell(r, ctx), d = K.d ? K.d.cell(r, ctx) : {},
 					bv = b.state ? null : Sens.view(K.b.col, b.v, sens);
 				return { id: r.id, name: ctx.ar ? r.name : (r.nameEn || r.name), changed: r.changed, changedBy: r.changedBy,
@@ -180,8 +220,9 @@ sap.ui.define([
 					crId: OPEN[r.id] ? OPEN[r.id].id : "", crTip: OPEN[r.id] ? that.text("cr.st." + OPEN[r.id].status) : "",
 					selected: (g.selIds || []).indexOf(r.id) > -1 };
 			}));
-			vm.setProperty("/gr/countText", this.text("gr.count", [this.fmt.num(all.length)]));
-			var tn = function (k) { return that.fmt.num(base.filter(function (r) { return k === "all" || r.status === k; }).length); };
+			vm.setProperty("/gr/countText", this.text("gr.count", [this.fmt.num(res.total)]));
+			var all = typeof fc.tabTotal === "number" ? fc.tabTotal : res.total, openN = fc.openCount || 0,
+				tn = function (k) { return that.fmt.num(k === "all" ? all : k === "openCr" ? openN : k === "unchanged" ? Math.max(0, all - openN) : 0); };
 			vm.setProperty("/gr/tabs", { all: this.text("gr.tab.all", [tn("all")]), unchanged: this.text("gr.tab.unchanged", [tn("unchanged")]),
 				openCr: this.text("gr.tab.openCr", [tn("openCr")]), review: this.text("gr.tab.review", [tn("review")]) });
 			vm.setProperty("/gr/tabHint", this.text("gr.tabHint." + g.tab));
@@ -196,12 +237,11 @@ sap.ui.define([
 		_charts: function () {
 			var vm = this.viewModel(), g = vm.getProperty("/gr"), rd = this._repoData();
 			if (!rd || g.filterMode !== "visual" || g.state !== "ok" || !this.byId("vfGrQ")) { return; }
-			var that = this, C = this.colors, K = this._kind(), ctx = this._ctx(), f = g.applied,
-				rows = function (dim) { var a = JSON.parse(JSON.stringify(f)); a[dim] = Array.isArray(a[dim]) ? [] : ""; return rd.rows.filter(function (r) { return that._match(r, a); }); },
+			// counts over the whole repository from the API: each card applies the other filters
+			var that = this, C = this.colors, K = this._kind(), ctx = this._ctx(), f = g.applied, fc = this._facets || {},
 				byVal = function (x, y) { return y.value - x.value; },
-				count = function (list, fn) { var o = {}; list.forEach(function (r) { [].concat(fn(r)).forEach(function (k) { if (k) { o[k] = (o[k] || 0) + 1; } }); }); return o; },
-				qa = count(rows("quality"), function (r) { return r.quality >= 90 ? "high" : r.quality >= 80 ? "mid" : "low"; }),
-				aa = count(rows("a"), K.a.key), cc = count(rows("c"), K.c.key), ss = count(rows("src"), function (r) { return r.sources; }),
+				clean = function (o) { var m = {}; Object.keys(o || {}).forEach(function (k) { if (k) { m[k] = o[k]; } }); return m; },
+				qa = fc.byQuality || {}, aa = clean((fc.facets || {})[K.a.field]), cc = clean((fc.facets || {})[K.c.field]), ss = clean(fc.bySource),
 				aText = function (k) { return K.key === "customer" ? ctx.seg(k) : K.a.label(k, ctx); };
 			this.byId("vfGrQ").setOption(VF.donut(this, [{ key: "high", name: this.text("gr.q.high"), value: qa.high || 0, color: C.pos },
 				{ key: "mid", name: this.text("gr.q.mid"), value: qa.mid || 0, color: C.crit }, { key: "low", name: this.text("gr.q.low"), value: qa.low || 0, color: C.neg }],
@@ -246,7 +286,7 @@ sap.ui.define([
 			vm.setProperty("/gr/staleText", this.text("gr.stale"));
 			vm.setProperty("/gr/filterSummary", n ? this.text("gr.filtered", [n]) : this.text("gr.noFilters"));
 			var rd = this._repoData();
-			vm.setProperty("/gr/sampleNote", this.text("gr.pageSub", [g.domainName]) + (rd ? " · " + this.text("gr.sampleNote", [this.fmt.num(rd.rows.length), this.fmt.num(rd.total)]) : ""));
+			vm.setProperty("/gr/sampleNote", this.text("gr.pageSub", [g.domainName]));
 		},
 
 		/* ---------- filter bar ---------- */
@@ -344,7 +384,7 @@ sap.ui.define([
 		   by a relationship request (same_as) or sent to match review, never merged from here. */
 		onCompare: function () {
 			var that = this, vm = this.viewModel(), rd = this._repoData(), ids = vm.getProperty("/gr/selIds"), K = this._kind(),
-				recs = ids.map(function (id) { return rd.rows.filter(function (r) { return r.id === id; })[0]; }),
+				recs = ids.map(function (id) { return (that._page || []).concat(rd.rows).filter(function (r) { return r.id === id; })[0]; }).filter(Boolean),
 				sens = this._sens(),
 				vals = ids.map(function (id) { var o = {}; ((rd.details[id] || {}).prov || []).forEach(function (p) { o[p.col] = Sens.view(p.col, p.value, sens).text; }); return o; }),
 				cols = (this.getOwnerComponent().getModel("rules").getProperty("/repoColumns/" + vm.getProperty("/gr/repo")) || []).filter(function (c) { return vals.some(function (v) { return v[c.col]; }); }),
@@ -379,7 +419,7 @@ sap.ui.define([
 		onCreate: function () { this.router().navTo("catalog", { "?query": { domain: this.viewModel().getProperty("/gr/domain") } }); },
 		onDomain: function () { this.router().navTo("domain", { domain: this.viewModel().getProperty("/gr/domain") }); },
 		onCopy: function () { MessageToast.show(this.text("gr.t.copy", [this.viewModel().getProperty("/gr/sel")])); },
-		onExport: function () { MessageToast.show(this.text("gr.t.export", [this.fmt.num((this._all || []).length)])); },
+		onExport: function () { MessageToast.show(this.text("gr.t.export", [this.fmt.num(this._count || 0)])); },
 		onShare: function () {
 			var url = window.location.href;
 			try { navigator.clipboard.writeText(url).catch(function () { /* clipboard blocked */ }); } catch (e) { /* clipboard blocked */ }

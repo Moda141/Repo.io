@@ -140,7 +140,7 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 				],
 				capBar: bar(deployed ? r.golden : 0, r.cap, deployed ? n(r.golden) : "0", T("rp.capOf", [n(r.cap)])),
 				avgStars: Math.round(avg * 2) / 2, avgText: gr.length ? T("rp.avg", [avg.toFixed(1), gr.length]) : T("rp.noRatings"), ratingBar: ratingBar,
-				attrsTab: T("rp.tab.attrs", [this._attrs.length]), goldenTab: T("rp.tab.golden", [gr.length]),
+				attrsTab: T("rp.tab.attrs", [this._attrs.length]), goldenTab: T("rp.tab.golden", [n(deployed ? r.golden : gr.length)]),
 				sourcesTab: T("rp.tab.sources", [r.sourceIds.length]), sourcesTitle: T("cds.listTitle", [r.sourceIds.length]), tablesTab: T("rp.tab.tables", [tables.length]), gsort: "rating",
 				kpis: [
 					{ label: T("domains.col.status"), text: T("health." + r.healthKey), state: r.healthState, icon: HEALTH_ICON[r.healthKey] || "sap-icon://status-inactive" },
@@ -159,10 +159,10 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 				],
 				matchFacts: matchFacts,
 				aq: "", attrs: this._attrs, attrsTitle: T("rp.attrsN", [this._attrs.length]),
-				gf: "all", gq: "", golden: [], goldenTitle: T("rp.goldenSample", [gr.length, n(deployed ? r.golden : 0)]),
+				gf: "all", gq: "", golden: [], goldenTitle: T("rp.goldenSample", [Math.min(50, gr.length), n(deployed ? r.golden : 0)]),
 				gc: { all: T("rp.gc.all", [gr.length]), attn: T("rp.gc.attn", [nAttn]) },
 				goldenEmpty: deployed ? T("repo.goldenEmpty") : T("repo.goldenEmptyDraft"),
-				goldenFooter: T("repo.goldenFooter", [gr.length, n(r.golden)]),
+				goldenFooter: T("repo.goldenFooter", [Math.min(50, gr.length), n(r.golden)]),
 				sources: r.sourceRows.slice().sort(function (a, b) { return a.priority - b.priority; }).map(function (s) {
 					return { name: s.name, host: s.host, type: s.type, priority: String(s.priority), tables: String(s.tables), rowsText: n(s.rows),
 						qualityText: that.fmt.pct(s.quality), qNum: s.quality === null ? "—" : s.quality.toFixed(1), qualityState: s.qualityState,
@@ -227,7 +227,7 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 					if (sort === "quality") { return b.quality - a.quality; }
 					if (sort === "name") { return a.name.localeCompare(b.name); }
 					return (b.stars - a.stars) || (b.quality - a.quality);
-				}));
+				}).slice(0, 50));  // a preview: the golden records page pages through all of them
 		},
 		onRating: function (e) {
 			var r = e.getSource().getBindingContext("view").getProperty("rating");

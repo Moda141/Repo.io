@@ -780,6 +780,16 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 	}
 
 	return {
+		/* One page of a domain's golden records, filtered on the server (rows in the list's shape). */
+		goldenPage: function (domain, params) {
+			return api.get("api/v1/goldenRecords/" + domain, params).then(function (r) {
+				var open = openByRecord();
+				return { rows: (r.items || []).map(function (x) { return row(domain, x, open); }), total: r.total || 0, tabTotal: r.tabTotal,
+					openCount: r.openCount || 0, facets: r.facets || {}, bySource: r.bySource || {}, byQuality: r.byQuality || {} };
+			});
+		},
+		/* Master IDs of the domain's records with an open change request. */
+		openRecords: function () { return Object.keys(openByRecord()); },
 		/* The next page of a domain's held records, after the ones already shown. */
 		quarantinePage: function (domain, offset, limit, filters) {
 			return api.get("api/v1/stewardship/" + domain + "/quarantine", Object.assign({ limit: limit || QPAGE, offset: offset }, filters || {})).then(function (r) {
