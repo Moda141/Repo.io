@@ -199,7 +199,8 @@ sap.ui.define([
 			(vm.getProperty("/api/mcp/rows") || []).forEach(function (r) {
 				r.show = (f.mkind === "all" || (f.mkind === "write") === r.write) && (!q || (r.id + " " + r.desc).toLowerCase().indexOf(q) > -1);
 			});
-			vm.refresh(true);
+			// only the tools list is told about the new flags (refresh(true) re-rendered every list on every page)
+			vm.setProperty("/api/mcp/rows", (vm.getProperty("/api/mcp/rows") || []).slice());
 			var b = this.byId("mcpTable").getBinding("items");
 			if (b) { b.filter(new Filter("show", "EQ", true)); }
 		},
@@ -302,7 +303,7 @@ sap.ui.define([
 			vm.setProperty("/api/eventFilter", [{ key: "", text: this.text("api.f.allEvents") }].concat(this._d.events.map(function (e) { return { key: e, text: e }; })));
 			vm.setProperty("/api/eventItems", this._d.events.map(function (e) { return { key: e }; }));
 			// API grants go to the platform's users (GET /users/directory)
-			vm.setProperty("/api/userItems", []);
+			if (!vm.getProperty("/api/userItems")) { vm.setProperty("/api/userItems", []); }  // kept while the directory is read again
 			sap.ui.require(["repoio/console/util/directory"], function (Directory) {
 				Directory.items(that.lang() === "ar").then(function (items) {
 					vm.setProperty("/api/userItems", items.map(function (i) {

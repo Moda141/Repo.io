@@ -174,6 +174,8 @@ sap.ui.define([
 			params.limit = g.size;
 			var key = sig + "|" + params.offset + "|" + params.limit;
 			if (this._inflight === key) { return; }  // the same page is already on its way (a background reload asked again)
+			// the page shown again within a few seconds: the page already read, not another round trip and render
+			if (this._last && this._last.key === key && Date.now() - this._last.at < 15000) { this._render(this._last.res); return; }
 			this._inflight = key;
 			vm.setProperty("/gr/busy", true);
 			Live.goldenPage(domain, params).then(function (res) {
@@ -181,6 +183,7 @@ sap.ui.define([
 				if (seq !== that._seqG) { return; }  // a newer page or filter was asked for meanwhile
 				vm.setProperty("/gr/busy", false);
 				if (params.facet) { that._sig = sig; that._facets = res; that._lists(); }
+				that._last = { key: key, at: Date.now(), res: res };
 				that._render(res);
 			}, function () {
 				if (that._inflight === key) { that._inflight = null; }

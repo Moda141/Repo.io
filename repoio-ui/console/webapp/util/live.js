@@ -96,17 +96,15 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 
 	/* A background read that brings the same data changes nothing: setting it again would make every bound table on
 	   every open page re-render (the lag on each navigation), so the model is left as it is and no "loaded" goes out. */
-	var SIG = {};
-	function same(key, value) {
-		var sig;
-		try { sig = JSON.stringify(value); } catch (e) { return false; }
-		if (SIG[key] === sig) { return true; }
-		SIG[key] = sig;
-		return false;
+	/* compared with what the model holds now (not with the last read): a model reloaded from its manifest file in
+	   between is set again */
+	function same(a, b) {
+		try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; }
 	}
 	function setData(name, patch) {
-		if (same(name + ":" + Object.keys(patch).sort().join(","), patch)) { return; }
-		var m = C.getModel(name);
+		var m = C.getModel(name), d = m.getData() || {}, cur = {};
+		Object.keys(patch).forEach(function (k) { cur[k] = d[k]; });
+		if (same(cur, patch)) { return; }
 		(state[name] || (state[name] = {})).changed = true;
 		m.setData(Object.assign(m.getData() || {}, patch));
 	}
@@ -285,9 +283,8 @@ var r = lists[i], name = repoName(d), prev = repos[name] || {}, s = (dataRepos[n
 							{ key: "multiSource", value: r.items && r.items.length ? Math.round(multi * 100 / r.items.length) : 0, unit: "%" },
 							{ key: "review", value: s.openPairs || 0 }] };
 				});
-				var sig = {};
-				Object.keys(repos).forEach(function (k) { sig[k] = [repos[k].total, repos[k].kpis, repos[k].rows]; });
-				if (same("golden:repos", sig)) { return; }
+				var proj = function (o) { var x = {}; Object.keys(o || {}).forEach(function (k) { x[k] = [o[k].total, o[k].kpis, o[k].rows]; }); return x; };
+				if (same(proj(g.getProperty("/repos")), proj(repos))) { return; }
 				state.golden.changed = true;
 				g.setProperty("/repos", repos);
 			});
@@ -846,7 +843,7 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 			});
 		},
 		/* After sign-in (or sign-out) everything is read again for the new session */
-		reset: function () { me = null; state = {}; SIG = {}; },
+		reset: function () { me = null; state = {}; },
 		reload: function (name) { return load(name, true); },
 		record: function (domain, id) { return record(domain, id); },
 		/* A request from a template form (util/templates values) → POST /api/v1/changeRequests, then submit */

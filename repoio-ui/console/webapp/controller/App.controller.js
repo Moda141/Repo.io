@@ -64,6 +64,7 @@ sap.ui.define([
 				if (bSigned && !Tour.seen("platform")) { setTimeout(this.onTour.bind(this), 1500); }
 			}.bind(this));
 			this.getOwnerComponent().getRouter().attachRouteMatched(this._onRouteMatched, this);
+			this._quietHiddenPages();
 			this._watchScrollAreas();
 			this._searchShortcut();
 			Promise.all([this.getOwnerComponent().getModel("feeds").dataLoaded(), this.getOwnerComponent().bundleReady]).then(this._syncBell.bind(this));
@@ -412,6 +413,25 @@ sap.ui.define([
 			}
 		},
 
+		/* A page that is hidden by navigation and shown again has the same size as before, but the browser reports it as
+		   0 then full width, so every layout control on it (FlexibleColumnLayout, DynamicPage, toolbars, tables)
+		   re-measured and re-laid itself out on each visit: most of the remaining lag. The page's resize listeners are
+		   suspended while it is hidden and resumed when it shows; a real change of the window size still reaches them on
+		   resume. ResizeHandler.suspend/resume are restricted to UI5 controls (stable in the pinned OpenUI5 version). */
+		_quietHiddenPages: function () {
+			var oNav = this.byId("pageContainer");
+			sap.ui.require(["sap/ui/core/ResizeHandler"], function (ResizeHandler) {
+				if (!ResizeHandler.suspend || !ResizeHandler.resume) { return; }
+				oNav.attachNavigate(function (e) {
+					var oFrom = e.getParameter("from"), oTo = e.getParameter("to");
+					if (oFrom && oFrom !== oTo && oFrom.getDomRef()) { ResizeHandler.suspend(oFrom.getDomRef()); }
+				});
+				oNav.attachAfterNavigate(function (e) {
+					var oTo = e.getParameter("to");
+					if (oTo && oTo.getDomRef()) { ResizeHandler.resume(oTo.getDomRef()); }
+				});
+			});
+		},
 		_onRouteMatched: function (oEvent) {
 			this.getOwnerComponent().getModel("view").setProperty("/shell/lang", this._lang());
 			var sRoute = oEvent.getParameter("name"),
@@ -433,7 +453,16 @@ sap.ui.define([
 					sRoute === "dataSync" || sRoute === "dataSyncFlow" ? "dataSync" : sRoute === "apiManagement" || sRoute === "apiReference" ? "apiManagement" : sRoute === "users" ? "users" : sRoute === "roles" ? "rolesAccess" : sRoute === "system" ? "systemConfiguration" : sRoute === "announcements" ? "announcements" : sRoute === "audit" ? "auditLog" : sRoute === "models" ? "modelsRules" : /^golden/.test(sRoute) ? this._goldenKey(sRoute, oEvent.getParameter("arguments") || {}) : sRoute === "matches" ? "matchDetection" : sRoute === "quarantine" ? "quarantine" : /^dq(Tests|Test|Edit)$/.test(sRoute) ? "testCases" : sRoute === "dqAlerts" ? "alerts" : sRoute === "feeds" ? "feeds" : sRoute === "catalog" || sRoute === "newRequest" ? "templatesCatalog" : sRoute === "openRequests" || sRoute === "request" ? "openChangeRequests" : sRoute === "templates" || sRoute === "template" ? "templateAuthoring" : sRoute === "refdata" || sRoute === "refList" ? "referenceData" : "domains";
 			this._sSelectedKey = sKey;
 			this._trailStep(sRoute, sKey, oEvent.getParameter("arguments") || {});
-			if (this.byId("navList").getItems().length) { this._expandTo(sKey); this.byId("sideNavigation").setSelectedKey(sKey); }
+			// the side navigation re-measures all its items when the selection changes: done after the page has painted,
+			// not in the same frame (the page opens first, the highlight follows)
+			clearTimeout(this._navSelT);
+			this._navSelT = setTimeout(function () {
+				var oSide = this.byId("sideNavigation");
+				if (this.byId("navList").getItems().length && oSide.getSelectedKey() !== this._sSelectedKey) {
+					this._expandTo(this._sSelectedKey);
+					oSide.setSelectedKey(this._sSelectedKey);
+				}
+			}.bind(this), 60);
 		},
 
 		/* Golden records pages belong to their entity's item: the domain of the page, or of the repository it shows */

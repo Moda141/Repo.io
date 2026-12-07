@@ -13,11 +13,60 @@ sap.ui.define([
 			interfaces: ["sap.ui.core.IAsyncContentCreation"]
 		},
 
+		/* The pages' view model leaves a list or an object alone when it is set again with the same content: setting
+		   a new but equal array made its table or select re-render all its items on every visit (the lag that stayed
+		   on each page). Only a value equal to the one last set, and not changed in place since, is skipped. */
+		_quietModel: function (oModel) {
+			var orig = oModel.setProperty, snap = {};
+			var json = function (v) { try { return JSON.stringify(v); } catch (e) { return null; } };
+			oModel.setProperty = function (sPath, vValue, oContext) {
+				if (!oContext && vValue && typeof vValue === "object" && typeof sPath === "string" && sPath.charAt(0) === "/") {
+					var s = json(vValue);
+					if (s !== null && snap[sPath] === s) {
+						var cur = this.getProperty(sPath);
+						if (cur !== vValue && json(cur) === s) { return true; }
+					}
+					snap[sPath] = s;
+				}
+				var r = this.resolve(sPath, oContext);
+				if (r && changed) { changed.push(r); } else if (!r) { full = true; }
+				return orig.apply(this, arguments);
+			};
+			/* Every page shares this model (thousands of bindings once the pages are built), and UI5 checks every binding
+			   after each change: about 3 ms per setProperty, so a page that sets 30 values lost 100 ms. A change now checks
+			   only the bindings on the changed path, its parents and its children; setData, refresh and a forced update
+			   still check them all. */
+			var changed = [], full = false, origCheck = oModel.checkUpdate, origSetData = oModel.setData;
+			oModel.setData = function () { full = true; return origSetData.apply(this, arguments); };
+			oModel.checkUpdate = function (bForce, bAsync) {
+				if (bAsync) { return origCheck.apply(this, arguments); }  // the timer calls back here without bAsync
+				bForce = this.bForceUpdate || bForce;
+				if (bForce || full || !changed.length) {
+					changed = []; full = false;
+					return origCheck.call(this, bForce);
+				}
+				if (this.sUpdateTimer) { clearTimeout(this.sUpdateTimer); this.sUpdateTimer = null; this.bForceUpdate = undefined; }
+				var paths = changed;
+				changed = [];
+				var hit = function (bp) {
+					for (var i = 0; i < paths.length; i++) {
+						var p = paths[i];
+						if (bp === p || bp.indexOf(p + "/") === 0 || p.indexOf(bp + "/") === 0 || bp === "/") { return true; }
+					}
+					return false;
+				};
+				this.getBindings().forEach(function (b) {
+					var bp = b.getResolvedPath ? b.getResolvedPath() : null;
+					if (!bp || hit(bp)) { b.checkUpdate(false); }
+				});
+			};
+			return oModel;
+		},
 		init: function () {
 			UIComponent.prototype.init.apply(this, arguments);
 			this.setModel(new JSONModel(Device), "device");
 			// Per-page UI state (filters, open tabs) and the session (/me, /shell)
-			this.setModel(new JSONModel({}), "view");
+			this.setModel(this._quietModel(new JSONModel({})), "view");
 			// The approved prototype's pages read these models. In the product they hold what the APIs return, in the
 			// prototype's shapes (util/live.js); configuration (check catalog, widgets, API catalog) comes from
 			// model/config. No sample data is shipped (CLAUDE.md rule 2).

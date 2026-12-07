@@ -185,10 +185,12 @@ sap.ui.define([
 				return { key: u.type === "org" ? "" : u.id, text: that._t(u), icon: A.TYPE_ICON[u.type], count: n, tip: that.text("um.type." + u.type),
 					selected: (u.type === "org" ? "" : u.id) === sel, nodes: (u.units || []).map(node) };
 			};
-			this.viewModel().setProperty("/um/tree", [node(d.org)]);
-			var oTree = this.byId("umTree");
-			oTree.expandToLevel(2);
-			if (sel && this._idx[sel]) {
+			var tree = [node(d.org)], sig = JSON.stringify(tree);
+			// the same tree is left as it is: expanding it again rebuilt every node on each visit
+			var oTree = this.byId("umTree"), same = sig === this._treeSig;
+			this._treeSig = sig;
+			if (!same) { this.viewModel().setProperty("/um/tree", tree); oTree.expandToLevel(2); }
+			if (!same && sel && this._idx[sel]) {
 				this._idx[sel].path.slice(1, -1).forEach(function (k) {
 					var i = oTree.getItems().map(function (it) { return it.getBindingContext("view").getProperty("key"); }).indexOf(k);
 					if (i > -1 && !oTree.getItems()[i].getExpanded()) { oTree.expand(i); }
