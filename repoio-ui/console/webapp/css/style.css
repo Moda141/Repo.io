@@ -2222,3 +2222,6 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 /* Production console (M4): the strip naming the milestone of a page whose data is not available yet */
 .repoioMainCol > .repoioPendingStrip { margin: 0; border-radius: 0; flex: none; }
 .repoioMainCol > .sapMNav { min-height: 0; }
+
+/* The shell Back button is hidden with a class, not "visible", so a navigation does not re-render the header */
+.repoioBackHidden { display: none !important; }

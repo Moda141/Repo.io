@@ -204,7 +204,7 @@ sap.ui.define([
 			vm.setProperty("/gr/page", page);
 			vm.setProperty("/gr/count", res.total);
 			var sens = this._sens(), stKey = function (r) { return OPEN[r.id] ? "openCr" : r.lifecycle === "Absent" ? "absent" : r.status; };
-			vm.setProperty("/gr/rows", rows.map(function (r) {
+			this.putRows("/gr/rows", rows.map(function (r) {
 				var a = K.a.cell(r, ctx), b = K.b.cell(r, ctx), c = K.c.cell(r, ctx), d = K.d ? K.d.cell(r, ctx) : {},
 					bv = b.state ? null : Sens.view(K.b.col, b.v, sens);
 				return { id: r.id, name: ctx.ar ? r.name : (r.nameEn || r.name), changed: r.changed, changedBy: r.changedBy,

@@ -160,7 +160,7 @@ sap.ui.define([
 		/* The list title, value lists, summary and visual filter cards. */
 		_header: function (rows, f, T) {
 			var that = this, vm = this.viewModel();
-			vm.setProperty("/qa/rows", rows);
+			this.putRows("/qa/rows", rows);
 			// The table shows one page; the title and the pager count what the filters match on the server, the summary
 			// every held record
 			var count = this._count(), all = Object.keys(this._all || {}).reduce(function (n, d) { return n + (that._all[d].total || 0); }, 0);

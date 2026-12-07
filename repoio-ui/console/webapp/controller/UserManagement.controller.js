@@ -282,8 +282,8 @@ sap.ui.define([
 					validText: u.validTo ? that.text("um.validTo", [u.validTo]) : that.text("um.noEnd"), validState: u.validTo && u.validTo < that._today() ? "Error" : "None",
 					lastText: u.lastSignIn ? that._ago(u.lastSignIn) : that.text("um.never") };
 			});
-			vm.setProperty("/um/emps", emps);
-			vm.setProperty("/um/users", users);
+			this.putRows("/um/emps", emps);
+			this.putRows("/um/users", users);
 			vm.setProperty("/um/empPage", empPage); vm.setProperty("/um/empSize", empSize); vm.setProperty("/um/empCount", empsAll.length);
 			vm.setProperty("/um/userPage", userPage); vm.setProperty("/um/userSize", userSize); vm.setProperty("/um/userCount", usersAll.length);
 			vm.setProperty("/um/nEmp", under.filter(function (e) { return !e.left; }).length);

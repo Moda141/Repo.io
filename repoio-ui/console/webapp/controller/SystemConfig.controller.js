@@ -117,7 +117,7 @@ sap.ui.define([
 		_eligible: function (sFrom, aRoles) {
 			var d = this.getOwnerComponent().getModel("users").getData(), idx = Access.index(d.org), seen = {};
 			d.users.forEach(function (u) {
-				var e = d.employees.filter(function (x) { return x.id === u.employee; })[0];
+				var e = A.emp(d, u.employee);
 				if (!e || Access.status(d, u, e) !== "active") { return; }
 				if (sFrom === "roles" && !Access.effective(d, idx, u, e).some(function (x) { return aRoles.indexOf(x.role) > -1; })) { return; }
 				seen[e.id] = 1;

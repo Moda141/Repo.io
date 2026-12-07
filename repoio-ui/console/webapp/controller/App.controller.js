@@ -477,6 +477,8 @@ sap.ui.define([
 			var prev = this._trail.length > 1 ? this._trail[this._trail.length - 2] : null,
 				oB = this.getOwnerComponent().bundle;
 			vm.setProperty("/shell/canBack", !!prev);
+			// shown and hidden with a class: toggling "visible" re-rendered the whole shell header on every navigation
+			this.byId("backBtn").toggleStyleClass("repoioBackHidden", !prev);
 			vm.setProperty("/shell/backTip", prev ? oB.getText("shell.backTo", [prev.label]) : "");
 		},
 		/* What the Back button names: the object for a detail page, the page title otherwise */

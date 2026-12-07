@@ -47,12 +47,18 @@ sap.ui.define([
 		},
 
 		setOption: function (oOption) {
+			// the same chart again (a page shown again, a background read with the same data) is not drawn again
+			var sig = null;
+			try { sig = JSON.stringify(oOption); } catch (e) { sig = null; }
+			if (sig !== null && sig === this._sig && this._chart) { return this; }
+			this._sig = sig;
 			this.setProperty("option", oOption, true);
 			if (this._chart && oOption) { this._chart.setOption(this._withFont(oOption), true); }
 			return this;
 		},
 
 		onBeforeRendering: function () {
+			this._sig = null;
 			this._dispose();
 		},
 

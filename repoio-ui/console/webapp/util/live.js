@@ -94,8 +94,20 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 
 	var C, state = {}, me = null;
 
+	/* A background read that brings the same data changes nothing: setting it again would make every bound table on
+	   every open page re-render (the lag on each navigation), so the model is left as it is and no "loaded" goes out. */
+	var SIG = {};
+	function same(key, value) {
+		var sig;
+		try { sig = JSON.stringify(value); } catch (e) { return false; }
+		if (SIG[key] === sig) { return true; }
+		SIG[key] = sig;
+		return false;
+	}
 	function setData(name, patch) {
+		if (same(name + ":" + Object.keys(patch).sort().join(","), patch)) { return; }
 		var m = C.getModel(name);
+		(state[name] || (state[name] = {})).changed = true;
 		m.setData(Object.assign(m.getData() || {}, patch));
 	}
 
@@ -273,6 +285,10 @@ var r = lists[i], name = repoName(d), prev = repos[name] || {}, s = (dataRepos[n
 							{ key: "multiSource", value: r.items && r.items.length ? Math.round(multi * 100 / r.items.length) : 0, unit: "%" },
 							{ key: "review", value: s.openPairs || 0 }] };
 				});
+				var sig = {};
+				Object.keys(repos).forEach(function (k) { sig[k] = [repos[k].total, repos[k].kpis, repos[k].rows]; });
+				if (same("golden:repos", sig)) { return; }
+				state.golden.changed = true;
 				g.setProperty("/repos", repos);
 			});
 		},
@@ -771,11 +787,14 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 		// still wait for the fresh copy (refresh / reload).
 		if (!force && s.p && s.at) { var shown = s.p; load(name, true); return shown; }
 		s.pending = true;
+		var first = !s.at;
+		s.changed = false;
 		s.p = Promise.resolve().then(LOAD[name]).catch(function () { /* the page shows its empty state */ })
 			.then(function () {
 				s.pending = false; s.at = Date.now();
-				// pages that copy a model into their own view state rebuild on this (e.g. Data jobs after a background read)
-				sap.ui.getCore().getEventBus().publish("repoio", "loaded", { name: name });
+				// pages that copy a model into their own view state rebuild on this (e.g. Data jobs after a background read);
+				// a read that changed nothing says nothing
+				if (first || s.changed) { sap.ui.getCore().getEventBus().publish("repoio", "loaded", { name: name }); }
 			});
 		return s.p;
 	}
@@ -827,7 +846,7 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 			});
 		},
 		/* After sign-in (or sign-out) everything is read again for the new session */
-		reset: function () { me = null; state = {}; },
+		reset: function () { me = null; state = {}; SIG = {}; },
 		reload: function (name) { return load(name, true); },
 		record: function (domain, id) { return record(domain, id); },
 		/* A request from a template form (util/templates values) → POST /api/v1/changeRequests, then submit */

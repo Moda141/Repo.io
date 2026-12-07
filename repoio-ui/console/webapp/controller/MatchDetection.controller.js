@@ -178,7 +178,7 @@ sap.ui.define([
 				return r;
 			});
 			rows.forEach(function (r) { r.short = [r.c2, r.c5].filter(Boolean).join(" · "); });
-			vm.setProperty("/md/rows", rows);
+			this.putRows("/md/rows", rows);
 			vm.setProperty("/md/pcount", this._ptotal());
 			vm.setProperty("/md/count", { pairs: this._ptotal(), requests: q.requests.length, second: q.second.length, decided: q.decided.length,
 				clusters: this._clusters() });

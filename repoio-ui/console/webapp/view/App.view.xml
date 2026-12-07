@@ -43,7 +43,7 @@
 					<layoutData><OverflowToolbarLayoutData priority="NeverOverflow"/></layoutData>
 				</Button>
 				<!-- Back to the page this one was opened from (shown only when there is one) -->
-				<Button id="backBtn" icon="sap-icon://nav-back" type="Transparent" press=".onBack" visible="{view>/shell/canBack}"
+				<Button id="backBtn" icon="sap-icon://nav-back" type="Transparent" press=".onBack" class="repoioBackHidden"
 					tooltip="{view>/shell/backTip}" ariaLabel="{view>/shell/backTip}">
 					<layoutData><OverflowToolbarLayoutData priority="NeverOverflow"/></layoutData>
 				</Button>

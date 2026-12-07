@@ -33,9 +33,10 @@ sap.ui.define([
 
 		/* The admin trail plus the user-management history, merged and newest first. */
 		_all: function () {
-			var that = this, u = this._u;
+			var that = this, u = this._u, byId = {};
+			(u.employees || []).forEach(function (e) { if (!byId[e.id]) { byId[e.id] = e; } });
 			var fromUsers = (u.history || []).map(function (h) {
-				var emp = h.user ? u.employees.filter(function (e) { return e.id === h.user; })[0] : null;
+				var emp = h.user ? byId[h.user] : null;
 				return { ref: h.user && emp ? { route: "users", args: { user: emp.id } } : h.role ? { route: "roles", args: { role: h.role } } : null,
 					at: h.at, actor: h.by, area: "users", action: h.by === "sync" ? "sync" : (h.role ? "assign" : "update"), type: h.role ? "role" : h.user ? "user" : "directory",
 					object: [emp ? (People.get(emp.name) ? People.get(emp.name).en : emp.name) + " (" + emp.id + ")" : "", h.role || ""].filter(Boolean).join(" · ") || (h.by === "sync" ? "Directory" : "—"), en: h.en, ar: h.ar,

@@ -106,7 +106,7 @@ sap.ui.define([
 		/* One page of runs (Previous / Next instead of "More"). */
 		_slice: function () {
 			var vm = this.viewModel(), p = vm.getProperty("/jr/page"), n = vm.getProperty("/jr/size");
-			vm.setProperty("/jr/rows", (this._rows || []).slice((p - 1) * n, p * n));
+			this.putRows("/jr/rows", (this._rows || []).slice((p - 1) * n, p * n));
 		},
 		onPage: function (oEvent) {
 			var vm = this.viewModel();

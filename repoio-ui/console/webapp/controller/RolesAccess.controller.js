@@ -154,12 +154,12 @@ sap.ui.define([
 		onAddUsers: function () {
 			var that = this, d = this._d, r = A.role(d, this._role);
 			var cand = d.users.filter(function (u) { return u.direct.indexOf(r.id) < 0; }).map(function (u) {
-				var e = d.employees.filter(function (x) { return x.id === u.employee; })[0];
+				var e = A.emp(d, u.employee);
 				return { id: u.employee, title: that._pname(e.name), description: e.email, icon: "sap-icon://person-placeholder", info: u.link !== "linked" ? that.text("um.link." + u.link) : "" };
 			});
 			A.pick(this, cand, this.text("ra.addUsersTo", [this._t(r)]), function (ids) {
 				A.askUntil(that, that.text("um.until.title"), that._today(), function (sUntil) {
-					var conf = function () { return ids.filter(function (id) { var u = A.user(d, id), e = d.employees.filter(function (x) { return x.id === id; })[0]; return A.conflicts(d, that._idx, u, e).length; }); },
+					var conf = function () { return ids.filter(function (id) { var u = A.user(d, id), e = A.emp(d, id); return A.conflicts(d, that._idx, u, e).length; }); },
 						before = conf();
 					ids.forEach(function (id) {
 						var u = A.user(d, id); u.direct.push(r.id); u.until = u.until || {}; if (sUntil) { u.until[r.id] = sUntil; }
@@ -168,7 +168,7 @@ sap.ui.define([
 					that._fill("users"); that._apply();
 					MessageToast.show(that.text("ra.t.usersAdded", [ids.length]));
 					var hit = conf().filter(function (id) { return before.indexOf(id) < 0; });
-					if (hit.length) { MessageBox.warning(that.text("um.sod.warn", [hit.map(function (id) { return that._pname(d.employees.filter(function (x) { return x.id === id; })[0].name); }).join(", ")])); }
+					if (hit.length) { MessageBox.warning(that.text("um.sod.warn", [hit.map(function (id) { return that._pname(A.emp(d, id).name); }).join(", ")])); }
 				});
 			});
 		},

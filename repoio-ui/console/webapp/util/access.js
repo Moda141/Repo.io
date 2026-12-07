@@ -118,7 +118,7 @@ sap.ui.define(["sap/m/SelectDialog", "sap/m/StandardListItem"], function (Select
 		/* Active users who can administer users and roles. Never let this reach zero. */
 		admins: function (d, idx) {
 			return d.users.filter(function (u) {
-				var e = d.employees.filter(function (x) { return x.id === u.employee; })[0];
+				var e = A.emp(d, u.employee);
 				if (!e || A.status(d, u, e) !== "active") { return false; }
 				return A.access(d, idx, u, e).some(function (a) { return a.perm === "users.admin"; });
 			}).length;
@@ -135,6 +135,17 @@ sap.ui.define(["sap/m/SelectDialog", "sap/m/StandardListItem"], function (Select
 			return d.employees.filter(function (e) { var t = idx[e.team]; return !sUnit || (t && t.path.indexOf(sUnit) > -1); });
 		},
 
+		/* An employee by id, indexed per employee list (rebuilt when it changes) */
+		emp: function (d, sId) {
+			var list = d.employees, ix = list.__byId;
+			if (!ix || list.__n !== list.length) {
+				ix = {};
+				list.forEach(function (e) { if (!ix[e.id]) { ix[e.id] = e; } });
+				Object.defineProperty(list, "__byId", { value: ix, configurable: true, writable: true });
+				Object.defineProperty(list, "__n", { value: list.length, configurable: true, writable: true });
+			}
+			return ix[sId];
+		},
 		/* By employee id, indexed per user list (rebuilt when it changes): pages with thousands of users call this per row */
 		user: function (d, sEmp) {
 			var list = d.users, ix = list.__byEmp;
@@ -152,7 +163,7 @@ sap.ui.define(["sap/m/SelectDialog", "sap/m/StandardListItem"], function (Select
 		holders: function (d, idx, sRole) {
 			var out = [];
 			d.users.forEach(function (u) {
-				var e = d.employees.filter(function (x) { return x.id === u.employee; })[0];
+				var e = A.emp(d, u.employee);
 				if (!e || e.left) { return; }
 				var hit = A.effective(d, idx, u, e).filter(function (x) { return x.role === sRole; })[0];
 				if (hit) { out.push({ user: u, emp: e, via: hit }); }

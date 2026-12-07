@@ -12,6 +12,17 @@ sap.ui.define([
 		router: function () { return UIComponent.getRouterFor(this); },
 		text: function (sKey, aArgs) { return this.getOwnerComponent().bundle.getText(sKey, aArgs); },
 		viewModel: function () { return this.getOwnerComponent().getModel("view"); },
+		/* Sets a table's rows only when they changed: the same rows again (the page shown again, a background read)
+		   would re-render every row of the table for nothing. */
+		putRows: function (sPath, aRows) {
+			var sig;
+			try { sig = JSON.stringify(aRows); } catch (e) { sig = null; }
+			this._rowSig = this._rowSig || {};
+			if (sig !== null && this._rowSig[sPath] === sig && this.viewModel().getProperty(sPath)) { return false; }
+			this._rowSig[sPath] = sig;
+			this.viewModel().setProperty(sPath, aRows);
+			return true;
+		},
 		data: function () { return this.getOwnerComponent().getModel("data"); },
 		isRtl: function () { return sap.ui.getCore().getConfiguration().getRTL(); },
 		lang: function () { return sap.ui.getCore().getConfiguration().getLanguage().indexOf("ar") === 0 ? "ar" : "en"; },

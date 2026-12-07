@@ -52,7 +52,7 @@ sap.ui.define([
 		_reach: function (aud) {
 			var that = this, u = this._u;
 			return u.users.filter(function (x) {
-				var e = u.employees.filter(function (y) { return y.id === x.employee; })[0];
+				var e = A.emp(u, x.employee);
 				if (!e || A.status(u, x, e) !== "active") { return false; }
 				if (aud.kind === "all") { return true; }
 				var eff = A.effective(u, that._idx, x, e);

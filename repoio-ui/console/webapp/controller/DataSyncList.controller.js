@@ -73,7 +73,7 @@ sap.ui.define([
 		},
 		_slice: function () {
 			var vm = this.viewModel(), p = vm.getProperty("/ds/page"), n = vm.getProperty("/ds/size");
-			vm.setProperty("/ds/rows", (this._rows || []).slice((p - 1) * n, p * n));
+			this.putRows("/ds/rows", (this._rows || []).slice((p - 1) * n, p * n));
 		},
 		onPage: function (oEvent) {
 			var vm = this.viewModel();
