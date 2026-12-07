@@ -438,6 +438,9 @@ sap.ui.define([
 			var open = function (oDialog) {
 				var oWiz = that.byId("connWizard");
 				oWiz.discardProgress(that.byId("stepType"));
+				// The grid keeps its last selection between openings while /wiz/type starts empty, and pressing an
+				// already-selected tile fires no selectionChange: clear it so the first press picks the type again.
+				that.byId("typeGrid").removeSelections(true);
 				oDialog.open();
 				if (entry) { that._buildProps(); oWiz.nextStep(); that.viewModel().setProperty("/wiz/step", 2); }
 			};
