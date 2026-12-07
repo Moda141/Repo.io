@@ -781,6 +781,16 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 	}
 
 	return {
+		/* One golden record in the shape the request forms read (templates>/records), for a record that is not among the
+		   ones the console read at start (the list pages from the server). */
+		formRecord: function (domain, id) {
+			var d = String(domain).replace(/s$/, "");
+			return api.get("api/v1/goldenRecords/" + d + "/" + encodeURIComponent(id)).then(function (x) {
+				var r = row(d, x.record, openByRecord()), o = flat(x.record || {});
+				o.id = r.id; o.name = r.name; o.nameEn = r.nameEn;
+				return o;
+			});
+		},
 		/* One page of a domain's review pairs, filtered on the server. */
 		pairsPage: function (domain, offset, limit, filters) {
 			return api.get("api/v1/stewardship/" + domain + "/pairs", Object.assign({ limit: limit || QPAGE, offset: offset }, filters || {})).then(function (r) {
@@ -927,6 +937,11 @@ body = { type: type, repository: repoName(d), priority: "Medium", payload: type 
 		},
 domainOfRepo: function (repo) { var r = (C.getModel("data").getProperty("/repos") || {})[repo]; return r ? r.domainKey : String(repo || "").replace(/-master$/, ""); },
 		repoOfDomain: repoName,
+		/* The repository of a golden record, from its master ID (GR-C-… is a customer); the console does not hold every record */
+		repoOfRecord: function (id) {
+			var m = /^GR-([A-Z])-/.exec(String(id || "")), d = m && { C: "customer", V: "vendor", P: "product", E: "employee" }[m[1]];
+			return d ? repoName(d) : "";
+		},
 		singular: function (plural) { return String(plural || "").replace(/s$/, ""); }
 	};
 });

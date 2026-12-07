@@ -76,7 +76,15 @@ sap.ui.define([
 			m.setProperty("/expected", slaH ? this.text("rf.flow.expected", [slaH < 24 ? this.text("rf.h", [slaH]) : (slaH === 24 ? this.text("rf.d1") : this.text("rf.d", [Math.round(slaH / 24 * 10) / 10]))]) : "");
 			var rec = recId && (T.records[t.domain] || []).filter(function (r) { return r.id === recId; })[0];
 			this._draftKey = "repoio-rf-draft-" + t.id + (recId ? "-" + recId : "");
-			if (rec && type.target) { this._applyRecord(rec); } else { this._renderPreview(); }
+			if (rec && type.target) { this._applyRecord(rec); } else if (recId && type.target) {
+				// a record the console did not read at start: ask the API for it (the golden list pages from the server)
+				var that2 = this, list = T.records[t.domain] || (T.records[t.domain] = []);
+				this._renderPreview();
+				Live.formRecord(t.domain, recId).then(function (r) {
+					if (!list.some(function (x) { return x.id === r.id; })) { list.push(r); }
+					if (that2._t === t) { that2._applyRecord(r); }
+				}, function () { MessageToast.show(that2.text("rf.t.recordOpen", [recId])); });
+			} else { this._renderPreview(); }
 			// A draft saved earlier on this browser for this template (and record) can be restored
 			var dr = this.store(this._draftKey);
 			m.setProperty("/draft", dr && dr.values ? { at: dr.at, text: this.text("rf.draft.found", [dr.at]) } : null);
@@ -201,8 +209,7 @@ sap.ui.define([
 		},
 		onDupOpen: function (oEvent) {
 			var o = oEvent.getSource().getBindingContext("rf").getObject();
-			var G = this.getOwnerComponent().getModel("golden").getData() || {}, repos = G.repos || {},
-				repo = !o.request && Object.keys(repos).filter(function (k) { return (repos[k].rows || []).some(function (x) { return x.id === o.id; }); })[0];
+			var repo = !o.request && Live.repoOfRecord(o.id);
 			if (o.request) { this.router().navTo("request", { id: o.id }); } else if (repo) { this.router().navTo("goldenRecord", { repo: repo, id: o.id }); } else { MessageToast.show(this.text("rf.t.recordOpen", [o.id])); }
 		},
 

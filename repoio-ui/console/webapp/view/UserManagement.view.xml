@@ -126,6 +126,7 @@
 										</ColumnListItem>
 									</items>
 								</Table>
+								<rc:Pager change=".onEmpPage" total="{view>/um/empCount}" page="{view>/um/empPage}" pageSize="{view>/um/empSize}"/>
 							</IconTabFilter>
 
 							<!-- Steps 2–4: business users, their sign-in status and their roles -->
@@ -182,6 +183,7 @@
 										</ColumnListItem>
 									</items>
 								</Table>
+								<rc:Pager change=".onUserPage" total="{view>/um/userCount}" page="{view>/um/userPage}" pageSize="{view>/um/userSize}"/>
 							</IconTabFilter>
 
 							<!-- Periodic access reviews: each manager confirms or removes direct roles -->

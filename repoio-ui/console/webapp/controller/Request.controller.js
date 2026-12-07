@@ -312,8 +312,7 @@ sap.ui.define([
 		},
 		/* The golden record the request changes, in the repository that holds it */
 		onRecord: function () {
-			var id = this._r.record, G = this.getOwnerComponent().getModel("golden").getData() || {}, repos = G.repos || {},
-				repo = Object.keys(repos).filter(function (k) { return (repos[k].rows || []).some(function (x) { return x.id === id; }); })[0];
+			var id = this._r.record, repo = Live.repoOfRecord(id);
 			if (repo) { this.router().navTo("goldenRecord", { repo: repo, id: id }); } else { MessageToast.show(this.text("rf.t.recordOpen", [id])); }
 		},
 		onConnections: function () { this.router().navTo("connections"); },

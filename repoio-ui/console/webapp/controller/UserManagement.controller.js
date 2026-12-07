@@ -66,7 +66,16 @@ sap.ui.define([
 		_t: function (o) { return o ? (this._ar() ? o.ar : o.en) : ""; },
 		onUdPerson: function (oEvent) { this.openPerson(this.viewModel().getProperty("/um/ud/person"), oEvent.getSource()); },
 		_pname: function (n) { var p = People.get(n); return p && !this._ar() ? p.en : n; },
-		_emp: function (id) { return this._d.employees.filter(function (e) { return e.id === id; })[0]; },
+		/* By id, rebuilt when the list changes (a linear search per row made 5,000 users take seconds) */
+		_emp: function (id) {
+			var list = this._d.employees;
+			if (this._empList !== list || this._empN !== list.length) {
+				var m = {};
+				list.forEach(function (e) { if (!m[e.id]) { m[e.id] = e; } });
+				this._empIdx = m; this._empList = list; this._empN = list.length;
+			}
+			return this._empIdx[id];
+		},
 		_today: function () { return isoDate(this._now); },
 		_ago: function (iso) {
 			if (!iso) { return this.text("um.never"); }
@@ -221,10 +230,18 @@ sap.ui.define([
 		},
 
 		/* ---------- tables ---------- */
+		onEmpPage: function (e) { this.viewModel().setProperty("/um/empSize", e.getParameter("pageSize")); this.viewModel().setProperty("/um/empPage", e.getParameter("page")); this._apply(); },
+		onUserPage: function (e) { this.viewModel().setProperty("/um/userSize", e.getParameter("pageSize")); this.viewModel().setProperty("/um/userPage", e.getParameter("page")); this._apply(); },
 		_apply: function () {
 			var that = this, vm = this.viewModel(), d = this._d, um = vm.getProperty("/um"), q = (um.q || "").toLowerCase(), uq = (um.uq || "").toLowerCase();
-			var under = A.underUnit(d, this._idx, um.unit), ids = under.map(function (e) { return e.id; });
-			var emps = under.filter(function (e) {
+			var under = A.underUnit(d, this._idx, um.unit), ids = under.map(function (e) { return e.id; }), inUnit = {};
+			ids.forEach(function (id) { inUnit[id] = true; });
+			// Both tables show one page (50 by default): the filters run over everyone, the rows are built for the page only
+			var empSize = um.empSize || 50, userSize = um.userSize || 50,
+				eSig = [um.unit, q, um.src].join("|"), uSig = [um.unit, uq, um.st, um.roleF].join("|");
+			if (eSig !== this._eSig) { this._eSig = eSig; um.empPage = 1; }  // a new search or filter starts at the first page
+			if (uSig !== this._uSig) { this._uSig = uSig; um.userPage = 1; }
+			var empsAll = under.filter(function (e) {
 				var hasUser = !!A.user(d, e.id);
 				var match = !q || [e.id, e.name, that._pname(e.name), e.email, e.title_en, e.title_ar].join(" ").toLowerCase().indexOf(q) > -1;
 				if (um.src === "left") { return !!e.left && match; }
@@ -233,7 +250,9 @@ sap.ui.define([
 				if (um.src === "noUser" && hasUser) { return false; }
 				if (["entra", "sf", "manual"].indexOf(um.src) > -1 && e.source !== um.src) { return false; }
 				return !q || [e.id, e.name, that._pname(e.name), e.email, e.title_en, e.title_ar].join(" ").toLowerCase().indexOf(q) > -1;
-			}).map(function (e) {
+			});
+			var empPage = Math.min(um.empPage || 1, Math.max(1, Math.ceil(empsAll.length / empSize)));
+			var emps = empsAll.slice((empPage - 1) * empSize, empPage * empSize).map(function (e) {
 				var s = SRC[e.source], hasUser = !!A.user(d, e.id);
 				return { initials: that._initials(e.nameEn || e.name), id: e.id, name: e.name, nameText: that._pname(e.name), email: e.email, title: that._ar() ? e.title_ar : e.title_en,
 					unitText: that._unitPath(e.team), unitTip: that._unitPath(e.team, true), hasUser: hasUser, manual: e.source === "manual" && !e.left, flagged: !!e.flagged,
@@ -241,14 +260,17 @@ sap.ui.define([
 					sourceState: e.left ? "None" : e.flagged ? "Error" : s[1], sourceIcon: e.left ? STATUS.left[1] : e.flagged ? "sap-icon://alert" : s[2],
 					sourceTip: e.left ? that.text("um.leftOn", [e.left]) : e.flagged ? that.text("um.flag.rowTip") : "" };
 			});
-			var users = d.users.filter(function (u) {
+			var usersAll = d.users.filter(function (u) {
 				var e = that._emp(u.employee);
-				if (!e || ids.indexOf(e.id) < 0) { return false; }
+				if (!e || !inUnit[e.id]) { return false; }
 				var st = A.status(d, u, e);
 				if (um.st === "conflict") { if (!A.conflicts(d, that._idx, u, e).length) { return false; } } else if (um.st !== "all" && st !== um.st) { return false; }
 				if (um.roleF && !A.effective(d, that._idx, u, e).some(function (x) { return x.role === um.roleF; })) { return false; }
 				return !uq || [e.id, e.name, that._pname(e.name), u.upn].join(" ").toLowerCase().indexOf(uq) > -1;
-			}).map(function (u) {
+			});
+			var userPage = Math.min(um.userPage || 1, Math.max(1, Math.ceil(usersAll.length / userSize)));
+			this._userIds = usersAll.map(function (u) { return u.employee; });
+			var users = usersAll.slice((userPage - 1) * userSize, userPage * userSize).map(function (u) {
 				var e = that._emp(u.employee), eff = A.effective(d, that._idx, u, e), st = A.status(d, u, e), sv = STATUS[st],
 					cf = A.conflicts(d, that._idx, u, e);
 				return { initials: that._initials(e.nameEn || e.name), id: e.id, name: e.name, nameText: that._pname(e.name), upn: u.upn,
@@ -262,10 +284,12 @@ sap.ui.define([
 			});
 			vm.setProperty("/um/emps", emps);
 			vm.setProperty("/um/users", users);
+			vm.setProperty("/um/empPage", empPage); vm.setProperty("/um/empSize", empSize); vm.setProperty("/um/empCount", empsAll.length);
+			vm.setProperty("/um/userPage", userPage); vm.setProperty("/um/userSize", userSize); vm.setProperty("/um/userCount", usersAll.length);
 			vm.setProperty("/um/nEmp", under.filter(function (e) { return !e.left; }).length);
-			vm.setProperty("/um/nUsers", d.users.filter(function (u) { return ids.indexOf(u.employee) > -1; }).length);
-			vm.setProperty("/um/empTitle", this.text("um.empTitle", [emps.length]));
-			vm.setProperty("/um/userTitle", this.text("um.userTitle", [users.length]));
+			vm.setProperty("/um/nUsers", d.users.filter(function (u) { return inUnit[u.employee]; }).length);
+			vm.setProperty("/um/empTitle", this.text("um.empTitle", [this.fmt.num(empsAll.length)]));
+			vm.setProperty("/um/userTitle", this.text("um.userTitle", [this.fmt.num(usersAll.length)]));
 			this.byId("empTable").removeSelections(true);
 			this.byId("userTable").removeSelections(true);
 			vm.setProperty("/um/selNoUser", 0);
@@ -584,7 +608,7 @@ sap.ui.define([
 		},
 		onResolveKeep: function (oEvent) {
 			var d = this._d, m = this._emp(this._rs), s = this._emp(m.match), u = A.user(d, m.id), su = A.user(d, s.id);
-			if (u && !su) { u.employee = s.id; u.upn = s.email; u.link = "linked"; }
+			if (u && !su) { u.employee = s.id; u.upn = s.email; u.link = "linked"; this._d.users.__n = -1; }
 			else if (u && su) { u.direct.forEach(function (r) { if (su.direct.indexOf(r) < 0) { su.direct.push(r); } }); d.users = d.users.filter(function (x) { return x !== u; }); }
 			d.employees = d.employees.filter(function (e) { return e.id !== m.id; });
 			this._audit(s.id, "Duplicate resolved: manual record " + m.id + " retired; user and direct roles moved to " + s.id, "حل التكرار: إلغاء السجل اليدوي " + m.id + " ونقل المستخدم والأدوار إلى " + s.id);
@@ -677,7 +701,7 @@ sap.ui.define([
 			this._sodWarn(ids.filter(function (x, i) { return ids.indexOf(x) === i; }), before);
 		},
 		onExport: function () {
-			var that = this, d = this._d, ids = this.viewModel().getProperty("/um/users").map(function (r) { return r.id; }),
+			var that = this, d = this._d, ids = (this._userIds || []).slice(),  // every user the filters keep, not only the page
 				lines = [["employee_id", "name_en", "user_name", "status", "department", "team", "role_id", "role_name", "assigned_through", "until"].join(",")];
 			ids.forEach(function (id) {
 				var u = A.user(d, id), e = that._emp(id), p = People.get(e.name) || {}, pl = A.placement(that._idx, e.team), st = A.status(d, u, e), eff = A.effective(d, that._idx, u, e);

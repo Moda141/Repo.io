@@ -135,7 +135,17 @@ sap.ui.define(["sap/m/SelectDialog", "sap/m/StandardListItem"], function (Select
 			return d.employees.filter(function (e) { var t = idx[e.team]; return !sUnit || (t && t.path.indexOf(sUnit) > -1); });
 		},
 
-		user: function (d, sEmp) { return d.users.filter(function (u) { return u.employee === sEmp; })[0]; },
+		/* By employee id, indexed per user list (rebuilt when it changes): pages with thousands of users call this per row */
+		user: function (d, sEmp) {
+			var list = d.users, ix = list.__byEmp;
+			if (!ix || list.__n !== list.length) {
+				ix = {};
+				list.forEach(function (u) { if (!ix[u.employee]) { ix[u.employee] = u; } });
+				Object.defineProperty(list, "__byEmp", { value: ix, configurable: true, writable: true });
+				Object.defineProperty(list, "__n", { value: list.length, configurable: true, writable: true });
+			}
+			return ix[sEmp];
+		},
 		role: function (d, sRole) { return d.roles.filter(function (r) { return r.id === sRole; })[0]; },
 
 		/* Users who hold a role, with the source of each assignment. */
