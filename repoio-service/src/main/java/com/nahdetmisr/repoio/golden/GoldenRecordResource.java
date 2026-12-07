@@ -45,45 +45,191 @@ public class GoldenRecordResource {
     this.attributes = attributes;
   }
 
+  /**
+   * One page of golden records, filtered on the server (the console never holds more than a page). Filters: q (name,
+   * English name, master ID or phone), status, source (a source system feeding the record), quality (low under 80%,
+   * mid 80-90%, high from 90%), eq (field=value on a field that is not sensitive), like (masterId~text or the name),
+   * tab with open (the master IDs with an open change request: openCr keeps them, unchanged leaves them out).
+   * facet asks for counts per value of not-sensitive fields; each facet, bySource and byQuality apply the other
+   * filters, as a visual filter card does.
+   */
   @GET
   public ObjectNode list(@PathParam("domain") String domain, @QueryParam("q") String q,
       @QueryParam("status") String status, @QueryParam("offset") @DefaultValue("0") int offset,
-      @QueryParam("limit") @DefaultValue("50") int limit, @Context SecurityContext sc) {
+      @QueryParam("limit") @DefaultValue("50") int limit, @QueryParam("source") List<String> source,
+      @QueryParam("quality") String quality, @QueryParam("eq") List<String> eq, @QueryParam("like") List<String> like,
+      @QueryParam("tab") String tab, @QueryParam("open") List<String> open, @QueryParam("facet") List<String> facet,
+      @Context SecurityContext sc) {
     Domains.Domain d = attributes.golden(domain);
     int lim = Math.max(1, Math.min(limit, 500));
     int off = Math.max(0, offset);
-    StringBuilder where = new StringBuilder(" WHERE 1 = 1");
-    List<Object> p = new ArrayList<>();
-    if (status != null && !status.isBlank()) {
-      where.append(" AND status = ?");
-      p.add(status.trim());
-    }
-    if (q != null && !q.isBlank()) {
-      String term = q.trim();
-      String like = "%" + term.toLowerCase() + "%";
-      where.append(" AND (lower(").append(d.nameColumn()).append(") LIKE ? OR master_id = ?");
-      p.add(like);
-      p.add(term);
-      if (d.byColumn(d.nameColumn() + "_en") != null) {
-        where.append(" OR lower(coalesce(").append(d.nameColumn()).append("_en, '')) LIKE ?");
-        p.add(like);
-      }
-      String digits = term.replaceAll("[^0-9]", "");
-      if (!digits.isEmpty()) {
-        where.append(" OR phone_key LIKE ?");
-        p.add("%" + (digits.startsWith("0") ? digits.substring(1) : digits));
-      }
-      where.append(")");
-    }
+    Query query = new Query(d, q, status, clean(source), quality, clean(eq), clean(like), tab, clean(open));
+    Where all = query.where(null);
     ArrayNode rows = store.query(json(d), "SELECT " + cols(d, "") + ", " + SYSTEM_COLS + " FROM golden." + d.name()
-        + where + " ORDER BY changed_at DESC OFFSET " + off + " LIMIT " + lim, p.toArray());
-    ArrayNode total = store.query("SELECT count(*) AS n FROM golden." + d.name() + where, p.toArray());
+        + all.sql + " ORDER BY changed_at DESC, master_id OFFSET " + off + " LIMIT " + lim, all.params.toArray());
+    ArrayNode total = store.query("SELECT count(*) AS n FROM golden." + d.name() + all.sql, all.params.toArray());
     ObjectNode out = M.createObjectNode();
     out.put("domain", d.name());
     out.put("total", total.isEmpty() ? 0 : total.get(0).path("n").asLong());
+    out.put("offset", off);
     ArrayNode items = out.putArray("items");
     rows.forEach(r -> items.add(record(d, (ObjectNode) r, me(sc))));
+    if (!clean(facet).isEmpty()) {
+      facets(d, query, clean(facet), out);
+    }
     return out;
+  }
+
+  private void facets(Domains.Domain d, Query query, List<String> facet, ObjectNode out) {
+    ObjectNode f = out.putObject("facets");
+    for (String name : facet) {
+      Domains.Field field = query.fieldOrNull(name);  // a field the model does not have (or a sensitive one) has no card
+      if (field == null) {
+        continue;
+      }
+      Where w = query.where("eq:" + name);
+      ObjectNode counts = f.putObject(name);
+      store.query("SELECT CAST(" + field.column() + " AS varchar) AS k, count(*) AS n FROM golden." + d.name() + w.sql
+          + " GROUP BY 1 ORDER BY 2 DESC LIMIT 50", w.params.toArray())
+          .forEach(r -> counts.put(r.path("k").asText(""), r.path("n").asLong()));
+    }
+    Where ws = query.where("source");
+    ObjectNode bySource = out.putObject("bySource");
+    store.query("SELECT split_part(k, ':', 1) AS s, count(DISTINCT master_id) AS n FROM golden." + d.name()
+        + " CROSS JOIN UNNEST(source_keys) AS u(k)" + ws.sql + " GROUP BY 1", ws.params.toArray())
+        .forEach(r -> bySource.put(r.path("s").asText(), r.path("n").asLong()));
+    Where wq = query.where("quality");
+    ObjectNode byQuality = out.putObject("byQuality");
+    store.query("SELECT CASE WHEN quality_score >= 0.9 THEN 'high' WHEN quality_score >= 0.8 THEN 'mid' ELSE 'low' END AS b, "
+        + "count(*) AS n FROM golden." + d.name() + wq.sql + (wq.sql.isEmpty() ? " WHERE" : " AND") + " quality_score IS NOT NULL GROUP BY 1",
+        wq.params.toArray()).forEach(r -> byQuality.put(r.path("b").asText(), r.path("n").asLong()));
+    Where wt = query.where("tab");
+    ArrayNode all = store.query("SELECT count(*) AS n FROM golden." + d.name() + wt.sql, wt.params.toArray());
+    out.put("tabTotal", all.isEmpty() ? 0 : all.get(0).path("n").asLong());
+    if (query.open.isEmpty()) {
+      out.put("openCount", 0);
+    } else {
+      Where wo = query.where("tab");
+      List<Object> p = new ArrayList<>(wo.params);
+      p.addAll(query.open);
+      ArrayNode n = store.query("SELECT count(*) AS n FROM golden." + d.name() + wo.sql + (wo.sql.isEmpty() ? " WHERE" : " AND")
+          + " master_id IN (" + marks(query.open.size()) + ")", p.toArray());
+      out.put("openCount", n.isEmpty() ? 0 : n.get(0).path("n").asLong());
+    }
+  }
+
+  private static List<String> clean(List<String> l) {
+    return l == null ? List.of() : l.stream().filter(x -> x != null && !x.isBlank()).map(String::trim).toList();
+  }
+
+  private static String marks(int n) {
+    return String.join(", ", java.util.Collections.nCopies(n, "?"));
+  }
+
+  private record Where(String sql, List<Object> params) {
+  }
+
+  /** The list's filters; where(skip) leaves one dimension out ("source", "quality", "tab" or "eq:field"). */
+  private static final class Query {
+    final Domains.Domain d;
+    final String q;
+    final String status;
+    final List<String> source;
+    final String quality;
+    final List<String> eq;
+    final List<String> like;
+    final String tab;
+    final List<String> open;
+
+    Query(Domains.Domain d, String q, String status, List<String> source, String quality, List<String> eq, List<String> like,
+        String tab, List<String> open) {
+      this.d = d;
+      this.q = q;
+      this.status = status;
+      this.source = source;
+      this.quality = quality;
+      this.eq = eq;
+      this.like = like;
+      this.tab = tab;
+      this.open = open;
+      eq.forEach(e -> field(e.substring(0, Math.max(0, e.indexOf('=')))));
+    }
+
+    /** A field a filter or a facet may use: by its JSON name or column, not an array, not sensitive. */
+    Domains.Field fieldOrNull(String name) {
+      Domains.Field f = d.fields().stream().filter(x -> x.json().equals(name) || x.column().equals(name)).findFirst().orElse(null);
+      String c = f == null ? null : f.classification();
+      return f == null || f.array() || !(c == null || "none".equals(c) || "public".equals(c) || "internal".equals(c)) ? null : f;
+    }
+
+    Domains.Field field(String name) {
+      Domains.Field f = fieldOrNull(name);
+      if (f == null) {
+        throw ProblemException.badRequest("unknown_filter", "Filter on a field of the model that is not sensitive: " + name);
+      }
+      return f;
+    }
+
+    Where where(String skip) {
+      StringBuilder w = new StringBuilder();
+      List<Object> p = new ArrayList<>();
+      java.util.function.Consumer<String> and = c -> w.append(w.length() == 0 ? " WHERE " : " AND ").append(c);
+      if (status != null && !status.isBlank()) {
+        and.accept("status = ?");
+        p.add(status.trim());
+      }
+      if (q != null && !q.isBlank()) {
+        String term = q.trim();
+        String lk = "%" + term.toLowerCase() + "%";
+        StringBuilder c = new StringBuilder("(lower(" + d.nameColumn() + ") LIKE ? OR master_id = ?");
+        p.add(lk);
+        p.add(term);
+        if (d.byColumn(d.nameColumn() + "_en") != null) {
+          c.append(" OR lower(coalesce(").append(d.nameColumn()).append("_en, '')) LIKE ?");
+          p.add(lk);
+        }
+        String digits = term.replaceAll("[^0-9]", "");
+        if (!digits.isEmpty()) {
+          c.append(" OR phone_key LIKE ?");
+          p.add("%" + (digits.startsWith("0") ? digits.substring(1) : digits));
+        }
+        and.accept(c.append(")").toString());
+      }
+      if (!"source".equals(skip) && !source.isEmpty()) {
+        and.accept("any_match(source_keys, k -> split_part(k, ':', 1) IN (" + marks(source.size()) + "))");
+        p.addAll(source);
+      }
+      if (!"quality".equals(skip) && quality != null && !quality.isBlank()) {
+        and.accept("high".equals(quality) ? "quality_score >= 0.9" : "mid".equals(quality)
+            ? "quality_score >= 0.8 AND quality_score < 0.9" : "quality_score < 0.8");
+      }
+      for (String e : eq) {
+        int i = e.indexOf('=');
+        String name = e.substring(0, i);
+        if (("eq:" + name).equals(skip)) {
+          continue;
+        }
+        and.accept("CAST(" + field(name).column() + " AS varchar) = ?");
+        p.add(e.substring(i + 1));
+      }
+      for (String l : like) {
+        int i = l.indexOf('~');
+        String name = i < 0 ? "" : l.substring(0, i);
+        String col = "masterId".equals(name) ? "master_id" : "name".equals(name) ? d.nameColumn() : null;
+        if (col == null) {
+          throw ProblemException.badRequest("unknown_filter", "like takes masterId~text or name~text.");
+        }
+        and.accept("lower(coalesce(" + col + ", '')) LIKE ?");
+        p.add("%" + l.substring(i + 1).toLowerCase() + "%");
+      }
+      if (!"tab".equals(skip) && !open.isEmpty() && ("openCr".equals(tab) || "unchanged".equals(tab))) {
+        and.accept("master_id " + ("openCr".equals(tab) ? "" : "NOT ") + "IN (" + marks(open.size()) + ")");
+        p.addAll(open);
+      } else if (!"tab".equals(skip) && "openCr".equals(tab)) {
+        and.accept("1 = 0");
+      }
+      return new Where(w.toString(), p);
+    }
   }
 
   @GET

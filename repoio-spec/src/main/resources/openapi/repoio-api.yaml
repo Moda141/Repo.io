@@ -956,9 +956,16 @@ paths:
         - {name: status, in: query, schema: {type: string, enum: [Active, Deactivated]}}
         - {name: offset, in: query, schema: {type: integer, default: 0}}
         - {name: limit, in: query, schema: {type: integer, default: 50, maximum: 500}}
+        - {name: source, in: query, description: A source system feeding the record; repeat for several., schema: {type: array, items: {type: string}}, explode: true}
+        - {name: quality, in: query, description: low (under 80%), mid (80-90%) or high (90% and more)., schema: {type: string, enum: [low, mid, high]}}
+        - {name: eq, in: query, description: "field=value on a model field that is not sensitive (JSON name or column); repeat for several.", schema: {type: array, items: {type: string}}, explode: true}
+        - {name: like, in: query, description: "masterId~text or name~text.", schema: {type: array, items: {type: string}}, explode: true}
+        - {name: tab, in: query, description: With open, openCr keeps the records with an open change request and unchanged leaves them out., schema: {type: string, enum: [all, openCr, unchanged]}}
+        - {name: open, in: query, description: Master IDs with an open change request; repeat for several., schema: {type: array, items: {type: string}}, explode: true}
+        - {name: facet, in: query, description: Fields to count per value (not sensitive); asks for bySource, byQuality and openCount too., schema: {type: array, items: {type: string}}, explode: true}
       responses:
         '200':
-          description: A page of golden records.
+          description: A page of golden records; total applies every filter, each facet the other filters.
           content:
             application/json:
               schema:
@@ -966,7 +973,14 @@ paths:
                 required: [total, items]
                 properties:
                   total: {type: integer}
+                  offset: {type: integer}
                   items: {type: array, items: {type: object}}
+                  facets: {type: object, additionalProperties: {type: object, additionalProperties: {type: integer}}}
+                  bySource: {type: object, additionalProperties: {type: integer}}
+                  byQuality: {type: object, additionalProperties: {type: integer}}
+                  openCount: {type: integer, description: Records of the open list the other filters keep.}
+                  tabTotal: {type: integer, description: Records every filter but tab keeps.}
+        '400': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
   /api/v1/goldenRecords/{domain}/stats:
     get:
