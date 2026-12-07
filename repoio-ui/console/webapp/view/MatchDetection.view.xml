@@ -119,7 +119,7 @@
 								<OverflowToolbar style="Clear">
 									<Title text="{view>/md/listTitle}" level="H2" visible="{= ${view>/md/layout} === 'OneColumn' }"/>
 									<ToolbarSpacer/>
-									<SearchField value="{view>/md/f/q}" liveChange=".onFilter" placeholder="{i18n>md.search}" width="14rem">
+									<SearchField value="{view>/md/f/q}" liveChange=".onSearch" search=".onSearch" placeholder="{i18n>md.search}" width="14rem">
 										<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
 									</SearchField>
 									<Button text="{i18n>md.a.selectEligible}" type="Transparent" visible="{= ${view>/md/tab} === 'pairs' }" press=".onSelectEligible"/>
@@ -172,6 +172,7 @@
 								</ColumnListItem>
 							</items>
 						</Table>
+						<rc:Pager visible="{= ${view>/md/tab} === 'pairs' }" total="{view>/md/pcount}" page="{view>/md/page}" pageSize="{view>/md/size}" change=".onPage"/>
 						<Text text="{i18n>md.keys}" class="repoioUmMuted repoioMrFoot" visible="{= ${view>/md/tab} !== 'clusters' }"/>
 					</VBox>
 				</f:content>

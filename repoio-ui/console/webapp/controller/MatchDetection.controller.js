@@ -32,7 +32,7 @@ sap.ui.define([
 	   The console sends decisions to the match review API; it never merges records itself. */
 	return BaseController.extend("repoio.console.controller.MatchDetection", {
 		onInit: function () {
-			this.viewModel().setProperty("/md", { tab: "pairs", layout: "OneColumn", f: { q: "", seg: [], bands: [], age: [], assigned: "" }, filterMode: "compact", onlyDiff: false,
+			this.viewModel().setProperty("/md", { page: 1, size: 50, tab: "pairs", layout: "OneColumn", f: { q: "", seg: [], bands: [], age: [], assigned: "" }, filterMode: "compact", onlyDiff: false,
 				count: {}, it: {}, selCount: 0 });
 			this.router().getRoute("matches").attachPatternMatched(this._onMatched, this);
 			this._key = this._onKey.bind(this);
@@ -48,13 +48,17 @@ sap.ui.define([
 					var d = JSON.parse(JSON.stringify(oS.getData()));
 					that._cfg = d;
 					that._q = { pairs: d.pairs, requests: d.requests, second: d.second, decided: d.decided };
+					that._pAll = d.pairsTotals || {}; that._pt = that._pAll; that._first = true;
 					// ADR-0019: the first assignee owns the SLA; a reassign changes only who handles the item.
 					[].concat(d.pairs, d.requests, d.second).forEach(function (it) { if (it && it.assigned && !it.owner) { it.owner = it.assigned; } });
 				}
 				if (q.tab) { that.viewModel().setProperty("/md/tab", q.tab); }
 				that._lists();
-				that._refresh();
-				if (a.id) { that._open(a.id); } else { that.viewModel().setProperty("/md/layout", "OneColumn"); that._openId = null; that._refresh(); }
+				var first = that._first;
+				that._first = false;
+				(first ? that._loadPairs() : Promise.resolve()).then(function () {
+					if (a.id) { that._open(a.id); } else { that.viewModel().setProperty("/md/layout", "OneColumn"); that._openId = null; that._refresh(); }
+				});
 			});
 		},
 
@@ -175,17 +179,20 @@ sap.ui.define([
 			});
 			rows.forEach(function (r) { r.short = [r.c2, r.c5].filter(Boolean).join(" · "); });
 			vm.setProperty("/md/rows", rows);
-			vm.setProperty("/md/count", { pairs: q.pairs.filter(function (i) { return i.state === "open"; }).length, requests: q.requests.length, second: q.second.length, decided: q.decided.length,
+			vm.setProperty("/md/pcount", this._ptotal());
+			vm.setProperty("/md/count", { pairs: this._ptotal(), requests: q.requests.length, second: q.second.length, decided: q.decided.length,
 				clusters: this._clusters() });
-			vm.setProperty("/md/listTitle", T("md.list." + tab, [rows.length]));
+			vm.setProperty("/md/listTitle", T("md.list." + tab, [tab === "pairs" ? this.fmt.num(this._ptotal()) : rows.length]));
 			vm.setProperty("/md/noData", T("md.none." + tab));
 			vm.setProperty("/md/col2", T("md.col2." + tab));
 			vm.setProperty("/md/col4", T("md.col4." + tab));
 			vm.setProperty("/md/col5", T("md.col5." + tab));
 			var open = q.pairs.filter(function (i) { return i.state === "open"; }).concat(q.requests), today = q.decided.filter(function (d) { return d.at.indexOf("2026-11-16") === 0; }).length,
 				oldest = Math.max.apply(null, open.map(function (i) { return i.age || 0; }).concat([0])), tr = this._cfg.training,
-				batch = q.pairs.filter(function (i) { return i.state === "open" && that._eligible(i); }).length;
-			vm.setProperty("/md/summary", T("md.summary", [open.length, batch, q.second.length, today, oldest, sla]));
+				allPairs = Object.keys(this._pAll || {}).reduce(function (n, d) { return n + (that._pAll[d].total || 0); }, 0),
+				// pairs at or above the batch threshold, over the whole queue (the API's band counts)
+				batch = this._psum("byBand").hi || 0;
+			vm.setProperty("/md/summary", T("md.summary", [this.fmt.num(allPairs + q.requests.length), batch, q.second.length, today, oldest, sla]));
 			vm.setProperty("/md/active", this._active());
 			vm.setProperty("/md/clearText", T("md.clear", [this._active()]));
 			this._charts(src, tab);
@@ -202,18 +209,78 @@ sap.ui.define([
 			vm.setProperty("/md/batchWhy", !items.length ? this.text("md.batchHint", [this._cfg.batch.minProb.toFixed(2), max]) : bad.length ? this.text("md.batchBad", [bad.length])
 				: items.length > max ? this.text("md.batchMax", [max]) : "");
 		},
+		/* The pairs tab: one page from the server with the search, band and age filters (the band and age limits are the
+		   model's review thresholds and the SLA, as in _band and _ageKey); the cards count from the API. */
+		_bandLimits: function () {
+			var m = this._model();
+			if (!m || !m.consolidation) { return { hi: 2, mid: -1 }; }  // no model: every pair is mid, as _band says
+			return { hi: this._cfg.batch.minProb, mid: (m.consolidation.autoMerge + m.consolidation.review) / 2 };
+		},
+		_loadPairs: function () {
+			var that = this, vm = this.viewModel(), f = vm.getProperty("/md/f"), size = vm.getProperty("/md/size") || 50, page = vm.getProperty("/md/page") || 1,
+				L = this._bandLimits(), params = { band: f.bands, hiMin: L.hi, midMin: L.mid, age: f.age, slaDays: this._cfg.slaDays, pending: "exclude", q: (f.q || "").trim() },
+				doms = Object.keys(this._pAll || {}).filter(function (d) { return that._pAll[d].total > 0; }), seq = this._pseq = (this._pseq || 0) + 1;
+			if (!doms.length) { this._q.pairs = []; this._pt = {}; return Promise.resolve(); }
+			this.getView().setBusy(true);
+			var counts = doms.length > 1 ? Promise.all(doms.map(function (d) { return Live.pairsPage(d, 0, 1, params); })) : Promise.resolve(null);
+			return counts.then(function (c) {
+				var start = (page - 1) * size, at = 0, calls = [], taken = 0;
+				doms.forEach(function (d, i) {
+					var n = c ? c[i].totals.total : Infinity, from = Math.max(0, start - at), take = Math.min(size - taken, n - from);
+					if (take > 0 && from < n) { calls.push({ d: d, from: from, take: take }); taken += take; }
+					at += c ? n : 0;
+				});
+				return Promise.all((calls.length ? calls : [{ d: doms[0], from: 0, take: size }]).map(function (x) {
+					return Live.pairsPage(x.d, x.from, x.take, params).then(function (r) { return { d: x.d, r: r }; });
+				})).then(function (got) {
+					var pt = {};
+					doms.forEach(function (d, i) { if (c) { pt[d] = c[i].totals; } });
+					got.forEach(function (g) { pt[g.d] = g.r.totals; });
+					return { pt: pt, items: got.reduce(function (a, g) { return a.concat(g.r.items); }, []) };
+				});
+			}).then(function (res) {
+				if (seq !== that._pseq) { return; }
+				that.getView().setBusy(false);
+				that._q.pairs = res.items;
+				that._pt = res.pt;
+				that._refresh();
+			}, function () {
+				if (seq !== that._pseq) { return; }
+				that.getView().setBusy(false);
+				MessageToast.show(that.text("p.rf.failed"));
+			});
+		},
+		_psum: function (key) {
+			var that = this, m = {};
+			Object.keys(this._pt || {}).forEach(function (d) { var b = that._pt[d][key] || {}; Object.keys(b).forEach(function (k) { m[k] = (m[k] || 0) + b[k]; }); });
+			return m;
+		},
+		_ptotal: function () { var that = this; return Object.keys(this._pt || {}).reduce(function (n, d) { return n + (that._pt[d].total || 0); }, 0); },
+		_reloadPairs: function () { this.viewModel().setProperty("/md/page", 1); this._loadPairs(); },
+		onPage: function (oEvent) {
+			this.viewModel().setProperty("/md/size", oEvent.getParameter("pageSize") || 50);
+			this.viewModel().setProperty("/md/page", oEvent.getParameter("page"));
+			this._loadPairs();
+		},
+		onSearch: function () {
+			var that = this;
+			if (this.viewModel().getProperty("/md/tab") !== "pairs") { this._refresh(); return; }
+			clearTimeout(this._typing);
+			this._typing = setTimeout(function () { that._reloadPairs(); }, 350);
+		},
 		onTab: function (oEvent) {
 			this.viewModel().setProperty("/md/tab", oEvent.getParameter("key"));
 			this._checked = {};
 			this._refresh();
 		},
-		onFilter: function () { this._refresh(); },
+		onFilter: function () { if (this.viewModel().getProperty("/md/tab") === "pairs") { this._reloadPairs(); } else { this._refresh(); } },
 		/* The three visual filter cards: queue by customer type, by probability band, by waiting time against the SLA. */
 		_charts: function (src, tab) {
 			var that = this, f = this.viewModel().getProperty("/md/f"), C = this.colors, T = this.text.bind(this), vm = this.viewModel(),
 				cnt = function (dim, keyOf) { var m = {}; src.filter(function (i) { return that._match(i, tab, dim); }).forEach(function (i) { var k = keyOf(i); if (k) { m[k] = (m[k] || 0) + 1; } }); return m; },
-				segs = cnt("seg", function (i) { return i.segment; }), bands = cnt("bands", function (i) { return i.prob !== undefined ? that._band(i) : ""; }),
-				ages = tab === "decided" ? {} : cnt("age", function (i) { return that._ageKey(i); }), segPal = ["#5899da", "#7fa7d4", "#2f6497", "#9cc0e5", "#4b7ab0"];
+				segs = cnt("seg", function (i) { return i.segment; }),
+				bands = tab === "pairs" ? this._psum("byBand") : cnt("bands", function (i) { return i.prob !== undefined ? that._band(i) : ""; }),
+				ages = tab === "decided" ? {} : tab === "pairs" ? this._psum("byAge") : cnt("age", function (i) { return that._ageKey(i); }), segPal = ["#5899da", "#7fa7d4", "#2f6497", "#9cc0e5", "#4b7ab0"];
 			vm.setProperty("/md/vf", { seg: T("md.vf.seg"), band: T("md.vf.band"), age: T("md.vf.age", [this._cfg.slaDays]) });
 			this.byId("vfMdSeg").setOption(VF.hbar(this, ((this._model() || {}).segments || []).map(function (s, i) {
 				return { key: s.key, name: that._t(s), value: segs[s.key] || 0, color: segPal[i % segPal.length] };
@@ -229,12 +296,12 @@ sap.ui.define([
 			var d = oEvent.getParameter("data"), dim = oEvent.getSource().data("dim"), vm = this.viewModel();
 			if (!d || !d.key) { return; }
 			vm.setProperty("/md/f/" + dim, VF.toggle(vm.getProperty("/md/f/" + dim), d.key));
-			this._refresh();
+			if (vm.getProperty("/md/tab") === "pairs" && dim !== "seg") { this._reloadPairs(); } else { this._refresh(); }
 		},
 		onClear: function () {
 			var vm = this.viewModel(), q = vm.getProperty("/md/f/q");
 			vm.setProperty("/md/f", { q: q, seg: [], bands: [], age: [], assigned: "" });
-			this._refresh();
+			if (vm.getProperty("/md/tab") === "pairs") { this._reloadPairs(); } else { this._refresh(); }
 		},
 		onSelectRows: function (oEvent) {
 			var that = this;

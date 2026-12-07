@@ -379,13 +379,14 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 					return Promise.all([api.get("api/v1/stewardship/" + d + "/pairs").catch(function () { return { items: [] }; }),
 						api.get("api/v1/stewardship/" + d + "/quarantine", { limit: QPAGE }).catch(function () { return { items: [] }; })]);
 				})).then(function (r) {
-					var pairs = [], quarantine = [], qTotals = {};
+					var pairs = [], quarantine = [], qTotals = {}, pTotals = {};
 					DOMAINS.forEach(function (d, i) {
 						pairs = pairs.concat((r[i][0].items || []).map(function (p) { return pair(d, p); }));
+						pTotals[d] = { total: typeof r[i][0].total === "number" ? r[i][0].total : (r[i][0].items || []).length, repo: repoName(d) };
 						quarantine = quarantine.concat((r[i][1].items || []).map(function (q) { return held(d, q); }));
 						qTotals[d] = qTotal(r[i][1], d);
 					});
-					setData("stewardship", { me: m ? m.user.displayName || m.user.username : "", pairs: pairs, quarantine: quarantine, quarantineTotals: qTotals });
+					setData("stewardship", { me: m ? m.user.displayName || m.user.username : "", pairs: pairs, pairsTotals: pTotals, quarantine: quarantine, quarantineTotals: qTotals });
 				});
 			});
 		},
@@ -780,6 +781,13 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 	}
 
 	return {
+		/* One page of a domain's review pairs, filtered on the server. */
+		pairsPage: function (domain, offset, limit, filters) {
+			return api.get("api/v1/stewardship/" + domain + "/pairs", Object.assign({ limit: limit || QPAGE, offset: offset }, filters || {})).then(function (r) {
+				return { items: (r.items || []).map(function (p) { return pair(domain, p); }), totals: { total: r.total || 0, byBand: r.byBand || {}, byAge: r.byAge || {},
+					pending: r.pendingCount || 0, repo: repoName(domain) } };
+			});
+		},
 		/* One page of a domain's golden records, filtered on the server (rows in the list's shape). */
 		goldenPage: function (domain, params) {
 			return api.get("api/v1/goldenRecords/" + domain, params).then(function (r) {
