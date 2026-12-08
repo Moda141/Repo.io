@@ -95,6 +95,11 @@ jobs:
         run: |
           cd tests/e2e/console && npm install --no-audit --no-fund && npx playwright install --with-deps chromium
           mkdir -p /tmp/shots && SHOTS=/tmp/shots node console.e2e.mjs
+      # performance-baseline: every screen opened twice; fails when a reopen blocks the page over the budget
+      - name: console UI budget (S9, S10)
+        run: |
+          ln -s tests/e2e/console/node_modules node_modules
+          BASE=http://localhost:8585 UI_PERF_OUT=/tmp/shots/ui-perf.json node scripts/ui-perf.mjs
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: console-screenshots, path: /tmp/shots, if-no-files-found: ignore}
