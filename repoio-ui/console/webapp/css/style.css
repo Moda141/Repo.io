@@ -2244,10 +2244,11 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioGrFilters > .repoioGrAttrFilters { display: contents; }
 /* Golden records as a Fiori list report: the variant is the title, Go right after the fields, the table on a card */
 .repoioGrVariantTitle .sapMBtnInner { font-size: 1.5rem; font-weight: bold; padding-inline: 0; }
-.repoioGrVariantTitle .sapMBtnContent { color: var(--sapTitleColor, #32363a); }
+.repoioGrVariantTitle .sapMBtnContent, .repoioGrVariantTitle .sapUiIcon { color: var(--sapLinkColor, #0a6ed1); }
 .repoioGrList .repoioGrFilterBtns { margin-inline-start: 0.5rem; }
 .repoioGrList .repoioGrTable.repoioGridCard { margin: 0.75rem 1rem 1rem; width: auto; }
 .repoioGrList .repoioGrTable .sapUiTableCell .repoioGrName { font-weight: bold; }
 .repoioGrAvatar.sapFAvatar { border-radius: 0.5rem; }
 .repoioGrAvatar.sapFAvatar { background: var(--sapInformationBackground, #e5f0fa) !important; color: var(--sapBrandColor, #0a6ed1) !important; border: 0; }
 .repoioGrAvatar.sapFAvatar .sapUiIcon { color: var(--sapBrandColor, #0a6ed1) !important; }
+.repoioGrList .repoioGrTable .sapUiTableCell .repoioGrKey { font-weight: bold; }

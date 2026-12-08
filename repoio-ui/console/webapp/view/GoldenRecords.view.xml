@@ -2,7 +2,7 @@
 	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" xmlns:t="sap.ui.table" xmlns:rm="sap.ui.table.rowmodes">
 	<!-- J2: golden records of one entity, in the analytical list layout of Reference data: one page per domain in the
 	     navigation, shown only for the domains the user's role grants. The repository choice (a domain holds one or more,
-	     ADR-0001) and its KPI tags in the title; visual or compact filters (compact: Adapt Filters and Go); tabs by editing
+	     ADR-0001), Fiori list report: the variant as the title; compact filters (Adapt Filters and Go) or visual ones; editing
 	     status; then the records table whose columns follow the repository's model. Read only: a golden record changes only
 	     through a change request (J3). -->
 	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="true" headerPinned="false" class="repoioEdge repoioDq repoioGrList">
@@ -23,14 +23,6 @@
 				<f:expandedContent>
 					<Text text="{view>/gr/sampleNote}" class="repoioUmMuted" visible="{= ${view>/gr/state} === 'ok' }"/>
 				</f:expandedContent>
-				<!-- KPI tags: the repository's headline numbers (the whole repository, not the sample) -->
-				<f:content>
-					<FlexBox wrap="Wrap" renderType="Bare" items="{view>/gr/kpis}" class="repoioGrKpiTags" visible="{= ${view>/gr/state} === 'ok' }">
-						<GenericTag text="{view>label}" status="{view>state}" design="StatusIconHidden" tooltip="{view>sub}" class="repoioGrKpiTag">
-							<value><ObjectNumber number="{view>value}" unit="{view>unit}" state="{view>state}" emphasized="true"/></value>
-						</GenericTag>
-					</FlexBox>
-				</f:content>
 				<f:snappedContent>
 					<Text text="{view>/gr/filterSummary}" class="repoioUmMuted"/>
 				</f:snappedContent>
@@ -38,13 +30,6 @@
 					<Select selectedKey="{view>/gr/repo}" items="{view>/gr/repos}" change=".onRepo" visible="{= ${view>/gr/repos}.length > 1 }" tooltip="{i18n>gr.f.repo}" width="15rem">
 						<core:Item key="{view>key}" text="{view>text}"/>
 					</Select>
-					<SegmentedButton selectedKey="{view>/gr/filterMode}" visible="{= ${view>/gr/state} === 'ok' }">
-						<items>
-							<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
-							<SegmentedButtonItem key="visual" icon="sap-icon://filter-analytics" tooltip="{i18n>rp.visual}"/>
-						</items>
-					</SegmentedButton>
-					<Button text="{i18n>gr.newRequest}" icon="sap-icon://add-document" type="Emphasized" press=".onCreate" visible="{= ${view>/gr/state} === 'ok' }"/>
 					<Button icon="sap-icon://action" type="Transparent" tooltip="{i18n>gr.share}" press=".onShare"/>
 				</f:actions>
 			</f:DynamicPageTitle>
@@ -164,11 +149,23 @@
 						<OverflowToolbar style="Clear">
 							<Title id="grTitle" text="{view>/gr/countText}" level="H2"/>
 							<ToolbarSpacer/>
-							<Button text="{i18n>gr.a.create}" type="Transparent" press=".onCreate"/>
-							<Button text="{i18n>gr.a.open}" type="Transparent" enabled="{= !!${view>/gr/sel} }" press=".onOpenSelected"/>
-							<Button text="{i18n>gr.a.copy}" type="Transparent" enabled="{= !!${view>/gr/sel} }" press=".onCopy"/>
-							<Button text="{i18n>gr.a.lineage}" type="Transparent" enabled="{= !!${view>/gr/sel} }" press=".onLineage"/>
-							<Button text="{i18n>gr.a.compare}" icon="sap-icon://compare" type="Transparent" enabled="{= ${view>/gr/selIds}.length &gt; 1 &amp;&amp; ${view>/gr/selIds}.length &lt; 4 }" tooltip="{i18n>gr.a.compareTip}" press=".onCompare"/>
+							<MenuButton text="{i18n>common.create}" type="Transparent">
+								<menu><Menu>
+									<MenuItem text="{i18n>gr.a.create}" icon="sap-icon://add-document" press=".onCreate"/>
+									<MenuItem text="{i18n>gr.a.copy}" icon="sap-icon://copy" enabled="{= !!${view>/gr/sel} }" press=".onCopy"/>
+								</Menu></menu>
+							</MenuButton>
+							<ToolbarSeparator/>
+							<Button icon="sap-icon://display" type="Transparent" tooltip="{i18n>gr.a.open}" enabled="{= !!${view>/gr/sel} }" press=".onOpenSelected"/>
+							<Button icon="sap-icon://org-chart" type="Transparent" tooltip="{i18n>gr.a.lineage}" enabled="{= !!${view>/gr/sel} }" press=".onLineage"/>
+							<Button icon="sap-icon://compare" type="Transparent" enabled="{= ${view>/gr/selIds}.length &gt; 1 &amp;&amp; ${view>/gr/selIds}.length &lt; 4 }" tooltip="{i18n>gr.a.compareTip}" press=".onCompare"/>
+							<SegmentedButton selectedKey="{view>/gr/filterMode}" visible="{= ${view>/gr/state} === 'ok' }">
+						<items>
+									<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
+									<SegmentedButtonItem key="visual" icon="sap-icon://filter-analytics" tooltip="{i18n>rp.visual}"/>
+						</items>
+					</SegmentedButton>
+
 							<Button icon="sap-icon://action-settings" type="Transparent" tooltip="{i18n>gr.columns}" press=".onColumns"/>
 							<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>gr.export}" press=".onExport"/>
 						</OverflowToolbar>
@@ -185,14 +182,13 @@
 								<Avatar src="{view>icon}" displayShape="Square" displaySize="XS" backgroundColor="{view>color}" tooltip="{view>statusText}" class="repoioGrAvatar"/>
 							</t:template>
 						</t:Column>
-						<t:Column id="grColName" width="16rem">
-							<Label text="{i18n>gr.c.name}" wrapping="false"/>
-							<t:template>
-								<VBox renderType="Bare">
-									<Link text="{view>name}" press=".onOpen" class="repoioGrName" wrapping="false"/>
-									<Text text="{view>id}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
-								</VBox>
-							</t:template>
+						<t:Column width="9.5rem">
+							<Label text="{i18n>gr.c.id}" wrapping="false"/>
+							<t:template><Text text="{view>id}" class="repoioGrKey" textDirection="LTR" wrapping="false"/></t:template>
+						</t:Column>
+						<t:Column id="grColName" width="15rem">
+							<Label text="{i18n>gr.f.name}" wrapping="false"/>
+							<t:template><Text text="{view>name}" class="repoioGrKey" wrapping="false" tooltip="{view>name}"/></t:template>
 						</t:Column>
 						<t:Column width="9rem" visible="{view>/gr/cols/src}">
 							<Label text="{i18n>gr.c.src}" wrapping="false"/>
