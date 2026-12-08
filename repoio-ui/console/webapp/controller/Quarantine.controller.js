@@ -161,6 +161,7 @@ sap.ui.define([
 		_header: function (rows, f, T) {
 			var that = this, vm = this.viewModel();
 			this.putRows("/qa/rows", rows);
+			this._syncSelection();
 			// The table shows one page; the title and the pager count what the filters match on the server, the summary
 			// every held record
 			var count = this._count(), all = Object.keys(this._all || {}).reduce(function (n, d) { return n + (that._all[d].total || 0); }, 0);
@@ -222,11 +223,28 @@ sap.ui.define([
 			vm.setProperty("/qa/f", { q: vm.getProperty("/qa/f/q"), repo: "", src: [], status: [], severity: "", rules: [] });
 			this._reload();
 		},
-		onSelectRows: function (oEvent) {
-			var that = this;
+		/* The grid table selects by row index on the page */
+		onSelectRows: function () {
+			if (this._syncingSel) { return; }
+			var that = this, rows = this.viewModel().getProperty("/qa/rows") || [], on = {};
+			this.byId("qaTable").getSelectedIndices().forEach(function (i) { if (rows[i]) { on[rows[i].id] = true; } });
 			this._checked = this._checked || {};
-			(oEvent.getParameter("listItems") || []).forEach(function (li) { that._checked[li.getBindingContext("view").getProperty("id")] = li.getSelected(); });
+			rows.forEach(function (r) { that._checked[r.id] = !!on[r.id]; });
 			this._selState();
+		},
+		_syncSelection: function () {
+			var t = this.byId("qaTable"), rows = this.viewModel().getProperty("/qa/rows") || [], want = [];
+			rows.forEach(function (r, i) { if (r.checked) { want.push(i); } });
+			if (JSON.stringify(want) === JSON.stringify(t.getSelectedIndices())) { return; }
+			this._syncingSel = true;
+			t.clearSelection();
+			want.forEach(function (i) { t.addSelectionInterval(i, i); });
+			this._syncingSel = false;
+		},
+		onRowNav: function (oEvent) { this.router().navTo("quarantine", { id: oEvent.getParameter("row").getBindingContext("view").getProperty("id") }); },
+		onCellClick: function (oEvent) {
+			var c = oEvent.getParameter("rowBindingContext");
+			if (c) { this.router().navTo("quarantine", { id: c.getProperty("id") }); }
 		},
 
 		/* ---------- one record ---------- */

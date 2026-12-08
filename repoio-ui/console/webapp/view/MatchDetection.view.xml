@@ -1,5 +1,5 @@
 <mvc:View controllerName="repoio.console.controller.MatchDetection"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" xmlns:t="sap.ui.table" xmlns:rm="sap.ui.table.rowmodes">
 	<!-- J5: Match detection. The review queue on one side, the comparison on the other (Flexible Column Layout). Pairs come
 	     from Splink's review band, stopped change requests from the request check. A decision goes to the match review API:
 	     it merges or keeps records apart and becomes a labelled pair for the next training. Risky decisions need a second
@@ -113,11 +113,14 @@
 								</CustomListItem>
 							</List>
 						</VBox>
-						<Table id="mdTable" items="{view>/md/rows}" visible="{= ${view>/md/tab} !== 'clusters' }" mode="{= ${view>/md/tab} === 'pairs' ? 'MultiSelect' : 'None' }" selectionChange=".onSelectRows"
-							fixedLayout="false" popinLayout="GridSmall" class="repoioDenseTable repoioMdTable" noDataText="{view>/md/noData}" sticky="ColumnHeaders,HeaderToolbar">
-							<headerToolbar>
+						<!-- A grid table (sap.ui.table): only the rows on screen are drawn, whatever the page size -->
+						<t:Table id="mdTable" rows="{view>/md/rows}" visible="{= ${view>/md/tab} !== 'clusters' }"
+							selectionMode="{= ${view>/md/tab} === 'pairs' ? 'MultiToggle' : 'None' }" rowSelectionChange=".onSelectRows" cellClick=".onCellClick"
+							enableColumnReordering="false" rowActionCount="1" class="repoioGrid" ariaLabelledBy="mdTitle">
+							<t:noData><IllustratedMessage illustrationType="sapIllus-NoSearchResults" illustrationSize="Spot" title="{view>/md/noData}" enableVerticalResponsiveness="true"/></t:noData>
+							<t:extension>
 								<OverflowToolbar style="Clear">
-									<Title text="{view>/md/listTitle}" level="H2" visible="{= ${view>/md/layout} === 'OneColumn' }"/>
+									<Title id="mdTitle" text="{view>/md/listTitle}" level="H2" visible="{= ${view>/md/layout} === 'OneColumn' }"/>
 									<ToolbarSpacer/>
 									<SearchField value="{view>/md/f/q}" liveChange=".onSearch" search=".onSearch" placeholder="{i18n>md.search}" width="14rem">
 										<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
@@ -129,49 +132,53 @@
 									<Button text="{i18n>opt.as.btn}" icon="sap-icon://simulate" type="Transparent" visible="{= ${view>/md/tab} === 'pairs' || ${view>/md/tab} === 'requests' }"
 										tooltip="{i18n>opt.as.btnTip}" press=".onAutoAssign"/>
 								</OverflowToolbar>
-							</headerToolbar>
-							<columns>
-								<Column><Text text="{i18n>md.c.records}"/></Column>
-								<Column minScreenWidth="Tablet" demandPopin="true" visible="{= ${view>/md/layout} === 'OneColumn' }"><Text text="{view>/md/col2}"/></Column>
-								<Column hAlign="End" width="7rem"><Text text="{i18n>md.c.prob}"/></Column>
-								<Column minScreenWidth="Desktop" demandPopin="true" visible="{= ${view>/md/layout} === 'OneColumn' }"><Text text="{view>/md/col4}"/></Column>
-								<Column minScreenWidth="Tablet" demandPopin="true" width="10rem" visible="{= ${view>/md/layout} === 'OneColumn' }"><Text text="{view>/md/col5}"/></Column>
-							</columns>
-							<items>
-								<ColumnListItem type="Navigation" press=".onOpen" selected="{view>checked}" highlight="{view>highlight}" navigated="{view>navigated}">
-									<VBox renderType="Bare">
-										<Text text="{view>title}" class="repoioGrName"/>
-										<Text text="{view>sub}" class="repoioUmMuted repoioMono" textDirection="LTR" visible="{= ${view>/md/layout} === 'OneColumn' }"/>
-										<Text text="{view>short}" class="repoioUmMuted" visible="{= ${view>/md/layout} !== 'OneColumn' }"/>
-									</VBox>
-									<VBox renderType="Bare">
-										<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
-											<Text text="{view>c2}"/>
+							</t:extension>
+							<t:rowMode><rm:Fixed rowCount="{= Math.max(1, Math.min(${view>/md/rows}.length, 15)) }" rowContentHeight="56"/></t:rowMode>
+							<t:rowSettingsTemplate><t:RowSettings highlight="{view>highlight}" navigated="{view>navigated}"/></t:rowSettingsTemplate>
+							<t:rowActionTemplate><t:RowAction><t:items><t:RowActionItem type="Navigation" press=".onRowNav"/></t:items></t:RowAction></t:rowActionTemplate>
+							<t:columns>
+								<t:Column minWidth="160"><Label text="{i18n>md.c.records}" wrapping="false"/>
+									<t:template><VBox renderType="Bare">
+										<Text text="{view>title}" class="repoioGrName" wrapping="false"/>
+										<Text text="{view>sub}" class="repoioUmMuted repoioMono" textDirection="LTR" wrapping="false" visible="{= ${view>/md/layout} === 'OneColumn' }"/>
+										<Text text="{view>short}" class="repoioUmMuted" wrapping="false" visible="{= ${view>/md/layout} !== 'OneColumn' }"/>
+									</VBox></t:template>
+								</t:Column>
+								<t:Column width="14rem" visible="{= ${view>/md/layout} === 'OneColumn' }"><Label text="{view>/md/col2}" wrapping="false"/>
+									<t:template><VBox renderType="Bare">
+										<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine">
+											<Text text="{view>c2}" wrapping="false"/>
 											<rc:PersonLink name="{view>p1}" showName="true" visible="{= !!${view>p1} }"/>
 										</HBox>
-										<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
-											<Text text="{view>c2b}" class="repoioUmMuted" visible="{= !!${view>c2b} }"/>
+										<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine">
+											<Text text="{view>c2b}" class="repoioUmMuted" wrapping="false" visible="{= !!${view>c2b} }"/>
 											<rc:PersonLink name="{view>p2}" showName="true" visible="{= !!${view>p2} }"/>
-											<Text text="{view>c2t}" class="repoioUmMuted" visible="{= !!${view>c2t} }"/>
+											<Text text="{view>c2t}" class="repoioUmMuted" wrapping="false" visible="{= !!${view>c2t} }"/>
 										</HBox>
-									</VBox>
-									<ObjectNumber number="{view>probText}" state="{view>probState}" textDirection="LTR"/>
-									<VBox renderType="Bare">
-										<Text text="{view>c4}"/>
-										<HBox wrap="Wrap" items="{path: 'view>flags', templateShareable: false}" renderType="Bare">
+									</VBox></t:template>
+								</t:Column>
+								<t:Column width="6rem" hAlign="End"><Label text="{i18n>md.c.prob}" wrapping="false"/>
+									<t:template><ObjectNumber number="{view>probText}" state="{view>probState}" textDirection="LTR"/></t:template>
+								</t:Column>
+								<t:Column width="14rem" visible="{= ${view>/md/layout} === 'OneColumn' }"><Label text="{view>/md/col4}" wrapping="false"/>
+									<t:template><VBox renderType="Bare">
+										<Text text="{view>c4}" wrapping="false"/>
+										<HBox items="{path: 'view>flags', templateShareable: false}" renderType="Bare" class="repoioMdFlags">
 											<ObjectStatus text="{view>text}" state="Warning" icon="{view>icon}" class="repoioMdFlag"/>
 										</HBox>
-									</VBox>
-									<VBox renderType="Bare">
+									</VBox></t:template>
+								</t:Column>
+								<t:Column width="11rem" visible="{= ${view>/md/layout} === 'OneColumn' }"><Label text="{view>/md/col5}" wrapping="false"/>
+									<t:template><VBox renderType="Bare">
 										<ObjectStatus text="{view>c5}" state="{view>c5State}" icon="{view>c5Icon}"/>
-										<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
-											<Text text="{view>c5b}" class="repoioUmMuted"/>
+										<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine">
+											<Text text="{view>c5b}" class="repoioUmMuted" wrapping="false"/>
 											<rc:PersonLink name="{view>p5}" showName="true" visible="{= !!${view>p5} }"/>
 										</HBox>
-									</VBox>
-								</ColumnListItem>
-							</items>
-						</Table>
+									</VBox></t:template>
+								</t:Column>
+							</t:columns>
+						</t:Table>
 						<rc:Pager visible="{= ${view>/md/tab} === 'pairs' }" total="{view>/md/pcount}" page="{view>/md/page}" pageSize="{view>/md/size}" change=".onPage"/>
 						<Text text="{i18n>md.keys}" class="repoioUmMuted repoioMrFoot" visible="{= ${view>/md/tab} !== 'clusters' }"/>
 					</VBox>

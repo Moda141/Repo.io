@@ -179,6 +179,7 @@ sap.ui.define([
 			});
 			rows.forEach(function (r) { r.short = [r.c2, r.c5].filter(Boolean).join(" · "); });
 			this.putRows("/md/rows", rows);
+			this._syncSelection();
 			vm.setProperty("/md/pcount", this._ptotal());
 			vm.setProperty("/md/count", { pairs: this._ptotal(), requests: q.requests.length, second: q.second.length, decided: q.decided.length,
 				clusters: this._clusters() });
@@ -303,12 +304,28 @@ sap.ui.define([
 			vm.setProperty("/md/f", { q: q, seg: [], bands: [], age: [], assigned: "" });
 			if (vm.getProperty("/md/tab") === "pairs") { this._reloadPairs(); } else { this._refresh(); }
 		},
-		onSelectRows: function (oEvent) {
-			var that = this;
+		/* The grid table selects by row index on the page */
+		onSelectRows: function () {
+			if (this._syncingSel) { return; }
+			var that = this, rows = this.viewModel().getProperty("/md/rows") || [], on = {};
+			this.byId("mdTable").getSelectedIndices().forEach(function (i) { if (rows[i]) { on[rows[i].id] = true; } });
 			this._checked = this._checked || {};
-			(oEvent.getParameter("listItems") || []).forEach(function (li) { that._checked[li.getBindingContext("view").getProperty("id")] = li.getSelected(); });
-			if (oEvent.getParameter("selectAll") === false && !oEvent.getParameter("selected")) { this._checked = {}; }
+			rows.forEach(function (r) { that._checked[r.id] = !!on[r.id]; });
 			this._batchState();
+		},
+		_syncSelection: function () {
+			var t = this.byId("mdTable"), rows = this.viewModel().getProperty("/md/rows") || [], want = [];
+			rows.forEach(function (r, i) { if (r.checked) { want.push(i); } });
+			if (JSON.stringify(want) === JSON.stringify(t.getSelectedIndices())) { return; }
+			this._syncingSel = true;
+			t.clearSelection();
+			want.forEach(function (i) { t.addSelectionInterval(i, i); });
+			this._syncingSel = false;
+		},
+		onRowNav: function (oEvent) { this.router().navTo("matches", { id: oEvent.getParameter("row").getBindingContext("view").getProperty("id") }); },
+		onCellClick: function (oEvent) {
+			var c = oEvent.getParameter("rowBindingContext");
+			if (c) { this.router().navTo("matches", { id: c.getProperty("id") }); }
 		},
 		onSelectEligible: function () {
 			var that = this, n = 0, max = this._cfg.batch.max;

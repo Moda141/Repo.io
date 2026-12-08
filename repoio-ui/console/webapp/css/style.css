@@ -2232,3 +2232,5 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioGrid .sapUiTableCell .sapMObjStatusText { font-size: 0.8125rem; }
 .repoioGrid .sapUiTableCell .repoioMono.sapMText { font-size: 0.75rem; }
 .repoioGrid .sapUiTableCell .sapMLnk.repoioGrName { font-weight: 600; }
+/* Match review flags in a grid row: one line, the rest clipped */
+.repoioGrid .repoioMdFlags { flex-wrap: nowrap; overflow: hidden; }

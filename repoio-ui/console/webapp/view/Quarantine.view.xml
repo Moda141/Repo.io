@@ -1,5 +1,5 @@
 <mvc:View controllerName="repoio.console.controller.Quarantine"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" xmlns:t="sap.ui.table" xmlns:rm="sap.ui.table.rowmodes">
 	<!-- J10: Quarantine. Records the data quality step (Great Expectations) held on the dead-letter path: never dropped,
 	     never blocking the stream. A steward reprocesses them, corrects and reprocesses (recorded, optionally written back
 	     to the source), or asks for an exception or a discard, which a second steward approves. -->
@@ -87,11 +87,13 @@
 				</f:header>
 				<f:content>
 					<VBox renderType="Bare">
-					<Table id="qaTable" items="{view>/qa/rows}" mode="MultiSelect" selectionChange=".onSelectRows" fixedLayout="false" popinLayout="GridSmall"
-						class="repoioDenseTable repoioMdTable" noDataText="{i18n>qa.none}" sticky="ColumnHeaders,HeaderToolbar">
-						<headerToolbar>
+					<!-- A grid table (sap.ui.table): only the rows on screen are drawn, whatever the page size -->
+					<t:Table id="qaTable" rows="{view>/qa/rows}" selectionMode="MultiToggle" rowSelectionChange=".onSelectRows" cellClick=".onCellClick"
+						enableColumnReordering="false" rowActionCount="1" class="repoioGrid" ariaLabelledBy="qaTitle">
+						<t:noData><IllustratedMessage illustrationType="sapIllus-NoSearchResults" illustrationSize="Spot" title="{i18n>qa.none}" enableVerticalResponsiveness="true"/></t:noData>
+						<t:extension>
 							<OverflowToolbar style="Clear">
-								<Title text="{view>/qa/listTitle}" level="H2" visible="{= ${view>/qa/layout} === 'OneColumn' }"/>
+								<Title id="qaTitle" text="{view>/qa/listTitle}" level="H2" visible="{= ${view>/qa/layout} === 'OneColumn' }"/>
 								<ToolbarSpacer/>
 								<SearchField value="{view>/qa/f/q}" liveChange=".onSearch" search=".onSearch" placeholder="{i18n>qa.search}" width="14rem">
 									<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
@@ -99,37 +101,41 @@
 								<Button text="{view>/qa/byRuleText}" type="Transparent" visible="{= !!${view>/qa/byRuleText} }" press=".onReprocessRule"/>
 								<Button text="{view>/qa/batchText}" type="Emphasized" enabled="{= ${view>/qa/selCount} > 0 }" press=".onReprocessSelected"/>
 							</OverflowToolbar>
-						</headerToolbar>
-						<columns>
-							<Column><Text text="{i18n>qa.c.record}"/></Column>
-							<Column minScreenWidth="Tablet" demandPopin="true" visible="{= ${view>/qa/layout} === 'OneColumn' }"><Text text="{i18n>qa.c.rule}"/></Column>
-							<Column minScreenWidth="Tablet" demandPopin="true" visible="{= ${view>/qa/layout} === 'OneColumn' }"><Text text="{i18n>qa.c.value}"/></Column>
-							<Column minScreenWidth="Desktop" demandPopin="true" width="8rem" visible="{= ${view>/qa/layout} === 'OneColumn' }"><Text text="{i18n>qa.c.run}"/></Column>
-							<Column width="8rem"><Text text="{i18n>qa.c.status}"/></Column>
-						</columns>
-						<items>
-							<ColumnListItem type="Navigation" press=".onOpen" selected="{view>checked}" highlight="{view>highlight}" navigated="{view>navigated}">
-								<VBox renderType="Bare">
-									<Text text="{view>name}" class="repoioGrName"/>
-									<Text text="{view>src}" class="repoioUmMuted" visible="{= ${view>/qa/layout} === 'OneColumn' }"/>
-									<Text text="{view>short}" class="repoioUmMuted" visible="{= ${view>/qa/layout} !== 'OneColumn' }"/>
-								</VBox>
-								<VBox renderType="Bare">
-									<Text text="{view>ruleText}"/>
-									<Text text="{view>more}" class="repoioUmMuted" visible="{= !!${view>more} }"/>
-								</VBox>
-								<VBox renderType="Bare">
-									<Text text="{view>col}" class="repoioJrTech" textDirection="LTR"/>
-									<Text text="{view>value}" class="repoioMono repoioMdDiff" textDirection="LTR"/>
-								</VBox>
-								<Link text="{view>run}" press=".onRun"/>
-								<VBox renderType="Bare">
+						</t:extension>
+						<t:rowMode><rm:Fixed rowCount="{= Math.max(1, Math.min(${view>/qa/rows}.length, 15)) }" rowContentHeight="44"/></t:rowMode>
+						<t:rowSettingsTemplate><t:RowSettings highlight="{view>highlight}" navigated="{view>navigated}"/></t:rowSettingsTemplate>
+						<t:rowActionTemplate><t:RowAction><t:items><t:RowActionItem type="Navigation" press=".onRowNav"/></t:items></t:RowAction></t:rowActionTemplate>
+						<t:columns>
+							<t:Column minWidth="160"><Label text="{i18n>qa.c.record}" wrapping="false"/>
+								<t:template><VBox renderType="Bare">
+									<Text text="{view>name}" class="repoioGrName" wrapping="false"/>
+									<Text text="{view>src}" class="repoioUmMuted" wrapping="false" visible="{= ${view>/qa/layout} === 'OneColumn' }"/>
+									<Text text="{view>short}" class="repoioUmMuted" wrapping="false" visible="{= ${view>/qa/layout} !== 'OneColumn' }"/>
+								</VBox></t:template>
+							</t:Column>
+							<t:Column width="12rem" visible="{= ${view>/qa/layout} === 'OneColumn' }"><Label text="{i18n>qa.c.rule}" wrapping="false"/>
+								<t:template><VBox renderType="Bare">
+									<Text text="{view>ruleText}" wrapping="false"/>
+									<Text text="{view>more}" class="repoioUmMuted" wrapping="false" visible="{= !!${view>more} }"/>
+								</VBox></t:template>
+							</t:Column>
+							<t:Column width="12rem" visible="{= ${view>/qa/layout} === 'OneColumn' }"><Label text="{i18n>qa.c.value}" wrapping="false"/>
+								<t:template><VBox renderType="Bare">
+									<Text text="{view>col}" class="repoioJrTech" textDirection="LTR" wrapping="false"/>
+									<Text text="{view>value}" class="repoioMono repoioMdDiff" textDirection="LTR" wrapping="false"/>
+								</VBox></t:template>
+							</t:Column>
+							<t:Column width="8rem" visible="{= ${view>/qa/layout} === 'OneColumn' }"><Label text="{i18n>qa.c.run}" wrapping="false"/>
+								<t:template><Link text="{view>run}" press=".onRun"/></t:template>
+							</t:Column>
+							<t:Column width="9rem"><Label text="{i18n>qa.c.status}" wrapping="false"/>
+								<t:template><VBox renderType="Bare">
 									<ObjectStatus text="{view>statusShort}" tooltip="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/>
-									<Text text="{view>held}" class="repoioUmMuted" textDirection="LTR" visible="{= ${view>/qa/layout} === 'OneColumn' }"/>
-								</VBox>
-							</ColumnListItem>
-						</items>
-					</Table>
+									<Text text="{view>held}" class="repoioUmMuted" textDirection="LTR" wrapping="false" visible="{= ${view>/qa/layout} === 'OneColumn' }"/>
+								</VBox></t:template>
+							</t:Column>
+						</t:columns>
+					</t:Table>
 					<rc:Pager total="{view>/qa/count}" page="{view>/qa/page}" pageSize="{view>/qa/size}" change=".onPage"/>
 					</VBox>
 				</f:content>
