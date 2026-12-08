@@ -34,7 +34,10 @@ jobs:
       - run: cd ingestion && pip install -e . && python -m compileall -q src
       - name: push ingest tests
         run: cd ingestion/fastapi && pip install -e ".[dev]" && python -m pytest -q tests
-      - name: mastering pipeline tests (GE, Splink)
+      # Spark 4 in the mastering tests: Java 17 as in the stream image (newer runners default to a JDK Hadoop refuses)
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: mastering pipeline tests (GE, Splink, Spark)
         run: |
           python -m venv /tmp/stream && /tmp/stream/bin/pip install -q -r repoio-stream/requirements.lock pytest==8.3.5
           cd repoio-stream && PYTHONPATH=python /tmp/stream/bin/python -m pytest -q python/tests
