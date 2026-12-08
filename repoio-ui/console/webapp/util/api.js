@@ -3,6 +3,7 @@ sap.ui.define([], function () {
 	/* The console's only way to the backend: same-origin calls through nginx, /api → repoio-service and
 	   /ingest → repoio-ingest. The session is the HttpOnly cookie (ADR-0026). Errors are problem+json; the promise
 	   rejects with { status, code, detail, errors } so a page can show what the API said. */
+	var INFLIGHT = {};
 	function call(method, path, body, headers) {
 		var isForm = (typeof FormData !== "undefined" && body instanceof FormData) || (typeof Blob !== "undefined" && body instanceof Blob),
 			h = Object.assign({ "Accept": "application/json" }, headers || {});
@@ -36,7 +37,15 @@ sap.ui.define([], function () {
 		return a.length ? "?" + a.join("&") : "";
 	}
 	return {
-		get: function (path, params) { return call("GET", path + q(params)).then(function (r) { return r.body; }); },
+		/* Two reads of the same URL at the same time share one request (the console's models start together and read
+		   some lists more than once: 51 requests at start, 20 of them twice) */
+		get: function (path, params) {
+			var url = path + q(params);
+			if (!INFLIGHT[url]) {
+				INFLIGHT[url] = call("GET", url).then(function (r) { delete INFLIGHT[url]; return r.body; }, function (e) { delete INFLIGHT[url]; throw e; });
+			}
+			return INFLIGHT[url];
+		},
 		getWithTag: function (path) { return call("GET", path); },
 		/* A file as the raw request body (users import): the content type tells the API how to read it. */
 		upload: function (path, file) {

@@ -267,7 +267,9 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 		},
 		golden: function () {
 			return Promise.all([C.getModel("data").dataLoaded(), C.getModel("requests").dataLoaded()]).then(function () {
+				// a domain without a repository has no golden records to read
 				return Promise.all(DOMAINS.map(function (d) {
+					if (!repoName(d)) { return null; }
 					return api.get("api/v1/goldenRecords/" + d, { limit: 500 }).then(function (r) { return r; }).catch(function () { return null; });
 				}));
 			}).then(function (lists) {
@@ -387,8 +389,11 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 			}).catch(function () { setData("runs", { runs: [], jobs: jobs([], []) }); });
 		},
 		stewardship: function () {
-			return session().then(function (m) {
+			return Promise.all([session(), C.getModel("data").dataLoaded()]).then(function (a) {
+				var m = a[0];
 				return Promise.all(DOMAINS.map(function (d) {
+					// a domain without a repository has no review queue
+					if (!repoName(d)) { return [{ items: [], total: 0 }, { items: [], total: 0 }]; }
 					return Promise.all([api.get("api/v1/stewardship/" + d + "/pairs").catch(function () { return { items: [] }; }),
 						api.get("api/v1/stewardship/" + d + "/quarantine", { limit: QPAGE }).catch(function () { return { items: [] }; })]);
 				})).then(function (r) {
