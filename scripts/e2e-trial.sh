@@ -285,4 +285,14 @@ F=$(maint_line | grep -o '[0-9]*->[0-9]*'); [ "${F#*->}" -le "${F%->*}" ] || { e
 [ "$(sql "SELECT count(*) FROM lake.golden.customer")" -ge 1 ] || { echo "FAILED: golden records unreadable after maintenance"; exit 1; }
 echo "   ok: staged files $F, every table maintained, golden records still read"
 
+echo "19. Lake reads come from the cache while the tables are unchanged, and never older than the tables (openspec/changes/lake-read-cache)"
+stats_total() { curl -sS --fail-with-body -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer/stats" | python3 -c 'import json,sys; print(json.load(sys.stdin)["total"])'; }
+same_total() { [ "$(stats_total)" = "$(sql "SELECT count(*) FROM lake.golden.customer")" ]; }
+wait_for "the stats total to match the golden table" 30 same_total
+curl -sS --fail-with-body -b "$JAR/c" -o /dev/null "$BASE/api/v1/goldenRecords/customer/stats"
+H=$(curl -sS --fail-with-body -b "$JAR/c" -D - -o /dev/null "$BASE/api/v1/goldenRecords/customer/stats" | tr -d '\r' | grep -i '^server-timing:')
+echo "   $H"
+case "$H" in *cache\;desc=*) ;; *) echo "FAILED: the second read was not answered from the cache"; exit 1;; esac
+echo "   ok: the stats total equals the golden table and a repeated read is a cache hit"
+
 echo "trial e2e OK"
