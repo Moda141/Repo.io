@@ -203,7 +203,7 @@
 								<rc:TokenCell values="{view>srcList}" itemsText="{i18n>gr.srcCount}" title="{i18n>gr.c.src}"/>
 							</t:template>
 						</t:Column>
-						<t:Column width="8rem" visible="{view>/gr/cols/quality}" hAlign="End">
+						<t:Column width="9.5rem" visible="{view>/gr/cols/quality}" hAlign="End">
 							<Label text="{i18n>gr.c.quality}" wrapping="false"/>
 							<t:template>
 								<GenericTag text="{i18n>tag.dq}" status="{view>qualityState}" design="StatusIconHidden" class="repoioKpiTag"><value><ObjectNumber number="{view>qualityText}" unit="%" state="{view>qualityState}" emphasized="false"/></value></GenericTag>
