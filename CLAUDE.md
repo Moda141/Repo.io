@@ -92,7 +92,7 @@ introduce a parallel technology without an approved ADR.
 | Query engines | Trino, Spark SQL |
 | Entity schemas | JSON Schema (OpenAPI 3.1) |
 | Frontend | **OpenUI5** (Apache 2.0 edition) |
-| Console shell | **sap.tnt.ToolPage + sap.tnt.ToolHeader + sap.tnt.SideNavigation (with search)** — theme **sap_horizon** (Morning Horizon, light; ADR-0010) |
+| Console shell | **sap.tnt.ToolPage + sap.tnt.ToolHeader + sap.tnt.SideNavigation (with search)** — theme **sap_fiori_3** (Quartz Light; ADR-0031, superseding ADR-0010) |
 | Entity matching | **Splink** |
 | Data quality | **Great Expectations** |
 | Decision optimisation | **Google OR-Tools** (CP-SAT) — cost-based thresholds, steward assignment, blocking selection, cluster resolution (ADR-0013); approval routing and delegate suggestions (ADR-0019) |
@@ -121,7 +121,7 @@ Explicit traps to avoid:
   designing a screen around a control, verify it ships in the OpenUI5
   distribution; if not, document the exception. The console shell is
   `sap.tnt` (ToolPage / ToolHeader / SideNavigation with search) on the
-  `sap_horizon` theme (ADR-0010) — verified to ship in OpenUI5; do not replace it
+  `sap_fiori_3` theme (Quartz Light, ADR-0031) — verified to ship in OpenUI5; do not replace it
   with a hand-built shell or a different theme.
 - **The Repo.io flow designer is the designer only; Flowable is the
   engine** (ADR-0002 replaced bpmn-js). Never execute workflow logic in
@@ -317,7 +317,7 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   change capture through Change Tracking; ADR-0009: user directory synced
   from Entra ID or SuccessFactors, roles on Department, Team or User
   (template authoring on users or teams only, never a department);
-  ADR-0010: console theme Morning Horizon, `sap_horizon`;
+  ADR-0010: console theme Morning Horizon, `sap_horizon` (superseded by ADR-0031);
   ADR-0011 (proposed): Splink matching is incremental, blocked on
   precomputed equality keys and measured against latency targets;
   ADR-0012: discussions in Feeds and the personal notification tray;
@@ -354,7 +354,8 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   attributes, their type and sensitivity are defined by the people who create
   repositories, start empty, and mask on the server; ADR-0029: four domains (customer,
   vendor, product, employee); ADR-0030: connections are created in the console, their
-  secrets in OpenBao (trial VM, Local Docker) or Azure Key Vault (production). Platform KPIs and their targets:
+  secrets in OpenBao (trial VM, Local Docker) or Azure Key Vault (production); ADR-0031: console theme Quartz Light,
+  `sap_fiori_3`, superseding ADR-0010. Platform KPIs and their targets:
   `docs/architecture/kpis.md`.
 - **Feature coverage:** every page and feature of the approved prototype
   has a row in `docs/feature-coverage.md` with its milestone; a
@@ -370,7 +371,7 @@ an honest "not verified" is acceptable; an unverified "done" is not.
 - **Brand:** `docs/brand/` is the brand reference (logo files, colours,
   typography) for presentations, documentation, exports and the console logo
   and favicon. Use its logo files, never a retyped wordmark; the console theme
-  stays `sap_horizon` (ADR-0010).
+  stays `sap_fiori_3` (Quartz Light, ADR-0031).
 - **Language:** code, comments, commit messages, specs and docs in English.
   The product UI must support Arabic RTL and English LTR as first-class
   directions.

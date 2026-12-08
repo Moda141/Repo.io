@@ -9,7 +9,7 @@
 The Repo.io console: the approved OpenUI5 prototype
 (`repoio-ui/design-reference/openui5-prototype`), page for page and pixel
 for pixel, fed by the platform's APIs instead of sample data. OpenUI5
-1.136 on `sap.tnt.ToolPage` with the `sap_horizon` theme (ADR-0010),
+1.136 on `sap.tnt.ToolPage` with the `sap_fiori_3` theme (Quartz Light, ADR-0031),
 Arabic RTL and English LTR.
 
 The console owns no business rule (CLAUDE.md rule 6): the APIs validate,

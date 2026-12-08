@@ -1,6 +1,6 @@
 # ADR-0010 — Console theme: Morning Horizon (sap_horizon)
 
-- Status: **accepted** (2026-11-16, Mohamed)
+- Status: **superseded** by ADR-0031 (Quartz Light, 2026-12-08); accepted 2026-11-16, Mohamed
 - Supersedes: the theme in CLAUDE.md §4 (`sap_fiori_3`, Quartz Light).
 - Amends:
   - CLAUDE.md §4 (technology table and traps) and §8 (decisions list);

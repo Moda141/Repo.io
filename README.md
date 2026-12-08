@@ -198,7 +198,7 @@ See [Built for production](https://moda141.github.io/Repo.io/architecture/produc
 Dropwizard 4 (Java 17) · FastAPI · Apache Kafka · Apache Spark Structured Streaming ·
 Apache Iceberg v3 · Trino · Splink · Great Expectations · Google OR-Tools ·
 Flowable · Apache Jena · OpenSearch · Apache Airflow 3.4 · Postgres 15 ·
-OpenUI5 (Morning Horizon) · MCP · Kubernetes and Helm ·
+OpenUI5 (Quartz Light) · MCP · Kubernetes and Helm ·
 Debezium · Apache Polaris · Open Policy Agent · Resilience4j · Azure Key Vault ·
 Istio (ambient).
 
