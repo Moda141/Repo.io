@@ -275,7 +275,7 @@ echo "   ok: after a restart no raw record was staged again"
 
 echo "18. Table maintenance compacts the stream's tables and the pipeline keeps working (openspec/changes/table-maintenance)"
 maint_line() { $COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -o 'maintenance staged.customer files [0-9]*->[0-9]*' | tail -1; }
-maint_ran() { [ -n "$(maint_line)" ]; }
+maint_ran() { $COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -q 'maintenance golden.customer_change_log '; }
 wait_for "the first maintenance run after the restart" 600 maint_ran
 $COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -o 'repoio: maintenance .*' | head -16
 $COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -q 'maintenance .* skipped' && { echo "FAILED: a table was skipped"; exit 1; }
