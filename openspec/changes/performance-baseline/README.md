@@ -50,7 +50,7 @@ S1 (record lookup ≤ 100 ms), S2 (duplicate check ≤ 1 s) and S8 (search ≤ 5
 4. **Reads side by side** (step 3, first part, from the first baseline: the slow screens waited for 4 to 7 Trino
    queries one after the other, e.g. pairs 636 ms in 4 queries, the golden list 487 ms in 7). A screen's page, its total
    and its filter-card counts are independent reads, so the golden list, golden stats, the match pairs, quarantine and
-   the source tables start them together on a bounded pool (`REPOIO_TRINO_PARALLEL`, default 8 threads for the whole
+   the source tables start them together on a bounded pool (`REPOIO_TRINO_PARALLEL`, default 32 threads for the whole
    service, so a burst of requests queues in the service instead of flooding Trino) and the request waits for the
    slowest. The results and their errors are the same as before. Server-Timing's `trino` is then the sum of the
    queries' durations, which can be longer than `app`.

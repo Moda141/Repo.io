@@ -24,7 +24,7 @@ public class GoldenStore {
   /**
    * Threads for the queries one request runs side by side (performance-baseline, step 3): a screen's page, its total and
    * its filter-card counts are independent reads, so the request waits for the slowest instead of their sum. Bounded, so
-   * a burst of requests queues here instead of flooding Trino (REPOIO_TRINO_PARALLEL, default 8).
+   * a burst of requests queues here instead of flooding Trino (REPOIO_TRINO_PARALLEL, default 32).
    */
   private static final java.util.concurrent.ExecutorService POOL = java.util.concurrent.Executors.newFixedThreadPool(
       parallelism(), r -> {
@@ -54,9 +54,9 @@ public class GoldenStore {
 
   static int parallelism() {
     try {
-      return Math.max(1, Integer.parseInt(System.getenv().getOrDefault("REPOIO_TRINO_PARALLEL", "8").trim()));
+      return Math.max(1, Integer.parseInt(System.getenv().getOrDefault("REPOIO_TRINO_PARALLEL", "32").trim()));
     } catch (NumberFormatException e) {
-      return 8;
+      return 32;
     }
   }
 
