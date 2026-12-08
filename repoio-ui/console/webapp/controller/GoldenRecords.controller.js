@@ -29,7 +29,7 @@ sap.ui.define([
 
 	var FILTERS = ["status", "id", "name", "src", "quality"],
 		DEFAULT_SHOW = { status: true, id: true, name: true, src: false, quality: false },
-		COLS = ["src", "quality", "rating", "status", "changed"],
+		COLS = ["image", "src", "quality", "rating", "status", "changed"],
 		// keys the golden API adds to every record (not the model's attributes)
 		SYSTEM = ["masterId", "sourceKeys", "qualityScore", "status", "changedAt", "createdAt", "masked", "version", "address"],
 		ATTR_COLS = 6, ATTR_FILTERS = 3,
@@ -299,11 +299,14 @@ sap.ui.define([
 			this._count = res.total;
 			vm.setProperty("/gr/page", page);
 			vm.setProperty("/gr/count", res.total);
-			var sens = this._sens(), stKey = function (r) { return OPEN[r.id] ? "openCr" : r.lifecycle === "Absent" ? "absent" : r.status; };
+			var domainIcon = vm.getProperty("/gr/domainIcon") || "sap-icon://database", sens = this._sens(), stKey = function (r) { return OPEN[r.id] ? "openCr" : r.lifecycle === "Absent" ? "absent" : r.status; };
 			this.putRows("/gr/rows", rows.map(function (r) {
 				return { id: r.id, name: ctx.ar ? r.name : (r.nameEn || r.name), changed: r.changed, changedBy: r.changedBy,
 					// the record's values of the repository's attributes, in the order of the columns
 					v: cols.map(function (a) { return that._val(r, a.name) || "—"; }),
+					// Fiori list report: an icon per record and a bar for what needs attention (open request, review, no source holds it)
+					icon: ST[stKey(r)][1] || domainIcon, color: "Accent6",
+					hl: { openCr: "Information", review: "Warning", absent: "Error" }[stKey(r)] || (typeof r.quality === "number" && r.quality < 80 ? "Warning" : "None"),
 					stars: r.rating ? r.rating.stars : 0, rating: r.rating, ratingTip: r.rating ? that.text("rt.tip", [r.rating.stars, r.rating.score]) : "",
 					srcText: r.sources.map(function (s) { return that._srcName(s); }).join(" · "),
 					srcList: r.sources.map(function (s) { return that._srcName(s); }),
@@ -313,7 +316,7 @@ sap.ui.define([
 					crId: OPEN[r.id] ? OPEN[r.id].id : "", crTip: OPEN[r.id] ? that.text("cr.st." + OPEN[r.id].status) : "" };
 			}));
 			this._syncSelection();
-			vm.setProperty("/gr/countText", this.text("gr.count", [this.fmt.num(res.total)]));
+			vm.setProperty("/gr/countText", "(" + this.fmt.num(res.total) + ")");
 			var all = typeof fc.tabTotal === "number" ? fc.tabTotal : res.total, openN = fc.openCount || 0,
 				tn = function (k) { return that.fmt.num(k === "all" ? all : k === "openCr" ? openN : k === "unchanged" ? Math.max(0, all - openN) : 0); };
 			vm.setProperty("/gr/tabs", { all: this.text("gr.tab.all", [tn("all")]), unchanged: this.text("gr.tab.unchanged", [tn("unchanged")]),
