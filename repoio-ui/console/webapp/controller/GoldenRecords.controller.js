@@ -48,7 +48,7 @@ sap.ui.define([
 			var show = Object.assign({}, DEFAULT_SHOW, this.store("repoio-gr-show2") || {}), cols = this.store("repoio-gr-cols2") || {};
 			COLS.forEach(function (k) { if (cols[k] === undefined) { cols[k] = true; } });
 			this.viewModel().setProperty("/gr", { repo: "customer-master", domain: "customers", variant: "standard", f: EMPTY(), applied: EMPTY(), show: show, cols: cols,
-				page: 1, size: 25, sel: "", selIds: [], h: {}, kpis: [], state: "ok", filterMode: "compact", tab: "all" });
+				page: 1, size: 25, sel: "", selIds: [], h: {}, kpis: [], state: "ok", filterMode: "compact", tab: "all", layout: "OneColumn" });
 			// Charts follow the filter mode: drawn when the visual filters show
 			this.viewModel().attachPropertyChange(function (e) { if (e.getParameter("path") === "/gr/filterMode" || e.getParameter("path") === "filterMode") { this._charts(); } }, this);
 			this.router().getRoute("goldenRecords").attachPatternMatched(this._onMatched, this);
@@ -78,6 +78,8 @@ sap.ui.define([
 				vm.setProperty("/gr/repo", sRepo);
 				that._lists();
 				that._apply();
+				// ?record=: the record opens beside the list (second column)
+				if (q.record) { that._openRecord(sRepo, q.record); } else { that._recId = null; vm.setProperty("/gr/layout", "OneColumn"); that._buildColumns(); }
 			});
 		},
 		_ar: function () { return this.lang() === "ar"; },
@@ -187,7 +189,8 @@ sap.ui.define([
 					return c;
 				});
 			}
-			(this._attrColumns || []).forEach(function (c, i) { c.setVisible(shown ? shown.indexOf(c.data("attr")) > -1 : i < ATTR_COLS); });
+			var one = this.viewModel().getProperty("/gr/layout") === "OneColumn";
+			(this._attrColumns || []).forEach(function (c, i) { c.setVisible(one && (shown ? shown.indexOf(c.data("attr")) > -1 : i < ATTR_COLS)); });
 		},
 
 		/* value lists for the filter bar, column headers, repository choice and the page's state */
@@ -306,6 +309,7 @@ sap.ui.define([
 					v: cols.map(function (a) { return that._val(r, a.name) || "—"; }),
 					// Fiori list report: an icon per record and a bar for what needs attention (open request, review, no source holds it)
 					icon: ST[stKey(r)][1] || domainIcon, color: "Accent6",
+					navigated: r.id === that._recId,
 					hl: { openCr: "Information", review: "Warning", absent: "Error" }[stKey(r)] || (typeof r.quality === "number" && r.quality < 80 ? "Warning" : "None"),
 					stars: r.rating ? r.rating.stars : 0, rating: r.rating, ratingTip: r.rating ? that.text("rt.tip", [r.rating.stars, r.rating.score]) : "",
 					srcText: r.sources.map(function (s) { return that._srcName(s); }).join(" · "),
@@ -545,8 +549,32 @@ sap.ui.define([
 			dlg.open();
 		},
 		_go: function (id, sub) {
-			var repo = this.viewModel().getProperty("/gr/repo");
-			if (sub === "lineage") { this.router().navTo("goldenLineage", { repo: repo, id: id }); } else { this.router().navTo("goldenRecord", { repo: repo, id: id }); }
+			var vm = this.viewModel(), repo = vm.getProperty("/gr/repo");
+			if (sub === "lineage") { this.router().navTo("goldenLineage", { repo: repo, id: id }); return; }
+			this.router().navTo("goldenEntity", { domain: vm.getProperty("/gr/domain"), "?query": { repo: repo, record: id } }, !!this._recId);
+		},
+		/* ---------- the record beside the list (flexible column layout) ---------- */
+		_openRecord: function (repo, id) {
+			var vm = this.viewModel(), rec = this.byId("grRec");
+			this._recId = id;
+			if (vm.getProperty("/gr/layout") === "OneColumn") { vm.setProperty("/gr/layout", "TwoColumnsMidExpanded"); }
+			this._buildColumns();
+			if (rec) { rec.getController().showRecord(repo, id, this); }
+			// the row of the open record is marked in the list
+			var rows = vm.getProperty("/gr/rows") || [];
+			rows.forEach(function (r, i) { if (!!r.navigated !== (r.id === id)) { vm.setProperty("/gr/rows/" + i + "/navigated", r.id === id); } });
+		},
+		closeRecord: function () {
+			var vm = this.viewModel();
+			this.router().navTo("goldenEntity", { domain: vm.getProperty("/gr/domain"), "?query": { repo: vm.getProperty("/gr/repo") } }, true);
+		},
+		fullRecord: function () {
+			var vm = this.viewModel();
+			vm.setProperty("/gr/layout", vm.getProperty("/gr/layout") === "MidColumnFullScreen" ? "TwoColumnsMidExpanded" : "MidColumnFullScreen");
+		},
+		stepRecord: function (d) {
+			var rows = this._page || [], i = rows.map(function (r) { return r.id; }).indexOf(this._recId), nxt = rows[i + d];
+			if (nxt) { this._go(nxt.id); }
 		},
 		onOpen: function (oEvent) { this._go(oEvent.getSource().getBindingContext("view").getProperty("id")); },
 		onRating: function (oEvent) {

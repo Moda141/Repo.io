@@ -28,6 +28,14 @@ Status: approved by Mohamed in chat, 2026-12-08 ("كل ال page اللي بتع
    server; the first three show, Adapt Filters chooses. The two value cards of the visual filters are the first two
    attribute fields shown. Values are the API's, masked by the server where the reader may not see them (ADR-0022).
 
+4. Golden records as a Fiori list report (the product owner's reference image): the variant is the page title, Share
+   beside it; the filter fields end with a colon and Go follows them; the editing status is a filter, not tabs; the table
+   sits on a card with its count, Create, the record actions, the filter view switch, columns and export; an icon per
+   record, the master ID and the name in bold, a highlight for an open request, review, a record no source holds or low
+   quality. A record opens beside the list (flexible column layout, as quarantine): `golden/{domain}?repo=&record=`, with
+   previous / next, full screen and close in the record's title; the list keeps its first columns while a record is open.
+   The record's own address (`golden-records/{repo}/{id}`) opens the list with the record beside it.
+
 ## Acceptance
 
 - Every converted page opens without console errors; selection, row press and toolbar actions work; an empty list shows its

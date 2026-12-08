@@ -38,10 +38,24 @@ sap.ui.define([
 		onInit: function () {
 			this.viewModel().setProperty("/go", {});
 			this.viewModel().setProperty("/goShowProv", false);
+			// The record opens beside its list (GoldenRecords, flexible column layout); the record's own address opens the
+			// list with the record beside it
 			this.router().getRoute("goldenRecord").attachPatternMatched(this._onMatched, this);
 		},
+		/* The copy embedded in the list's second column: its host is the list's controller */
+		_isEmbedded: function () { return this.getView().getId().indexOf("--grRec") > -1; },
 		_onMatched: function (oEvent) {
-			var that = this, a = oEvent.getParameter("arguments"), oG = this.getOwnerComponent().getModel("golden"), oR = this.getOwnerComponent().getModel("rules");
+			if (this._isEmbedded()) { return; }
+			var a = oEvent.getParameter("arguments"), that = this;
+			this.data().dataLoaded().then(function () {
+				var r = (that.data().getProperty("/repos") || {})[a.repo], domain = r ? r.domainId : "customers";
+				that.router().navTo("goldenEntity", { domain: domain, "?query": { repo: a.repo, record: a.id } }, true);
+			});
+		},
+		/* Shows one record (called by the list when its row opens) */
+		showRecord: function (repo, id, host) {
+			var that = this, a = { repo: repo, id: id }, oG = this.getOwnerComponent().getModel("golden"), oR = this.getOwnerComponent().getModel("rules");
+			this._host = host;
 			this._repo = a.repo; this._id = a.id;
 			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null, this.getOwnerComponent().getModel("templates").dataLoaded(), this.getOwnerComponent().getModel("requests").dataLoaded(), this.getOwnerComponent().getModel("users").dataLoaded()]).then(function () {
 				// The record, its source records and change log from GET /api/v1/goldenRecords/{domain}/{masterId}
@@ -49,6 +63,7 @@ sap.ui.define([
 			}).then(function () {
 				that._g = oG.getData();
 				that._show();
+				that.viewModel().setProperty("/go/embedded", !!that._host);
 				var op = that.byId("op");
 				if (op.getSections().length) { op.setSelectedSection(op.getSections()[0]); }
 			});
@@ -101,6 +116,8 @@ sap.ui.define([
 
 		_show: function () {
 			var that = this, vm = this.viewModel(), rd = this._g.repos[this._repo], rec = rd && rd.rows.filter(function (r) { return r.id === that._id; })[0];
+			// a record the API did not answer for (gone, or not readable) shows as not found, never a half-built page
+			if (rec && !(rd.details || {})[rec.id]) { rec = null; }
 			if (!rec) { vm.setProperty("/go", { rec: { id: this._id, name: this.text("go.notFound") }, basic: [], basicMore: [], contact: [], address: [], typeFields: [],
 				sources: [], prov: [], rel: [], history: [], requests: [], dq: [], facet1: [], facet2: [] }); return; }
 			var d = rd.details[rec.id], P = {}, seg = ((this._model() || {}).segments || []).filter(function (s) { return s.key === rec.segment; })[0], repo = (this.data().getProperty("/repos") || {})[this._repo],
@@ -221,7 +238,10 @@ sap.ui.define([
 			oPop.openBy(oEvent.getSource());
 		},
 
-		onBackToList: function () { this.router().navTo("goldenRecords", { repo: this._repo }); },
+		onBackToList: function () { if (this._host) { this._host.closeRecord(); } else { this.router().navTo("goldenRecords", { repo: this._repo }); } },
+		onFull: function () { if (this._host) { this._host.fullRecord(); } },
+		onPrev: function () { if (this._host) { this._host.stepRecord(-1); } },
+		onNext: function () { if (this._host) { this._host.stepRecord(1); } },
 		onLineage: function () {
 			var s = this.byId("goLineage").getSelected();
 			this.router().navTo("goldenLineage", { repo: this._repo, id: this._id, "?query": s ? { col: s.node + "." + s.col } : {} });

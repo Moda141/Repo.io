@@ -35,6 +35,10 @@
 					<Button icon="sap-icon://action" type="Transparent" tooltip="{i18n>gr.share}" press=".onShare"/>
 				</uxap:actions>
 				<uxap:navigationActions>
+					<Button icon="sap-icon://navigation-up-arrow" type="Transparent" tooltip="{i18n>md.prev}" press=".onPrev" visible="{= !!${view>/go/embedded} }"/>
+					<Button icon="sap-icon://navigation-down-arrow" type="Transparent" tooltip="{i18n>md.next}" press=".onNext" visible="{= !!${view>/go/embedded} }"/>
+					<Button icon="{= ${view>/gr/layout} === 'MidColumnFullScreen' ? 'sap-icon://exit-full-screen' : 'sap-icon://full-screen' }" type="Transparent"
+						tooltip="{i18n>md.full}" press=".onFull" visible="{= !!${view>/go/embedded} }"/>
 					<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>go.close}" press=".onBackToList"/>
 				</uxap:navigationActions>
 			</uxap:ObjectPageDynamicHeaderTitle>

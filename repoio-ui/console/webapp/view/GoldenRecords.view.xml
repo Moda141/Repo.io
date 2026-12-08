@@ -5,6 +5,10 @@
 	     ADR-0001), Fiori list report: the variant as the title; compact filters (Adapt Filters and Go) or visual ones; editing
 	     status; then the records table whose columns follow the repository's model. Read only: a golden record changes only
 	     through a change request (J3). -->
+	<!-- A record opens beside the list (flexible column layout, as quarantine and match review): the list stays, the
+	     record's object page is the second column; full screen, previous / next and close in its title. -->
+	<f:FlexibleColumnLayout id="grFcl" autoFocus="false" layout="{view>/gr/layout}" class="repoioMdFcl">
+	<f:beginColumnPages>
 	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="true" headerPinned="false" class="repoioEdge repoioDq repoioGrList">
 		<f:title>
 			<f:DynamicPageTitle areaShrinkRatio="0.4:2:1.6">
@@ -171,12 +175,12 @@
 						</OverflowToolbar>
 					</t:extension>
 					<t:rowMode><rm:Fixed rowCount="{= ${view>/gr/rows}.length ? Math.min(${view>/gr/rows}.length, 15) : 4 }" rowContentHeight="44"/></t:rowMode>
-					<t:rowSettingsTemplate><t:RowSettings highlight="{view>hl}"/></t:rowSettingsTemplate>
+					<t:rowSettingsTemplate><t:RowSettings highlight="{view>hl}" navigated="{view>navigated}"/></t:rowSettingsTemplate>
 					<t:rowActionTemplate>
 						<t:RowAction><t:items><t:RowActionItem type="Navigation" press=".onRowNav"/></t:items></t:RowAction>
 					</t:rowActionTemplate>
 					<t:columns>
-						<t:Column width="4.5rem" hAlign="Center" visible="{view>/gr/cols/image}">
+						<t:Column width="4.5rem" hAlign="Center" visible="{= ${view>/gr/cols/image} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }">
 							<Label text="{i18n>gr.c.image}" wrapping="false"/>
 							<t:template>
 								<Avatar src="{view>icon}" displayShape="Square" displaySize="XS" backgroundColor="{view>color}" tooltip="{view>statusText}" class="repoioGrAvatar"/>
@@ -190,19 +194,19 @@
 							<Label text="{i18n>gr.f.name}" wrapping="false"/>
 							<t:template><Text text="{view>name}" class="repoioGrKey" wrapping="false" tooltip="{view>name}"/></t:template>
 						</t:Column>
-						<t:Column width="9rem" visible="{view>/gr/cols/src}">
+						<t:Column width="9rem" visible="{= ${view>/gr/cols/src} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }">
 							<Label text="{i18n>gr.c.src}" wrapping="false"/>
 							<t:template>
 								<rc:TokenCell values="{view>srcList}" itemsText="{i18n>gr.srcCount}" title="{i18n>gr.c.src}"/>
 							</t:template>
 						</t:Column>
-						<t:Column width="9.5rem" visible="{view>/gr/cols/quality}" hAlign="End">
+						<t:Column width="9.5rem" visible="{= ${view>/gr/cols/quality} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }" hAlign="End">
 							<Label text="{i18n>gr.c.quality}" wrapping="false"/>
 							<t:template>
 								<GenericTag text="{i18n>tag.dq}" status="{view>qualityState}" design="StatusIconHidden" class="repoioKpiTag"><value><ObjectNumber number="{view>qualityText}" unit="%" state="{view>qualityState}" emphasized="false"/></value></GenericTag>
 							</t:template>
 						</t:Column>
-						<t:Column width="9rem" visible="{view>/gr/cols/rating}">
+						<t:Column width="9rem" visible="{= ${view>/gr/cols/rating} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }">
 							<Label text="{i18n>gr.c.rating}" wrapping="false"/>
 							<t:template>
 								<HBox alignItems="Center" renderType="Bare" class="repoioRtCell">
@@ -211,7 +215,7 @@
 								</HBox>
 							</t:template>
 						</t:Column>
-						<t:Column width="10rem" visible="{view>/gr/cols/status}">
+						<t:Column width="10rem" visible="{= ${view>/gr/cols/status} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }">
 							<Label text="{i18n>gr.c.status}" wrapping="false"/>
 							<t:template>
 								<HBox renderType="Bare" alignItems="Center">
@@ -221,7 +225,7 @@
 								</HBox>
 							</t:template>
 						</t:Column>
-						<t:Column width="9rem" visible="{view>/gr/cols/changed}">
+						<t:Column width="9rem" visible="{= ${view>/gr/cols/changed} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }">
 							<Label text="{i18n>gr.c.changed}" wrapping="false"/>
 							<t:template>
 								<VBox renderType="Bare">
@@ -230,7 +234,7 @@
 								</VBox>
 							</t:template>
 						</t:Column>
-						<t:Column width="3.5rem" hAlign="Center">
+						<t:Column width="3.5rem" hAlign="Center" visible="{= ${view>/gr/layout} === 'OneColumn' }">
 							<Label text="" wrapping="false"/>
 							<t:template>
 								<Button icon="sap-icon://request" type="Transparent" tooltip="{i18n>go.request}" press=".onRowRequest" enabled="{= !${view>crId} }"/>
@@ -242,4 +246,9 @@
 			</VBox>
 		</f:content>
 	</f:DynamicPage>
+	</f:beginColumnPages>
+	<f:midColumnPages>
+		<mvc:XMLView id="grRec" viewName="repoio.console.view.GoldenRecord"/>
+	</f:midColumnPages>
+	</f:FlexibleColumnLayout>
 </mvc:View>
