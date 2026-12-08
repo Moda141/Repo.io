@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 import uuid
 from datetime import datetime, timezone
 
@@ -26,6 +27,10 @@ from .match import blocking_values, cluster, match_cols, score
 from .model import attributes, effective, extend, passes, to_record
 from .model import model_domain as typed_domain
 from .model import names as attribute_names
+from .maintenance import calls as maintenance_calls
+from .maintenance import due as maintenance_due
+from .maintenance import retain_until
+from .maintenance import tables as maintained_tables
 from .presence import absent_keys, golden_status
 from .restage import filter_sql, stage_stamp
 from .survivorship import changes, survive
@@ -559,10 +564,34 @@ ON l.source_key = e.source_key AND l.idempotency_key = e.idempotency_key AND e.s
     return n + (stage(s, d, st, chunk, loaded) if chunk else 0)
 
 
+def _count(s: SparkSession, table: str, meta: str) -> int:
+    return s.sql(f"SELECT count(*) AS n FROM lake.{table}.{meta}").collect()[0].n
+
+
+def maintain(s: SparkSession, name: str) -> None:
+    """Compacts the domain's tables and expires old snapshots (openspec/changes/table-maintenance), holding both locks
+    so no micro-batch commits meanwhile (the same order as a reprocess: raw, then golden)."""
+    min_files = int(ENV("REPOIO_MAINTENANCE_MIN_FILES", "20"))
+    until = retain_until(now(), float(ENV("REPOIO_SNAPSHOT_RETAIN_HOURS", "24")))
+    with RAW_LOCK, GOLDEN_LOCK:
+        for t in maintained_tables(name):
+            try:
+                f0, s0 = _count(s, t, "files"), _count(s, t, "snapshots")
+                for sql in maintenance_calls(t, f0, min_files, until):
+                    s.sql(sql).collect()
+                f1, s1 = _count(s, t, "files"), _count(s, t, "snapshots")
+                print(f"repoio: maintenance {t} files {f0}->{f1} snapshots {s0}->{s1}", flush=True)
+            except Exception as e:  # noqa: BLE001 - a table that fails is skipped; the next run tries again
+                print(f"repoio: maintenance {t} skipped: {str(e).splitlines()[0][:300]}", flush=True)
+
+
 def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
     """Starts a domain's queries once it has a repository or an ingest run, and re-merges raw when its model or flows
     change. Without a published model the records stay in raw."""
     started: set[str] = set()
+    t0, last_maint = time.monotonic(), None
+    every = float(ENV("REPOIO_MAINTENANCE_MINUTES", "60"))
+    first = float(ENV("REPOIO_MAINTENANCE_FIRST_MINUTES", "5"))
     while True:
         try:
             fresh = read_setup() if DB_DSN else {}
@@ -606,6 +635,10 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
                             n = reprocess(s, D[name], new)
                 if n is not None:
                     print(f"repoio: {name} model or flows changed; {n} raw records merged again", flush=True)
+        if started and maintenance_due(last_maint, time.monotonic(), t0, every, first):
+            for name in sorted(started):
+                maintain(s, name)
+            last_maint = time.monotonic()
         s.streams.awaitAnyTermination(timeout=20)
 
 

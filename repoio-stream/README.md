@@ -45,6 +45,7 @@ cd repoio-stream && PYTHONPATH=python pytest -q python/tests   # unit tests (nee
 | `REPOIO_ICEBERG_FORMAT_VERSION` | table format | `3` |
 | `REPOIO_SPARK_CORES`, `REPOIO_SPARK_MEMORY`, `REPOIO_MAX_OFFSETS`, `REPOIO_TRIGGER` | sizing | 2, 1536m, 20000, 10 s |
 | `REPOIO_STREAM_CPUS` (production compose) | CPU limit of the container | 3 |
+| `REPOIO_MAINTENANCE_MINUTES`, `REPOIO_MAINTENANCE_FIRST_MINUTES`, `REPOIO_MAINTENANCE_MIN_FILES`, `REPOIO_SNAPSHOT_RETAIN_HOURS` | Iceberg table maintenance (`openspec/changes/table-maintenance`): compaction past the file count, snapshot expiry | 60, 5, 20, 24 |
 
 After a model publish, a flow deploy or a restart, raw is merged again except the records already staged or held from
 the same raw version with the same `stage_stamp` (model configuration + flow mapping): a restart with the same model
@@ -52,4 +53,4 @@ and flows stages nothing, and flow filters run in Spark first (`openspec/changes
 
 ## Related specs
 
-`openspec/changes/lakehouse-foundation`, `openspec/changes/mdm-processing-m3`, `openspec/changes/stream-restart`, ADR-0011, ADR-0020, ADR-0027.
+`openspec/changes/lakehouse-foundation`, `openspec/changes/mdm-processing-m3`, `openspec/changes/stream-restart`, `openspec/changes/table-maintenance`, ADR-0011, ADR-0020, ADR-0027.

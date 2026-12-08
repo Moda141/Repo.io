@@ -273,4 +273,14 @@ merged_line
 [ "$(merged_line | grep -o '[0-9]*' | head -1)" = "0" ] || { echo "FAILED: a restart staged records again"; exit 1; }
 echo "   ok: after a restart no raw record was staged again"
 
+echo "18. Table maintenance compacts the stream's tables and the pipeline keeps working (openspec/changes/table-maintenance)"
+maint_line() { $COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -o 'maintenance staged.customer files [0-9]*->[0-9]*' | tail -1; }
+maint_ran() { [ -n "$(maint_line)" ]; }
+wait_for "the first maintenance run after the restart" 600 maint_ran
+$COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -o 'repoio: maintenance .*' | head -16
+$COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -q 'maintenance .* skipped' && { echo "FAILED: a table was skipped"; exit 1; }
+F=$(maint_line | grep -o '[0-9]*->[0-9]*'); [ "${F#*->}" -le "${F%->*}" ] || { echo "FAILED: staged has more files after maintenance"; exit 1; }
+[ "$(sql "SELECT count(*) FROM lake.golden.customer")" -ge 1 ] || { echo "FAILED: golden records unreadable after maintenance"; exit 1; }
+echo "   ok: staged files $F, every table maintained, golden records still read"
+
 echo "trial e2e OK"

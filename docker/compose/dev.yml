@@ -255,6 +255,9 @@ services:
       REPOIO_DB_DSN: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/repoio
       REPOIO_SPARK_MEMORY: ${REPOIO_SPARK_MEMORY:-1536m}
       REPOIO_SPARK_CORES: ${REPOIO_SPARK_CORES:-2}
+      # Iceberg table maintenance (openspec/changes/table-maintenance): the first run soon after start, then hourly
+      REPOIO_MAINTENANCE_FIRST_MINUTES: ${REPOIO_MAINTENANCE_FIRST_MINUTES:-5}
+      REPOIO_MAINTENANCE_MINUTES: ${REPOIO_MAINTENANCE_MINUTES:-60}
       REPOIO_DOMAINS: ${REPOIO_DOMAINS:-customer,vendor,product,employee}
       REPOIO_PIPELINE_CONFIG_DIR: /opt/repoio/config
     volumes: [streamstate:/var/lib/repoio-stream]
