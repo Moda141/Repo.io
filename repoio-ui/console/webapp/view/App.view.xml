@@ -47,7 +47,7 @@
 					tooltip="{view>/shell/backTip}" ariaLabel="{view>/shell/backTip}">
 					<layoutData><OverflowToolbarLayoutData priority="NeverOverflow"/></layoutData>
 				</Button>
-				<Image src="img/logo.svg" height="1.75rem" alt="repo.io" press=".onHome" class="repoioLogo" decorative="false"/>
+				<Image src="img/logo-on-dark.svg" height="1.75rem" alt="repo.io" press=".onHome" class="repoioLogo" decorative="false"/>
 				<!-- Global search (ADR-0014): results grouped by type open under the field as you type; everything stays in the
 				     search bar (no separate page). Press / to focus, ↓ to move into the results, Esc to close. -->
 				<SearchField id="navSearch" width="30rem" class="repoioNavSearch" placeholder="{i18n>shell.search}"
