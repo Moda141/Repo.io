@@ -20,6 +20,7 @@ import jakarta.ws.rs.core.SecurityContext;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -65,57 +66,70 @@ public class GoldenRecordResource {
     int off = Math.max(0, offset);
     Query query = new Query(d, q, status, clean(source), quality, clean(eq), clean(like), tab, clean(open));
     Where all = query.where(null);
-    ArrayNode rows = store.query(json(d), "SELECT " + cols(d, "") + ", " + SYSTEM_COLS + " FROM golden." + d.name()
+    // the page, its total and the filter cards are independent reads: run side by side (performance-baseline, step 3)
+    var rowsF = store.async(json(d), "SELECT " + cols(d, "") + ", " + SYSTEM_COLS + " FROM golden." + d.name()
         + all.sql + " ORDER BY changed_at DESC, master_id OFFSET " + off + " LIMIT " + lim, all.params.toArray());
-    ArrayNode total = store.query("SELECT count(*) AS n FROM golden." + d.name() + all.sql, all.params.toArray());
+    var totalF = store.async("SELECT count(*) AS n FROM golden." + d.name() + all.sql, all.params.toArray());
+    java.util.function.Consumer<ObjectNode> facets = clean(facet).isEmpty() ? o -> { } : facets(d, query, clean(facet));
     ObjectNode out = M.createObjectNode();
     out.put("domain", d.name());
+    ArrayNode total = GoldenStore.get(totalF);
     out.put("total", total.isEmpty() ? 0 : total.get(0).path("n").asLong());
     out.put("offset", off);
     ArrayNode items = out.putArray("items");
-    rows.forEach(r -> items.add(record(d, (ObjectNode) r, me(sc))));
-    if (!clean(facet).isEmpty()) {
-      facets(d, query, clean(facet), out);
-    }
+    GoldenStore.get(rowsF).forEach(r -> items.add(record(d, (ObjectNode) r, me(sc))));
+    facets.accept(out);
     return out;
   }
 
-  private void facets(Domains.Domain d, Query query, List<String> facet, ObjectNode out) {
-    ObjectNode f = out.putObject("facets");
+  /** Starts the filter-card counts; the returned step waits for them and writes them into the answer. */
+  private java.util.function.Consumer<ObjectNode> facets(Domains.Domain d, Query query, List<String> facet) {
+    Map<String, java.util.concurrent.CompletableFuture<ArrayNode>> perField = new java.util.LinkedHashMap<>();
     for (String name : facet) {
       Domains.Field field = query.fieldOrNull(name);  // a field the model does not have (or a sensitive one) has no card
       if (field == null) {
         continue;
       }
       Where w = query.where("eq:" + name);
-      ObjectNode counts = f.putObject(name);
-      store.query("SELECT CAST(" + field.column() + " AS varchar) AS k, count(*) AS n FROM golden." + d.name() + w.sql
-          + " GROUP BY 1 ORDER BY 2 DESC LIMIT 50", w.params.toArray())
-          .forEach(r -> counts.put(r.path("k").asText(""), r.path("n").asLong()));
+      perField.put(name, store.async("SELECT CAST(" + field.column() + " AS varchar) AS k, count(*) AS n FROM golden." + d.name() + w.sql
+          + " GROUP BY 1 ORDER BY 2 DESC LIMIT 50", w.params.toArray()));
     }
     Where ws = query.where("source");
-    ObjectNode bySource = out.putObject("bySource");
-    store.query("SELECT split_part(k, ':', 1) AS s, count(DISTINCT master_id) AS n FROM golden." + d.name()
-        + " CROSS JOIN UNNEST(source_keys) AS u(k)" + ws.sql + " GROUP BY 1", ws.params.toArray())
-        .forEach(r -> bySource.put(r.path("s").asText(), r.path("n").asLong()));
+    var sourceF = store.async("SELECT split_part(k, ':', 1) AS s, count(DISTINCT master_id) AS n FROM golden." + d.name()
+        + " CROSS JOIN UNNEST(source_keys) AS u(k)" + ws.sql + " GROUP BY 1", ws.params.toArray());
     Where wq = query.where("quality");
-    ObjectNode byQuality = out.putObject("byQuality");
-    store.query("SELECT CASE WHEN quality_score >= 0.9 THEN 'high' WHEN quality_score >= 0.8 THEN 'mid' ELSE 'low' END AS b, "
+    var qualityF = store.async("SELECT CASE WHEN quality_score >= 0.9 THEN 'high' WHEN quality_score >= 0.8 THEN 'mid' ELSE 'low' END AS b, "
         + "count(*) AS n FROM golden." + d.name() + wq.sql + (wq.sql.isEmpty() ? " WHERE" : " AND") + " quality_score IS NOT NULL GROUP BY 1",
-        wq.params.toArray()).forEach(r -> byQuality.put(r.path("b").asText(), r.path("n").asLong()));
+        wq.params.toArray());
     Where wt = query.where("tab");
-    ArrayNode all = store.query("SELECT count(*) AS n FROM golden." + d.name() + wt.sql, wt.params.toArray());
-    out.put("tabTotal", all.isEmpty() ? 0 : all.get(0).path("n").asLong());
-    if (query.open.isEmpty()) {
-      out.put("openCount", 0);
-    } else {
-      Where wo = query.where("tab");
-      List<Object> p = new ArrayList<>(wo.params);
+    var tabF = store.async("SELECT count(*) AS n FROM golden." + d.name() + wt.sql, wt.params.toArray());
+    java.util.concurrent.CompletableFuture<ArrayNode> openF = null;
+    if (!query.open.isEmpty()) {
+      List<Object> p = new ArrayList<>(wt.params);
       p.addAll(query.open);
-      ArrayNode n = store.query("SELECT count(*) AS n FROM golden." + d.name() + wo.sql + (wo.sql.isEmpty() ? " WHERE" : " AND")
+      openF = store.async("SELECT count(*) AS n FROM golden." + d.name() + wt.sql + (wt.sql.isEmpty() ? " WHERE" : " AND")
           + " master_id IN (" + marks(query.open.size()) + ")", p.toArray());
-      out.put("openCount", n.isEmpty() ? 0 : n.get(0).path("n").asLong());
     }
+    var open = openF;
+    return out -> {
+      ObjectNode f = out.putObject("facets");
+      perField.forEach((name, fut) -> {
+        ObjectNode counts = f.putObject(name);
+        GoldenStore.get(fut).forEach(r -> counts.put(r.path("k").asText(""), r.path("n").asLong()));
+      });
+      ObjectNode bySource = out.putObject("bySource");
+      GoldenStore.get(sourceF).forEach(r -> bySource.put(r.path("s").asText(), r.path("n").asLong()));
+      ObjectNode byQuality = out.putObject("byQuality");
+      GoldenStore.get(qualityF).forEach(r -> byQuality.put(r.path("b").asText(), r.path("n").asLong()));
+      ArrayNode all = GoldenStore.get(tabF);
+      out.put("tabTotal", all.isEmpty() ? 0 : all.get(0).path("n").asLong());
+      if (open == null) {
+        out.put("openCount", 0);
+      } else {
+        ArrayNode n = GoldenStore.get(open);
+        out.put("openCount", n.isEmpty() ? 0 : n.get(0).path("n").asLong());
+      }
+    };
   }
 
   private static List<String> clean(List<String> l) {
@@ -238,12 +252,16 @@ public class GoldenRecordResource {
     Domains.Domain d = attributes.golden(domain);
     String n = d.name();
     ObjectNode out = M.createObjectNode();
-    ArrayNode g = store.query("SELECT count(*) AS total, count_if(status = 'Active') AS active, "
+    var gF = store.async("SELECT count(*) AS total, count_if(status = 'Active') AS active, "
         + "count_if(status = 'Deactivated') AS deactivated, count_if(status = 'Absent') AS absent, avg(quality_score) AS avg_quality, "
         + "CAST(max(changed_at) AS varchar) AS last_change FROM golden." + n);
-    ArrayNode pairs = store.query("SELECT count_if(status = 'open') AS open_pairs, count(*) AS pairs FROM matched." + n + "_pairs");
-    ArrayNode q = store.query("SELECT count_if(status = 'open') AS quarantined FROM quarantine." + n);
-    ArrayNode raw = store.query("SELECT count(*) AS raw FROM raw." + n);
+    var pairsF = store.async("SELECT count_if(status = 'open') AS open_pairs, count(*) AS pairs FROM matched." + n + "_pairs");
+    var qF = store.async("SELECT count_if(status = 'open') AS quarantined FROM quarantine." + n);
+    var rawF = store.async("SELECT count(*) AS raw FROM raw." + n);
+    ArrayNode g = GoldenStore.get(gF);
+    ArrayNode pairs = GoldenStore.get(pairsF);
+    ArrayNode q = GoldenStore.get(qF);
+    ArrayNode raw = GoldenStore.get(rawF);
     JsonNode a = g.isEmpty() ? M.createObjectNode() : g.get(0);
     out.put("domain", n);
     out.put("total", a.path("total").asLong(0));

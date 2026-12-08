@@ -1,20 +1,23 @@
 package com.nahdetmisr.repoio.api;
 
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Where a request's time went (openspec/changes/performance-baseline): the whole request, and the part spent in Trino
  * queries and Airflow API calls, sent back as a Server-Timing header. Durations and counts only, never a value or a
- * query. One per request thread; a call outside a request is not counted.
+ * query. One per request; queries a request runs side by side (GoldenStore.async) add to it from their threads, so the
+ * trino part is the sum of their durations and can be longer than the request. A call outside a request is not counted.
  */
 public final class Timing {
   private static final ThreadLocal<Timing> CURRENT = new ThreadLocal<>();
 
   private final long start = System.nanoTime();
-  private long trinoNanos;
-  private int trinoCount;
-  private long airflowNanos;
-  private int airflowCount;
+  private final AtomicLong trinoNanos = new AtomicLong();
+  private final AtomicInteger trinoCount = new AtomicInteger();
+  private final AtomicLong airflowNanos = new AtomicLong();
+  private final AtomicInteger airflowCount = new AtomicInteger();
 
   public static void begin() {
     CURRENT.set(new Timing());
@@ -27,19 +30,43 @@ public final class Timing {
     return t;
   }
 
+  /** The current thread's request timing, to hand to a thread working for the same request; null outside a request. */
+  public static Timing current() {
+    return CURRENT.get();
+  }
+
+  /** Runs work on this thread counted to the given request timing (null: not counted). */
+  public static <T> T within(Timing t, java.util.function.Supplier<T> work) {
+    Timing before = CURRENT.get();
+    if (t == null) {
+      CURRENT.remove();
+    } else {
+      CURRENT.set(t);
+    }
+    try {
+      return work.get();
+    } finally {
+      if (before == null) {
+        CURRENT.remove();
+      } else {
+        CURRENT.set(before);
+      }
+    }
+  }
+
   public static void trino(long nanos) {
     Timing t = CURRENT.get();
     if (t != null) {
-      t.trinoNanos += nanos;
-      t.trinoCount++;
+      t.trinoNanos.addAndGet(nanos);
+      t.trinoCount.incrementAndGet();
     }
   }
 
   public static void airflow(long nanos) {
     Timing t = CURRENT.get();
     if (t != null) {
-      t.airflowNanos += nanos;
-      t.airflowCount++;
+      t.airflowNanos.addAndGet(nanos);
+      t.airflowCount.incrementAndGet();
     }
   }
 
@@ -50,6 +77,10 @@ public final class Timing {
 
   String header(long totalNanos) {
     StringBuilder b = new StringBuilder("app;dur=").append(ms(totalNanos));
+    long trinoNanos = this.trinoNanos.get();
+    int trinoCount = this.trinoCount.get();
+    long airflowNanos = this.airflowNanos.get();
+    int airflowCount = this.airflowCount.get();
     if (trinoCount > 0) {
       b.append(", trino;dur=").append(ms(trinoNanos)).append(";desc=\"").append(trinoCount)
           .append(trinoCount == 1 ? " query\"" : " queries\"");
@@ -64,10 +95,10 @@ public final class Timing {
   /** For tests: a timing with the given parts. */
   static Timing of(long trinoNanos, int trinoCount, long airflowNanos, int airflowCount) {
     Timing t = new Timing();
-    t.trinoNanos = trinoNanos;
-    t.trinoCount = trinoCount;
-    t.airflowNanos = airflowNanos;
-    t.airflowCount = airflowCount;
+    t.trinoNanos.set(trinoNanos);
+    t.trinoCount.set(trinoCount);
+    t.airflowNanos.set(airflowNanos);
+    t.airflowCount.set(airflowCount);
     return t;
   }
 

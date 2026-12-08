@@ -3,6 +3,7 @@ package com.nahdetmisr.repoio.modeling;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nahdetmisr.repoio.api.ProblemException;
 import com.nahdetmisr.repoio.auth.Role;
@@ -126,6 +127,9 @@ public class ModelingResource {
   @Path("/domains/{domain}/source-tables")
   public List<SourceTable> sourceTables(@PathParam("domain") String domain) {
     domain(domain);
+    // the raw table's counts run in Trino while the control-plane reads below run (performance-baseline)
+    var countsF = lake.configured() ? lake.async("SELECT source_system, count(DISTINCT source_key) AS records, count(*) AS row_count, "
+        + "CAST(max(received_at) AS varchar) AS last_received FROM raw." + domain + " GROUP BY source_system") : null;
     Map<String, List<SourceField>> fields = new java.util.TreeMap<>();
     sourceFields(domain, null).forEach(f -> fields.computeIfAbsent(f.sourceSystem(), k -> new ArrayList<>()).add(f));
     // deployed mappings: source field → repository.attribute, and the sensitivity of that attribute
@@ -156,15 +160,18 @@ public class ModelingResource {
     Set<String> systems = new java.util.TreeSet<>(fields.keySet());
     systems.addAll(runs.keySet());
     Map<String, JsonNode> counts = new LinkedHashMap<>();
-    if (lake.configured()) {
+    if (countsF != null) {
       try {
-        lake.query("SELECT source_system, count(DISTINCT source_key) AS records, count(*) AS row_count, CAST(max(received_at) AS varchar) AS last_received FROM raw."
-            + domain + " GROUP BY source_system").forEach(r -> counts.put(r.path("source_system").asText(), r));
+        com.nahdetmisr.repoio.golden.GoldenStore.get(countsF).forEach(r -> counts.put(r.path("source_system").asText(), r));
       } catch (RuntimeException e) {
         // no raw table yet: nothing has been ingested for this domain
       }
     }
     systems.addAll(counts.keySet());
+    // the latest records of every source system, profiled below: one read each, side by side
+    Map<String, java.util.concurrent.CompletableFuture<ArrayNode>> latest = new LinkedHashMap<>();
+    counts.keySet().forEach(sys -> latest.put(sys, lake.async("SELECT source_key, record FROM raw." + domain
+        + " WHERE source_system = ? ORDER BY received_at DESC LIMIT " + PROFILE, sys)));
     List<SourceTable> out = new ArrayList<>();
     for (String sys : systems) {
       JsonNode c = counts.get(sys);
@@ -176,8 +183,7 @@ public class ModelingResource {
       int profiled = 0;
       if (c != null) {
         try {
-          for (JsonNode r : lake.query("SELECT source_key, record FROM raw." + domain + " WHERE source_system = ? ORDER BY received_at DESC LIMIT "
-              + PROFILE, sys)) {
+          for (JsonNode r : com.nahdetmisr.repoio.golden.GoldenStore.get(latest.get(sys))) {
             JsonNode rec = r.path("record").isTextual() ? M.readTree(r.path("record").asText()) : r.path("record");
             profiled++;
             rec.fields().forEachRemaining(e -> {

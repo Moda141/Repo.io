@@ -25,4 +25,21 @@ class TimingTest {
     Timing.trino(3_000_000L);
     assertThat(Timing.end().header(10_000_000L)).isEqualTo("app;dur=10.0, trino;dur=5.0;desc=\"2 queries\"");
   }
+
+  @Test
+  void workOnAnotherThreadCountsToTheRequestItWasHandedFrom() throws Exception {
+    Timing.begin();
+    Timing t = Timing.current();
+    Thread w = new Thread(() -> Timing.within(t, () -> {
+      Timing.trino(4_000_000L);
+      return null;
+    }));
+    w.start();
+    w.join();
+    Timing.trino(1_000_000L);
+    assertThat(Timing.end().header(10_000_000L)).isEqualTo("app;dur=10.0, trino;dur=5.0;desc=\"2 queries\"");
+    // within leaves the worker thread as it found it
+    Timing.within(null, () -> null);
+    assertThat(Timing.current()).isNull();
+  }
 }

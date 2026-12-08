@@ -47,8 +47,18 @@ S1 (record lookup ≤ 100 ms), S2 (duplicate check ≤ 1 s) and S8 (search ≤ 5
    made up, labelled as synthetic, with a share of near duplicates and of records the default rules hold, for measuring
    at volume (1 M on the trial VM). It never runs in CI at that size and never uses customer data.
 
+4. **Reads side by side** (step 3, first part, from the first baseline: the slow screens waited for 4 to 7 Trino
+   queries one after the other, e.g. pairs 636 ms in 4 queries, the golden list 487 ms in 7). A screen's page, its total
+   and its filter-card counts are independent reads, so the golden list, golden stats, the match pairs, quarantine and
+   the source tables start them together on a bounded pool (`REPOIO_TRINO_PARALLEL`, default 8 threads for the whole
+   service, so a burst of requests queues in the service instead of flooding Trino) and the request waits for the
+   slowest. The results and their errors are the same as before. Server-Timing's `trino` is then the sum of the
+   queries' durations, which can be longer than `app`.
+
 ## Acceptance
 
 - A service response shows `Server-Timing: app;dur=…, trino;dur=…;desc="n queries"` (unit test of the header).
 - The trial e2e job prints the screen table and passes within the budget; `ui-perf.json` is uploaded.
 - `python3 scripts/synthetic-customers.py 1000` writes a CSV the upload dialog takes.
+- Step 3: the golden list, stats, pairs and quarantine reads in the CI table take about the slowest of their queries,
+  not their sum (`app` well under `trino` in Server-Timing); the e2e still passes.

@@ -80,10 +80,27 @@ public class StewardshipResource {
     Map<String, String> waiting = pending(d.name(), "pair");
     PairQuery pq = new PairQuery(status, bands, hiMin, midMin, ages, slaDays, pending, q, List.copyOf(waiting.keySet()));
     Filter all = pq.where(null);
-    ArrayNode rows = store.query("SELECT pair_id, left_uid, right_uid, match_probability, match_weight, decision, model_version, status, "
+    // the page, its total and the filter cards are independent reads: run side by side (performance-baseline)
+    var rowsF = store.async("SELECT pair_id, left_uid, right_uid, match_probability, match_weight, decision, model_version, status, "
         + "CAST(created_at AS varchar) AS created_at, decided_by, CAST(decided_at AS varchar) AS decided_at FROM matched." + d.name()
         + "_pairs" + all.where + " ORDER BY match_probability DESC, pair_id OFFSET " + Math.max(0, offset)
         + " LIMIT " + Math.max(1, Math.min(limit, 500)), all.params.toArray());
+    var totalF = store.async("SELECT count(*) AS n FROM matched." + d.name() + "_pairs" + all.where, all.params.toArray());
+    Filter nb = pq.where("band");
+    var bandF = store.async("SELECT " + pq.bandSql() + " AS k, count(*) AS n FROM matched." + d.name() + "_pairs" + nb.where + " GROUP BY 1",
+        withBand(pq, nb.params).toArray());
+    Filter na = pq.where("age");
+    var ageF = store.async("SELECT " + pq.ageSql() + " AS k, count(*) AS n FROM matched." + d.name() + "_pairs" + na.where + " GROUP BY 1",
+        withAge(pq, na.params).toArray());
+    java.util.concurrent.CompletableFuture<ArrayNode> pendF = null;
+    if (!waiting.isEmpty()) {
+      Filter np = pq.where("pending");
+      List<Object> pp = new ArrayList<>(np.params);
+      pp.addAll(waiting.keySet());
+      pendF = store.async("SELECT count(*) AS n FROM matched." + d.name() + "_pairs" + np.where + (np.where.isEmpty() ? " WHERE" : " AND")
+          + " pair_id IN (" + placeholders(waiting.size()) + ")", pp.toArray());
+    }
+    ArrayNode rows = GoldenStore.get(rowsF);
     List<String> keys = new ArrayList<>();
     List<String> masters = new ArrayList<>();
     rows.forEach(r -> List.of(r.path("left_uid").asText(), r.path("right_uid").asText()).forEach(u -> {
@@ -94,16 +111,16 @@ public class StewardshipResource {
       }
     }));
     Map<String, JsonNode> side = new HashMap<>();
-    if (!keys.isEmpty()) {
-      store.query("SELECT s.source_key, s.source_system, s." + name + " AS name, s.phone_key, s.quality_score, x.master_id FROM staged."
-              + d.name() + " s LEFT JOIN golden." + d.name() + "_xref x ON x.source_key = s.source_key WHERE s.source_key IN ("
-              + placeholders(keys.size()) + ")", keys.toArray())
-          .forEach(r -> side.put("n:" + r.path("source_key").asText(), r));
+    var keysF = keys.isEmpty() ? null : store.async("SELECT s.source_key, s.source_system, s." + name + " AS name, s.phone_key, s.quality_score, x.master_id FROM staged."
+        + d.name() + " s LEFT JOIN golden." + d.name() + "_xref x ON x.source_key = s.source_key WHERE s.source_key IN ("
+        + placeholders(keys.size()) + ")", keys.toArray());
+    var mastersF = masters.isEmpty() ? null : store.async("SELECT master_id, " + name + " AS name, phone_key, quality_score, status FROM golden."
+        + d.name() + " WHERE master_id IN (" + placeholders(masters.size()) + ")", masters.toArray());
+    if (keysF != null) {
+      GoldenStore.get(keysF).forEach(r -> side.put("n:" + r.path("source_key").asText(), r));
     }
-    if (!masters.isEmpty()) {
-      store.query("SELECT master_id, " + name + " AS name, phone_key, quality_score, status FROM golden." + d.name()
-          + " WHERE master_id IN (" + placeholders(masters.size()) + ")", masters.toArray())
-          .forEach(r -> side.put("g:" + r.path("master_id").asText(), r));
+    if (mastersF != null) {
+      GoldenStore.get(mastersF).forEach(r -> side.put("g:" + r.path("master_id").asText(), r));
     }
     ObjectNode out = M.createObjectNode();
     ArrayNode items = out.putArray("items");
@@ -119,24 +136,16 @@ public class StewardshipResource {
       p.set("left", sideOf(r.path("left_uid").asText(), side));
       p.set("right", sideOf(r.path("right_uid").asText(), side));
     });
-    ArrayNode t = store.query("SELECT count(*) AS n FROM matched." + d.name() + "_pairs" + all.where, all.params.toArray());
+    ArrayNode t = GoldenStore.get(totalF);
     out.put("total", t.isEmpty() ? 0 : t.get(0).path("n").asLong());
     out.put("offset", Math.max(0, offset));
-    Filter nb = pq.where("band");
     ObjectNode byBand = out.putObject("byBand");
-    store.query("SELECT " + pq.bandSql() + " AS k, count(*) AS n FROM matched." + d.name() + "_pairs" + nb.where + " GROUP BY 1",
-        withBand(pq, nb.params).toArray()).forEach(r -> byBand.put(r.path("k").asText(), r.path("n").asLong()));
-    Filter na = pq.where("age");
+    GoldenStore.get(bandF).forEach(r -> byBand.put(r.path("k").asText(), r.path("n").asLong()));
     ObjectNode byAge = out.putObject("byAge");
-    store.query("SELECT " + pq.ageSql() + " AS k, count(*) AS n FROM matched." + d.name() + "_pairs" + na.where + " GROUP BY 1",
-        withAge(pq, na.params).toArray()).forEach(r -> byAge.put(r.path("k").asText(), r.path("n").asLong()));
-    Filter np = pq.where("pending");
-    List<Object> pp = new ArrayList<>(np.params);
+    GoldenStore.get(ageF).forEach(r -> byAge.put(r.path("k").asText(), r.path("n").asLong()));
     long second = 0;
-    if (!waiting.isEmpty()) {
-      pp.addAll(waiting.keySet());
-      ArrayNode c = store.query("SELECT count(*) AS n FROM matched." + d.name() + "_pairs" + np.where + (np.where.isEmpty() ? " WHERE" : " AND")
-          + " pair_id IN (" + placeholders(waiting.size()) + ")", pp.toArray());
+    if (pendF != null) {
+      ArrayNode c = GoldenStore.get(pendF);
       second = c.isEmpty() ? 0 : c.get(0).path("n").asLong();
     }
     out.put("pendingCount", second);
@@ -250,15 +259,24 @@ public class StewardshipResource {
     // One page, filtered on the server; the counts per rule and per source apply the other filters (each card counts
     // what the other filters leave), and total applies all of them.
     Filter all = filter(d, status, rules, sources, q);
-    ArrayNode rows = store.query("SELECT source_key, source_system, source_id, batch_id, CAST(received_at AS varchar) AS received_at, "
+    // the page, its total and the two filter cards are independent reads: run side by side (performance-baseline)
+    var rowsF = store.async("SELECT source_key, source_system, source_id, batch_id, CAST(received_at AS varchar) AS received_at, "
         + d.nameColumn() + " AS name, json_format(CAST(dq_failures AS JSON)) AS dq_failures, quality_score, status, "
         + "CAST(resolved_at AS varchar) AS resolved_at, resolved_by FROM quarantine." + d.name() + all.where
         + " ORDER BY received_at DESC, source_key OFFSET " + Math.max(0, offset) + " LIMIT " + Math.max(1, Math.min(limit, 500)),
         all.params.toArray());
+    Filter noRule = filter(d, status, List.of(), sources, q);
+    var ruleF = store.async("SELECT COALESCE(element_at(dq_failures, 1), '') AS k, count(*) AS n FROM quarantine." + d.name() + noRule.where
+        + " GROUP BY 1", noRule.params.toArray());
+    Filter noSource = filter(d, status, rules, List.of(), q);
+    var sourceF = store.async("SELECT source_system AS k, count(*) AS n FROM quarantine." + d.name() + noSource.where + " GROUP BY 1",
+        noSource.params.toArray());
+    var totalF = store.async("SELECT count(*) AS n, CAST(min(received_at) AS varchar) AS oldest FROM quarantine." + d.name() + all.where,
+        all.params.toArray());
     Map<String, String> waiting = pending(d.name(), "quarantine");
     ObjectNode out = M.createObjectNode();
     ArrayNode items = out.putArray("items");
-    rows.forEach(r -> {
+    GoldenStore.get(rowsF).forEach(r -> {
       ObjectNode it = items.addObject();
       it.put("sourceKey", r.path("source_key").asText());
       it.put("sourceSystem", r.path("source_system").asText(null));
@@ -271,16 +289,11 @@ public class StewardshipResource {
       it.put("status", r.path("status").asText());
       it.put("pendingAction", waiting.get(r.path("source_key").asText()));
     });
-    Filter noRule = filter(d, status, List.of(), sources, q);
     ObjectNode byRule = out.putObject("byRule");
-    store.query("SELECT COALESCE(element_at(dq_failures, 1), '') AS k, count(*) AS n FROM quarantine." + d.name() + noRule.where
-        + " GROUP BY 1", noRule.params.toArray()).forEach(r -> byRule.put(r.path("k").asText(), r.path("n").asLong()));
-    Filter noSource = filter(d, status, rules, List.of(), q);
+    GoldenStore.get(ruleF).forEach(r -> byRule.put(r.path("k").asText(), r.path("n").asLong()));
     ObjectNode bySource = out.putObject("bySource");
-    store.query("SELECT source_system AS k, count(*) AS n FROM quarantine." + d.name() + noSource.where + " GROUP BY 1",
-        noSource.params.toArray()).forEach(r -> bySource.put(r.path("k").asText(), r.path("n").asLong()));
-    ArrayNode t = store.query("SELECT count(*) AS n, CAST(min(received_at) AS varchar) AS oldest FROM quarantine." + d.name() + all.where,
-        all.params.toArray());
+    GoldenStore.get(sourceF).forEach(r -> bySource.put(r.path("k").asText(), r.path("n").asLong()));
+    ArrayNode t = GoldenStore.get(totalF);
     out.put("total", t.isEmpty() ? 0 : t.get(0).path("n").asLong());
     out.put("oldest", t.isEmpty() ? null : t.get(0).path("oldest").asText(null));
     out.put("offset", Math.max(0, offset));

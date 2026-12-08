@@ -21,6 +21,17 @@ import java.util.Properties;
  */
 public class GoldenStore {
   private static final ObjectMapper M = new ObjectMapper();
+  /**
+   * Threads for the queries one request runs side by side (performance-baseline, step 3): a screen's page, its total and
+   * its filter-card counts are independent reads, so the request waits for the slowest instead of their sum. Bounded, so
+   * a burst of requests queues here instead of flooding Trino (REPOIO_TRINO_PARALLEL, default 8).
+   */
+  private static final java.util.concurrent.ExecutorService POOL = java.util.concurrent.Executors.newFixedThreadPool(
+      parallelism(), r -> {
+        Thread t = new Thread(r, "repoio-trino");
+        t.setDaemon(true);
+        return t;
+      });
   private final String url;
 
   public GoldenStore(String url) {
@@ -39,6 +50,37 @@ public class GoldenStore {
     Properties p = new Properties();
     p.setProperty("user", "repoio-service");
     return DriverManager.getConnection(url, p);
+  }
+
+  static int parallelism() {
+    try {
+      return Math.max(1, Integer.parseInt(System.getenv().getOrDefault("REPOIO_TRINO_PARALLEL", "8").trim()));
+    } catch (NumberFormatException e) {
+      return 8;
+    }
+  }
+
+  /** Starts a read-only query on the shared pool; {@link #get} waits for it. Counted to the calling request's Server-Timing. */
+  public java.util.concurrent.CompletableFuture<ArrayNode> async(String sql, Object... params) {
+    return async(java.util.Set.of("source_keys", "dq_failures"), sql, params);
+  }
+
+  public java.util.concurrent.CompletableFuture<ArrayNode> async(java.util.Set<String> json, String sql, Object... params) {
+    com.nahdetmisr.repoio.api.Timing t = com.nahdetmisr.repoio.api.Timing.current();
+    return java.util.concurrent.CompletableFuture.supplyAsync(
+        () -> com.nahdetmisr.repoio.api.Timing.within(t, () -> query(json, sql, params)), POOL);
+  }
+
+  /** The result of an async query; its error (e.g. the store did not answer) is thrown as if the query had run here. */
+  public static ArrayNode get(java.util.concurrent.CompletableFuture<ArrayNode> f) {
+    try {
+      return f.join();
+    } catch (java.util.concurrent.CompletionException e) {
+      if (e.getCause() instanceof RuntimeException r) {
+        throw r;
+      }
+      throw e;
+    }
   }
 
   public ArrayNode query(String sql, Object... params) {
