@@ -88,7 +88,7 @@
 							<!-- Column list laid out like Datasphere attributes: business and technical name, data type, semantic type, label column -->
 							<VBox class="repoioTbCard" renderType="Bare">
 								<t:Table rows="{view>/tb/columns}" selectionMode="None" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{i18n>lin.noColumns}">
-									<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/tb/columns}.length, 15)) }"/></t:rowMode>
+									<t:rowMode><trm:Fixed rowCount="{= ${view>/tb/columns}.length ? Math.min(${view>/tb/columns}.length, 15) : 4 }"/></t:rowMode>
 									<t:extension>
 										<OverflowToolbar style="Clear">
 											<ToolbarSpacer/>
@@ -154,7 +154,7 @@
 						<VBox renderType="Bare">
 							<VBox class="repoioTbCard" renderType="Bare">
 							<t:Table rows="{view>/tb/associations}" selectionMode="None" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{i18n>tb.noAssoc}">
-								<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/tb/associations}.length, 15)) }"/></t:rowMode>
+								<t:rowMode><trm:Fixed rowCount="{= ${view>/tb/associations}.length ? Math.min(${view>/tb/associations}.length, 15) : 4 }"/></t:rowMode>
 								<t:columns>
 									<t:Column minWidth="120">
 										<t:label><Label text="{i18n>tb.a.name}"/></t:label>
@@ -244,7 +244,7 @@
 						</VBox>
 						<VBox class="repoioTbCard" renderType="Bare">
 							<t:Table rows="{view>/tb/tests}" selectionMode="None" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{i18n>tbl.noTests}">
-								<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/tb/tests}.length, 15)) }" rowContentHeight="44"/></t:rowMode>
+								<t:rowMode><trm:Fixed rowCount="{= ${view>/tb/tests}.length ? Math.min(${view>/tb/tests}.length, 15) : 4 }" rowContentHeight="44"/></t:rowMode>
 								<t:extension>
 									<OverflowToolbar style="Clear">
 																			<Title text="{view>/tb/testsTitle}" level="H3" titleStyle="H5"/>
@@ -310,7 +310,7 @@
 						<VBox renderType="Bare">
 							<VBox class="repoioTbCard" renderType="Bare">
 							<t:Table rows="{view>/tb/deps}" selectionMode="None" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{i18n>tb.noDeps}">
-								<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/tb/deps}.length, 15)) }"/></t:rowMode>
+								<t:rowMode><trm:Fixed rowCount="{= ${view>/tb/deps}.length ? Math.min(${view>/tb/deps}.length, 15) : 4 }"/></t:rowMode>
 								<t:columns>
 									<t:Column minWidth="120">
 										<t:label><Label text="{i18n>repo.repository}"/></t:label>

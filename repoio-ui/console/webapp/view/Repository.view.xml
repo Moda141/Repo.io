@@ -112,7 +112,7 @@
 				<uxap:subSections>
 					<uxap:ObjectPageSubSection title="{view>/rp/attrsTab}" titleUppercase="false" showTitle="false">
 						<t:Table rows="{view>/rp/attrs}" selectionMode="None" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{i18n>rp.noAttrs}">
-							<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/rp/attrs}.length, 15)) }" rowContentHeight="46"/></t:rowMode>
+							<t:rowMode><trm:Fixed rowCount="{= ${view>/rp/attrs}.length ? Math.min(${view>/rp/attrs}.length, 15) : 4 }" rowContentHeight="46"/></t:rowMode>
 							<t:extension>
 								<OverflowToolbar style="Clear">
 																	<Title text="{view>/rp/attrsTitle}" level="H3" titleStyle="H5"/>
@@ -203,7 +203,7 @@
 							<MessageStrip text="{i18n>rp.ratingNote}" type="Information" showIcon="true" showCloseButton="true" class="sapUiSmallMarginBottom"
 								visible="{view>/rp/deployed}"/>
 							<t:Table rows="{view>/rp/golden}" selectionMode="MultiToggle" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{view>/rp/goldenEmpty}">
-								<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/rp/golden}.length, 15)) }" rowContentHeight="46"/></t:rowMode>
+								<t:rowMode><trm:Fixed rowCount="{= ${view>/rp/golden}.length ? Math.min(${view>/rp/golden}.length, 15) : 4 }" rowContentHeight="46"/></t:rowMode>
 								<t:extension>
 									<OverflowToolbar style="Clear">
 																			<Title text="{view>/rp/goldenTitle}" level="H3" titleStyle="H5"/>
@@ -285,7 +285,7 @@
 									<Button text="{i18n>cds.button}" icon="sap-icon://add" type="Transparent" press=".onAddSource"/>
 								</OverflowToolbar>
 							</t:extension>
-							<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/rp/sources}.length, 15)) }" rowContentHeight="46"/></t:rowMode>
+							<t:rowMode><trm:Fixed rowCount="{= ${view>/rp/sources}.length ? Math.min(${view>/rp/sources}.length, 15) : 4 }" rowContentHeight="46"/></t:rowMode>
 							<t:columns>
 								<t:Column minWidth="120">
 									<t:label><Label text="{i18n>repo.source}"/></t:label>
@@ -340,7 +340,7 @@
 				<uxap:subSections>
 					<uxap:ObjectPageSubSection title="{i18n>rp.sec.tables}" titleUppercase="false" showTitle="false">
 						<t:Table rows="{view>/rp/tables}" selectionMode="None" enableColumnReordering="true" class="repoioGrid repoioGridCard">
-							<t:rowMode><trm:Fixed rowCount="{= Math.max(1, Math.min(${view>/rp/tables}.length, 15)) }" rowContentHeight="46"/></t:rowMode>
+							<t:rowMode><trm:Fixed rowCount="{= ${view>/rp/tables}.length ? Math.min(${view>/rp/tables}.length, 15) : 4 }" rowContentHeight="46"/></t:rowMode>
 							<t:rowActionTemplate><t:RowAction><t:RowActionItem type="Navigation" press=".onTable"/></t:RowAction></t:rowActionTemplate>
 							<t:columns>
 								<t:Column minWidth="120">

@@ -154,7 +154,7 @@ sap.ui.define([
 				}
 			});
 		},
-		onOpen: function (oEvent) { this.router().navTo("dqTest", { id: oEvent.getSource().getBindingContext("view").getProperty("id") }); },
+		onOpen: function (oEvent) { this.router().navTo("dqTest", { id: this.rowContext(oEvent, "view").getProperty("id") }); },
 		onNewBuilder: function () { this.router().navTo("dqEdit", { id: "new", query: { mode: "builder" } }); },
 		onNewPython: function () { this.router().navTo("dqEdit", { id: "new", query: { mode: "python" } }); },
 		onAlerts: function () { this.router().navTo("dqAlerts"); }

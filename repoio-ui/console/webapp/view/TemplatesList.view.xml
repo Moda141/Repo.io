@@ -1,5 +1,5 @@
 <mvc:View controllerName="repoio.console.controller.TemplatesList"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%" xmlns:t="sap.ui.table">
 	<!-- J6 / ADR-0015: Template authoring, in the analytical list layout of Test cases: visual or compact filters, tabs by
 	     lifecycle, then the templates of the steward's granted domains. Opening one goes to the template studio. The list is
 	     what the templates API returns for the granted domains; author, approve and publish are separate RBAC actions. -->
@@ -105,9 +105,9 @@
 					</items>
 				</IconTabHeader>
 				<Text text="{tl>/tabHint}" class="repoioUmMuted repoioDqTabHint"/>
-				<Table id="tlTable" items="{tl>/rows}" mode="MultiSelect" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall"
-					class="repoioDenseTable" noDataText="{i18n>tl.none}" sticky="ColumnHeaders,HeaderToolbar">
-					<headerToolbar>
+				<rc:Grid id="tlTable" rows="{tl>/rows}" mode="MultiSelect" selectionChange=".onSelect" noDataText="{i18n>tl.none}" press=".onOpen" rowNav="true"
+					rowHeight="52">
+					<rc:extension>
 						<OverflowToolbar style="Clear">
 							<Title text="{tl>/title}" level="H2"/>
 							<ToolbarSpacer/>
@@ -118,43 +118,45 @@
 							<Button text="{i18n>ts.archive}" icon="sap-icon://inbox" type="Transparent" enabled="{tl>/can/archive}" press=".onArchive"/>
 							<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>tl.deleteDrafts}" enabled="{tl>/can/delete}" press=".onDelete"/>
 						</OverflowToolbar>
-					</headerToolbar>
-					<columns>
-						<Column><Text text="{i18n>tl.c.template}"/></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>tl.c.writes}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.type}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.vf.scope}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.c.status}"/></Column>
-					</columns>
-					<items>
-						<ColumnListItem type="Navigation" press=".onOpen" highlight="{tl>highlight}">
-							<VBox renderType="Bare">
+					</rc:extension>
+					<rc:rowSettingsTemplate><t:RowSettings highlight="{tl>highlight}"/></rc:rowSettingsTemplate>
+					<rc:columns>
+						<t:Column minWidth="220"><Label text="{i18n>tl.c.template}" wrapping="false"/>
+							<t:template><VBox renderType="Bare">
 								<Link text="{tl>name}" press=".onOpen" wrapping="true" class="repoioDqName"/>
 								<FlexBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioDqIdLine">
 									<Text text="{tl>id}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
 									<ObjectStatus text="{tl>versionText}" state="Information" class="repoioDqPyTag"/>
 									<ObjectStatus text="{tl>originText}" icon="sap-icon://add-product" state="Indication05" visible="{tl>isCustom}" class="repoioDqPyTag"/>
 								</FlexBox>
-							</VBox>
-							<HBox alignItems="Center" renderType="Bare">
+							</VBox></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>tl.c.writes}" wrapping="false"/>
+							<t:template><HBox alignItems="Center" renderType="Bare">
 								<core:Icon src="sap-icon://table-view" class="repoioExRowIcon" decorative="true"/>
 								<VBox renderType="Bare">
 									<Text text="{tl>sysText}" wrapping="false"/>
 									<Text text="{tl>whereSub}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
 								</VBox>
-							</HBox>
-							<HBox alignItems="Center" renderType="Bare">
+							</HBox></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>tl.c.type}" wrapping="false"/>
+							<t:template><HBox alignItems="Center" renderType="Bare">
 								<core:Icon src="{tl>typeIcon}" class="repoioExRowIcon" decorative="true"/>
 								<Text text="{tl>typeText}" wrapping="false"/>
-							</HBox>
-							<Text text="{tl>scopeText}" wrapping="false"/>
-							<VBox renderType="Bare">
+							</HBox></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>tl.vf.scope}" wrapping="false"/>
+							<t:template><Text text="{tl>scopeText}" wrapping="false"/></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>tl.c.status}" wrapping="false"/>
+							<t:template><VBox renderType="Bare">
 								<ObjectStatus text="{tl>statusText}" state="{tl>statusState}" icon="{tl>statusIcon}"/>
 								<Text text="{tl>draftText}" visible="{= !!${tl>draftText} }" class="repoioUmMuted repoioDqTh"/>
-							</VBox>
-						</ColumnListItem>
-					</items>
-				</Table>
+							</VBox></t:template>
+						</t:Column>
+					</rc:columns>
+				</rc:Grid>
 			</VBox>
 		</f:content>
 	</f:DynamicPage>

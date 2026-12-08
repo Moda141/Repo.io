@@ -1,5 +1,5 @@
 <mvc:View controllerName="repoio.console.controller.DqTests"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%" xmlns:t="sap.ui.table">
 	<!-- J10: Test cases. Analytical list layout (as Quarantine and Data jobs): visual or compact filters over the list of
 	     data quality tests (Great Expectations). Repository tests run in the stream on every batch and hold or flag
 	     records; source-table tests profile the source nightly and only warn. Tests are made in the visual builder or in
@@ -111,9 +111,9 @@
 					</items>
 				</IconTabHeader>
 				<Text text="{view>/dq/tabHint}" class="repoioUmMuted repoioDqTabHint"/>
-				<Table id="dqTable" items="{view>/dq/rows}" mode="MultiSelect" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall"
-					class="repoioDenseTable" noDataText="{i18n>dq.none}" sticky="ColumnHeaders,HeaderToolbar">
-					<headerToolbar>
+				<rc:Grid id="dqTable" rows="{view>/dq/rows}" mode="MultiSelect" selectionChange=".onSelect" noDataText="{i18n>dq.none}" press=".onOpen" rowNav="true"
+					rowHeight="52">
+					<rc:extension>
 						<OverflowToolbar style="Clear">
 							<Title text="{view>/dq/listTitle}" level="H2"/>
 							<ToolbarSpacer/>
@@ -124,53 +124,59 @@
 							<Button text="{view>/dq/toggleText}" icon="sap-icon://media-pause" type="Transparent" enabled="{view>/dq/canToggle}" press=".onToggle"/>
 							<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>dq.a.deleteDrafts}" enabled="{view>/dq/canDelete}" press=".onDelete"/>
 						</OverflowToolbar>
-					</headerToolbar>
-					<columns>
-						<Column><Text text="{i18n>dq.c.test}"/></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>dq.c.where}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>dq.c.check}"/></Column>
-						<Column minScreenWidth="1600px"><Text text="{i18n>dq.c.dim}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>dq.c.sev}"/></Column>
-						<Column hAlign="End"><Text text="{i18n>dq.c.result}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>dq.c.failed}"/></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true" hAlign="Center" width="7rem"><Text text="{i18n>dq.c.trend}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>dq.c.status}"/></Column>
-					</columns>
-					<items>
-						<ColumnListItem type="Navigation" press=".onOpen" highlight="{= ${view>result} === 'fail' ? 'Error' : ${view>result} === 'warn' ? 'Warning' : 'None' }">
-							<VBox renderType="Bare">
+					</rc:extension>
+					<rc:rowSettingsTemplate><t:RowSettings highlight="{= ${view>result} === 'fail' ? 'Error' : ${view>result} === 'warn' ? 'Warning' : 'None' }"/></rc:rowSettingsTemplate>
+					<rc:columns>
+						<t:Column minWidth="220"><Label text="{i18n>dq.c.test}" wrapping="false"/>
+							<t:template><VBox renderType="Bare">
 								<Link text="{view>name}" press=".onOpen" wrapping="true" class="repoioDqName"/>
 								<HBox alignItems="Center" renderType="Bare" class="repoioDqIdLine">
 									<Text text="{view>id}" class="repoioMono repoioUmMuted" textDirection="LTR"/>
 									<ObjectStatus text="Python" icon="sap-icon://syntax" state="Information" visible="{view>isPython}" class="repoioDqPyTag"/>
 								</HBox>
-							</VBox>
-							<HBox alignItems="Center" renderType="Bare">
+							</VBox></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>dq.c.where}" wrapping="false"/>
+							<t:template><HBox alignItems="Center" renderType="Bare">
 								<core:Icon src="{view>whereIcon}" class="repoioExRowIcon" decorative="true"/>
 								<VBox renderType="Bare">
 									<Text text="{view>whereText}" wrapping="false"/>
 									<Text text="{view>whereSub}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
 								</VBox>
-							</HBox>
-							<HBox alignItems="Center" renderType="Bare">
+							</HBox></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>dq.c.check}" wrapping="false"/>
+							<t:template><HBox alignItems="Center" renderType="Bare">
 								<core:Icon src="{view>checkIcon}" class="repoioExRowIcon" decorative="true"/>
 								<Text text="{view>checkText}" wrapping="false"/>
-							</HBox>
-							<Text text="{view>dimText}" wrapping="false"/>
-							<ObjectStatus text="{view>sevText}" state="{view>sevState}" icon="{view>sevIcon}"/>
-							<VBox renderType="Bare" alignItems="End">
+							</HBox></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>dq.c.dim}" wrapping="false"/>
+							<t:template><Text text="{view>dimText}" wrapping="false"/></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>dq.c.sev}" wrapping="false"/>
+							<t:template><ObjectStatus text="{view>sevText}" state="{view>sevState}" icon="{view>sevIcon}"/></t:template>
+						</t:Column>
+						<t:Column hAlign="End" minWidth="120"><Label text="{i18n>dq.c.result}" wrapping="false"/>
+							<t:template><VBox renderType="Bare" alignItems="End">
 								<ObjectStatus text="{view>resText}" state="{view>resState}" icon="{view>resIcon}" textDirection="LTR"/>
 								<Text text="{view>thText}" class="repoioUmMuted repoioDqTh"/>
-							</VBox>
-							<VBox renderType="Bare" alignItems="End">
+							</VBox></t:template>
+						</t:Column>
+						<t:Column hAlign="End" minWidth="120"><Label text="{i18n>dq.c.failed}" wrapping="false"/>
+							<t:template><VBox renderType="Bare" alignItems="End">
 								<Text text="{view>failedText}" textDirection="LTR"/>
 								<Text text="{view>checkedText}" class="repoioUmMuted repoioDqTh" visible="{= !!${view>checkedText} }"/>
-							</VBox>
-							<core:HTML content="{view>spark}" sanitizeContent="false" preferDOM="false"/>
-							<ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/>
-						</ColumnListItem>
-					</items>
-				</Table>
+							</VBox></t:template>
+						</t:Column>
+						<t:Column hAlign="Center" width="7rem"><Label text="{i18n>dq.c.trend}" wrapping="false"/>
+							<t:template><core:HTML content="{view>spark}" sanitizeContent="false" preferDOM="false"/></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>dq.c.status}" wrapping="false"/>
+							<t:template><ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/></t:template>
+						</t:Column>
+					</rc:columns>
+				</rc:Grid>
 				<rc:Pager total="{view>/dq/count}" page="{view>/dq/page}" pageSize="{view>/dq/size}" change=".onPage"/>
 			</VBox>
 		</f:content>

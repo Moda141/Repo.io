@@ -1,5 +1,5 @@
 <mvc:View controllerName="repoio.console.controller.WorkflowsList"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%" xmlns:t="sap.ui.table">
 	<!-- Workflows list (J7), laid out like the SAP Signavio Process Collaboration Hub in the Repo.io look: welcome header,
 	     the signed-in user's card with their roles, collection tabs, suggested workflows as cards with a diagram preview,
 	     and "All workflows" as a table. Actions keep the governance rules: drafts are deleted, published workflows retired. -->
@@ -84,22 +84,10 @@
 					<Button icon="sap-icon://locked" type="Transparent" tooltip="{i18n>wl.retire}" enabled="{view>/wl/canRetire}" press=".onRetire"/>
 					<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>common.delete}" enabled="{view>/wl/canDelete}" press=".onDelete"/>
 				</OverflowToolbar>
-				<Table id="wlTable" items="{view>/wl/rows}" mode="MultiSelect" selectionChange=".onSelect" sticky="ColumnHeaders"
-					class="repoioDenseTable" fixedLayout="false" noDataText="{i18n>wl.noData}" popinLayout="GridSmall">
-					<columns>
-						<Column><Text text="{i18n>hub.c.name}"/></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>domains.col.status}"/></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true" width="6rem"><Text text="{i18n>hub.c.type}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>hub.c.desc}"/></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>hub.c.role}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>wl.col.runs}"/></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true" hAlign="Center"><Text text="{i18n>domain.owner}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>dsp.changedOn}"/></Column>
-						<Column hAlign="End" width="2.5rem"><Text text="{i18n>cat.tab.fav}" class="sapUiInvisibleText"/></Column>
-					</columns>
-					<items>
-						<ColumnListItem>
-							<VBox renderType="Bare">
+				<rc:Grid id="wlTable" rows="{view>/wl/rows}" mode="MultiSelect" selectionChange=".onSelect" noDataText="{i18n>wl.noData}" rowHeight="52">
+					<rc:columns>
+						<t:Column minWidth="220"><Label text="{i18n>hub.c.name}" wrapping="false"/>
+							<t:template><VBox renderType="Bare">
 								<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioHubName">
 									<core:Icon src="sap-icon://process" class="repoioExRowIcon"/>
 									<Link text="{view>title}" press=".onOpen" wrapping="false"/>
@@ -110,27 +98,43 @@
 									<Text text="{view>id}" class="repoioMono repoioUmMuted" wrapping="false"/>
 									<ObjectStatus text="{view>wbText}" icon="sap-icon://upload-to-cloud" visible="{= !!${view>writeback} }" class="repoioHubWb"/>
 								</HBox>
-							</VBox>
-							<ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/>
-							<Text text="{i18n>hub.bpmn}"/>
-							<VBox renderType="Bare">
+							</VBox></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>domains.col.status}" wrapping="false"/>
+							<t:template><ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/></t:template>
+						</t:Column>
+						<t:Column width="6rem"><Label text="{i18n>hub.c.type}" wrapping="false"/>
+							<t:template><Text text="{i18n>hub.bpmn}"/></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>hub.c.desc}" wrapping="false"/>
+							<t:template><VBox renderType="Bare">
 								<Text text="{view>tplText}" wrapping="false"/>
 								<HBox alignItems="Center" renderType="Bare">
 									<core:Icon src="{view>domIcon}" class="repoioExRowIcon"/>
 									<Text text="{view>domText} · {view>stepsText}" class="repoioUmMuted" wrapping="false"/>
 								</HBox>
-							</VBox>
-							<HBox wrap="Wrap" renderType="Bare" items="{path: 'view>roles', templateShareable: false}" class="repoioHubRoles">
+							</VBox></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>hub.c.role}" wrapping="false"/>
+							<t:template><HBox wrap="Wrap" renderType="Bare" items="{path: 'view>roles', templateShareable: false}" class="repoioHubRoles">
 								<ObjectStatus text="{view>text}" state="Information" inverted="true" class="repoioHubRole"/>
-							</HBox>
-							<Text text="{view>runs}"/>
-							<rc:PersonLink name="{view>owner}"/>
-							<Text text="{view>changed}" wrapping="false" textDirection="LTR"/>
-							<Button icon="{= ${view>fav} ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }" type="Transparent"
-								tooltip="{= ${view>fav} ? ${i18n>cat.unfav} : ${i18n>cat.fav} }" press=".onFav" class="repoioCatStar"/>
-						</ColumnListItem>
-					</items>
-				</Table>
+							</HBox></t:template>
+						</t:Column>
+						<t:Column hAlign="End" minWidth="120"><Label text="{i18n>wl.col.runs}" wrapping="false"/>
+							<t:template><Text text="{view>runs}"/></t:template>
+						</t:Column>
+						<t:Column hAlign="Center" minWidth="120"><Label text="{i18n>domain.owner}" wrapping="false"/>
+							<t:template><rc:PersonLink name="{view>owner}"/></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>dsp.changedOn}" wrapping="false"/>
+							<t:template><Text text="{view>changed}" wrapping="false" textDirection="LTR"/></t:template>
+						</t:Column>
+						<t:Column hAlign="End" width="2.5rem"><Label text="{i18n>cat.tab.fav}" wrapping="false" class="sapUiInvisibleText"/>
+							<t:template><Button icon="{= ${view>fav} ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }" type="Transparent"
+								tooltip="{= ${view>fav} ? ${i18n>cat.unfav} : ${i18n>cat.fav} }" press=".onFav" class="repoioCatStar"/></t:template>
+						</t:Column>
+					</rc:columns>
+				</rc:Grid>
 				<rc:Pager total="{view>/wl/count}" page="{view>/wl/page}" pageSize="{view>/wl/size}" change=".onPage"/>
 			</VBox>
 		</VBox>

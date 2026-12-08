@@ -414,7 +414,7 @@ sap.ui.define([
 			MessageToast.show(this.text("jr.t.export", [this.fmt.num(rows.length)]));
 		},
 
-		_row: function (oEvent) { return oEvent.getSource().getBindingContext("view").getObject(); },
+		_row: function (oEvent) { return this.rowContext(oEvent, "view").getObject(); },
 
 		onOpenRun: function (oEvent) { this.router().navTo("jobRun", { runId: this._row(oEvent).id }); },
 

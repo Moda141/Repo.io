@@ -1,5 +1,5 @@
 <mvc:View controllerName="repoio.console.controller.UserManagement"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" xmlns:t="sap.ui.table">
 	<!-- J17 / ADR-0009: user management in the SAP IBP order — employees → business users → identity (Entra ID) → roles.
 	     The directory syncs from Entra ID or SuccessFactors (previewed before it applies); manual create / import is a labelled fallback.
 	     Roles sit on departments, teams or users and are inherited downward. Admin-only (administer users and roles); the API filters, not the UI. -->
@@ -65,9 +65,8 @@
 						<items>
 							<!-- Step 1: employees (Maintain Employees) -->
 							<IconTabFilter key="employees" text="{i18n>um.tab.employees}" count="{view>/um/nEmp}">
-								<Table id="empTable" items="{view>/um/emps}" mode="MultiSelect" selectionChange=".onEmpSelect" class="repoioDenseTable"
-									popinLayout="GridSmall" sticky="ColumnHeaders,HeaderToolbar" noDataText="{i18n>um.noData}">
-									<headerToolbar>
+								<rc:Grid id="empTable" rows="{view>/um/emps}" mode="MultiSelect" selectionChange=".onEmpSelect" noDataText="{i18n>um.noData}">
+									<rc:extension>
 										<OverflowToolbar>
 											<Title text="{view>/um/empTitle}" level="H2"/>
 											<ToolbarSpacer/>
@@ -93,46 +92,51 @@
 												</menu>
 											</MenuButton>
 										</OverflowToolbar>
-									</headerToolbar>
-									<columns>
-										<Column width="13rem"><Text text="{i18n>um.col.employee}"/></Column>
-										<Column width="5.5rem"><Text text="{i18n>um.col.empId}"/></Column>
-										<Column minScreenWidth="1680px"><Text text="{i18n>um.col.email}"/></Column>
-										<Column minScreenWidth="1360px"><Text text="{i18n>um.col.title}"/></Column>
-										<Column><Text text="{i18n>um.col.unit}" wrapping="false"/></Column>
-										<Column width="8.5rem"><Text text="{i18n>um.col.source}"/></Column>
-										<Column width="6.5rem" hAlign="Center"><Text text="{i18n>um.col.user}"/></Column>
-										<Column width="5.5rem" hAlign="End"><Text text="{i18n>api.col.actions}" class="sapUiInvisibleText"/></Column>
-									</columns>
-									<items>
-										<ColumnListItem>
-											<HBox alignItems="Center" renderType="Bare" class="repoioUmWho">
+									</rc:extension>
+									<rc:columns>
+										<t:Column width="13rem"><Label text="{i18n>um.col.employee}" wrapping="false"/>
+											<t:template><HBox alignItems="Center" renderType="Bare" class="repoioUmWho">
 												<Avatar displaySize="XS" initials="{view>initials}" fallbackIcon="sap-icon://person-placeholder" class="sapUiTinyMarginEnd"/>
 												<Text text="{view>nameText}" wrapping="false" class="repoioUmName"/>
-											</HBox>
-											<Text text="{view>id}" class="repoioMono"/>
-											<Text text="{view>email}" textDirection="LTR" wrapping="false" tooltip="{view>email}"/>
-											<Text text="{view>title}" wrapping="false" tooltip="{view>title}"/>
-											<Text text="{view>unitText}" wrapping="false" tooltip="{view>unitTip}"/>
-											<ObjectStatus text="{view>sourceText}" state="{view>sourceState}" icon="{view>sourceIcon}" tooltip="{view>sourceTip}"/>
-											<HBox justifyContent="Center">
+											</HBox></t:template>
+										</t:Column>
+										<t:Column width="5.5rem"><Label text="{i18n>um.col.empId}" wrapping="false"/>
+											<t:template><Text text="{view>id}" class="repoioMono"/></t:template>
+										</t:Column>
+										<t:Column minWidth="120"><Label text="{i18n>um.col.email}" wrapping="false"/>
+											<t:template><Text text="{view>email}" textDirection="LTR" wrapping="false" tooltip="{view>email}"/></t:template>
+										</t:Column>
+										<t:Column minWidth="120"><Label text="{i18n>um.col.title}" wrapping="false"/>
+											<t:template><Text text="{view>title}" wrapping="false" tooltip="{view>title}"/></t:template>
+										</t:Column>
+										<t:Column minWidth="120"><Label text="{i18n>um.col.unit}" wrapping="false"/>
+											<t:template><Text text="{view>unitText}" wrapping="false" tooltip="{view>unitTip}"/></t:template>
+										</t:Column>
+										<t:Column width="8.5rem"><Label text="{i18n>um.col.source}" wrapping="false"/>
+											<t:template><ObjectStatus text="{view>sourceText}" state="{view>sourceState}" icon="{view>sourceIcon}" tooltip="{view>sourceTip}"/></t:template>
+										</t:Column>
+										<t:Column width="6.5rem" hAlign="Center"><Label text="{i18n>um.col.user}" wrapping="false"/>
+											<t:template><HBox justifyContent="Center">
 												<Link text="{i18n>um.user.open}" press=".onOpenEmpUser" visible="{view>hasUser}"/>
 												<Text text="—" visible="{= !${view>hasUser} }" class="repoioUmMuted"/>
-											</HBox>
-											<HBox justifyContent="End">
+											</HBox></t:template>
+										</t:Column>
+										<t:Column width="5.5rem" hAlign="End"><Label text="{i18n>api.col.actions}" wrapping="false" class="sapUiInvisibleText"/>
+											<t:template><HBox justifyContent="End">
 												<Button icon="sap-icon://merge" type="Transparent" tooltip="{i18n>um.rs.btn}" press=".onResolve" visible="{view>flagged}"/>
 												<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>um.edit.btn}" press=".onEditEmp" visible="false"/>
-											</HBox>
-										</ColumnListItem>
-									</items>
-								</Table>
+											</HBox></t:template>
+										</t:Column>
+									</rc:columns>
+								</rc:Grid>
 								<rc:Pager change=".onEmpPage" total="{view>/um/empCount}" page="{view>/um/empPage}" pageSize="{view>/um/empSize}"/>
 							</IconTabFilter>
 
 							<!-- Steps 2–4: business users, their sign-in status and their roles -->
 							<IconTabFilter key="users" text="{i18n>um.tab.users}" count="{view>/um/nUsers}">
-								<Table id="userTable" items="{view>/um/users}" mode="MultiSelect" selectionChange=".onUserSelect" class="repoioDenseTable" popinLayout="GridSmall" sticky="ColumnHeaders,HeaderToolbar" noDataText="{i18n>um.noData}">
-									<headerToolbar>
+								<rc:Grid id="userTable" rows="{view>/um/users}" mode="MultiSelect" selectionChange=".onUserSelect" noDataText="{i18n>um.noData}" press=".onOpenUser"
+									rowNav="true">
+									<rc:extension>
 										<OverflowToolbar>
 											<Title text="{view>/um/userTitle}" level="H2"/>
 											<ToolbarSpacer/>
@@ -155,34 +159,37 @@
 											<Button text="{i18n>um.asg.upload}" icon="sap-icon://upload" type="Transparent" press=".onUploadAsg"/>
 											<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>um.export}" press=".onExport"/>
 										</OverflowToolbar>
-									</headerToolbar>
-									<columns>
-										<Column width="13rem"><Text text="{i18n>um.col.user}"/></Column>
-										<Column minScreenWidth="1680px"><Text text="{i18n>um.col.upn}"/></Column>
-										<Column width="11.5rem"><Text text="{i18n>um.col.status}"/></Column>
-										<Column><Text text="{i18n>um.col.unit}" wrapping="false"/></Column>
-										<Column width="8rem"><Text text="{i18n>um.col.roles}"/></Column>
-										<Column width="8rem" minScreenWidth="1360px"><Text text="{i18n>um.col.valid}"/></Column>
-										<Column width="7rem" minScreenWidth="1500px"><Text text="{i18n>um.col.lastSignIn}"/></Column>
-									</columns>
-									<items>
-										<ColumnListItem type="Navigation" press=".onOpenUser">
-											<HBox alignItems="Center" renderType="Bare" class="repoioUmWho">
+									</rc:extension>
+									<rc:columns>
+										<t:Column width="13rem"><Label text="{i18n>um.col.user}" wrapping="false"/>
+											<t:template><HBox alignItems="Center" renderType="Bare" class="repoioUmWho">
 												<Avatar displaySize="XS" initials="{view>initials}" fallbackIcon="sap-icon://person-placeholder" class="sapUiTinyMarginEnd"/>
 												<Link text="{view>nameText}" press=".onOpenUser" wrapping="false" class="repoioUmName"/>
-											</HBox>
-											<Text text="{view>upn}" textDirection="LTR" wrapping="false" tooltip="{view>upn}"/>
-											<ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}" tooltip="{view>statusTip}"/>
-											<Text text="{view>unitText}" wrapping="false" tooltip="{view>unitTip}"/>
-											<HBox alignItems="Center" renderType="Bare">
+											</HBox></t:template>
+										</t:Column>
+										<t:Column minWidth="120"><Label text="{i18n>um.col.upn}" wrapping="false"/>
+											<t:template><Text text="{view>upn}" textDirection="LTR" wrapping="false" tooltip="{view>upn}"/></t:template>
+										</t:Column>
+										<t:Column width="11.5rem"><Label text="{i18n>um.col.status}" wrapping="false"/>
+											<t:template><ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}" tooltip="{view>statusTip}"/></t:template>
+										</t:Column>
+										<t:Column minWidth="120"><Label text="{i18n>um.col.unit}" wrapping="false"/>
+											<t:template><Text text="{view>unitText}" wrapping="false" tooltip="{view>unitTip}"/></t:template>
+										</t:Column>
+										<t:Column width="8rem"><Label text="{i18n>um.col.roles}" wrapping="false"/>
+											<t:template><HBox alignItems="Center" renderType="Bare">
 												<Text text="{view>rolesText}" tooltip="{view>rolesTip}"/>
 												<core:Icon src="sap-icon://warning2" visible="{view>conflict}" tooltip="{view>conflictTip}" color="#e9730c" class="repoioUmSodIcon"/>
-											</HBox>
-											<ObjectStatus text="{view>validText}" state="{view>validState}"/>
-											<Text text="{view>lastText}" wrapping="false"/>
-										</ColumnListItem>
-									</items>
-								</Table>
+											</HBox></t:template>
+										</t:Column>
+										<t:Column width="8rem"><Label text="{i18n>um.col.valid}" wrapping="false"/>
+											<t:template><ObjectStatus text="{view>validText}" state="{view>validState}"/></t:template>
+										</t:Column>
+										<t:Column width="7rem"><Label text="{i18n>um.col.lastSignIn}" wrapping="false"/>
+											<t:template><Text text="{view>lastText}" wrapping="false"/></t:template>
+										</t:Column>
+									</rc:columns>
+								</rc:Grid>
 								<rc:Pager change=".onUserPage" total="{view>/um/userCount}" page="{view>/um/userPage}" pageSize="{view>/um/userSize}"/>
 							</IconTabFilter>
 

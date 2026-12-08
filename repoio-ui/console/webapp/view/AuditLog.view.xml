@@ -1,5 +1,5 @@
 <mvc:View controllerName="repoio.console.controller.AuditLog"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:form="sap.ui.layout.form" xmlns:rc="repoio.console.control">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:form="sap.ui.layout.form" xmlns:rc="repoio.console.control" xmlns:t="sap.ui.table">
 	<!-- Audit log (UX rule 4): the platform-wide, append-only trail — who, what, when, which version, before / after.
 	     Read-only for everyone; Admins (and auditors granted the view) see all areas, filtered server-side. The Feeds page is
 	     awareness; this is the forensic record. -->
@@ -17,9 +17,8 @@
 			<VBox renderType="Bare">
 				<!-- Fixed explanation: a hint line, not a MessageStrip (strips are for messages that change) -->
 				<HBox alignItems="Center" renderType="Bare" class="repoioHintLine"><core:Icon src="sap-icon://hint" decorative="true"/><Text text="{view>/au/retText}"/></HBox>
-				<Table id="auTable" items="{view>/au/rows}" class="repoioDenseTable" popinLayout="GridSmall" sticky="ColumnHeaders,HeaderToolbar"
-					growing="true" growingThreshold="25" growingScrollToLoad="true" noDataText="{i18n>au.none}">
-					<headerToolbar>
+				<rc:Grid id="auTable" rows="{view>/au/rows}" noDataText="{i18n>au.none}" press=".onOpen" rowNav="true">
+					<rc:extension>
 						<OverflowToolbar>
 							<Title text="{view>/au/title}" level="H2"/>
 							<ToolbarSpacer/>
@@ -42,34 +41,38 @@
 							<Button icon="sap-icon://clear-filter" type="Transparent" tooltip="{i18n>au.clear}" press=".onClear"/>
 							<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>au.export}" press=".onExport"/>
 						</OverflowToolbar>
-					</headerToolbar>
-					<columns>
-						<Column width="9.5rem"><Text text="{i18n>au.col.time}"/></Column>
-						<Column width="4.5rem" hAlign="Center"><Text text="{i18n>au.col.actor}"/></Column>
-						<Column width="9rem"><Text text="{i18n>au.col.area}"/></Column>
-						<Column width="8rem"><Text text="{i18n>au.col.action}"/></Column>
-						<Column><Text text="{i18n>au.col.what}"/></Column>
-						<Column minScreenWidth="1360px"><Text text="{i18n>au.col.object}"/></Column>
-						<Column width="5rem" hAlign="End" minScreenWidth="1500px"><Text text="{i18n>au.col.version}"/></Column>
-					</columns>
-					<items>
-						<ColumnListItem type="Navigation" press=".onOpen" highlight="{view>highlight}">
-							<Text text="{view>atText}" textDirection="LTR"/>
-							<HBox justifyContent="Center">
+					</rc:extension>
+					<rc:rowSettingsTemplate><t:RowSettings highlight="{view>highlight}"/></rc:rowSettingsTemplate>
+					<rc:columns>
+						<t:Column width="9.5rem"><Label text="{i18n>au.col.time}" wrapping="false"/>
+							<t:template><Text text="{view>atText}" textDirection="LTR"/></t:template>
+						</t:Column>
+						<t:Column width="4.5rem" hAlign="Center"><Label text="{i18n>au.col.actor}" wrapping="false"/>
+							<t:template><HBox justifyContent="Center">
 								<rc:PersonLink name="{view>actor}" visible="{view>person}"/>
 								<core:Icon src="{view>actorIcon}" tooltip="{view>actorText}" visible="{= !${view>person} }"/>
-							</HBox>
-							<ObjectStatus text="{view>areaText}" icon="{view>areaIcon}"/>
-							<ObjectStatus text="{view>actionText}" state="{view>actionState}"/>
-							<Text text="{view>text}" wrapping="false" tooltip="{view>text}"/>
-							<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine">
+							</HBox></t:template>
+						</t:Column>
+						<t:Column width="9rem"><Label text="{i18n>au.col.area}" wrapping="false"/>
+							<t:template><ObjectStatus text="{view>areaText}" icon="{view>areaIcon}"/></t:template>
+						</t:Column>
+						<t:Column width="8rem"><Label text="{i18n>au.col.action}" wrapping="false"/>
+							<t:template><ObjectStatus text="{view>actionText}" state="{view>actionState}"/></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>au.col.what}" wrapping="false"/>
+							<t:template><Text text="{view>text}" wrapping="false" tooltip="{view>text}"/></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>au.col.object}" wrapping="false"/>
+							<t:template><HBox alignItems="Center" renderType="Bare" class="repoioPersonLine">
 								<rc:PersonLink name="{view>objPerson}" showName="true" visible="{= !!${view>objPerson} }"/>
 								<Text text="{= ${view>objPerson} ? ${view>objRest} : ${view>objectText} }" wrapping="false" tooltip="{view>objectText}" class="repoioMono"/>
-							</HBox>
-							<Text text="{view>versionText}"/>
-						</ColumnListItem>
-					</items>
-				</Table>
+							</HBox></t:template>
+						</t:Column>
+						<t:Column width="5rem" hAlign="End"><Label text="{i18n>au.col.version}" wrapping="false"/>
+							<t:template><Text text="{view>versionText}"/></t:template>
+						</t:Column>
+					</rc:columns>
+				</rc:Grid>
 			</VBox>
 		</f:content>
 		<f:dependents>

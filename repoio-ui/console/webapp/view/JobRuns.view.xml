@@ -1,5 +1,5 @@
 <mvc:View controllerName="repoio.console.controller.JobRuns"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" xmlns:t="sap.ui.table">
 	<!-- J10: job runs on the analytical list layout (same as the J14 reports): variants, visual or compact
 	     filters in the header, a main chart with "view by", and the runs table. The folders panel (ADR-0005)
 	     sits beside the chart and table. Run details open the monitor page. -->
@@ -196,44 +196,50 @@
 						<Button icon="sap-icon://table-column" type="Transparent" tooltip="{i18n>jr.columns}" press=".onColumns"/>
 						<Button icon="sap-icon://download" type="Transparent" tooltip="{i18n>jr.a.exportCsv}" press=".onExport"/>
 					</OverflowToolbar>
-					<Table id="jrTable" contextualWidth="Auto" items="{view>/jr/rows}" class="repoioDenseTable repoioJrTable" popinLayout="GridSmall" sticky="ColumnHeaders"
-						noDataText="{i18n>jr.noData}">
-						<columns>
-							<Column width="10rem"><Text text="{i18n>jr.col.start}"/></Column>
-							<Column width="15rem"><Text text="{i18n>jr.col.job}"/></Column>
-							<Column visible="{view>/jr/cols/type}" minScreenWidth="Tablet" demandPopin="true" width="7.5rem"><Text text="{i18n>jr.col.type}"/></Column>
-							<Column visible="{view>/jr/cols/runAs}" minScreenWidth="Tablet" demandPopin="true" hAlign="Center" width="4.5rem"><Text text="{i18n>jr.col.runAs}"/></Column>
-							<Column visible="{view>/jr/cols/launched}" minScreenWidth="Desktop" demandPopin="false" width="6.5rem"><Text text="{i18n>jr.col.launched}"/></Column>
-							<Column visible="{view>/jr/cols/duration}" width="5.75rem"><Text text="{i18n>jr.col.duration}"/></Column>
-							<Column width="11.5rem"><Text text="{i18n>jr.col.status}"/></Column>
-							<Column visible="{view>/jr/cols/error}" minScreenWidth="Tablet" demandPopin="true" width="10.5rem"><Text text="{i18n>jr.col.error}"/></Column>
-							<Column visible="{view>/jr/cols/params}" minScreenWidth="Desktop" demandPopin="false"><Text text="{i18n>jr.col.params}"/></Column>
-							<Column hAlign="End" width="4.5rem"><Text text="{i18n>jr.col.actions}" class="sapUiInvisibleText"/></Column>
-						</columns>
-						<items>
-							<ColumnListItem type="Active" press=".onOpenRun" highlight="{view>highlight}">
-								<Link text="{view>startText}" press=".onOpenRun" wrapping="false"/>
-								<Link text="{view>title}" tooltip="{view>job}" press=".onOpenRun" wrapping="false"/>
-								<HBox alignItems="Center">
+					<rc:Grid id="jrTable" rows="{view>/jr/rows}" noDataText="{i18n>jr.noData}" press=".onOpenRun" rowHeight="52" class="repoioJrTable">
+						<rc:rowSettingsTemplate><t:RowSettings highlight="{view>highlight}"/></rc:rowSettingsTemplate>
+						<rc:columns>
+							<t:Column width="10rem"><Label text="{i18n>jr.col.start}" wrapping="false"/>
+								<t:template><Link text="{view>startText}" press=".onOpenRun" wrapping="false"/></t:template>
+							</t:Column>
+							<t:Column width="15rem"><Label text="{i18n>jr.col.job}" wrapping="false"/>
+								<t:template><Link text="{view>title}" tooltip="{view>job}" press=".onOpenRun" wrapping="false"/></t:template>
+							</t:Column>
+							<t:Column visible="{view>/jr/cols/type}" width="7.5rem"><Label text="{i18n>jr.col.type}" wrapping="false"/>
+								<t:template><HBox alignItems="Center">
 									<core:Icon src="{view>kindIcon}" class="repoioJrKindIcon" decorative="true"/>
 									<Text text="{view>kindText}"/>
-								</HBox>
-								<rc:PersonLink name="{view>runAs}"/>
-								<Text text="{view>launchedText}"/>
-								<HBox alignItems="Center">
+								</HBox></t:template>
+							</t:Column>
+							<t:Column visible="{view>/jr/cols/runAs}" hAlign="Center" width="4.5rem"><Label text="{i18n>jr.col.runAs}" wrapping="false"/>
+								<t:template><rc:PersonLink name="{view>runAs}"/></t:template>
+							</t:Column>
+							<t:Column visible="{view>/jr/cols/launched}" width="6.5rem"><Label text="{i18n>jr.col.launched}" wrapping="false"/>
+								<t:template><Text text="{view>launchedText}"/></t:template>
+							</t:Column>
+							<t:Column visible="{view>/jr/cols/duration}" width="5.75rem"><Label text="{i18n>jr.col.duration}" wrapping="false"/>
+								<t:template><HBox alignItems="Center">
 									<Text text="{view>durText}" wrapping="false"/>
 									<core:Icon src="sap-icon://alert" color="Critical" visible="{view>overdue}" tooltip="{view>overdueText}" class="repoioJrOverdue"/>
-								</HBox>
-								<ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/>
-								<Text text="{view>error}" class="repoioMono" wrapping="false"/>
-								<Text text="{view>paramText}" class="repoioJrParams" maxLines="2" tooltip="{view>paramText}"/>
-								<HBox justifyContent="End" alignItems="Center">
+								</HBox></t:template>
+							</t:Column>
+							<t:Column width="11.5rem"><Label text="{i18n>jr.col.status}" wrapping="false"/>
+								<t:template><ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/></t:template>
+							</t:Column>
+							<t:Column visible="{view>/jr/cols/error}" width="10.5rem"><Label text="{i18n>jr.col.error}" wrapping="false"/>
+								<t:template><Text text="{view>error}" class="repoioMono" wrapping="false"/></t:template>
+							</t:Column>
+							<t:Column visible="{view>/jr/cols/params}" minWidth="120"><Label text="{i18n>jr.col.params}" wrapping="false"/>
+								<t:template><Text text="{view>paramText}" class="repoioJrParams" maxLines="2" tooltip="{view>paramText}"/></t:template>
+							</t:Column>
+							<t:Column hAlign="End" width="4.5rem"><Label text="{i18n>jr.col.actions}" wrapping="false" class="sapUiInvisibleText"/>
+								<t:template><HBox justifyContent="End" alignItems="Center">
 									<Button icon="sap-icon://stop" type="Transparent" visible="{view>active}" tooltip="{i18n>jr.a.stop}" press=".onStop"/>
 									<Button icon="sap-icon://overflow" type="Transparent" tooltip="{i18n>jr.col.actions}" press=".onRowMenu"/>
-								</HBox>
-							</ColumnListItem>
-						</items>
-					</Table>
+								</HBox></t:template>
+							</t:Column>
+						</rc:columns>
+					</rc:Grid>
 					<rc:Pager total="{view>/jr/count}" page="{view>/jr/page}" pageSize="{view>/jr/size}" change=".onPage"/>
 				</VBox>
 			</VBox>

@@ -289,6 +289,6 @@ sap.ui.define([
 			MessageBox.confirm(this.text("rd.del.q", [ok.map(function (l) { return ar ? l.ar : l.en; }).join("، ")]), {
 				emphasizedAction: MessageBox.Action.OK, onClose: function (a) { if (a === MessageBox.Action.OK) { go(); } } });
 		},
-		onOpen: function (oEvent) { this.router().navTo("refList", { id: oEvent.getSource().getBindingContext("rd").getProperty("code") }); }
+		onOpen: function (oEvent) { this.router().navTo("refList", { id: this.rowContext(oEvent, "rd").getProperty("code") }); }
 	});
 });

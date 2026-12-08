@@ -1,6 +1,6 @@
 <mvc:View controllerName="repoio.console.controller.Broadcasts"
 	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control"
-	xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1" height="100%">
+	xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1" height="100%" xmlns:t="sap.ui.table">
 	<!-- Broadcasts (SAP C4C flow) in the Repository Explorer layout: email distribution of reports and stories. -->
 	<VBox height="100%" renderType="Bare" class="repoioExplorer">
 		<OverflowToolbar class="repoioExTop">
@@ -55,46 +55,52 @@
 					<Text text="{view>/bc/scopeText}"/>
 				</HBox>
 				<ScrollContainer vertical="true" horizontal="true" height="100%" class="repoioExScroll">
-					<Table id="bcTable" items="{view>/bc/rows}" mode="MultiSelect" selectionChange=".onSelect" sticky="ColumnHeaders"
-						class="repoioDenseTable" fixedLayout="false" noDataText="{i18n>bc.noData}" popinLayout="GridSmall">
-						<columns>
-							<Column><Text text="{i18n>bc.col.name}"/></Column>
-							<Column minScreenWidth="1600px"><Text text="{i18n>bc.col.id}"/></Column>
-							<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>bc.col.object}"/></Column>
-							<Column minScreenWidth="1500px"><Text text="{i18n>bc.d.format}"/></Column>
-							<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>bc.d.schedule}"/></Column>
-							<Column><Text text="{i18n>domains.col.status}"/></Column>
-							<Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>bc.d.recipients}"/></Column>
-							<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>bc.col.last}"/></Column>
-							<Column minScreenWidth="1500px"><Text text="{i18n>bc.col.lastAt}"/></Column>
-							<Column minScreenWidth="1600px"><Text text="{i18n>bc.col.next}"/></Column>
-							<Column minScreenWidth="1500px" hAlign="Center"><Text text="{i18n>domain.owner}"/></Column>
-						</columns>
-						<items>
-							<ColumnListItem>
-								<HBox alignItems="Center">
+					<rc:Grid id="bcTable" rows="{view>/bc/rows}" mode="MultiSelect" selectionChange=".onSelect" noDataText="{i18n>bc.noData}">
+						<rc:columns>
+							<t:Column minWidth="220"><Label text="{i18n>bc.col.name}" wrapping="false"/>
+								<t:template><HBox alignItems="Center">
 									<core:Icon src="sap-icon://email" class="repoioExRowIcon"/>
 									<Link text="{view>title}" press=".onOpen" wrapping="false"/>
-								</HBox>
-								<Text text="{view>id}" class="repoioMono" wrapping="false"/>
-								<HBox alignItems="Center">
+								</HBox></t:template>
+							</t:Column>
+							<t:Column minWidth="120"><Label text="{i18n>bc.col.id}" wrapping="false"/>
+								<t:template><Text text="{view>id}" class="repoioMono" wrapping="false"/></t:template>
+							</t:Column>
+							<t:Column minWidth="120"><Label text="{i18n>bc.col.object}" wrapping="false"/>
+								<t:template><HBox alignItems="Center">
 									<core:Icon src="{view>objIcon}" class="repoioExRowIcon"/>
 									<Link text="{view>objText}" press=".onObject" wrapping="false"/>
-								</HBox>
-								<HBox alignItems="Center">
+								</HBox></t:template>
+							</t:Column>
+							<t:Column minWidth="120"><Label text="{i18n>bc.d.format}" wrapping="false"/>
+								<t:template><HBox alignItems="Center">
 									<Text text="{view>fmtText}" wrapping="false"/>
 									<core:Icon src="sap-icon://attachment-zip-file" visible="{view>zip}" tooltip="{i18n>bc.d.zipText}" class="sapUiTinyMarginBegin"/>
-								</HBox>
-								<Text text="{view>schedText}" wrapping="false"/>
-								<ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/>
-								<rc:PersonGroup names="{view>recipients}" title="{i18n>bc.d.recipients}"/>
-								<ObjectStatus text="{view>lastText}" state="{view>lastState}" icon="{view>lastIcon}" active="{= ${view>last} === 'partial' || ${view>last} === 'failed' }" press=".onLast"/>
-								<Text text="{view>lastRunText}" wrapping="false"/>
-								<Text text="{view>nextRunText}" wrapping="false"/>
-								<rc:PersonLink name="{view>owner}"/>
-							</ColumnListItem>
-						</items>
-					</Table>
+								</HBox></t:template>
+							</t:Column>
+							<t:Column minWidth="120"><Label text="{i18n>bc.d.schedule}" wrapping="false"/>
+								<t:template><Text text="{view>schedText}" wrapping="false"/></t:template>
+							</t:Column>
+							<t:Column minWidth="120"><Label text="{i18n>domains.col.status}" wrapping="false"/>
+								<t:template><ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/></t:template>
+							</t:Column>
+							<t:Column hAlign="End" minWidth="120"><Label text="{i18n>bc.d.recipients}" wrapping="false"/>
+								<t:template><rc:PersonGroup names="{view>recipients}" title="{i18n>bc.d.recipients}"/></t:template>
+							</t:Column>
+							<t:Column minWidth="120"><Label text="{i18n>bc.col.last}" wrapping="false"/>
+								<t:template><ObjectStatus text="{view>lastText}" state="{view>lastState}" icon="{view>lastIcon}" active="{= ${view>last} === 'partial' || ${view>last} === 'failed' }" press=".onLast"/></t:template>
+							</t:Column>
+							<t:Column minWidth="120"><Label text="{i18n>bc.col.lastAt}" wrapping="false"/>
+								<t:template><Text text="{view>lastRunText}" wrapping="false"/></t:template>
+							</t:Column>
+							<t:Column minWidth="120"><Label text="{i18n>bc.col.next}" wrapping="false"/>
+								<t:template><Text text="{view>nextRunText}" wrapping="false"/></t:template>
+							</t:Column>
+							<t:Column hAlign="Center" minWidth="120"><Label text="{i18n>domain.owner}" wrapping="false"/>
+								<t:template><rc:PersonLink name="{view>owner}"/></t:template>
+							</t:Column>
+						</rc:columns>
+					</rc:Grid>
 					<rc:Pager total="{view>/bc/count}" page="{view>/bc/page}" pageSize="{view>/bc/size}" change=".onPage"/>
 				</ScrollContainer>
 			</VBox>

@@ -12,6 +12,10 @@ sap.ui.define([
 		router: function () { return UIComponent.getRouterFor(this); },
 		text: function (sKey, aArgs) { return this.getOwnerComponent().bundle.getText(sKey, aArgs); },
 		viewModel: function () { return this.getOwnerComponent().getModel("view"); },
+		/** The row behind an event: a grid row press (rowContext) or a control inside the row (its binding context). */
+		rowContext: function (oEvent, sModel) {
+			return (oEvent.getParameter && oEvent.getParameter("rowContext")) || oEvent.getSource().getBindingContext(sModel);
+		},
 		/* Sets a table's rows only when they changed: the same rows again (the page shown again, a background read)
 		   would re-render every row of the table for nothing. */
 		putRows: function (sPath, aRows) {

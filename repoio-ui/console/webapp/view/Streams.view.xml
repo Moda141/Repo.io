@@ -1,5 +1,5 @@
 <mvc:View controllerName="repoio.console.controller.Streams"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" xmlns:t="sap.ui.table">
 	<!-- J10 step 1: streaming jobs (standardise → DQ → match → survivorship) with consumer lag, checkpoints,
 	     throughput and the dead-letter queue. DLQ growth raises an alert here; records are never dropped silently. -->
 	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="false" class="repoioJrPage repoioEdge">
@@ -38,25 +38,16 @@
 					</HBox>
 					<rc:EChart id="stChart" height="9rem" ariaLabel="{i18n>st.chart}"/>
 				</VBox>
-				<Table id="stTable" items="{view>/st/rows}" class="repoioDenseTable repoioStTable" popinLayout="GridSmall" sticky="ColumnHeaders" noDataText="{i18n>st.none}">
-					<headerToolbar>
+				<rc:Grid id="stTable" rows="{view>/st/rows}" noDataText="{i18n>st.none}" rowHeight="52" class="repoioStTable">
+					<rc:extension>
 						<OverflowToolbar>
 							<Title text="{view>/st/titleN}" level="H2"/>
 						</OverflowToolbar>
-					</headerToolbar>
-					<columns>
-						<Column><Text text="{i18n>st.col.stream}"/></Column>
-						<Column width="7.5rem"><Text text="{i18n>jr.col.status}"/></Column>
-						<Column hAlign="End" width="9rem"><Text text="{i18n>st.col.lag}"/></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true" width="9rem"><Text text="{i18n>st.col.checkpoint}"/></Column>
-						<Column minScreenWidth="1400px" hAlign="End" width="6rem"><Text text="{i18n>st.col.rate}"/></Column>
-						<Column hAlign="End" width="8.5rem"><Text text="{i18n>st.col.dlq}"/></Column>
-						<Column minScreenWidth="1400px" hAlign="Center" width="4rem"><Text text="{i18n>domain.owner}"/></Column>
-						<Column hAlign="End" width="4.5rem"><Text text="{i18n>jr.col.actions}" class="sapUiInvisibleText"/></Column>
-					</columns>
-					<items>
-						<ColumnListItem highlight="{view>highlight}">
-							<VBox>
+					</rc:extension>
+					<rc:rowSettingsTemplate><t:RowSettings highlight="{view>highlight}"/></rc:rowSettingsTemplate>
+					<rc:columns>
+						<t:Column minWidth="220"><Label text="{i18n>st.col.stream}" wrapping="false"/>
+							<t:template><VBox>
 								<HBox alignItems="Center" renderType="Bare" class="repoioApiOwner">
 									<Link text="{view>title}" press=".onOpenRuns" enabled="{= !!${view>job} }" wrapping="false" tooltip="{view>flowTip}"/>
 									<Text text="{view>flowText}" class="repoioMono repoioStSub repoioStFlow" textDirection="LTR" wrapping="false" tooltip="{view>flowTip}"/>
@@ -69,25 +60,39 @@
 										</Text>
 									</HBox>
 								</HBox>
-							</VBox>
-							<ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}" tooltip="{view>error}"/>
-							<VBox alignItems="End">
+							</VBox></t:template>
+						</t:Column>
+						<t:Column width="7.5rem"><Label text="{i18n>jr.col.status}" wrapping="false"/>
+							<t:template><ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}" tooltip="{view>error}"/></t:template>
+						</t:Column>
+						<t:Column hAlign="End" width="9rem"><Label text="{i18n>st.col.lag}" wrapping="false"/>
+							<t:template><VBox alignItems="End">
 								<ObjectNumber number="{view>lagText}" state="{view>lagState}" textDirection="LTR"/>
 								<Text text="{view>behindText}" class="repoioStSub"/>
-							</VBox>
-							<Text text="{view>checkpointText}" tooltip="{view>checkpoint}"/>
-							<Text text="{view>rateText}" textDirection="LTR"/>
-							<VBox alignItems="End">
+							</VBox></t:template>
+						</t:Column>
+						<t:Column width="9rem"><Label text="{i18n>st.col.checkpoint}" wrapping="false"/>
+							<t:template><Text text="{view>checkpointText}" tooltip="{view>checkpoint}"/></t:template>
+						</t:Column>
+						<t:Column hAlign="End" width="6rem"><Label text="{i18n>st.col.rate}" wrapping="false"/>
+							<t:template><Text text="{view>rateText}" textDirection="LTR"/></t:template>
+						</t:Column>
+						<t:Column hAlign="End" width="8.5rem"><Label text="{i18n>st.col.dlq}" wrapping="false"/>
+							<t:template><VBox alignItems="End">
 								<Link text="{view>dlqText}" press=".onOpenDlq" enabled="{= ${view>dlq} > 0 }"><customData><core:CustomData key="rc" value="{= ${view>dlqAlert} ? 'dlqHot' : 'none' }" writeToDom="true"/></customData></Link>
 								<Text text="{view>dlqHourText}" class="repoioStSub" visible="{= ${view>dlqHour} > 0 }"/>
-							</VBox>
-							<rc:PersonLink name="{view>owner}"/>
-							<HBox justifyContent="End">
+							</VBox></t:template>
+						</t:Column>
+						<t:Column hAlign="Center" width="4rem"><Label text="{i18n>domain.owner}" wrapping="false"/>
+							<t:template><rc:PersonLink name="{view>owner}"/></t:template>
+						</t:Column>
+						<t:Column hAlign="End" width="4.5rem"><Label text="{i18n>jr.col.actions}" wrapping="false" class="sapUiInvisibleText"/>
+							<t:template><HBox justifyContent="End">
 								<Button icon="sap-icon://history" type="Transparent" tooltip="{i18n>st.a.runs}" enabled="{= !!${view>job} }" press=".onOpenRuns"/>
-							</HBox>
-						</ColumnListItem>
-					</items>
-				</Table>
+							</HBox></t:template>
+						</t:Column>
+					</rc:columns>
+				</rc:Grid>
 			</VBox>
 		</f:content>
 	</f:DynamicPage>

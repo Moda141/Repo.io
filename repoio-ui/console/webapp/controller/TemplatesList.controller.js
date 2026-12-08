@@ -228,7 +228,7 @@ sap.ui.define([
 			return (scoped ? (w.accountType ? this._valText(this._scopeList(t.domain, tg), w.accountType) : this.text("ts.scopeAll")) + " · " : "") + this._sysName(tg);
 		},
 		onOpen: function (oEvent) {
-			var o = oEvent.getSource().getBindingContext("tl").getObject();
+			var o = this.rowContext(oEvent, "tl").getObject();
 			this.router().navTo("template", { id: o.id });
 		},
 

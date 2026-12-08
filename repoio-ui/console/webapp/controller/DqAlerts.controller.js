@@ -147,7 +147,7 @@ sap.ui.define([
 		/* ---------- rule editor (dialog): when · where · who · how ---------- */
 		onNewRule: function () { this._ruleDialog(null); },
 		onEditRule: function (oEvent) {
-			var id = oEvent.getSource().getBindingContext("view").getProperty("id");
+			var id = this.rowContext(oEvent, "view").getProperty("id");
 			this._ruleDialog(this._m.getProperty("/alertRules").filter(function (r) { return r.id === id; })[0]);
 		},
 		_ruleDialog: function (rule) {

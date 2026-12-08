@@ -738,7 +738,7 @@ sap.ui.define([
 
 		/* ---------- business user details ---------- */
 		onOpenUser: function (oEvent) {
-			var o = oEvent.getSource().getBindingContext("view").getObject();
+			var o = this.rowContext(oEvent, "view").getObject();
 			this.router().navTo("users", { user: o.id }, true);
 		},
 		onOpenEmpUser: function (oEvent) { this.onOpenUser(oEvent); },

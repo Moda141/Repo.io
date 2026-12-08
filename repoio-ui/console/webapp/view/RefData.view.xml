@@ -1,5 +1,5 @@
 <mvc:View controllerName="repoio.console.controller.RefData"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%" xmlns:t="sap.ui.table">
 	<!-- J6 step 7 / ADR-0017: Reference data management, in the analytical list layout of Test cases. Every list a template,
 	     condition, cascade or test reads comes from here; lists form hierarchies (parent lists, levels inside a list). -->
 	<f:DynamicPage id="rdPage" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioRd">
@@ -96,9 +96,9 @@
 					</items>
 				</IconTabHeader>
 				<Text text="{rd>/tabHint}" class="repoioUmMuted repoioDqTabHint"/>
-				<Table id="rdTable" items="{rd>/rows}" mode="MultiSelect" selectionChange=".onSelect" fixedLayout="false" popinLayout="GridSmall" class="repoioDenseTable" noDataText="{i18n>rd.none}"
-					sticky="ColumnHeaders,HeaderToolbar">
-					<headerToolbar>
+				<rc:Grid id="rdTable" rows="{rd>/rows}" mode="MultiSelect" selectionChange=".onSelect" noDataText="{i18n>rd.none}" press=".onOpen" rowNav="true"
+					rowHeight="52">
+					<rc:extension>
 						<OverflowToolbar style="Clear">
 							<Title text="{rd>/title}" level="H2"/>
 							<ToolbarSpacer/>
@@ -111,49 +111,54 @@
 							<Button text="{i18n>rd.upload}" icon="sap-icon://excel-attachment" type="Transparent" enabled="{rd>/can/one}" press=".onUploadSel"/>
 							<Button text="{i18n>rd.del}" icon="sap-icon://delete" type="Transparent" enabled="{rd>/can/del}" press=".onDelete"/>
 						</OverflowToolbar>
-					</headerToolbar>
-					<columns>
-						<Column><Text text="{i18n>rd.c.list}"/></Column>
-						<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>rd.c.hier}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.vf.domain}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>tl.vf.system}"/></Column>
-						<Column hAlign="End"><Text text="{i18n>rd.c.values}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>rd.c.origin}"/></Column>
-						<Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>rd.c.used}"/></Column>
-						<Column minScreenWidth="1600px" demandPopin="true"><Text text="{i18n>tl.c.owner}"/></Column>
-					</columns>
-					<items>
-						<ColumnListItem type="Navigation" press=".onOpen" highlight="{= ${rd>waiting} > 0 ? 'Warning' : 'None' }">
-							<VBox renderType="Bare">
+					</rc:extension>
+					<rc:rowSettingsTemplate><t:RowSettings highlight="{= ${rd>waiting} > 0 ? 'Warning' : 'None' }"/></rc:rowSettingsTemplate>
+					<rc:columns>
+						<t:Column minWidth="220"><Label text="{i18n>rd.c.list}" wrapping="false"/>
+							<t:template><VBox renderType="Bare">
 								<Link text="{rd>name}" press=".onOpen" class="repoioDqName"/>
 								<FlexBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioDqIdLine">
 									<Text text="{rd>code}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
 									<ObjectStatus text="v{rd>version}" state="Information" class="repoioDqPyTag"/>
 								</FlexBox>
-							</VBox>
-							<HBox alignItems="Center" renderType="Bare">
+							</VBox></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>rd.c.hier}" wrapping="false"/>
+							<t:template><HBox alignItems="Center" renderType="Bare">
 								<core:Icon src="{rd>hierIcon}" class="repoioExRowIcon" decorative="true" visible="{= !!${rd>hierText} }"/>
 								<Text text="{= ${rd>hierText} || '–' }"/>
-							</HBox>
-							<Text text="{rd>domainText}"/>
-							<Text text="{rd>systemText}"/>
-							<VBox renderType="Bare" alignItems="End">
+							</HBox></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>tl.vf.domain}" wrapping="false"/>
+							<t:template><Text text="{rd>domainText}"/></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>tl.vf.system}" wrapping="false"/>
+							<t:template><Text text="{rd>systemText}"/></t:template>
+						</t:Column>
+						<t:Column hAlign="End" minWidth="120"><Label text="{i18n>rd.c.values}" wrapping="false"/>
+							<t:template><VBox renderType="Bare" alignItems="End">
 								<Text text="{rd>approved}"/>
 								<ObjectStatus text="{rd>waitingText}" state="Warning" icon="sap-icon://pending" visible="{= ${rd>waiting} > 0 }"/>
-							</VBox>
-							<VBox renderType="Bare">
+							</VBox></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>rd.c.origin}" wrapping="false"/>
+							<t:template><VBox renderType="Bare">
 								<HBox alignItems="Center" renderType="Bare">
 									<core:Icon src="{= ${rd>origin} === 'source' ? 'sap-icon://connected' : 'sap-icon://excel-attachment' }" class="repoioExRowIcon" decorative="true"/>
 									<Text text="{rd>originText}" wrapping="false"/>
 								</HBox>
 								<Text text="{= ${rd>seedText} || '–' }" class="repoioMono" textDirection="LTR" wrapping="false"/>
 								<Text text="{rd>seedSub}" class="repoioUmMuted repoioDqTh" visible="{= !!${rd>seedSub} }"/>
-							</VBox>
-							<Text text="{rd>usedText}"/>
-							<rc:PersonLink name="{rd>ownerKey}" showName="true"/>
-						</ColumnListItem>
-					</items>
-				</Table>
+							</VBox></t:template>
+						</t:Column>
+						<t:Column hAlign="End" minWidth="120"><Label text="{i18n>rd.c.used}" wrapping="false"/>
+							<t:template><Text text="{rd>usedText}"/></t:template>
+						</t:Column>
+						<t:Column minWidth="120"><Label text="{i18n>tl.c.owner}" wrapping="false"/>
+							<t:template><rc:PersonLink name="{rd>ownerKey}" showName="true"/></t:template>
+						</t:Column>
+					</rc:columns>
+				</rc:Grid>
 			</VBox>
 		</f:content>
 	</f:DynamicPage>

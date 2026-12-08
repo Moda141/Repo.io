@@ -1,5 +1,5 @@
 <mvc:View controllerName="repoio.console.controller.DqAlerts"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:rc="repoio.console.control" xmlns:f="sap.f" xmlns:core="sap.ui.core" height="100%">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:rc="repoio.console.control" xmlns:f="sap.f" xmlns:core="sap.ui.core" height="100%" xmlns:t="sap.ui.table">
 	<!-- J10: Alerts. Operational alert rules (data quality, ingestion, streaming, approvals) and the alerts they fired.
 	     Alerts are operational events addressed to teams and roles; Broadcasts (scheduled report delivery) are separate.
 	     Rules and alerts are permission-filtered by the alerts API; Teams messages go through a webhook connection whose
@@ -22,9 +22,8 @@
 				<items>
 					<!-- Fired alerts -->
 					<IconTabFilter key="fired" text="{view>/al/firedTab}">
-						<Table id="alFired" items="{view>/al/fired}" mode="MultiSelect" selectionChange=".onSelFired" fixedLayout="false" popinLayout="GridSmall"
-							class="repoioDenseTable" sticky="ColumnHeaders,HeaderToolbar" noDataText="{i18n>al.noneFired}">
-							<headerToolbar>
+						<rc:Grid id="alFired" rows="{view>/al/fired}" mode="MultiSelect" selectionChange=".onSelFired" noDataText="{i18n>al.noneFired}" rowHeight="52">
+							<rc:extension>
 								<OverflowToolbar style="Clear">
 									<SegmentedButton selectedKey="{view>/al/st}" selectionChange=".onStatusFilter">
 										<items>
@@ -37,76 +36,81 @@
 									<Button text="{i18n>al.a.ack}" icon="sap-icon://employee-approvals" type="Transparent" enabled="{view>/al/canAck}" press=".onAck"/>
 									<Button text="{i18n>al.a.resolve}" icon="sap-icon://accept" type="Transparent" enabled="{view>/al/canResolve}" press=".onResolve"/>
 								</OverflowToolbar>
-							</headerToolbar>
-							<columns>
-								<Column width="9rem"><Text text="{i18n>al.c.status}"/></Column>
-								<Column><Text text="{i18n>al.c.alert}"/></Column>
-								<Column minScreenWidth="Tablet" demandPopin="true" width="8rem"><Text text="{i18n>al.c.sev}"/></Column>
-								<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>al.c.sentTo}"/></Column>
-								<Column minScreenWidth="Tablet" demandPopin="true" width="9rem"><Text text="{i18n>al.c.at}"/></Column>
-								<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>al.c.by}"/></Column>
-							</columns>
-							<items>
-								<ColumnListItem highlight="{= ${view>status} === 'open' ? 'Error' : 'None' }">
-									<ObjectStatus text="{view>stText}" state="{view>stState}" icon="{view>stIcon}"/>
-									<VBox renderType="Bare">
+							</rc:extension>
+							<rc:rowSettingsTemplate><t:RowSettings highlight="{= ${view>status} === 'open' ? 'Error' : 'None' }"/></rc:rowSettingsTemplate>
+							<rc:columns>
+								<t:Column width="9rem"><Label text="{i18n>al.c.status}" wrapping="false"/>
+									<t:template><ObjectStatus text="{view>stText}" state="{view>stState}" icon="{view>stIcon}"/></t:template>
+								</t:Column>
+								<t:Column minWidth="120"><Label text="{i18n>al.c.alert}" wrapping="false"/>
+									<t:template><VBox renderType="Bare">
 										<Text text="{view>title}" class="repoioGrName"/>
 										<Text text="{view>msg}"/>
 										<Link text="{view>linkText}" press=".onTarget" visible="{= !!${view>linkText} }"/>
-									</VBox>
-									<ObjectStatus text="{view>sevText}" state="{view>sevState}" icon="{view>sevIcon}"/>
-									<VBox renderType="Bare">
+									</VBox></t:template>
+								</t:Column>
+								<t:Column width="8rem"><Label text="{i18n>al.c.sev}" wrapping="false"/>
+									<t:template><ObjectStatus text="{view>sevText}" state="{view>sevState}" icon="{view>sevIcon}"/></t:template>
+								</t:Column>
+								<t:Column minWidth="120"><Label text="{i18n>al.c.sentTo}" wrapping="false"/>
+									<t:template><VBox renderType="Bare">
 										<Text text="{view>to}"/>
 										<HBox renderType="Bare" items="{path: 'view>channels', templateShareable: false}" class="repoioAlCh">
 											<core:Icon src="{view>icon}" tooltip="{view>text}"/>
 										</HBox>
-									</VBox>
-									<Text text="{view>at}" textDirection="LTR"/>
-									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
+									</VBox></t:template>
+								</t:Column>
+								<t:Column width="9rem"><Label text="{i18n>al.c.at}" wrapping="false"/>
+									<t:template><Text text="{view>at}" textDirection="LTR"/></t:template>
+								</t:Column>
+								<t:Column minWidth="120"><Label text="{i18n>al.c.by}" wrapping="false"/>
+									<t:template><HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
 										<Text text="{view>byLbl}" visible="{= !!${view>by} }"/>
 										<rc:PersonLink name="{view>by}" showName="true" visible="{= !!${view>by} }"/>
 										<Text text="—" visible="{= !${view>by} }"/>
-									</HBox>
-								</ColumnListItem>
-							</items>
-						</Table>
+									</HBox></t:template>
+								</t:Column>
+							</rc:columns>
+						</rc:Grid>
 					</IconTabFilter>
 
 					<!-- Alert rules -->
 					<IconTabFilter key="rules" text="{view>/al/rulesTab}">
-						<Table id="alRules" items="{view>/al/rules}" fixedLayout="false" popinLayout="GridSmall" class="repoioDenseTable" sticky="ColumnHeaders">
-							<columns>
-								<Column><Text text="{i18n>al.c.rule}"/></Column>
-								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>al.c.where}"/></Column>
-								<Column minScreenWidth="Tablet" demandPopin="true" width="8rem"><Text text="{i18n>al.c.sev}"/></Column>
-								<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>al.c.sentTo}"/></Column>
-								<Column minScreenWidth="Desktop" demandPopin="true" hAlign="End"><Text text="{i18n>al.c.fired7}"/></Column>
-								<Column width="5rem" hAlign="Center"><Text text="{i18n>al.c.on}"/></Column>
-							</columns>
-							<items>
-								<ColumnListItem type="Navigation" press=".onEditRule">
-									<VBox renderType="Bare">
+						<rc:Grid id="alRules" rows="{view>/al/rules}" press=".onEditRule" rowNav="true" rowHeight="52">
+							<rc:columns>
+								<t:Column minWidth="220"><Label text="{i18n>al.c.rule}" wrapping="false"/>
+									<t:template><VBox renderType="Bare">
 										<Link text="{view>title}" press=".onEditRule" class="repoioDqName"/>
 										<Text text="{view>cond}"/>
 										<Text text="{view>repeatText}" class="repoioUmMuted"/>
-									</VBox>
-									<Text text="{view>scopeText}"/>
-									<ObjectStatus text="{view>sevText}" state="{view>sevState}" icon="{view>sevIcon}"/>
-									<VBox renderType="Bare">
+									</VBox></t:template>
+								</t:Column>
+								<t:Column minWidth="120"><Label text="{i18n>al.c.where}" wrapping="false"/>
+									<t:template><Text text="{view>scopeText}"/></t:template>
+								</t:Column>
+								<t:Column width="8rem"><Label text="{i18n>al.c.sev}" wrapping="false"/>
+									<t:template><ObjectStatus text="{view>sevText}" state="{view>sevState}" icon="{view>sevIcon}"/></t:template>
+								</t:Column>
+								<t:Column minWidth="120"><Label text="{i18n>al.c.sentTo}" wrapping="false"/>
+									<t:template><VBox renderType="Bare">
 										<Text text="{view>to}"/>
 										<HBox renderType="Bare" items="{path: 'view>channels', templateShareable: false}" class="repoioAlCh">
 											<core:Icon src="{view>icon}" tooltip="{view>text}"/>
 										</HBox>
 										<Text text="{view>quietText}" class="repoioUmMuted" visible="{= !!${view>quietText} }"/>
-									</VBox>
-									<VBox renderType="Bare" alignItems="End">
+									</VBox></t:template>
+								</t:Column>
+								<t:Column hAlign="End" minWidth="120"><Label text="{i18n>al.c.fired7}" wrapping="false"/>
+									<t:template><VBox renderType="Bare" alignItems="End">
 										<Text text="{view>fired7}" textDirection="LTR"/>
 										<Text text="{view>lastText}" class="repoioUmMuted" textDirection="LTR"/>
-									</VBox>
-									<Switch state="{view>on}" change=".onSwitch" customTextOn=" " customTextOff=" " ariaLabelledBy="alOnLbl"/>
-								</ColumnListItem>
-							</items>
-						</Table>
+									</VBox></t:template>
+								</t:Column>
+								<t:Column width="5rem" hAlign="Center"><Label text="{i18n>al.c.on}" wrapping="false"/>
+									<t:template><Switch state="{view>on}" change=".onSwitch" customTextOn=" " customTextOff=" " ariaLabelledBy="alOnLbl"/></t:template>
+								</t:Column>
+							</rc:columns>
+						</rc:Grid>
 						<core:InvisibleText id="alOnLbl" text="{i18n>al.c.on}"/>
 					</IconTabFilter>
 				</items>

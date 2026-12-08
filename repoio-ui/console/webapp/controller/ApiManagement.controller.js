@@ -201,7 +201,7 @@ sap.ui.define([
 			});
 			// only the tools list is told about the new flags (refresh(true) re-rendered every list on every page)
 			vm.setProperty("/api/mcp/rows", (vm.getProperty("/api/mcp/rows") || []).slice());
-			var b = this.byId("mcpTable").getBinding("items");
+			var b = this.byId("mcpTable").getBinding("rows");
 			if (b) { b.filter(new Filter("show", "EQ", true)); }
 		},
 		onMcpSave: function () {

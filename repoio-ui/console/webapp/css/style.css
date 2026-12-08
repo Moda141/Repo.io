@@ -2234,3 +2234,11 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioGrid .sapUiTableCell .sapMLnk.repoioGrName { font-weight: 600; }
 /* Match review flags in a grid row: one line, the rest clipped */
 .repoioGrid .repoioMdFlags { flex-wrap: nowrap; overflow: hidden; }
+
+/* ---------- rc:Grid (list pages): a row is one line; content inside a cell ends with an ellipsis, never clipped ---------- */
+.repoioGrid .sapUiTableCell .sapMFlexBox { flex-wrap: nowrap; min-width: 0; max-width: 100%; }
+.repoioGrid .sapUiTableCell .sapMFlexBox > *, .repoioGrid .sapUiTableCell .sapMFlexItem { min-width: 0; }
+.repoioGrid .sapUiTableCell .sapMFlexBox .sapMLnk, .repoioGrid .sapUiTableCell .sapMFlexBox .sapMText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.repoioGrid .sapUiTableCell .sapMFlexBox > .sapUiIcon, .repoioGrid .sapUiTableCell .sapMFlexBox > .sapMImg, .repoioGrid .sapUiTableCell .sapMFlexBox > .sapMFlexBox:first-child:has(> .sapMImg) { flex-shrink: 0; }
+/* Golden records: the model's attribute fields sit in the filter bar's own row, aligned with the fixed fields */
+.repoioGrFilters > .repoioGrAttrFilters { display: contents; }

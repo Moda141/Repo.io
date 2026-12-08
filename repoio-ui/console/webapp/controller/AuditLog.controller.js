@@ -82,7 +82,7 @@ sap.ui.define([
 			this._apply();
 		},
 		onOpen: function (oEvent) {
-			var r = oEvent.getSource().getBindingContext("view").getObject(), e = this._all().filter(function (x) { return x._i === r.i; })[0] || {},
+			var r = this.rowContext(oEvent, "view").getObject(), e = this._all().filter(function (x) { return x._i === r.i; })[0] || {},
 				b = e.before || {}, a = e.after || {}, keys = Object.keys(b).concat(Object.keys(a)).filter(function (k, i, l) { return l.indexOf(k) === i; });
 			var show = function (v) { return v === undefined || v === "" ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v); };
 			this.viewModel().setProperty("/au/d", Object.assign({}, r, { title: r.actionText + " · " + r.typeText,

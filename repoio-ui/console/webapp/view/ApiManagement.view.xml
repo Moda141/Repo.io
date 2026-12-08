@@ -1,5 +1,5 @@
 <mvc:View controllerName="repoio.console.controller.ApiManagement"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" xmlns:t="sap.ui.table">
 	<!-- J16: API management — the inbound side of the Integration hub. Admin-only (administer API access);
 	     the real page is served only to that grant, hiding it here is presentation. -->
 	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="false" class="repoioEdge repoioApiPage">
@@ -92,8 +92,8 @@
 					<!-- 2. Access tokens: only the Admin generates them; each has a named owner and acts with that owner's grants. -->
 					<IconTabFilter key="tokens" text="{i18n>api.tab.tokens}" count="{view>/api/n/tokens}">
 						<MessageStrip text="{i18n>api.tok.rule}" type="Information" showIcon="true" class="repoioApiStrip"/>
-						<Table id="tokTable" items="{view>/api/tokens}" class="repoioDenseTable" popinLayout="GridSmall" sticky="ColumnHeaders,HeaderToolbar" noDataText="{i18n>api.noData}">
-							<headerToolbar>
+						<rc:Grid id="tokTable" rows="{view>/api/tokens}" noDataText="{i18n>api.noData}">
+							<rc:extension>
 								<OverflowToolbar>
 									<Title text="{view>/api/tokTitle}" level="H2"/>
 									<ToolbarSpacer/>
@@ -119,35 +119,40 @@
 									<ToolbarSeparator/>
 									<Button text="{i18n>api.tok.new}" icon="sap-icon://add" type="Emphasized" press=".onNewToken"/>
 								</OverflowToolbar>
-							</headerToolbar>
-							<columns>
-								<Column><Text text="{i18n>api.col.name}"/></Column>
-								<Column width="12rem"><Text text="{i18n>api.col.owner}"/></Column>
-								<Column minScreenWidth="Tablet" demandPopin="true" width="8rem"><Text text="{i18n>api.col.scopes}"/></Column>
-								<Column minScreenWidth="Desktop" demandPopin="true" width="7rem"><Text text="{i18n>api.col.token}"/></Column>
-								<Column minScreenWidth="Tablet" demandPopin="true" width="7.5rem"><Text text="{i18n>api.col.expires}"/></Column>
-								<Column minScreenWidth="Desktop" demandPopin="true" width="9rem"><Text text="{i18n>api.col.lastUsed}"/></Column>
-								<Column width="9rem"><Text text="{i18n>api.col.status}"/></Column>
-								<Column hAlign="End" width="3.5rem"><Text text="{i18n>api.col.actions}" class="sapUiInvisibleText"/></Column>
-							</columns>
-							<items>
-								<ColumnListItem highlight="{view>highlight}">
-									<Text text="{view>name}" wrapping="false" tooltip="{view>createdText}"/>
-									<HBox alignItems="Center" renderType="Bare" class="repoioApiOwner">
+							</rc:extension>
+							<rc:rowSettingsTemplate><t:RowSettings highlight="{view>highlight}"/></rc:rowSettingsTemplate>
+							<rc:columns>
+								<t:Column minWidth="220"><Label text="{i18n>api.col.name}" wrapping="false"/>
+									<t:template><Text text="{view>name}" wrapping="false" tooltip="{view>createdText}"/></t:template>
+								</t:Column>
+								<t:Column width="12rem"><Label text="{i18n>api.col.owner}" wrapping="false"/>
+									<t:template><HBox alignItems="Center" renderType="Bare" class="repoioApiOwner">
 										<rc:PersonLink name="{view>owner}" visible="{= ${view>ownerType} === 'user' }"/>
 										<Avatar src="sap-icon://it-system" displaySize="Custom" customDisplaySize="1.5rem" customFontSize="0.75rem" displayShape="Square"
 											backgroundColor="Accent6" visible="{= ${view>ownerType} === 'app' }" tooltip="{view>ownerText}" press=".onOwnerApp"/>
-									</HBox>
-									<Text text="{view>scopeText}"/>
-									<Text text="{view>hint}" class="repoioMono" textDirection="LTR" wrapping="false"/>
-									<Text text="{view>expires}" textDirection="LTR" wrapping="false"/>
-									<Text text="{view>lastUsed}" textDirection="LTR" wrapping="false"/>
-									<ObjectStatus text="{view>statusText}" state="{view>statusState}" inverted="true" class="repoioBtpBadge"/>
-									<Button icon="sap-icon://overflow" type="Transparent" tooltip="{i18n>api.col.actions}" press=".onRowMenu" app:menu="token"
-										xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"/>
-								</ColumnListItem>
-							</items>
-						</Table>
+									</HBox></t:template>
+								</t:Column>
+								<t:Column width="8rem"><Label text="{i18n>api.col.scopes}" wrapping="false"/>
+									<t:template><Text text="{view>scopeText}"/></t:template>
+								</t:Column>
+								<t:Column width="7rem"><Label text="{i18n>api.col.token}" wrapping="false"/>
+									<t:template><Text text="{view>hint}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template>
+								</t:Column>
+								<t:Column width="7.5rem"><Label text="{i18n>api.col.expires}" wrapping="false"/>
+									<t:template><Text text="{view>expires}" textDirection="LTR" wrapping="false"/></t:template>
+								</t:Column>
+								<t:Column width="9rem"><Label text="{i18n>api.col.lastUsed}" wrapping="false"/>
+									<t:template><Text text="{view>lastUsed}" textDirection="LTR" wrapping="false"/></t:template>
+								</t:Column>
+								<t:Column width="9rem"><Label text="{i18n>api.col.status}" wrapping="false"/>
+									<t:template><ObjectStatus text="{view>statusText}" state="{view>statusState}" inverted="true" class="repoioBtpBadge"/></t:template>
+								</t:Column>
+								<t:Column hAlign="End" width="3.5rem"><Label text="{i18n>api.col.actions}" wrapping="false" class="sapUiInvisibleText"/>
+									<t:template><Button icon="sap-icon://overflow" type="Transparent" tooltip="{i18n>api.col.actions}" press=".onRowMenu" app:menu="token"
+										xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"/></t:template>
+								</t:Column>
+							</rc:columns>
+						</rc:Grid>
 						<Table items="{view>/api/apps}" class="repoioDenseTable repoioApiSecond" popinLayout="GridSmall" noDataText="{i18n>api.noData}">
 							<headerToolbar>
 								<OverflowToolbar>
@@ -238,8 +243,9 @@
 					<!-- 4. MCP exposure: the versioned role -> tool grant matrix and live agent sessions. -->
 					<IconTabFilter key="mcp" text="{i18n>api.tab.mcp}">
 						<MessageStrip text="{i18n>api.mcp.rule}" type="Information" showIcon="true" class="repoioApiStrip"/>
-						<Table id="mcpTable" items="{path: 'view>/api/mcp/rows', filters: [{path: 'show', operator: 'EQ', value1: true}]}" class="repoioDenseTable repoioApiMatrix" noDataText="{i18n>api.noData}">
-							<headerToolbar>
+						<rc:Grid id="mcpTable" rows="{path: 'view>/api/mcp/rows', filters: [{path: 'show', operator: 'EQ', value1: true}]}" noDataText="{i18n>api.noData}"
+							class="repoioApiMatrix">
+							<rc:extension>
 								<OverflowToolbar>
 									<Title text="{i18n>api.mcp.title}" level="H2"/>
 									<Text text="{view>/api/mcp/versionText}" class="repoioApiSub"/>
@@ -254,31 +260,34 @@
 									<Button text="{i18n>common.cancel}" type="Transparent" enabled="{view>/api/mcp/dirty}" press=".onMcpReset"/>
 									<Button text="{i18n>api.mcp.save}" type="Emphasized" enabled="{view>/api/mcp/dirty}" press=".onMcpSave"/>
 								</OverflowToolbar>
-							</headerToolbar>
-							<columns>
-								<Column width="14rem"><Text text="{i18n>api.col.tool}"/></Column>
-								<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>api.col.summary}"/></Column>
-								<Column hAlign="Center" width="7rem"><Text text="{i18n>api.role.requester}"/></Column>
-								<Column hAlign="Center" width="7rem"><Text text="{i18n>api.role.steward}"/></Column>
-								<Column hAlign="Center" width="7rem"><Text text="{i18n>api.role.engineer}"/></Column>
-								<Column hAlign="Center" width="7rem"><Text text="{i18n>api.role.analyst}"/></Column>
-								<Column hAlign="Center" width="7rem"><Text text="{i18n>api.role.admin}"/></Column>
-							</columns>
-							<items>
-								<ColumnListItem>
-									<HBox alignItems="Center">
+							</rc:extension>
+							<rc:columns>
+								<t:Column width="14rem"><Label text="{i18n>api.col.tool}" wrapping="false"/>
+									<t:template><HBox alignItems="Center">
 										<Text text="{view>id}" class="repoioMono" textDirection="LTR" wrapping="false"/>
 										<core:Icon src="sap-icon://edit" color="Critical" visible="{view>write}" tooltip="{i18n>api.mcp.write}" class="repoioApiWriteTag"/>
-									</HBox>
-									<Text text="{view>desc}" wrapping="false" tooltip="{view>desc}"/>
-									<CheckBox selected="{view>grants/requester}" select=".onMcpChange"/>
-									<CheckBox selected="{view>grants/steward}" select=".onMcpChange"/>
-									<CheckBox selected="{view>grants/engineer}" select=".onMcpChange"/>
-									<CheckBox selected="{view>grants/analyst}" select=".onMcpChange"/>
-									<CheckBox selected="{view>grants/admin}" select=".onMcpChange"/>
-								</ColumnListItem>
-							</items>
-						</Table>
+									</HBox></t:template>
+								</t:Column>
+								<t:Column minWidth="120"><Label text="{i18n>api.col.summary}" wrapping="false"/>
+									<t:template><Text text="{view>desc}" wrapping="false" tooltip="{view>desc}"/></t:template>
+								</t:Column>
+								<t:Column hAlign="Center" width="7rem"><Label text="{i18n>api.role.requester}" wrapping="false"/>
+									<t:template><CheckBox selected="{view>grants/requester}" select=".onMcpChange"/></t:template>
+								</t:Column>
+								<t:Column hAlign="Center" width="7rem"><Label text="{i18n>api.role.steward}" wrapping="false"/>
+									<t:template><CheckBox selected="{view>grants/steward}" select=".onMcpChange"/></t:template>
+								</t:Column>
+								<t:Column hAlign="Center" width="7rem"><Label text="{i18n>api.role.engineer}" wrapping="false"/>
+									<t:template><CheckBox selected="{view>grants/engineer}" select=".onMcpChange"/></t:template>
+								</t:Column>
+								<t:Column hAlign="Center" width="7rem"><Label text="{i18n>api.role.analyst}" wrapping="false"/>
+									<t:template><CheckBox selected="{view>grants/analyst}" select=".onMcpChange"/></t:template>
+								</t:Column>
+								<t:Column hAlign="Center" width="7rem"><Label text="{i18n>api.role.admin}" wrapping="false"/>
+									<t:template><CheckBox selected="{view>grants/admin}" select=".onMcpChange"/></t:template>
+								</t:Column>
+							</rc:columns>
+						</rc:Grid>
 						<Table items="{view>/api/mcp/sessions}" class="repoioDenseTable repoioApiSecond" noDataText="{i18n>api.mcp.noSessions}">
 							<headerToolbar>
 								<OverflowToolbar><Title text="{i18n>api.mcp.sessions}" level="H2"/></OverflowToolbar>
