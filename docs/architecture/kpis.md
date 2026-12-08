@@ -23,6 +23,10 @@
 | S6 | Approved change → **Applied** | ≤ 2 min p95 | Approval time → Applied time (ADR-0020 §6) |
 | S7 | Full re-match, 1 M records | ≤ 1 h **(ADR-0011)** | Batch job duration |
 | S8 | Global search | ≤ 500 ms p95 | API traces |
+| S9 | A console screen opened again (main thread blocked) | ≤ 100 ms | UI budget in CI (`scripts/ui-perf.mjs`) |
+| S10 | A console screen opened the first time in a session, until its data shows | ≤ 1 s p95 | UI budget, Server-Timing |
+| S11 | An interaction on a screen (filter, page, select) | ≤ 100 ms main thread, ≤ 500 ms with its data | UI budget |
+| S12 | An API read behind a screen | ≤ 300 ms p95 | `Server-Timing` on every service response |
 
 ## 2. Data quality and matching
 
