@@ -102,11 +102,16 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 		try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; }
 	}
 	function setData(name, patch) {
-		var m = C.getModel(name), d = m.getData() || {}, cur = {};
-		Object.keys(patch).forEach(function (k) { cur[k] = d[k]; });
-		if (same(cur, patch)) { return; }
+		var m = C.getModel(name), d = m.getData() || {}, cur = {}, next = {};
+		// "now" (the read's clock, for ages) changes on every read: it alone is not a change of the data
+		Object.keys(patch).forEach(function (k) { if (k !== "now") { cur[k] = d[k]; next[k] = patch[k]; } });
+		if (same(cur, next)) {
+			if ("now" in patch && d.now !== patch.now) { m.setProperty("/now", patch.now); }
+			return;
+		}
 		(state[name] || (state[name] = {})).changed = true;
 		m.setData(Object.assign(m.getData() || {}, patch));
+		m.__readVersion = (m.__readVersion || 0) + 1;  // pages that copy the model rebuild only when this moves
 	}
 
 	/* ---------------- loaders: one per model, each fills the prototype's shape from the APIs ---------------- */
