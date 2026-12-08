@@ -1,0 +1,36 @@
+# List pages on the grid table; golden records columns from the repository's model
+
+Status: approved by Mohamed in chat, 2026-12-08 ("كل ال page اللي بتعرض list … تبقي grid ذي fiori", "ال golden recoreds …
+كل recored يبقي في الداتا الخاصه بتاعت ال Repo بتاعه مش fiilds ثابته"). UI only: no API contract change.
+
+## Why
+
+- List pages mixed two tables: the grid (sap.ui.table, Fiori's grid table for large lists) on golden records, quarantine and
+  match review, sap.m responsive tables elsewhere. An empty grid kept one row of height, so its "no data" message was clipped.
+- The golden records list showed four fixed slots per kind of repository (util/goldenKinds.js), so a repository whose model
+  has other attributes (ADR-0028) showed the wrong fields or none.
+
+## What changes
+
+1. `rc:Grid` (control/Grid.js), a sap.ui.table.Table (OpenUI5) with the list defaults: height follows the rows (up to 15,
+   then it scrolls; an empty table keeps four rows of height for its illustrated "no data" message), row press (a click on a
+   row, not on a link or button in it) with the row's context, `mode="MultiSelect"` and sap.m.Table's selection calls
+   (`getSelectedItems`, `removeSelections`, `selectionChange`), so the pages' controllers keep their selection code.
+2. These list tables move to it, cells unchanged: job runs, streams, data sync, workflows, connections, request templates,
+   reports, DQ tests, DQ alerts (fired, rules), broadcasts, audit log, reference data, employees, users, API tokens and MCP
+   tools. Kept on sap.m for now: open requests (row selection bound to the data) and the templates catalog (grouped).
+   The existing grids keep four rows of height when empty.
+3. Golden records (J2), Fiori List Report: the filter bar is open by default; the table's columns after the record (name and
+   master ID) are the attributes of the repository's published model (the latest model when none is published; a repository
+   without a model shows the attributes its records carry), labelled in the reader's language, nested attributes
+   (`address.city`) included. The first six show; Columns chooses, kept per repository. The filter bar has a field for each
+   attribute that is not sensitive (the server refuses the others), with the values the repository holds counted on the
+   server; the first three show, Adapt Filters chooses. The two value cards of the visual filters are the first two
+   attribute fields shown. Values are the API's, masked by the server where the reader may not see them (ADR-0022).
+
+## Acceptance
+
+- Every converted page opens without console errors; selection, row press and toolbar actions work; an empty list shows its
+  message whole.
+- Golden records: the columns and filter fields are the repository's model attributes (a vendor repository shows the vendor
+  model's); an attribute filter narrows the list on the server; the UI budget (performance-baseline) passes.
