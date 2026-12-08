@@ -27,7 +27,7 @@ doc = yaml.safe_load(text)
 S = doc["services"]
 
 # Sizes for VM.Standard.E5.Flex (8 OCPU, 48 GB); still overridable from the env file
-SIZES = {"REPOIO_TRINO_MEMORY": "6g", "REPOIO_SPARK_MEMORY": "6g", "REPOIO_SPARK_CORES": "4",
+SIZES = {"REPOIO_TRINO_MEMORY": "6g", "REPOIO_SPARK_MEMORY": "6g", "REPOIO_SPARK_CORES": "3",
          "REPOIO_SERVICE_JAVA_OPTS": "-Xmx2g", "REPOIO_KAFKA_HEAP": "-Xms512m -Xmx1g"}
 
 
@@ -62,6 +62,10 @@ for name, svc in S.items():
             env["REPOIO_ENV"] = "production"
         if "REPOIO_BOOTSTRAP_ADMIN_PASSWORD" in env:
             env["REPOIO_BOOTSTRAP_ADMIN_PASSWORD"] = "${REPOIO_ADMIN_PASSWORD:?set REPOIO_ADMIN_PASSWORD (12+ characters)}"
+
+# The stream's CPU share (openspec/changes/stream-restart): a reprocess no longer takes the cores Trino, the service and
+# the console need; the Spark threads and the Python driver together stay within it
+S["repoio-stream"]["cpus"] = "${REPOIO_STREAM_CPUS:-3}"
 
 # The console is reached only through the HTTPS edge
 S["repoio-console"].pop("ports", None)

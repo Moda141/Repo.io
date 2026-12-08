@@ -3,6 +3,7 @@ a `hold` expectation goes to quarantine; `flag` failures continue and lower the 
 from __future__ import annotations
 
 import great_expectations as gx
+from great_expectations.data_context.types.base import ProgressBarsConfig
 import pandas as pd
 
 _KIND = {
@@ -17,6 +18,8 @@ class Gate:
     def __init__(self, cfg: dict):
         self.expectations = cfg["dq"]["expectations"]
         self.context = gx.get_context(mode="ephemeral")
+        # no progress bars: one "Calculating Metrics" line per micro-batch filled the log (openspec/changes/stream-restart)
+        self.context.variables.progress_bars = ProgressBarsConfig(globally=False, metric_calculations=False)
         ds = self.context.data_sources.add_pandas("staged")
         self.batch_def = ds.add_dataframe_asset("customer").add_batch_definition_whole_dataframe("micro_batch")
         self.suite = gx.ExpectationSuite(name="customer_gate")

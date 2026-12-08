@@ -263,4 +263,14 @@ wait_for "Airflow back after a recreate, reading the Variable it wrote before" 3
   || { echo "FAILED: pulls do not record their window"; exit 1; }
 echo "   ok: a recreated Airflow reads its Variables (Fernet key from OpenBao); pull windows in ingest_batch"
 
+echo "17. A stream restart with the same model and flows stages nothing again (openspec/changes/stream-restart)"
+SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+$COMPOSE restart repoio-stream >/dev/null
+merged_line() { $COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -o 'customer model or flows changed; [0-9]* raw records merged again' | tail -1; }
+stream_back() { [ -n "$(merged_line)" ]; }
+wait_for "the stream back after a restart, its model and flows read again" 600 stream_back
+merged_line
+[ "$(merged_line | grep -o '[0-9]*' | head -1)" = "0" ] || { echo "FAILED: a restart staged records again"; exit 1; }
+echo "   ok: after a restart no raw record was staged again"
+
 echo "trial e2e OK"

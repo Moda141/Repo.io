@@ -346,7 +346,7 @@ services:
       REPOIO_WAREHOUSE: repoio
       REPOIO_DB_DSN: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:?set REPOIO_DB_PASSWORD in the env file}@postgres:5432/repoio
       REPOIO_SPARK_MEMORY: ${REPOIO_SPARK_MEMORY:-6g}
-      REPOIO_SPARK_CORES: ${REPOIO_SPARK_CORES:-4}
+      REPOIO_SPARK_CORES: ${REPOIO_SPARK_CORES:-3}
       REPOIO_DOMAINS: ${REPOIO_DOMAINS:-customer,vendor,product,employee}
       REPOIO_PIPELINE_CONFIG_DIR: /opt/repoio/config
     volumes:
@@ -359,6 +359,7 @@ services:
       repoio-service:
         condition: service_started
     restart: unless-stopped
+    cpus: ${REPOIO_STREAM_CPUS:-3}
   airflow:
     image: ghcr.io/moda141/repoio-airflow:${REPOIO_VERSION:?set REPOIO_VERSION, e.g. sha-<commit>}
     command:

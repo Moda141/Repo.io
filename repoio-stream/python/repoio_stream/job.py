@@ -27,6 +27,7 @@ from .model import attributes, effective, extend, passes, to_record
 from .model import model_domain as typed_domain
 from .model import names as attribute_names
 from .presence import absent_keys, golden_status
+from .restage import filter_sql, stage_stamp
 from .survivorship import changes, survive
 
 ENV = os.environ.get
@@ -83,6 +84,10 @@ USING iceberg PARTITIONED BY (days(received_at)) TBLPROPERTIES ({props})""")
     s.sql(f"CREATE TABLE IF NOT EXISTS lake.staged.{n} ({staged}) USING iceberg TBLPROPERTIES ({props})")
     s.sql(f"CREATE TABLE IF NOT EXISTS lake.quarantine.{n} ({staged}, status STRING, resolved_at TIMESTAMP, "
           f"resolved_by STRING) USING iceberg TBLPROPERTIES ({props})")
+    # what decided the row (openspec/changes/stream-restart): a reprocess leaves a row with the same stamp alone
+    for table in (f"lake.staged.{n}", f"lake.quarantine.{n}"):
+        if "stage_stamp" not in {f.name for f in s.table(table).schema.fields}:
+            s.sql(f"ALTER TABLE {table} ADD COLUMNS (stage_stamp STRING)")
     s.sql(f"""CREATE TABLE IF NOT EXISTS lake.matched.{n}_pairs (
   pair_id STRING, left_uid STRING, right_uid STRING, match_probability DOUBLE, match_weight DOUBLE, decision STRING,
   model_version STRING, status STRING, created_at TIMESTAMP, decided_at TIMESTAMP, decided_by STRING)
@@ -165,7 +170,8 @@ def stage(s: SparkSession, d: Domain, st: dict, items: list[tuple[dict, datetime
         rec = to_record(d, m["record"], flow["mapping"], st["attributes"])
         out = md.standardise(rec)
         out.update(source_key=m["sourceKey"], source_system=m["sourceSystem"], source_id=m["sourceId"],
-                   idempotency_key=m["idempotencyKey"], batch_id=m["batchId"], received_at=received, staged_at=loaded)
+                   idempotency_key=m["idempotencyKey"], batch_id=m["batchId"], received_at=received, staged_at=loaded,
+                   stage_stamp=(st.get("stage_stamps") or {}).get(m["sourceSystem"]))
         recs.append(out)
     if not recs:
         return 0
@@ -184,6 +190,10 @@ def stage(s: SparkSession, d: Domain, st: dict, items: list[tuple[dict, datetime
         sdf.select(F.col("source_key").alias("key"), F.col("source_key").alias("value")).write.format("kafka") \
             .option("kafka.bootstrap.servers", KAFKA).option("topic", f"staged.{d.name}").save()
     return len(passed)
+
+
+def _sql_lit(v: str) -> str:
+    return "'" + str(v).replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
 def _in(keys: list[str]) -> str:
@@ -518,14 +528,26 @@ def read_setup() -> dict[str, dict]:
 
 
 def reprocess(s: SparkSession, d: Domain, st: dict) -> int:
-    """After a publish or deploy: every source record already in raw is merged again with the model and mappings."""
+    """After a publish, a deploy or a restart: the source records in raw are merged again with the model and mappings,
+    except those already staged or held from the same raw version with the same stamp (openspec/changes/stream-restart:
+    a restart with the same model and flows stages nothing). The flow filters run first in Spark."""
     sources = list(st["flows"])
     if not sources:
         return 0
-    s.sql(f"REFRESH TABLE lake.raw.{d.name}")  # the latest snapshot, not the catalog's cached one
-    latest = s.sql(f"SELECT * FROM (SELECT *, row_number() OVER (PARTITION BY source_key ORDER BY received_at DESC, "
-                   f"kafka_offset DESC) AS rn FROM lake.raw.{d.name} WHERE source_system IN ({_in(sources)}) "
-                   f"AND source_key NOT IN (SELECT source_key FROM lake.raw.{d.name}_absent)) WHERE rn = 1")
+    n_ = d.name
+    stamps = st.get("stage_stamps") or {}
+    stamp_of = "CASE source_system " + " ".join(f"WHEN {_sql_lit(k)} THEN {_sql_lit(v)}" for k, v in stamps.items()) + " END"
+    taken = " OR ".join(f"(source_system = {_sql_lit(src)} AND {filter_sql(flow.get('filters'))})"
+                        for src, flow in st["flows"].items())
+    s.sql(f"REFRESH TABLE lake.raw.{n_}")  # the latest snapshot, not the catalog's cached one
+    latest = s.sql(f"""SELECT l.* FROM (
+  SELECT *, {stamp_of} AS want_stamp FROM (SELECT *, row_number() OVER (PARTITION BY source_key ORDER BY received_at DESC,
+    kafka_offset DESC) AS rn FROM lake.raw.{n_} WHERE source_system IN ({_in(sources)})
+    AND source_key NOT IN (SELECT source_key FROM lake.raw.{n_}_absent)) WHERE rn = 1 AND ({taken})) l
+LEFT ANTI JOIN (
+  SELECT source_key, idempotency_key, stage_stamp FROM lake.staged.{n_}
+  UNION ALL SELECT source_key, idempotency_key, stage_stamp FROM lake.quarantine.{n_} WHERE status = 'open') e
+ON l.source_key = e.source_key AND l.idempotency_key = e.idempotency_key AND e.stage_stamp = l.want_stamp""")
     loaded, n, chunk = now(), 0, []
     for r in latest.toLocalIterator():
         m = {"sourceKey": r.source_key, "sourceSystem": r.source_system, "sourceId": r.source_id,
@@ -573,6 +595,8 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
                     print(f"repoio: {name} tables gained columns {', '.join(added)}", flush=True)
                 new["cfg"] = effective(D[name], new["model"])
                 new["attributes"] = attribute_names(new["cfg"]["attributes"])
+            if new.get("cfg"):
+                new["stage_stamps"] = {src: stage_stamp(new["cfg"], f.get("mapping")) for src, f in new["flows"].items()}
             if new.get("stamp") != old.get("stamp"):
                 with RAW_LOCK:
                     SETUP[name] = new
