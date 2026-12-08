@@ -250,6 +250,7 @@ public class JobRunResource {
       b.header("Authorization", "Bearer " + token);
     }
     HttpResponse<String> r;
+    long t0 = System.nanoTime();
     try {
       r = http.send(b.build(), HttpResponse.BodyHandlers.ofString());
     } catch (IOException e) {
@@ -257,6 +258,8 @@ public class JobRunResource {
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       throw new ProblemException(503, "airflow_unreachable", "Interrupted while calling Airflow.");
+    } finally {
+      com.nahdetmisr.repoio.api.Timing.airflow(System.nanoTime() - t0);  // Server-Timing (performance-baseline)
     }
     if (r.statusCode() == 404) {
       throw ProblemException.notFound("Airflow has no job " + path.replaceAll(".*/dags/([^/?]+).*", "$1") + ".");

@@ -47,6 +47,15 @@ public class GoldenStore {
 
   /** Runs a read-only query; the columns named in json hold JSON text (arrays) and come back parsed. */
   public ArrayNode query(java.util.Set<String> json, String sql, Object... params) {
+    long t0 = System.nanoTime();
+    try {
+      return run(json, sql, params);
+    } finally {
+      com.nahdetmisr.repoio.api.Timing.trino(System.nanoTime() - t0);  // Server-Timing (performance-baseline)
+    }
+  }
+
+  private ArrayNode run(java.util.Set<String> json, String sql, Object... params) {
     try (Connection c = connect(); PreparedStatement ps = c.prepareStatement(sql)) {
       for (int i = 0; i < params.length; i++) {
         ps.setObject(i + 1, params[i]);
