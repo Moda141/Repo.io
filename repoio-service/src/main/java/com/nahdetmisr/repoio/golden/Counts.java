@@ -178,7 +178,12 @@ public final class Counts {
       }
       if (c.key() != null) {
         int n = i;
-        mine.sort((x, y) -> Long.compare(y.path("n" + n).asLong(), x.path("n" + n).asLong()));
+        String k = "k" + c.key();
+        // largest first; equal counts by key, as the read orders them
+        mine.sort((x, y) -> {
+          int byCount = Long.compare(y.path("n" + n).asLong(), x.path("n" + n).asLong());
+          return byCount != 0 ? byCount : x.path(k).asText("").compareTo(y.path(k).asText(""));
+        });
       }
       int kept = 0;
       for (JsonNode r : mine) {
