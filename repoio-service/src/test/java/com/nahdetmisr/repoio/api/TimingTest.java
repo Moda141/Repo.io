@@ -42,4 +42,13 @@ class TimingTest {
     Timing.within(null, () -> null);
     assertThat(Timing.current()).isNull();
   }
+
+  @Test
+  void cacheHitsAreCounted() {
+    Timing.begin();
+    Timing.trino(2_000_000L);
+    Timing.cacheHit();
+    Timing.cacheHit();
+    assertThat(Timing.end().header(3_000_000L)).isEqualTo("app;dur=3.0, trino;dur=2.0;desc=\"1 query\", cache;desc=\"2 hits\"");
+  }
 }

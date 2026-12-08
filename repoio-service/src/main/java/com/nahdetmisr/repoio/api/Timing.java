@@ -18,6 +18,7 @@ public final class Timing {
   private final AtomicInteger trinoCount = new AtomicInteger();
   private final AtomicLong airflowNanos = new AtomicLong();
   private final AtomicInteger airflowCount = new AtomicInteger();
+  private final AtomicInteger cacheHits = new AtomicInteger();
 
   public static void begin() {
     CURRENT.set(new Timing());
@@ -62,6 +63,14 @@ public final class Timing {
     }
   }
 
+  /** A lake read answered from the lake read cache (openspec/changes/lake-read-cache). */
+  public static void cacheHit() {
+    Timing t = CURRENT.get();
+    if (t != null) {
+      t.cacheHits.incrementAndGet();
+    }
+  }
+
   public static void airflow(long nanos) {
     Timing t = CURRENT.get();
     if (t != null) {
@@ -88,6 +97,10 @@ public final class Timing {
     if (airflowCount > 0) {
       b.append(", airflow;dur=").append(ms(airflowNanos)).append(";desc=\"").append(airflowCount)
           .append(airflowCount == 1 ? " call\"" : " calls\"");
+    }
+    int hits = cacheHits.get();
+    if (hits > 0) {
+      b.append(", cache;desc=\"").append(hits).append(hits == 1 ? " hit\"" : " hits\"");
     }
     return b.toString();
   }

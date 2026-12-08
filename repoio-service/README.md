@@ -58,6 +58,8 @@ mvn -B verify   # unit tests + integration tests on a real Postgres 15 (Testcont
 | `REPOIO_ENV` | `dev` on local Docker; anything else is a real environment | `prod` | no |
 | `REPOIO_BOOTSTRAP_ADMIN_PASSWORD` | password of the first account `admin`, used only while there is no user; outside dev at least 12 characters and never `admin` | — | on first start |
 | `REPOIO_TRINO_PARALLEL` | threads for the Trino reads one request runs side by side (shared by all requests; openspec/changes/performance-baseline) | `32` | no |
+| `REPOIO_LAKE_CACHE_ROWS` | rows of lake reads kept until a table they read changes, all answers together (openspec/changes/lake-read-cache); `0` turns it off | `50000` | no |
+| `REPOIO_LAKE_VERSION_TTL_MS` | how long a table's snapshot lookup is reused: the most an answer can lag the latest commit | `1000` | no |
 
 ## Dependencies
 

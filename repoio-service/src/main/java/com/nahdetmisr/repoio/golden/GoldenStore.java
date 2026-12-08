@@ -33,9 +33,24 @@ public class GoldenStore {
         return t;
       });
   private final String url;
+  private final LakeCache cache;
 
   public GoldenStore(String url) {
+    this(url, env("REPOIO_LAKE_CACHE_ROWS", 50000), env("REPOIO_LAKE_VERSION_TTL_MS", 1000));
+  }
+
+  /** cacheRows bounds the rows the lake read cache keeps (0 turns it off); versionTtlMs is how long a table's snapshot lookup is reused. */
+  public GoldenStore(String url, int cacheRows, long versionTtlMs) {
     this.url = url == null ? "" : url;
+    this.cache = new LakeCache(cacheRows, versionTtlMs);
+  }
+
+  private static int env(String name, int dflt) {
+    try {
+      return Integer.parseInt(System.getenv().getOrDefault(name, String.valueOf(dflt)).trim());
+    } catch (NumberFormatException e) {
+      return dflt;
+    }
   }
 
   public boolean configured() {
@@ -87,8 +102,59 @@ public class GoldenStore {
     return query(java.util.Set.of("source_keys", "dq_failures"), sql, params);
   }
 
-  /** Runs a read-only query; the columns named in json hold JSON text (arrays) and come back parsed. */
+  /**
+   * Runs a read-only query; the columns named in json hold JSON text (arrays) and come back parsed. The answer comes from
+   * the lake read cache while every table the query reads is at the same snapshot (openspec/changes/lake-read-cache).
+   */
   public ArrayNode query(java.util.Set<String> json, String sql, Object... params) {
+    java.util.Set<String> tables = cache.enabled() && configured() ? LakeCache.tables(sql) : java.util.Set.of();
+    if (tables.isEmpty()) {
+      return timed(json, sql, params);
+    }
+    java.util.Map<String, String> snaps = cache.snapshots(tables, this::snapshots);
+    if (snaps == null) {
+      return timed(json, sql, params);  // a snapshot lookup failed: read as without the cache
+    }
+    String key = LakeCache.key(json, sql, params, snaps);
+    ArrayNode kept = cache.get(key);
+    if (kept != null) {
+      com.nahdetmisr.repoio.api.Timing.cacheHit();
+      return kept;
+    }
+    ArrayNode out = timed(json, sql, params);
+    cache.put(key, out);
+    return out;
+  }
+
+  /**
+   * The tables' current snapshots (their main branch), "none" for a table without one or not created yet. One read for
+   * all; when it answers nothing (a table missing fails the whole read) each table is read on its own, so a missing
+   * table never hides the snapshot of another.
+   */
+  private java.util.Map<String, String> snapshots(java.util.Set<String> tables) {
+    java.util.Map<String, String> out = new java.util.TreeMap<>();
+    if (tables.size() > 1) {
+      String sql = tables.stream().map(t -> "SELECT '" + t + "' AS t, CAST(snapshot_id AS varchar) AS s FROM " + refs(t)
+          + " WHERE name = 'main'").collect(java.util.stream.Collectors.joining(" UNION ALL "));
+      timed(java.util.Set.of(), sql).forEach(r -> out.put(r.path("t").asText(), r.path("s").asText("none")));
+      if (!out.isEmpty()) {
+        tables.forEach(t -> out.putIfAbsent(t, "none"));  // read without error: a table not in the answer has no snapshot
+        return out;
+      }
+    }
+    for (String t : tables) {
+      ArrayNode r = timed(java.util.Set.of(), "SELECT CAST(snapshot_id AS varchar) AS s FROM " + refs(t) + " WHERE name = 'main'");
+      out.put(t, r.isEmpty() ? "none" : r.get(0).path("s").asText("none"));
+    }
+    return out;
+  }
+
+  private static String refs(String table) {
+    int dot = table.indexOf('.');
+    return table.substring(0, dot) + ".\"" + table.substring(dot + 1) + "$refs\"";
+  }
+
+  private ArrayNode timed(java.util.Set<String> json, String sql, Object... params) {
     long t0 = System.nanoTime();
     try {
       return run(json, sql, params);
