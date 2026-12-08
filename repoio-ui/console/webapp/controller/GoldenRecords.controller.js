@@ -21,21 +21,26 @@ sap.ui.define([
 	"sap/m/ObjectStatus",
 	"sap/m/MessageStrip",
 	"repoio/console/util/sensitive",
-	"repoio/console/util/live"
-], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens, Live) {
+	"repoio/console/util/live",
+	"sap/ui/table/Column",
+	"sap/m/Label"
+], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens, Live, GridColumn, Label) {
 	"use strict";
 
-	var FILTERS = ["status", "id", "name", "b", "a", "c", "src", "quality"],
-		DEFAULT_SHOW = { status: true, id: true, name: true, b: true, a: true, c: true, src: false, quality: false },
-		COLS = ["image", "a", "b", "c", "d", "src", "quality", "rating", "status", "changed"],
-		SEG_ICON = { teacher: "sap-icon://education", retailer: "sap-icon://retail-store", callCenter: "sap-icon://call", student: "sap-icon://family-care",
-			charityStudent: "sap-icon://heart" },
-		SEG_COLOR = { teacher: "Accent6", retailer: "Accent8", callCenter: "Accent5", student: "Accent3", charityStudent: "Accent2" },
+	var FILTERS = ["status", "id", "name", "src", "quality"],
+		DEFAULT_SHOW = { status: true, id: true, name: true, src: false, quality: false },
+		COLS = ["src", "quality", "rating", "status", "changed"],
+		// keys the golden API adds to every record (not the model's attributes)
+		SYSTEM = ["masterId", "sourceKeys", "qualityScore", "status", "changedAt", "createdAt", "masked", "version", "address"],
+		ATTR_COLS = 6, ATTR_FILTERS = 3,
+		LTR_TYPES = ["phone", "email", "id", "code", "number", "integer", "decimal", "date", "datetime", "url"],
+		camel = function (n) { return String(n).replace(/_([a-z0-9])/g, function (m, c) { return c.toUpperCase(); }); },
 		BASE_VARIANTS = { standard: {}, review: { status: "review" }, lowQuality: { quality: "low" } },
-		EMPTY = function () { return { q: "", status: "", id: "", name: "", b: "", a: [], c: [], src: [], quality: "", flag: false }; };
+		EMPTY = function () { return { q: "", status: "", id: "", name: "", src: [], quality: "", attr: {} }; };
 
-	/* J2: golden records of one entity (domain), in one of its repositories. Columns, filters, variants and KPIs follow the
-	   repository's model (util/goldenKinds.js). Filters apply on Go (Fiori List Report); the variant shows "*" when the filters
+	/* J2: golden records of one entity (domain), in one of its repositories. The table's columns and the filter bar's fields
+	   are the attributes of the repository's published model (ADR-0028): each repository shows its own data, never a fixed
+	   set of fields. Filters apply on Go (Fiori List Report); the variant shows "*" when the filters
 	   differ from it. In the product the rows come from the golden records API (paged and filtered on the server), only for
 	   the domains the user's role grants. */
 	return BaseController.extend("repoio.console.controller.GoldenRecords", {
@@ -101,12 +106,93 @@ sap.ui.define([
 			return Sens.hasAccess(C.getModel("users").getData(), repo, C.getModel("templates").getProperty("/me"));
 		},
 		_maskFn: function (col, v) { return Sens.view(col, v, this._sens()).text; },
-		_bText: function (r) { var K = this._kind(); return !Sens.of(K.b.col) || this._sens() ? K.b.text(r) : ""; },
-		_variants: function () { return Object.assign({}, BASE_VARIANTS, this._kind().variants || {}); },
+		_variants: function () { return Object.assign({}, BASE_VARIANTS); },
+
+		/* ---------- the repository's own attributes (ADR-0028) ---------- */
+		/* The attributes of the repository's published model (the latest model when none is published yet); a repository
+		   without a model shows the attributes its records carry. */
+		_attrs: function () {
+			var repo = this.viewModel().getProperty("/gr/repo"), that = this,
+				ms = (this.getOwnerComponent().getModel("rules").getProperty("/models") || []).filter(function (m) { return m.repo === repo && (m.attributes || []).length; }),
+				m = ms.filter(function (x) { return x.published && String(x.version) === String(x.published); })[0] || ms.filter(function (x) { return x.apiStatus === "published"; })[0] || ms[ms.length - 1];
+			if (m) {
+				// an attribute is an object (name, labels, type, sensitivity) or, in a model saved before ADR-0028, its name only
+				return m.attributes.map(function (a) { return typeof a === "string" ? { name: a } : a; }).filter(function (a) { return a && a.name; }).map(function (a) {
+					return { name: a.name, label: (that._ar() ? a.ar || a.en : a.en || a.ar) || that._humanize(a.name), type: a.type || "text", sens: a.sensitivity || "none", mask: a.mask || "" };
+				});
+			}
+			var seen = {}, out = [];
+			(this._page || []).forEach(function (r) {
+				Object.keys(r._api || {}).forEach(function (k) {
+					if (SYSTEM.indexOf(k) < 0 && !seen[k]) { seen[k] = 1; out.push({ name: k, label: that._humanize(k), type: k === "name" ? "name" : "text", sens: "none" }); }
+				});
+				Object.keys((r._api || {}).address || {}).forEach(function (k) { if (!seen[k]) { seen[k] = 1; out.push({ name: k, label: that._humanize(k), type: "text", sens: "none" }); } });
+			});
+			return out;
+		},
+		_humanize: function (n) {
+			return String(n).split(".").map(function (p) {
+				return p.replace(/_/g, " ").replace(/([a-z])([A-Z0-9])/g, "$1 $2").replace(/^./, function (c) { return c.toUpperCase(); });
+			}).join(" · ");
+		},
+		/* The attribute shown in the record's first column (the model's name attribute) is not repeated as a column */
+		_cols: function () {
+			var attrs = this._attrs(), named = attrs.some(function (a) { return a.type === "name"; });
+			// the model's name attribute (or, in a model without one marked, the attribute called name or title)
+			return attrs.filter(function (a) { return named ? a.type !== "name" : ["name", "title"].indexOf(a.name) < 0; });
+		},
+		/* Only attributes that are not sensitive filter (the server refuses the others) */
+		_filterable: function (a) { return ["none", "public", "internal"].indexOf(a.sens) > -1 && a.type !== "array" && a.type !== "table"; },
+		/* A record's value of an attribute, as the API returned it (masked by the server where the reader may not see it) */
+		_val: function (r, name) {
+			var x = r._api || r, ad = x.address || {}, c = camel(name), v = x[name];
+			if (v === undefined) { v = x[c]; }
+			if (v === undefined) { v = ad[name] !== undefined ? ad[name] : ad[c]; }
+			if (v === undefined && name.indexOf(".") > 0) {
+				// a nested attribute (address.city): the record's object, in the API's or the model's spelling
+				v = name.split(".").reduce(function (o, k) { return o === undefined || o === null ? undefined : o[k] !== undefined ? o[k] : o[camel(k)]; }, x);
+			}
+			if (v === undefined || v === null || v === "") { return ""; }
+			if (Array.isArray(v)) {
+				return v.map(function (e) { return e && typeof e === "object" ? Object.keys(e).map(function (k) { return e[k]; }).filter(function (y) { return y !== null && y !== ""; }).join(" / ") : e; })
+					.filter(function (e) { return e !== null && e !== ""; }).join(" · ");
+			}
+			return typeof v === "object" ? Object.keys(v).map(function (k) { return v[k]; }).filter(Boolean).join(" · ") : String(v);
+		},
+		/* Which attribute columns and filter fields show: chosen per repository, the first few by default */
+		_shown: function (kind) {
+			var repo = this.viewModel().getProperty("/gr/repo"), all = this.store("repoio-gr-" + kind) || {};
+			return all[repo] || null;
+		},
+		_keepShown: function (kind, names) {
+			var repo = this.viewModel().getProperty("/gr/repo"), all = this.store("repoio-gr-" + kind) || {};
+			all[repo] = names;
+			this.store("repoio-gr-" + kind, all);
+		},
+		/* The table's attribute columns, after the record column: rebuilt only when the repository's attributes change */
+		_buildColumns: function () {
+			var that = this, t = this.byId("grTable"), cols = this._cols(), shown = this._shown("acols"),
+				sig = this.viewModel().getProperty("/gr/repo") + "|" + JSON.stringify(cols.map(function (a) { return [a.name, a.label, a.type]; }));
+			if (!t) { return; }
+			if (this._colSig !== sig) {
+				this._colSig = sig;
+				(this._attrColumns || []).forEach(function (c) { t.removeColumn(c); c.destroy(); });
+				var at = t.indexOfColumn(this.byId("grColName")) + 1;
+				this._attrColumns = cols.map(function (a, i) {
+					var ltr = LTR_TYPES.indexOf(a.type) > -1, sens = a.sens !== "none" && a.sens !== "public",
+						c = new GridColumn({ width: ltr ? "10rem" : "12rem", label: new Label({ text: a.label, wrapping: false, tooltip: a.label + " (" + a.name + ")" }),
+							template: new Text({ text: "{view>v/" + i + "}", wrapping: false, tooltip: "{view>v/" + i + "}", textDirection: ltr || sens ? "LTR" : "Inherit" }) });
+					c.data("attr", a.name);
+					t.insertColumn(c, at + i);
+					return c;
+				});
+			}
+			(this._attrColumns || []).forEach(function (c, i) { c.setVisible(shown ? shown.indexOf(c.data("attr")) > -1 : i < ATTR_COLS); });
+		},
 
 		/* value lists for the filter bar, column headers, repository choice and the page's state */
 		_lists: function () {
-			var that = this, vm = this.viewModel(), repos = this.data().getProperty("/repos") || {}, rd = this._repoData(), K = this._kind(), ctx = this._ctx(),
+			var that = this, vm = this.viewModel(), repos = this.data().getProperty("/repos") || {}, rd = this._repoData(),
 				domain = vm.getProperty("/gr/domain"), d = (this.data().getProperty("/domains") || []).filter(function (x) { return x.id === domain; })[0],
 				repo = repos[vm.getProperty("/gr/repo")], grants = this.getOwnerComponent().getModel("templates").getProperty("/grants") || [];
 			vm.setProperty("/gr/domainName", this.text("nav.golden" + domain.charAt(0).toUpperCase() + domain.slice(1)));
@@ -119,42 +205,37 @@ sap.ui.define([
 			vm.setProperty("/gr/emptyTitle", this.text("gr.e." + vm.getProperty("/gr/state") + ".t", [vm.getProperty("/gr/domainName"), repo ? repo.name : ""]));
 			vm.setProperty("/gr/emptyText", this.text("gr.e." + vm.getProperty("/gr/state") + ".d", [vm.getProperty("/gr/domainName"), repo ? repo.name : ""]));
 			vm.setProperty("/gr/archived", !!repo && repo.statusKey === "archived");
-			vm.setProperty("/gr/h", { a: this.text("gr.h." + K.key + ".a"), b: this.text("gr.h." + K.key + ".b"), c: this.text("gr.h." + K.key + ".c"), d: K.d ? this.text("gr.h." + K.key + ".d") : "" });
-			vm.setProperty("/gr/hasD", !!K.d);
-			var masked = !!repo && !!Sens.of(K.b && K.b.col) && !this._sens(), owner = repo && repo.owners && repo.owners[0] ? this.personLabel(repo.owners[0].name) : "";
+			// sensitive attributes of the model are masked by the server for people without access to the repository
+			var masked = !!repo && this._attrs().some(function (x) { return x.sens !== "none" && x.sens !== "public"; }) && !this._sens(),
+				owner = repo && repo.owners && repo.owners[0] ? this.personLabel(repo.owners[0].name) : "";
 			vm.setProperty("/gr/masked", masked);
 			vm.setProperty("/gr/maskTip", repo ? this.text("sens.tip", [repo.name]) : "");
 			vm.setProperty("/gr/maskText", masked ? this.text("sens.list", [repo.name, owner]) : "");
-			// values offered by the filter fields: the repository's counts from the API, with the sample rows until they come
-			var rows = rd ? rd.rows : [], fc = this._facets || {}, extra = { a: Object.keys((fc.facets || {})[K.a.field] || {}), c: Object.keys((fc.facets || {})[K.c.field] || {}) },
-				uniq = function (f, dim) { return rows.map(f).concat(extra[dim] || []).filter(function (v, i, a) { return v && a.indexOf(v) === i; }); };
-			vm.setProperty("/gr/optA", K.key === "customer" ? this._segments().map(function (s) { return { key: s.key, text: that._t(s) }; })
-				: uniq(K.a.key, "a").sort().map(function (k) { return { key: k, text: K.a.label(k, ctx) }; }));
-			vm.setProperty("/gr/optC", uniq(K.c.key, "c").sort().map(function (k) { return { key: k, text: K.c.label(k, ctx) }; }));
-			vm.setProperty("/gr/srcs", uniq(function (r) { return r.sources.join(","); }).concat(Object.keys(fc.bySource || {})).join(",").split(",").filter(function (v, i, a) { return v && a.indexOf(v) === i; })
+			this._attrFilters();
+			var rows = rd ? rd.rows : [], fc = this._facets || {};
+			vm.setProperty("/gr/srcs", rows.map(function (r) { return r.sources.join(","); }).concat(Object.keys(fc.bySource || {})).join(",").split(",").filter(function (v, i, a) { return v && a.indexOf(v) === i; })
 				.map(function (k) { return { key: k, text: that._srcName(k) }; }));
 		},
-		_match: function (r, f) {
-			var K = this._kind(), ctx = this._ctx(), q = (f.q || "").trim().toLowerCase();
-			if (q) {
-				var a = K.a.cell(r, ctx), c = K.c.cell(r, ctx);
-				if ([r.id, r.name, r.nameEn, this._bText(r), a.v, a.sub, c.v, c.sub].join(" ").toLowerCase().indexOf(q) < 0) { return false; }
-			}
-			if (f.status && r.status !== f.status) { return false; }
-			if (f.id && r.id.toLowerCase().indexOf(f.id.trim().toLowerCase()) < 0) { return false; }
-			if (f.name && (r.name + " " + (r.nameEn || "")).toLowerCase().indexOf(f.name.trim().toLowerCase()) < 0) { return false; }
-			if (f.b && String(this._bText(r) || "").replace(/\D/g, "").indexOf(f.b.replace(/\D/g, "")) < 0 && String(this._bText(r) || "").toLowerCase().indexOf(f.b.trim().toLowerCase()) < 0) { return false; }
-			if (f.a.length && f.a.indexOf(K.a.key(r)) < 0) { return false; }
-			if (f.c.length && f.c.indexOf(K.c.key(r)) < 0) { return false; }
-			if (f.src.length && !f.src.some(function (s) { return r.sources.indexOf(s) > -1; })) { return false; }
-			if (f.flag && K.flag && !K.flag(r)) { return false; }
-			if (f.quality === "low" && r.quality >= 80) { return false; }
-			if (f.quality === "mid" && (r.quality < 80 || r.quality >= 90)) { return false; }
-			if (f.quality === "high" && r.quality < 90) { return false; }
-			return true;
+		/* The filter bar's attribute fields: every filterable attribute of the model, the chosen ones shown, with the values the
+		   repository holds (counted on the server for the fields shown) */
+		_attrFilters: function () {
+			var that = this, vm = this.viewModel(), fc = (this._facets || {}).facets || {}, shown = this._shown("afilters"), f = vm.getProperty("/gr/f/attr") || {},
+				list = this._cols().filter(function (a) { return that._filterable(a); });
+			vm.setProperty("/gr/af", list.map(function (a, i) {
+				var counts = fc[a.name] || {};
+				return { name: a.name, label: a.label, show: shown ? shown.indexOf(a.name) > -1 || !!f[a.name] : i < ATTR_FILTERS || !!f[a.name], value: f[a.name] || "",
+					dir: LTR_TYPES.indexOf(a.type) > -1 ? "LTR" : "Inherit",
+					opts: Object.keys(counts).filter(Boolean).map(function (k) { return { key: k, count: that.fmt.num(counts[k]) }; }) };
+			}));
+		},
+		/* the attribute filters as typed or picked in the filter bar, into the filters (Go applies them) */
+		_readAttrFilters: function () {
+			var vm = this.viewModel(), o = {};
+			(vm.getProperty("/gr/af") || []).forEach(function (x) { if (x.show && String(x.value || "").trim()) { o[x.name] = String(x.value).trim(); } });
+			vm.setProperty("/gr/f/attr", o);
 		},
 		_active: function (f) {
-			return FILTERS.filter(function (k) { var v = f[k]; return Array.isArray(v) ? v.length : !!v; }).length + (f.q ? 1 : 0) + (f.flag ? 1 : 0);
+			return FILTERS.filter(function (k) { var v = f[k]; return Array.isArray(v) ? v.length : !!v; }).length + (f.q ? 1 : 0) + Object.keys(f.attr || {}).length;
 		},
 		_same: function (a, b) { return JSON.stringify(a) === JSON.stringify(b); },
 		_variantFilters: function (k) { var f = EMPTY(), v = this._variants()[k] || {}; Object.keys(v).forEach(function (x) { f[x] = JSON.parse(JSON.stringify(v[x])); }); return f; },
@@ -162,14 +243,16 @@ sap.ui.define([
 		/* One page from the server with the applied filters (the console never holds the whole repository). The counts for
 		   the tabs and the visual filter cards are asked again only when the filters change, not on paging. */
 		_apply: function () {
-			var that = this, vm = this.viewModel(), g = vm.getProperty("/gr"), rd = this._repoData(), K = this._kind(), f = g.applied;
+			var that = this, vm = this.viewModel(), g = vm.getProperty("/gr"), rd = this._repoData(), f = g.applied, at = f.attr || {};
 			if (vm.getProperty("/gr/state") !== "ok") { this._render({ rows: [], total: 0 }); return; }
 			var domain = Live.domainOfRepo(g.repo), tab = g.tab === "all" && f.status ? f.status : g.tab, open = Live.openRecords(),
-				eq = [].concat((f.a || []).map(function (v) { return K.a.field + "=" + v; }), (f.c || []).map(function (v) { return K.c.field + "=" + v; })),
+				eq = Object.keys(at).map(function (k) { return k + "=" + at[k]; }),
 				like = [f.id ? "masterId~" + f.id.trim() : "", f.name ? "name~" + f.name.trim() : ""].filter(Boolean),
-				params = { q: (f.q || "").trim() || (f.b || "").trim(), source: f.src, quality: f.quality, eq: eq, like: like, tab: tab, open: open },
+				params = { q: (f.q || "").trim(), source: f.src, quality: f.quality, eq: eq, like: like, tab: tab, open: open },
 				sig = JSON.stringify([domain, params]), seq;
-			if (sig !== this._sig) { params.facet = [K.a.field, K.c.field].filter(Boolean); }
+			// the values of the attribute fields shown (and of the visual filters) are counted with the filters' first page
+			var fac = (vm.getProperty("/gr/af") || []).filter(function (x) { return x.show; }).map(function (x) { return x.name; }).slice(0, 8);
+			if (sig !== this._sig || fac.join() !== this._facetSig) { params.facet = fac; this._facetSig = fac.join(); }
 			params.offset = (Math.max(1, g.page) - 1) * g.size;
 			params.limit = g.size;
 			var key = sig + "|" + params.offset + "|" + params.limit;
@@ -201,26 +284,26 @@ sap.ui.define([
 			});
 		},
 		_render: function (res) {
-			var that = this, vm = this.viewModel(), g = vm.getProperty("/gr"), rd = this._repoData(), K = this._kind(), ctx = this._ctx(),
+			var that = this, vm = this.viewModel(), g = vm.getProperty("/gr"), rd = this._repoData(), ctx = this._ctx(),
 				size = g.size, pages = Math.max(1, Math.ceil(res.total / size)), page = Math.min(g.page, pages),
 				ST = Sem.GROUPS.record, fc = this._facets || {},
 				// Open change requests per record, from the change request API: the row links to the request
 				OPEN = {};
 			(this.getOwnerComponent().getModel("requests").getProperty("/requests") || []).forEach(function (q) { if (q.record && Req.isOpen(q) && !OPEN[q.record]) { OPEN[q.record] = q; } });
 			// the flag filter (e.g. no tax number) has no server filter yet: it applies to the page
-			var rows = res.rows.filter(function (r) { return !g.applied.flag || !K.flag || K.flag(r); });
+			var rows = res.rows;
 			this._page = rows;
+			var cols = this._cols();
+			this._buildColumns();
+			if (!this._af || this._af !== this._colSig) { this._af = this._colSig; this._attrFilters(); }
 			this._count = res.total;
 			vm.setProperty("/gr/page", page);
 			vm.setProperty("/gr/count", res.total);
 			var sens = this._sens(), stKey = function (r) { return OPEN[r.id] ? "openCr" : r.lifecycle === "Absent" ? "absent" : r.status; };
 			this.putRows("/gr/rows", rows.map(function (r) {
-				var a = K.a.cell(r, ctx), b = K.b.cell(r, ctx), c = K.c.cell(r, ctx), d = K.d ? K.d.cell(r, ctx) : {},
-					bv = b.state ? null : Sens.view(K.b.col, b.v, sens);
 				return { id: r.id, name: ctx.ar ? r.name : (r.nameEn || r.name), changed: r.changed, changedBy: r.changedBy,
-					a: a.v, aSub: a.sub || "", b: (bv ? bv.text : b.v) || "—", bState: b.state || "None", bMasked: !!(bv && bv.masked), c: c.v, cSub: c.sub || "", cDir: c.subLtr ? "LTR" : "Inherit",
-					d: d.v || "", dSub: d.sub || "", dState: d.state || "None", dIcon: d.icon || "",
-					icon: r.image || (K.key === "customer" ? SEG_ICON[r.segment] : "") || K.icon, color: (K.key === "customer" ? SEG_COLOR[r.segment] : "") || K.color,
+					// the record's values of the repository's attributes, in the order of the columns
+					v: cols.map(function (a) { return that._val(r, a.name) || "—"; }),
 					stars: r.rating ? r.rating.stars : 0, rating: r.rating, ratingTip: r.rating ? that.text("rt.tip", [r.rating.stars, r.rating.score]) : "",
 					srcText: r.sources.map(function (s) { return that._srcName(s); }).join(" · "),
 					srcList: r.sources.map(function (s) { return that._srcName(s); }),
@@ -248,29 +331,39 @@ sap.ui.define([
 			var vm = this.viewModel(), g = vm.getProperty("/gr"), rd = this._repoData();
 			if (!rd || g.filterMode !== "visual" || g.state !== "ok" || !this.byId("vfGrQ")) { return; }
 			// counts over the whole repository from the API: each card applies the other filters
-			var that = this, C = this.colors, K = this._kind(), ctx = this._ctx(), f = g.applied, fc = this._facets || {},
+			var that = this, C = this.colors, f = g.applied, fc = this._facets || {}, at = f.attr || {},
 				byVal = function (x, y) { return y.value - x.value; },
 				clean = function (o) { var m = {}; Object.keys(o || {}).forEach(function (k) { if (k) { m[k] = o[k]; } }); return m; },
-				qa = fc.byQuality || {}, aa = clean((fc.facets || {})[K.a.field]), cc = clean((fc.facets || {})[K.c.field]), ss = clean(fc.bySource),
-				aText = function (k) { return K.key === "customer" ? ctx.seg(k) : K.a.label(k, ctx); };
+				// the two value cards are the first two attribute fields the filter bar shows
+				vf = (g.af || []).filter(function (x) { return x.show; }).slice(0, 2), A = vf[0], B = vf[1],
+				qa = fc.byQuality || {}, aa = A ? clean((fc.facets || {})[A.name]) : {}, cc = B ? clean((fc.facets || {})[B.name]) : {}, ss = clean(fc.bySource);
+			this._vf = { a: A ? A.name : "", c: B ? B.name : "" };
+			vm.setProperty("/gr/vf", { a: A ? A.label : "", c: B ? B.label : "" });
 			this.byId("vfGrQ").setOption(VF.donut(this, [{ key: "high", name: this.text("gr.q.high"), value: qa.high || 0, color: C.pos },
 				{ key: "mid", name: this.text("gr.q.mid"), value: qa.mid || 0, color: C.crit }, { key: "low", name: this.text("gr.q.low"), value: qa.low || 0, color: C.neg }],
 				f.quality ? [f.quality] : []), true);
-			this.byId("vfGrA").setOption(VF.hbar(this, Object.keys(aa).map(function (k) { return { key: k, name: aText(k), value: aa[k], color: C.brand }; }).sort(byVal).slice(0, 6),
-				f.a, { labelWidth: 120, empty: this.text("gr.noMatch") }), true);
-			this.byId("vfGrC").setOption(VF.hbar(this, Object.keys(cc).map(function (k) { return { key: k, name: K.c.label(k, ctx), value: cc[k], color: C.info }; }).sort(byVal).slice(0, 6),
-				f.c, { labelWidth: 120, empty: this.text("gr.noMatch") }), true);
+			this.byId("vfGrA").setOption(VF.hbar(this, Object.keys(aa).map(function (k) { return { key: k, name: k, value: aa[k], color: C.brand }; }).sort(byVal).slice(0, 6),
+				A && at[A.name] ? [at[A.name]] : [], { labelWidth: 120, empty: this.text("gr.noMatch") }), true);
+			this.byId("vfGrC").setOption(VF.hbar(this, Object.keys(cc).map(function (k) { return { key: k, name: k, value: cc[k], color: C.info }; }).sort(byVal).slice(0, 6),
+				B && at[B.name] ? [at[B.name]] : [], { labelWidth: 120, empty: this.text("gr.noMatch") }), true);
 			var srcCol = { c4c: C.brand, s4: C.info, csv: "#7858ff" };
 			this.byId("vfGrSrc").setOption(VF.donut(this, Object.keys(ss).map(function (k) { return { key: k, name: that._srcName(k), value: ss[k], color: srcCol[k] || C.brand }; }), f.src), true);
 		},
 		onVfSelect: function (oEvent) {
 			var d = oEvent.getParameter("data"), dim = oEvent.getSource().data("dim"), vm = this.viewModel(), a = JSON.parse(JSON.stringify(vm.getProperty("/gr/applied")));
 			if (!d || !d.key) { return; }
-			if (dim === "quality") { a.quality = a.quality === d.key ? "" : d.key; } else { a[dim] = VF.toggle(a[dim], d.key); }
-			if (["a", "c", "src", "quality"].indexOf(dim) > -1) { vm.setProperty("/gr/show/" + (dim === "src" ? "src" : dim), true); }
+			if (dim === "quality") { a.quality = a.quality === d.key ? "" : d.key; } else if (dim === "src") { a.src = VF.toggle(a.src, d.key); } else {
+				// a value card: one value of the attribute (the server filters on equal values)
+				var n = (this._vf || {})[dim];
+				if (!n) { return; }
+				a.attr = a.attr || {};
+				if (a.attr[n] === d.key) { delete a.attr[n]; } else { a.attr[n] = d.key; }
+			}
+			if (dim === "src" || dim === "quality") { vm.setProperty("/gr/show/" + dim, true); }
 			vm.setProperty("/gr/applied", a);
 			vm.setProperty("/gr/f", JSON.parse(JSON.stringify(a)));
 			vm.setProperty("/gr/page", 1);
+			this._attrFilters();
 			this._apply();
 		},
 		onTab: function () { this.viewModel().setProperty("/gr/page", 1); this._apply(); },
@@ -300,9 +393,10 @@ sap.ui.define([
 		},
 
 		/* ---------- filter bar ---------- */
-		onFilterChange: function () { this._header(); },
+		onFilterChange: function () { this._readAttrFilters(); this._header(); },
 		onGo: function () {
 			var vm = this.viewModel();
+			this._readAttrFilters();
 			vm.setProperty("/gr/applied", JSON.parse(JSON.stringify(vm.getProperty("/gr/f"))));
 			vm.setProperty("/gr/page", 1);
 			this._apply();
@@ -318,26 +412,38 @@ sap.ui.define([
 			vm.setProperty("/gr/f", f);
 			vm.setProperty("/gr/applied", JSON.parse(JSON.stringify(f)));
 			vm.setProperty("/gr/page", 1);
+			this._attrFilters();
 			// a variant can only filter on fields the filter bar shows
 			Object.keys(V[k]).forEach(function (x) { if (FILTERS.indexOf(x) > -1) { vm.setProperty("/gr/show/" + x, true); } });
 			this._apply();
 		},
 		/* Adapt Filters: choose which fields the filter bar shows (SAP "Adapt Filters" dialog). */
 		onAdapt: function () {
-			var that = this, vm = this.viewModel(), show = vm.getProperty("/gr/show"),
-				oList = new List({ mode: "MultiSelect", includeItemInSelection: true, items: FILTERS.map(function (k) {
+			var that = this, vm = this.viewModel(), show = vm.getProperty("/gr/show"), af = vm.getProperty("/gr/af") || [],
+				items = FILTERS.map(function (k) {
 					var f = vm.getProperty("/gr/f/" + k), on = Array.isArray(f) ? f.length : !!f;
-					return new StandardListItem({ title: ["a", "b", "c"].indexOf(k) > -1 ? vm.getProperty("/gr/h/" + k) : that.text("gr.f." + k), info: on ? that.text("gr.inUse") : "", infoState: "Information", selected: !!show[k] }).data("k", k);
-				}) }),
-				oDlg = new Dialog({ title: this.text("gr.adaptTitle"), contentWidth: "24rem", content: [oList],
+					return new StandardListItem({ title: that.text("gr.f." + k), info: on ? that.text("gr.inUse") : "", infoState: "Information", selected: !!show[k] }).data("k", k);
+				}).concat(af.map(function (x) {
+					return new StandardListItem({ title: x.label, description: x.label !== x.name ? x.name : "", info: x.value ? that.text("gr.inUse") : "", infoState: "Information",
+						selected: !!x.show }).data("attr", x.name);
+				})),
+				oList = new List({ mode: "MultiSelect", includeItemInSelection: true, items: items }),
+				oDlg = new Dialog({ title: this.text("gr.adaptTitle"), contentWidth: "26rem", contentHeight: "28rem", content: [oList],
 					beginButton: new Button({ text: this.text("gr.ok"), type: "Emphasized", press: function () {
+						var attrs = [];
 						oList.getItems().forEach(function (it) {
-							var k = it.data("k");
+							var k = it.data("k"), n = it.data("attr");
+							if (n) {
+								if (it.getSelected()) { attrs.push(n); } else { var o = vm.getProperty("/gr/f/attr") || {}; delete o[n]; vm.setProperty("/gr/f/attr", o); }
+								return;
+							}
 							vm.setProperty("/gr/show/" + k, it.getSelected());
 							if (!it.getSelected()) { vm.setProperty("/gr/f/" + k, Array.isArray(vm.getProperty("/gr/f/" + k)) ? [] : ""); }
 						});
 						that.store("repoio-gr-show2", vm.getProperty("/gr/show"));
+						that._keepShown("afilters", attrs);
 						oDlg.close();
+						that._attrFilters();
 						that._header();
 					} }),
 					endButton: new Button({ text: this.text("common.cancel"), press: function () { oDlg.close(); } }),
@@ -457,14 +563,21 @@ sap.ui.define([
 			MessageToast.show(this.text("gr.t.share"));
 		},
 		onColumns: function (oEvent) {
-			var vm = this.viewModel(), that = this, oCols = vm.getProperty("/gr/cols"),
-				oList = new List({ mode: "MultiSelect", includeItemInSelection: true, items: COLS.filter(function (k) { return k !== "d" || vm.getProperty("/gr/hasD"); }).map(function (k) {
-					return new StandardListItem({ title: ["a", "b", "c", "d"].indexOf(k) > -1 ? vm.getProperty("/gr/h/" + k) : that.text("gr.c." + k), selected: !!oCols[k] }).data("col", k);
-				}), selectionChange: function (e) {
-					e.getParameter("listItems").forEach(function (it) { vm.setProperty("/gr/cols/" + it.data("col"), it.getSelected()); });
+			var vm = this.viewModel(), that = this, oCols = vm.getProperty("/gr/cols"), shown = this._shown("acols"),
+				attrs = this._cols(),
+				items = attrs.map(function (a, i) {
+					return new StandardListItem({ title: a.label, description: a.label !== a.name ? a.name : "", selected: shown ? shown.indexOf(a.name) > -1 : i < ATTR_COLS }).data("attr", a.name);
+				}).concat(COLS.map(function (k) { return new StandardListItem({ title: that.text("gr.c." + k), selected: !!oCols[k] }).data("col", k); })),
+				oList = new List({ mode: "MultiSelect", includeItemInSelection: true, items: items, selectionChange: function () {
+					var names = [];
+					oList.getItems().forEach(function (it) {
+						if (it.data("attr")) { if (it.getSelected()) { names.push(it.data("attr")); } } else { vm.setProperty("/gr/cols/" + it.data("col"), it.getSelected()); }
+					});
 					that.store("repoio-gr-cols2", vm.getProperty("/gr/cols"));
+					that._keepShown("acols", names);
+					that._buildColumns();
 				} }),
-				oPop = new Popover({ title: this.text("gr.columns"), placement: "Bottom", contentWidth: "15rem", content: [oList], afterClose: function () { oPop.destroy(); } });
+				oPop = new Popover({ title: this.text("gr.columns"), placement: "Bottom", contentWidth: "18rem", contentHeight: "26rem", content: [oList], afterClose: function () { oPop.destroy(); } });
 			this.getView().addDependent(oPop);
 			oPop.openBy(oEvent.getSource());
 		}

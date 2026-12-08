@@ -5,7 +5,7 @@
 	     ADR-0001) and its KPI tags in the title; visual or compact filters (compact: Adapt Filters and Go); tabs by editing
 	     status; then the records table whose columns follow the repository's model. Read only: a golden record changes only
 	     through a change request (J3). -->
-	<f:DynamicPage id="page" headerExpanded="false" toggleHeaderOnTitleClick="true" headerPinned="false" class="repoioEdge repoioDq repoioGrList">
+	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="true" headerPinned="false" class="repoioEdge repoioDq repoioGrList">
 		<f:title>
 			<f:DynamicPageTitle areaShrinkRatio="0.4:2:1.6">
 				<f:heading>
@@ -61,14 +61,14 @@
 								<rc:customData><core:CustomData key="dim" value="quality"/></rc:customData>
 							</rc:EChart>
 						</VBox>
-						<VBox class="repoioAlpVf" renderType="Bare">
-							<Title text="{view>/gr/h/a}" level="H4" titleStyle="H6" wrapping="false"/>
+						<VBox class="repoioAlpVf" renderType="Bare" visible="{= !!${view>/gr/vf/a} }">
+							<Title text="{view>/gr/vf/a}" level="H4" titleStyle="H6" wrapping="false"/>
 							<rc:EChart id="vfGrA" height="7.5rem" select=".onVfSelect">
 								<rc:customData><core:CustomData key="dim" value="a"/></rc:customData>
 							</rc:EChart>
 						</VBox>
-						<VBox class="repoioAlpVf" renderType="Bare">
-							<Title text="{view>/gr/h/c}" level="H4" titleStyle="H6" wrapping="false"/>
+						<VBox class="repoioAlpVf" renderType="Bare" visible="{= !!${view>/gr/vf/c} }">
+							<Title text="{view>/gr/vf/c}" level="H4" titleStyle="H6" wrapping="false"/>
 							<rc:EChart id="vfGrC" height="7.5rem" select=".onVfSelect">
 								<rc:customData><core:CustomData key="dim" value="c"/></rc:customData>
 							</rc:EChart>
@@ -108,22 +108,18 @@
 							<Label text="{i18n>gr.f.name}" labelFor="grName"/>
 							<Input id="grName" value="{view>/gr/f/name}" submit=".onGo" liveChange=".onFilterChange"/>
 						</VBox>
-						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/b} &amp;&amp; ${view>/gr/state} === 'ok' }">
-							<Label text="{view>/gr/h/b}" labelFor="grB"/>
-							<Input id="grB" value="{view>/gr/f/b}" textDirection="LTR" submit=".onGo" liveChange=".onFilterChange"/>
-						</VBox>
-						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/a} &amp;&amp; ${view>/gr/state} === 'ok' }">
-							<Label text="{view>/gr/h/a}" labelFor="grA"/>
-							<MultiComboBox id="grA" selectedKeys="{view>/gr/f/a}" items="{view>/gr/optA}" width="100%" selectionFinish=".onFilterChange">
-								<core:Item key="{view>key}" text="{view>text}"/>
-							</MultiComboBox>
-						</VBox>
-						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/c} &amp;&amp; ${view>/gr/state} === 'ok' }">
-							<Label text="{view>/gr/h/c}" labelFor="grC"/>
-							<MultiComboBox id="grC" selectedKeys="{view>/gr/f/c}" items="{view>/gr/optC}" width="100%" selectionFinish=".onFilterChange">
-								<core:Item key="{view>key}" text="{view>text}"/>
-							</MultiComboBox>
-						</VBox>
+						<!-- The repository's own attributes (its published model, ADR-0028): one field each, chosen in Adapt Filters;
+						     the values offered are the repository's (counted on the server) -->
+						<FlexBox renderType="Bare" wrap="Wrap" alignItems="End" items="{path: 'view>/gr/af', templateShareable: false}" class="repoioGrAttrFilters"
+							visible="{= ${view>/gr/state} === 'ok' }">
+							<VBox class="repoioGrFilter" visible="{view>show}">
+								<Label text="{view>label}" wrapping="false" tooltip="{view>name}"/>
+								<ComboBox value="{view>value}" items="{path: 'view>opts', templateShareable: false}" width="100%" showSecondaryValues="true"
+									change=".onFilterChange" textDirection="{view>dir}">
+									<core:ListItem key="{view>key}" text="{view>key}" additionalText="{view>count}"/>
+								</ComboBox>
+							</VBox>
+						</FlexBox>
 						<VBox class="repoioGrFilter" visible="{= ${view>/gr/show/src} &amp;&amp; ${view>/gr/state} === 'ok' }">
 							<Label text="{i18n>gr.f.src}" labelFor="grSrc"/>
 							<MultiComboBox id="grSrc" selectedKeys="{view>/gr/f/src}" items="{view>/gr/srcs}" width="100%" selectionFinish=".onFilterChange">
@@ -187,56 +183,17 @@
 							<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>gr.export}" press=".onExport"/>
 						</OverflowToolbar>
 					</t:extension>
-					<t:rowMode><rm:Fixed rowCount="{= Math.max(1, Math.min(${view>/gr/rows}.length, 15)) }" rowContentHeight="44"/></t:rowMode>
+					<t:rowMode><rm:Fixed rowCount="{= ${view>/gr/rows}.length ? Math.min(${view>/gr/rows}.length, 15) : 4 }" rowContentHeight="44"/></t:rowMode>
 					<t:rowActionTemplate>
 						<t:RowAction><t:items><t:RowActionItem type="Navigation" press=".onRowNav"/></t:items></t:RowAction>
 					</t:rowActionTemplate>
 					<t:columns>
-						<t:Column width="4rem" visible="{view>/gr/cols/image}">
-							<Label text="{i18n>gr.c.image}" wrapping="false"/>
-							<t:template>
-								<Avatar src="{view>icon}" displayShape="Square" displaySize="XS" backgroundColor="{view>color}" class="repoioGrAvatar"/>
-							</t:template>
-						</t:Column>
-						<t:Column width="16rem">
+						<t:Column id="grColName" width="16rem">
 							<Label text="{i18n>gr.c.name}" wrapping="false"/>
 							<t:template>
 								<VBox renderType="Bare">
 									<Link text="{view>name}" press=".onOpen" class="repoioGrName" wrapping="false"/>
 									<Text text="{view>id}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
-								</VBox>
-							</t:template>
-						</t:Column>
-						<t:Column width="11rem" visible="{view>/gr/cols/a}">
-							<Label text="{view>/gr/h/a}" wrapping="false"/>
-							<t:template>
-								<VBox renderType="Bare">
-									<Text text="{view>a}" wrapping="false"/>
-									<Text text="{view>aSub}" class="repoioUmMuted" wrapping="false" visible="{= !!${view>aSub} }"/>
-								</VBox>
-							</t:template>
-						</t:Column>
-						<t:Column width="10rem" visible="{view>/gr/cols/b}">
-							<Label text="{view>/gr/h/b}" wrapping="false"/>
-							<t:template>
-								<ObjectStatus text="{view>b}" state="{view>bState}" icon="{= ${view>bMasked} ? 'sap-icon://locked' : '' }" tooltip="{= ${view>bMasked} ? ${view>/gr/maskTip} : '' }" class="repoioMono repoioNoWrap" textDirection="LTR"/>
-							</t:template>
-						</t:Column>
-						<t:Column width="10rem" visible="{view>/gr/cols/c}">
-							<Label text="{view>/gr/h/c}" wrapping="false"/>
-							<t:template>
-								<VBox renderType="Bare">
-									<Text text="{view>c}" wrapping="false"/>
-									<Text text="{view>cSub}" class="repoioUmMuted" textDirection="{view>cDir}" wrapping="false" visible="{= !!${view>cSub} }"/>
-								</VBox>
-							</t:template>
-						</t:Column>
-						<t:Column width="9rem" visible="{= ${view>/gr/cols/d} &amp;&amp; ${view>/gr/hasD} }">
-							<Label text="{view>/gr/h/d}" wrapping="false"/>
-							<t:template>
-								<VBox renderType="Bare">
-									<ObjectStatus text="{view>d}" state="{view>dState}" icon="{view>dIcon}"/>
-									<Text text="{view>dSub}" class="repoioUmMuted" wrapping="false" visible="{= !!${view>dSub} }"/>
 								</VBox>
 							</t:template>
 						</t:Column>
