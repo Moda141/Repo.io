@@ -582,7 +582,9 @@ def maintain(s: SparkSession, name: str) -> None:
                 f1, s1 = _count(s, t, "files"), _count(s, t, "snapshots")
                 print(f"repoio: maintenance {t} files {f0}->{f1} snapshots {s0}->{s1}", flush=True)
             except Exception as e:  # noqa: BLE001 - a table that fails is skipped; the next run tries again
-                print(f"repoio: maintenance {t} skipped: {str(e).splitlines()[0][:300]}", flush=True)
+                lines = [x.strip() for x in str(e).splitlines() if x.strip()]
+                why = next((x for x in lines if "Exception" in x), lines[0] if lines else type(e).__name__)
+                print(f"repoio: maintenance {t} skipped: {why[:300]}", flush=True)
 
 
 def supervise(s: SparkSession, names: list[str], trigger: str) -> None:

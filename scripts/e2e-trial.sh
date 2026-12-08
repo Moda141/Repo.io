@@ -272,13 +272,15 @@ wait_for "the stream back after a restart, its model and flows read again" 600 s
 merged_line
 [ "$(merged_line | grep -o '[0-9]*' | head -1)" = "0" ] || { echo "FAILED: a restart staged records again"; exit 1; }
 echo "   ok: after a restart no raw record was staged again"
+MSINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)  # the restarted container only: the old one may have been stopped mid-run
 
 echo "18. Table maintenance compacts the stream's tables and the pipeline keeps working (openspec/changes/table-maintenance)"
-maint_line() { $COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -o 'maintenance staged.customer files [0-9]*->[0-9]*' | tail -1; }
-maint_ran() { $COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -q 'maintenance golden.customer_change_log '; }
+mlog() { $COMPOSE logs --since "$MSINCE" repoio-stream 2>/dev/null | grep -o 'repoio: maintenance .*'; }
+maint_line() { mlog | grep -o 'maintenance staged.customer files [0-9]*->[0-9]*' | tail -1; }
+maint_ran() { mlog | grep -q 'maintenance golden.customer_change_log '; }
 wait_for "the first maintenance run after the restart" 600 maint_ran
-$COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -o 'repoio: maintenance .*' | head -16
-$COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -q 'maintenance .* skipped' && { echo "FAILED: a table was skipped"; exit 1; }
+MLOG=$(mlog); echo "$MLOG"
+case "$MLOG" in *skipped*) echo "FAILED: a table was skipped"; exit 1;; esac
 F=$(maint_line | grep -o '[0-9]*->[0-9]*'); [ "${F#*->}" -le "${F%->*}" ] || { echo "FAILED: staged has more files after maintenance"; exit 1; }
 [ "$(sql "SELECT count(*) FROM lake.golden.customer")" -ge 1 ] || { echo "FAILED: golden records unreadable after maintenance"; exit 1; }
 echo "   ok: staged files $F, every table maintained, golden records still read"
