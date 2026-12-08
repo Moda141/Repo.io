@@ -82,53 +82,54 @@ public class GoldenRecordResource {
     return out;
   }
 
-  /** Starts the filter-card counts; the returned step waits for them and writes them into the answer. */
+  /**
+   * Starts the filter cards: every card, the tab total and the open count from one read of the golden table (each card
+   * leaves out its own filter, as a visual filter card does), and the per-source card from a second (it unnests the
+   * record's sources). The returned step waits for them and writes them into the answer.
+   */
   private java.util.function.Consumer<ObjectNode> facets(Domains.Domain d, Query query, List<String> facet) {
-    Map<String, java.util.concurrent.CompletableFuture<ArrayNode>> perField = new java.util.LinkedHashMap<>();
+    Counts c = query.counts("golden." + d.name());
+    if (!query.open.isEmpty()) {
+      c.flag("isOpen", "master_id IN (" + marks(query.open.size()) + ")", query.open.toArray());
+    }
+    c.flag("qualityKnown", "quality_score IS NOT NULL");
+    List<String> cards = new ArrayList<>();
     for (String name : facet) {
       Domains.Field field = query.fieldOrNull(name);  // a field the model does not have (or a sensitive one) has no card
-      if (field == null) {
-        continue;
+      if (field != null && !cards.contains(name)) {
+        cards.add(name);
+        c.card("facet:" + name, field.column(), List.of(), query.applied(c, "eq:" + name), 50);
       }
-      Where w = query.where("eq:" + name);
-      perField.put(name, store.async("SELECT CAST(" + field.column() + " AS varchar) AS k, count(*) AS n FROM golden." + d.name() + w.sql
-          + " GROUP BY 1 ORDER BY 2 DESC LIMIT 50", w.params.toArray()));
     }
+    List<String> quality = new ArrayList<>(query.applied(c, "quality"));
+    quality.add("qualityKnown");
+    c.card("byQuality", "CASE WHEN quality_score >= 0.9 THEN 'high' WHEN quality_score >= 0.8 THEN 'mid' ELSE 'low' END", List.of(),
+        quality, 3);
+    c.count("tabTotal", query.applied(c, "tab"));
+    if (!query.open.isEmpty()) {
+      List<String> open = new ArrayList<>(query.applied(c, "tab"));
+      open.add("isOpen");
+      c.count("openCount", open);
+    }
+    var countsF = c.async(store);
     Where ws = query.where("source");
     var sourceF = store.async("SELECT split_part(k, ':', 1) AS s, count(DISTINCT master_id) AS n FROM golden." + d.name()
         + " CROSS JOIN UNNEST(source_keys) AS u(k)" + ws.sql + " GROUP BY 1", ws.params.toArray());
-    Where wq = query.where("quality");
-    var qualityF = store.async("SELECT CASE WHEN quality_score >= 0.9 THEN 'high' WHEN quality_score >= 0.8 THEN 'mid' ELSE 'low' END AS b, "
-        + "count(*) AS n FROM golden." + d.name() + wq.sql + (wq.sql.isEmpty() ? " WHERE" : " AND") + " quality_score IS NOT NULL GROUP BY 1",
-        wq.params.toArray());
-    Where wt = query.where("tab");
-    var tabF = store.async("SELECT count(*) AS n FROM golden." + d.name() + wt.sql, wt.params.toArray());
-    java.util.concurrent.CompletableFuture<ArrayNode> openF = null;
-    if (!query.open.isEmpty()) {
-      List<Object> p = new ArrayList<>(wt.params);
-      p.addAll(query.open);
-      openF = store.async("SELECT count(*) AS n FROM golden." + d.name() + wt.sql + (wt.sql.isEmpty() ? " WHERE" : " AND")
-          + " master_id IN (" + marks(query.open.size()) + ")", p.toArray());
-    }
-    var open = openF;
     return out -> {
+      Counts.Answer a = Counts.Answer.of(countsF);
       ObjectNode f = out.putObject("facets");
-      perField.forEach((name, fut) -> {
-        ObjectNode counts = f.putObject(name);
-        GoldenStore.get(fut).forEach(r -> counts.put(r.path("k").asText(""), r.path("n").asLong()));
-      });
+      for (String name : facet) {
+        if (query.fieldOrNull(name) != null) {
+          ObjectNode counts = f.putObject(name);
+          a.card("facet:" + name).forEach(counts::put);
+        }
+      }
       ObjectNode bySource = out.putObject("bySource");
       GoldenStore.get(sourceF).forEach(r -> bySource.put(r.path("s").asText(), r.path("n").asLong()));
       ObjectNode byQuality = out.putObject("byQuality");
-      GoldenStore.get(qualityF).forEach(r -> byQuality.put(r.path("b").asText(), r.path("n").asLong()));
-      ArrayNode all = GoldenStore.get(tabF);
-      out.put("tabTotal", all.isEmpty() ? 0 : all.get(0).path("n").asLong());
-      if (open == null) {
-        out.put("openCount", 0);
-      } else {
-        ArrayNode n = GoldenStore.get(open);
-        out.put("openCount", n.isEmpty() ? 0 : n.get(0).path("n").asLong());
-      }
+      a.card("byQuality").forEach(byQuality::put);
+      out.put("tabTotal", a.number("tabTotal"));
+      out.put("openCount", query.open.isEmpty() ? 0 : a.number("openCount"));
     };
   }
 
@@ -184,15 +185,17 @@ public class GoldenRecordResource {
       return f;
     }
 
-    Where where(String skip) {
-      StringBuilder w = new StringBuilder();
-      List<Object> p = new ArrayList<>();
-      java.util.function.Consumer<String> and = c -> w.append(w.length() == 0 ? " WHERE " : " AND ").append(c);
+    /** A named filter: the names a card may leave out are "source", "quality", "eq:<field>" and "tab". */
+    private record Part(String name, String sql, List<Object> params) {
+    }
+
+    List<Part> parts() {
+      List<Part> out = new ArrayList<>();
       if (status != null && !status.isBlank()) {
-        and.accept("status = ?");
-        p.add(status.trim());
+        out.add(new Part("status", "status = ?", List.of(status.trim())));
       }
       if (q != null && !q.isBlank()) {
+        List<Object> p = new ArrayList<>();
         String term = q.trim();
         String lk = "%" + term.toLowerCase() + "%";
         StringBuilder c = new StringBuilder("(lower(" + d.nameColumn() + ") LIKE ? OR master_id = ?");
@@ -207,24 +210,20 @@ public class GoldenRecordResource {
           c.append(" OR phone_key LIKE ?");
           p.add("%" + (digits.startsWith("0") ? digits.substring(1) : digits));
         }
-        and.accept(c.append(")").toString());
+        out.add(new Part("q", c.append(")").toString(), p));
       }
-      if (!"source".equals(skip) && !source.isEmpty()) {
-        and.accept("any_match(source_keys, k -> split_part(k, ':', 1) IN (" + marks(source.size()) + "))");
-        p.addAll(source);
+      if (!source.isEmpty()) {
+        out.add(new Part("source", "any_match(source_keys, k -> split_part(k, ':', 1) IN (" + marks(source.size()) + "))",
+            List.copyOf(source)));
       }
-      if (!"quality".equals(skip) && quality != null && !quality.isBlank()) {
-        and.accept("high".equals(quality) ? "quality_score >= 0.9" : "mid".equals(quality)
-            ? "quality_score >= 0.8 AND quality_score < 0.9" : "quality_score < 0.8");
+      if (quality != null && !quality.isBlank()) {
+        out.add(new Part("quality", "high".equals(quality) ? "quality_score >= 0.9" : "mid".equals(quality)
+            ? "quality_score >= 0.8 AND quality_score < 0.9" : "quality_score < 0.8", List.of()));
       }
       for (String e : eq) {
         int i = e.indexOf('=');
         String name = e.substring(0, i);
-        if (("eq:" + name).equals(skip)) {
-          continue;
-        }
-        and.accept("CAST(" + field(name).column() + " AS varchar) = ?");
-        p.add(e.substring(i + 1));
+        out.add(new Part("eq:" + name, "CAST(" + field(name).column() + " AS varchar) = ?", List.of(e.substring(i + 1))));
       }
       for (String l : like) {
         int i = l.indexOf('~');
@@ -233,16 +232,54 @@ public class GoldenRecordResource {
         if (col == null) {
           throw ProblemException.badRequest("unknown_filter", "like takes masterId~text or name~text.");
         }
-        and.accept("lower(coalesce(" + col + ", '')) LIKE ?");
-        p.add("%" + l.substring(i + 1).toLowerCase() + "%");
+        out.add(new Part("like", "lower(coalesce(" + col + ", '')) LIKE ?", List.of("%" + l.substring(i + 1).toLowerCase() + "%")));
       }
-      if (!"tab".equals(skip) && !open.isEmpty() && ("openCr".equals(tab) || "unchanged".equals(tab))) {
-        and.accept("master_id " + ("openCr".equals(tab) ? "" : "NOT ") + "IN (" + marks(open.size()) + ")");
-        p.addAll(open);
-      } else if (!"tab".equals(skip) && "openCr".equals(tab)) {
-        and.accept("1 = 0");
+      if (!open.isEmpty() && ("openCr".equals(tab) || "unchanged".equals(tab))) {
+        out.add(new Part("tab", "master_id " + ("openCr".equals(tab) ? "" : "NOT ") + "IN (" + marks(open.size()) + ")", List.copyOf(open)));
+      } else if ("openCr".equals(tab)) {
+        out.add(new Part("tab", "1 = 0", List.of()));
+      }
+      return out;
+    }
+
+    private static boolean skippable(String name) {
+      return name.equals("source") || name.equals("quality") || name.equals("tab") || name.startsWith("eq:");
+    }
+
+    Where where(String skip) {
+      StringBuilder w = new StringBuilder();
+      List<Object> p = new ArrayList<>();
+      for (Part x : parts()) {
+        if (x.name().equals(skip)) {
+          continue;
+        }
+        w.append(w.length() == 0 ? " WHERE " : " AND ").append(x.sql());
+        p.addAll(x.params());
       }
       return new Where(w.toString(), p);
+    }
+
+    /** The filters every card applies go in the read's WHERE; those a card leaves out become its flags. */
+    Counts counts(String table) {
+      StringBuilder w = new StringBuilder();
+      List<Object> p = new ArrayList<>();
+      List<Part> flags = new ArrayList<>();
+      for (Part x : parts()) {
+        if (skippable(x.name())) {
+          flags.add(x);
+        } else {
+          w.append(w.length() == 0 ? " WHERE " : " AND ").append(x.sql());
+          p.addAll(x.params());
+        }
+      }
+      Counts c = new Counts(table, w.toString(), p);
+      flags.forEach(x -> c.flag(x.name(), x.sql(), x.params().toArray()));
+      return c;
+    }
+
+    /** The flag names a count applies when it leaves out skip (null: none left out). */
+    List<String> applied(Counts c, String skip) {
+      return parts().stream().map(Part::name).filter(Query::skippable).filter(n -> !n.equals(skip)).filter(c::has).toList();
     }
   }
 

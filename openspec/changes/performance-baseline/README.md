@@ -55,6 +55,14 @@ S1 (record lookup ≤ 100 ms), S2 (duplicate check ≤ 1 s) and S8 (search ≤ 5
    slowest. The results and their errors are the same as before. Server-Timing's `trino` is then the sum of the
    queries' durations, which can be longer than `app`.
 
+5. **One read for a screen's counts** (step 3, second part). The totals and every filter card of a screen come from one
+   read of its table (`golden.Counts`): each filter that some card leaves out becomes a true/false column of one scan,
+   the filters all of them apply stay in the WHERE, and each card is a grouping set counting the rows that pass every
+   filter but its own, at most its limit of keys, largest first, no key without rows. The golden list goes from 7
+   queries to 3 (page, total, counts + the per-source card, which unnests the sources), quarantine from 4 to 2, match
+   pairs from 4 + 2 to 2 + 2. The pairs' age card compares with today's date given as a parameter instead of
+   `current_date`, so its read is cached for the day by the lake read cache (`openspec/changes/lake-read-cache`).
+
 ## Acceptance
 
 - A service response shows `Server-Timing: app;dur=…, trino;dur=…;desc="n queries"` (unit test of the header).
@@ -62,3 +70,5 @@ S1 (record lookup ≤ 100 ms), S2 (duplicate check ≤ 1 s) and S8 (search ≤ 5
 - `python3 scripts/synthetic-customers.py 1000` writes a CSV the upload dialog takes.
 - Step 3: the golden list, stats, pairs and quarantine reads in the CI table take about the slowest of their queries,
   not their sum (`app` well under `trino` in Server-Timing); the e2e still passes.
+- Step 3, second part: unit tests of the one-read counts (SQL shape and parameter order, the answer split per card with
+  its limit); the trial e2e's quarantine, pairs and golden list answers unchanged; the UI budget passes.

@@ -8,6 +8,7 @@ import com.nahdetmisr.repoio.api.ProblemException;
 import com.nahdetmisr.repoio.auth.Role;
 import com.nahdetmisr.repoio.auth.UserPrincipal;
 import com.nahdetmisr.repoio.entities.Domains;
+import com.nahdetmisr.repoio.golden.Counts;
 import com.nahdetmisr.repoio.golden.GoldenStore;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.Consumes;
@@ -85,21 +86,8 @@ public class StewardshipResource {
         + "CAST(created_at AS varchar) AS created_at, decided_by, CAST(decided_at AS varchar) AS decided_at FROM matched." + d.name()
         + "_pairs" + all.where + " ORDER BY match_probability DESC, pair_id OFFSET " + Math.max(0, offset)
         + " LIMIT " + Math.max(1, Math.min(limit, 500)), all.params.toArray());
-    var totalF = store.async("SELECT count(*) AS n FROM matched." + d.name() + "_pairs" + all.where, all.params.toArray());
-    Filter nb = pq.where("band");
-    var bandF = store.async("SELECT " + pq.bandSql() + " AS k, count(*) AS n FROM matched." + d.name() + "_pairs" + nb.where + " GROUP BY 1",
-        withBand(pq, nb.params).toArray());
-    Filter na = pq.where("age");
-    var ageF = store.async("SELECT " + pq.ageSql() + " AS k, count(*) AS n FROM matched." + d.name() + "_pairs" + na.where + " GROUP BY 1",
-        withAge(pq, na.params).toArray());
-    java.util.concurrent.CompletableFuture<ArrayNode> pendF = null;
-    if (!waiting.isEmpty()) {
-      Filter np = pq.where("pending");
-      List<Object> pp = new ArrayList<>(np.params);
-      pp.addAll(waiting.keySet());
-      pendF = store.async("SELECT count(*) AS n FROM matched." + d.name() + "_pairs" + np.where + (np.where.isEmpty() ? " WHERE" : " AND")
-          + " pair_id IN (" + placeholders(waiting.size()) + ")", pp.toArray());
-    }
+    // the total and every card from one read: each card leaves out its own filter (performance-baseline)
+    var countsF = pq.counts("matched." + d.name() + "_pairs").async(store);
     ArrayNode rows = GoldenStore.get(rowsF);
     List<String> keys = new ArrayList<>();
     List<String> masters = new ArrayList<>();
@@ -136,32 +124,19 @@ public class StewardshipResource {
       p.set("left", sideOf(r.path("left_uid").asText(), side));
       p.set("right", sideOf(r.path("right_uid").asText(), side));
     });
-    ArrayNode t = GoldenStore.get(totalF);
-    out.put("total", t.isEmpty() ? 0 : t.get(0).path("n").asLong());
+    Counts.Answer a = Counts.Answer.of(countsF);
+    out.put("total", a.number("total"));
     out.put("offset", Math.max(0, offset));
     ObjectNode byBand = out.putObject("byBand");
-    GoldenStore.get(bandF).forEach(r -> byBand.put(r.path("k").asText(), r.path("n").asLong()));
+    a.card("byBand").forEach(byBand::put);
     ObjectNode byAge = out.putObject("byAge");
-    GoldenStore.get(ageF).forEach(r -> byAge.put(r.path("k").asText(), r.path("n").asLong()));
-    long second = 0;
-    if (pendF != null) {
-      ArrayNode c = GoldenStore.get(pendF);
-      second = c.isEmpty() ? 0 : c.get(0).path("n").asLong();
-    }
-    out.put("pendingCount", second);
+    a.card("byAge").forEach(byAge::put);
+    out.put("pendingCount", waiting.isEmpty() ? 0 : a.number("pendingCount"));
     return out;
   }
 
-  private static List<Object> withBand(PairQuery pq, List<Object> params) {
-    List<Object> p = new ArrayList<>(List.of(pq.hiMin, pq.midMin));
-    p.addAll(params);
-    return p;
-  }
-
-  private static List<Object> withAge(PairQuery pq, List<Object> params) {
-    List<Object> p = new ArrayList<>(List.of(pq.slaDays));
-    p.addAll(params);
-    return p;
+  private static List<String> clean(List<String> l) {
+    return l == null ? List.of() : l.stream().filter(x -> x != null && !x.isBlank()).toList();
   }
 
   /** The review queue's filters; where(skip) leaves one out ("band", "age" or "pending"). */
@@ -171,9 +146,60 @@ public class StewardshipResource {
       return "CASE WHEN match_probability >= ? THEN 'hi' WHEN match_probability >= ? THEN 'mid' ELSE 'lo' END";
     }
 
+    /** Age band against today's date, given as a parameter (two: today, then the SLA days), so a read stays cacheable for the day. */
     String ageSql() {
-      return "CASE WHEN date_diff('day', CAST(created_at AS date), current_date) <= 1 THEN 'new' "
-          + "WHEN date_diff('day', CAST(created_at AS date), current_date) <= ? THEN 'near' ELSE 'over' END";
+      return "CASE WHEN date_diff('day', CAST(created_at AS date), CAST(? AS date)) <= 1 THEN 'new' "
+          + "WHEN date_diff('day', CAST(created_at AS date), CAST(? AS date)) <= ? THEN 'near' ELSE 'over' END";
+    }
+
+    List<Object> ageParams() {
+      String today = java.time.LocalDate.now().toString();
+      return List.of(today, today, slaDays);
+    }
+
+    /** The total and the band, age and pending cards from one read; status and q apply to all of them. */
+    Counts counts(String table) {
+      StringBuilder w = new StringBuilder(" WHERE status = ?");
+      List<Object> p = new ArrayList<>(List.of(status));
+      if (q != null && !q.isBlank()) {
+        String like = "%" + q.trim().toLowerCase() + "%";
+        w.append(" AND (lower(left_uid) LIKE ? OR lower(right_uid) LIKE ? OR pair_id = ?)");
+        p.add(like);
+        p.add(like);
+        p.add(q.trim());
+      }
+      Counts c = new Counts(table, w.toString(), p);
+      List<String> bs = bands == null ? List.of() : bands.stream().filter(x -> List.of("hi", "mid", "lo").contains(x)).toList();
+      if (!bs.isEmpty()) {
+        List<Object> fp = new ArrayList<>(List.of(hiMin, midMin));
+        fp.addAll(bs);
+        c.flag("band", bandSql() + " IN (" + placeholders(bs.size()) + ")", fp.toArray());
+      }
+      List<String> as = ages == null ? List.of() : ages.stream().filter(x -> List.of("new", "near", "over").contains(x)).toList();
+      if (!as.isEmpty()) {
+        List<Object> fp = new ArrayList<>(ageParams());
+        fp.addAll(as);
+        c.flag("age", ageSql() + " IN (" + placeholders(as.size()) + ")", fp.toArray());
+      }
+      if ("only".equals(pending) || "exclude".equals(pending)) {
+        c.flag("pending", waiting.isEmpty() ? ("only".equals(pending) ? "1 = 0" : "1 = 1")
+            : "pair_id " + ("only".equals(pending) ? "" : "NOT ") + "IN (" + placeholders(waiting.size()) + ")", waiting.isEmpty()
+            ? new Object[0] : waiting.toArray());
+      }
+      if (!waiting.isEmpty()) {
+        c.flag("isWaiting", "pair_id IN (" + placeholders(waiting.size()) + ")", waiting.toArray());
+      }
+      java.util.function.Function<String, List<String>> but = skip -> java.util.stream.Stream.of("band", "age", "pending")
+          .filter(x -> !x.equals(skip)).filter(c::has).toList();
+      c.count("total", but.apply(null));
+      c.card("byBand", bandSql(), List.of(hiMin, midMin), but.apply("band"), 3);
+      c.card("byAge", ageSql(), ageParams(), but.apply("age"), 3);
+      if (!waiting.isEmpty()) {
+        List<String> pw = new ArrayList<>(but.apply("pending"));
+        pw.add("isWaiting");
+        c.count("pendingCount", pw);
+      }
+      return c;
     }
 
     Filter where(String skip) {
@@ -189,7 +215,7 @@ public class StewardshipResource {
       List<String> as = ages == null ? List.of() : ages.stream().filter(x -> List.of("new", "near", "over").contains(x)).toList();
       if (!"age".equals(skip) && !as.isEmpty()) {
         w.append(" AND ").append(ageSql()).append(" IN (").append(placeholders(as.size())).append(")");
-        p.add(slaDays);
+        p.addAll(ageParams());
         p.addAll(as);
       }
       if (!"pending".equals(skip) && ("only".equals(pending) || "exclude".equals(pending))) {
@@ -265,14 +291,32 @@ public class StewardshipResource {
         + "CAST(resolved_at AS varchar) AS resolved_at, resolved_by FROM quarantine." + d.name() + all.where
         + " ORDER BY received_at DESC, source_key OFFSET " + Math.max(0, offset) + " LIMIT " + Math.max(1, Math.min(limit, 500)),
         all.params.toArray());
-    Filter noRule = filter(d, status, List.of(), sources, q);
-    var ruleF = store.async("SELECT COALESCE(element_at(dq_failures, 1), '') AS k, count(*) AS n FROM quarantine." + d.name() + noRule.where
-        + " GROUP BY 1", noRule.params.toArray());
-    Filter noSource = filter(d, status, rules, List.of(), q);
-    var sourceF = store.async("SELECT source_system AS k, count(*) AS n FROM quarantine." + d.name() + noSource.where + " GROUP BY 1",
-        noSource.params.toArray());
-    var totalF = store.async("SELECT count(*) AS n, CAST(min(received_at) AS varchar) AS oldest FROM quarantine." + d.name() + all.where,
-        all.params.toArray());
+    // the total, the oldest and both cards from one read: each card leaves out its own filter (performance-baseline)
+    List<String> rs = clean(rules);
+    List<String> ss = clean(sources);
+    StringBuilder w = new StringBuilder(" WHERE status = ?");
+    List<Object> wp = new ArrayList<>(List.of(status));
+    if (q != null && !q.isBlank()) {
+      String like = "%" + q.trim().toLowerCase() + "%";
+      w.append(" AND (lower(coalesce(").append(d.nameColumn()).append(", '')) LIKE ? OR lower(source_key) LIKE ?)");
+      wp.add(like);
+      wp.add(like);
+    }
+    Counts c = new Counts("quarantine." + d.name(), w.toString(), wp);
+    List<String> both = new ArrayList<>();
+    if (!rs.isEmpty()) {
+      c.flag("rule", "element_at(dq_failures, 1) IN (" + placeholders(rs.size()) + ")", rs.toArray());
+      both.add("rule");
+    }
+    if (!ss.isEmpty()) {
+      c.flag("source", "source_system IN (" + placeholders(ss.size()) + ")", ss.toArray());
+      both.add("source");
+    }
+    c.count("total", both);
+    c.aggregate("oldest", "CAST(min(CASE WHEN {c} THEN received_at END) AS varchar)", both);
+    c.card("byRule", "COALESCE(element_at(dq_failures, 1), '')", List.of(), both.contains("source") ? List.of("source") : List.of(), 500);
+    c.card("bySource", "source_system", List.of(), both.contains("rule") ? List.of("rule") : List.of(), 500);
+    var countsF = c.async(store);
     Map<String, String> waiting = pending(d.name(), "quarantine");
     ObjectNode out = M.createObjectNode();
     ArrayNode items = out.putArray("items");
@@ -289,13 +333,13 @@ public class StewardshipResource {
       it.put("status", r.path("status").asText());
       it.put("pendingAction", waiting.get(r.path("source_key").asText()));
     });
+    Counts.Answer a = Counts.Answer.of(countsF);
     ObjectNode byRule = out.putObject("byRule");
-    GoldenStore.get(ruleF).forEach(r -> byRule.put(r.path("k").asText(), r.path("n").asLong()));
+    a.card("byRule").forEach(byRule::put);
     ObjectNode bySource = out.putObject("bySource");
-    GoldenStore.get(sourceF).forEach(r -> bySource.put(r.path("k").asText(), r.path("n").asLong()));
-    ArrayNode t = GoldenStore.get(totalF);
-    out.put("total", t.isEmpty() ? 0 : t.get(0).path("n").asLong());
-    out.put("oldest", t.isEmpty() ? null : t.get(0).path("oldest").asText(null));
+    a.card("bySource").forEach(bySource::put);
+    out.put("total", a.number("total"));
+    out.put("oldest", a.text("oldest"));
     out.put("offset", Math.max(0, offset));
     return out;
   }
