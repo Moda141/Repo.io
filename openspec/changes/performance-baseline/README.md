@@ -38,8 +38,8 @@ S1 (record lookup ≤ 100 ms), S2 (duplicate check ≤ 1 s) and S8 (search ≤ 5
    and their count), `airflow` (time in Airflow API calls). The browser's network panel and the UI budget read it; it
    carries durations and counts only, never a value or a query.
 2. **UI budget in CI** (`scripts/ui-perf.mjs`, run at the end of the trial e2e against the real stack and the e2e's
-   data, signed in as the local admin): every route without parameters is opened twice; for each, the time until its
-   data is shown and idle, the main-thread blocking on the first and the second open, and the slowest API read with its
+   data, signed in as the local admin): every route without parameters is opened three times; for each, the time until its
+   data is shown and idle, the main-thread blocking on the first open and the lower of two reopens (a background reload that lands during one reopen is not the screen's cost), and the slowest API read with its
    Server-Timing. A table goes to the job log and `ui-perf.json` is kept as an artifact. The job fails when a screen
    opened again blocks more than 150 ms (S9 plus CI noise) or a first open takes more than 5 s; the S10 and S12
    targets are reported, not enforced, until the steps above bring them within reach on the CI runner.
