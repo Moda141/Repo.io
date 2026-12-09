@@ -27,7 +27,10 @@ sap.ui.define([], function () {
 		if (!d || !d.offsetHeight) { return null; }
 		var tr = d.querySelector(".sapUiTableCtrlScroll tr.sapUiTableTr, .sapUiTableCtrl tr.sapUiTableTr"),
 			rowH = (tr && tr.offsetHeight) || (mode.getRowContentHeight && mode.getRowContentHeight() ? mode.getRowContentHeight() + 1 : 33),
-			chrome = Math.max(0, d.offsetHeight - mode.getRowCount() * rowH),
+			hsb = d.querySelector(".sapUiTableHSb"), hsbH = hsb && hsb.offsetHeight ? 0 : 16,
+			// the horizontal scroll bar's room is always kept: rows that come or go must not make it come or go, and with it
+			// the room (that would recount for ever)
+			chrome = Math.max(0, d.offsetHeight - mode.getRowCount() * rowH) + hsbH,
 			sc = scroller(d), top = d.getBoundingClientRect().top + (sc ? sc.scrollTop : 0),
 			space = window.innerHeight - top - chrome - 16;
 		if (space < 6 * rowH) { space = (sc ? sc.clientHeight : window.innerHeight) - chrome - 24; }
@@ -40,7 +43,13 @@ sap.ui.define([], function () {
 		var b = t.getBinding("rows"), n = b ? b.getLength() : 0, r = room(t, mode),
 			max = r === null ? (t.__fitMax || 15) : r, want = n ? Math.min(n, max) : (t.__fitEmpty || 7);
 		if (r !== null) { t.__fitMax = r; }
-		if (mode.getRowCount() !== want) { mode.setRowCount(want); }
+		var cur = mode.getRowCount();
+		if (cur === want) { return; }
+		// never back to the count it just left for the same data: a page whose room depends on the rows would swing for ever
+		if (t.__fitFrom === want && t.__fitN === n) { return; }
+		t.__fitFrom = cur;
+		t.__fitN = n;
+		mode.setRowCount(want);
 	};
 
 	return {
