@@ -64,7 +64,14 @@ sap.ui.define([], function () {
 					if (t.__fitRo) { t.__fitRo.disconnect(); }
 					var due = null;
 					t.__fitSc = sc;
-					t.__fitRo = new ResizeObserver(function () { clearTimeout(due); due = setTimeout(function () { if (!t.bIsDestroyed) { fit(t); } }, 60); });
+					t.__fitRo = new ResizeObserver(function (es) {
+						var r = es[es.length - 1].contentRect, was = t.__fitSize, now = Math.round(r.width) + "x" + Math.round(r.height);
+						t.__fitSize = r.height ? now : was;
+						// a page shown again (hidden while another page was open) has the size it had: nothing to recount
+						if (!r.height || !was || was === now) { return; }
+						clearTimeout(due);
+						due = setTimeout(function () { if (!t.bIsDestroyed) { fit(t); } }, 60);
+					});
 					t.__fitRo.observe(sc);  // its own size only: the table's rows change its content, never its size
 				}
 			} });
