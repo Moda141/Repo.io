@@ -196,7 +196,7 @@
 						<Button icon="sap-icon://table-column" type="Transparent" tooltip="{i18n>jr.columns}" press=".onColumns"/>
 						<Button icon="sap-icon://download" type="Transparent" tooltip="{i18n>jr.a.exportCsv}" press=".onExport"/>
 					</OverflowToolbar>
-					<rc:Grid id="jrTable" rows="{view>/jr/rows}" noDataText="{i18n>jr.noData}" press=".onOpenRun" rowHeight="52" class="repoioJrTable">
+					<rc:Grid id="jrTable" rows="{view>/jr/rows}" noDataText="{i18n>jr.noData}" press=".onOpenRun" class="repoioJrTable">
 						<rc:rowSettingsTemplate><t:RowSettings highlight="{view>highlight}"/></rc:rowSettingsTemplate>
 						<rc:columns>
 							<t:Column width="10rem"><Label text="{i18n>jr.col.start}" wrapping="false"/>
@@ -211,7 +211,7 @@
 									<Text text="{view>kindText}"/>
 								</HBox></t:template>
 							</t:Column>
-							<t:Column visible="{view>/jr/cols/runAs}" hAlign="Center" width="4.5rem"><Label text="{i18n>jr.col.runAs}" wrapping="false"/>
+							<t:Column visible="{view>/jr/cols/runAs}" hAlign="Begin" width="8rem"><Label text="{i18n>jr.col.runAs}" wrapping="false"/>
 								<t:template><rc:PersonLink name="{view>runAs}"/></t:template>
 							</t:Column>
 							<t:Column visible="{view>/jr/cols/launched}" width="6.5rem"><Label text="{i18n>jr.col.launched}" wrapping="false"/>

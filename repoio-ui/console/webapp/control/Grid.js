@@ -93,6 +93,17 @@ sap.ui.define([
 			return this;
 		},
 
+		/** When every visible column has a fixed width, the widest one takes the rest of the row (no empty strip beside
+		    the columns); it keeps its width as its minimum. */
+		_fill: function () {
+			var cols = this.getColumns().filter(function (c) { return c.getVisible(); });
+			if (!cols.length || cols.some(function (c) { return !c.getWidth() || c.getWidth() === "auto"; })) { return; }
+			var px = function (w) { var n = parseFloat(w); return /rem$/.test(w) ? n * 16 : /px$/.test(w) ? n : 0; },
+				widest = cols.reduce(function (a, c) { return px(c.getWidth()) > px(a.getWidth()) ? c : a; }, cols[0]);
+			widest.setMinWidth(Math.round(px(widest.getWidth())) || 160);
+			widest.setWidth("");
+		},
+
 		/** As many rows as there are (up to maxRows); an empty table keeps room for its message. */
 		_fit: function () {
 			var b = this.getBinding("rows"), n = b ? b.getLength() : 0,
@@ -102,6 +113,7 @@ sap.ui.define([
 
 		onBeforeRendering: function () {
 			this._fit();
+			this._fill();
 			return Table.prototype.onBeforeRendering && Table.prototype.onBeforeRendering.apply(this, arguments);
 		},
 

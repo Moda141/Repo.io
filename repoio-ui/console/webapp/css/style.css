@@ -2252,3 +2252,5 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioGrAvatar.sapFAvatar { background: var(--sapInformationBackground, #e5f0fa) !important; color: var(--sapBrandColor, #0a6ed1) !important; border: 0; }
 .repoioGrAvatar.sapFAvatar .sapUiIcon { color: var(--sapBrandColor, #0a6ed1) !important; }
 .repoioGrList .repoioGrTable .sapUiTableCell .repoioGrKey { font-weight: bold; }
+/* A list's card ends with its table: the side panel keeps the page's height, the list's white card does not */
+.repoioAlp.repoioJrPage .repoioJrMain { align-self: flex-start; }
