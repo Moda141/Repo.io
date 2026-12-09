@@ -13,8 +13,9 @@ sap.ui.define([
 	"sap/m/CheckBox",
 	"sap/m/Text",
 	"sap/ui/layout/form/SimpleForm",
-	"repoio/console/util/semantic"
-], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Input, TextArea, CheckBox, Text, SimpleForm, Sem) {
+	"repoio/console/util/semantic",
+	"repoio/console/util/gridFit"
+], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Input, TextArea, CheckBox, Text, SimpleForm, Sem, GridFit) {
 	"use strict";
 
 	var LTR = ["mobile_1", "mobile_2", "whatsapp", "email", "account_type", "state_id", "main_territory_id", "territory_1_id", "national_id", "tax_number", "changed"],
@@ -34,6 +35,7 @@ sap.ui.define([
 	   the console never edits a golden record. */
 	return BaseController.extend("repoio.console.controller.Quarantine", {
 		onInit: function () {
+			GridFit.attach(this.byId("qaTable"));
 			this.viewModel().setProperty("/qa", { layout: "OneColumn", f: { q: "", repo: "", src: [], status: [], severity: "", rules: [] }, filterMode: "compact", it: {}, selCount: 0, page: 1, size: 50 });
 			this.router().getRoute("quarantine").attachPatternMatched(this._onMatched, this);
 		},

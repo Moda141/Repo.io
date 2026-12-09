@@ -102,7 +102,7 @@
 								<Button text="{view>/qa/batchText}" type="Emphasized" enabled="{= ${view>/qa/selCount} > 0 }" press=".onReprocessSelected"/>
 							</OverflowToolbar>
 						</t:extension>
-						<t:rowMode><rm:Fixed rowCount="{= ${view>/qa/rows}.length ? Math.min(${view>/qa/rows}.length, 15) : 7 }" rowContentHeight="44"/></t:rowMode>
+						<t:rowMode><rm:Fixed rowCount="7" rowContentHeight="44"/></t:rowMode>
 						<t:rowSettingsTemplate><t:RowSettings highlight="{view>highlight}" navigated="{view>navigated}"/></t:rowSettingsTemplate>
 						<t:rowActionTemplate><t:RowAction><t:items><t:RowActionItem type="Navigation" press=".onRowNav"/></t:items></t:RowAction></t:rowActionTemplate>
 						<t:columns>

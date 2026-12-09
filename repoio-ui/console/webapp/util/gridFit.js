@@ -1,0 +1,75 @@
+/*
+ * A list page's grid fills the page's height: as many rows as fit between the table's top and the bottom of the window
+ * (a table further down the page, under charts, fills one screen of the page's scroll), never more rows than the data
+ * has; an empty table keeps room for its "no data" message. Follows the window's size and the data.
+ * Used by rc:Grid and by the list grids declared directly (golden records, quarantine, match review).
+ */
+sap.ui.define([], function () {
+	"use strict";
+
+	var tables = [], timer = null;
+	window.addEventListener("resize", function () {
+		clearTimeout(timer);
+		timer = setTimeout(function () { tables.forEach(function (t) { if (!t.bIsDestroyed) { fit(t); } }); }, 120);
+	});
+
+	var scroller = function (el) {
+		for (var e = el && el.parentElement; e && e !== document.body; e = e.parentElement) {
+			var oy = getComputedStyle(e).overflowY;
+			if ((oy === "auto" || oy === "scroll") && e.clientHeight > 0) { return e; }
+		}
+		return null;
+	};
+
+	/* rows that fit; null when the table is not on screen yet */
+	var room = function (t, mode) {
+		var d = t.getDomRef();
+		if (!d || !d.offsetHeight) { return null; }
+		var tr = d.querySelector(".sapUiTableCtrlScroll tr.sapUiTableTr, .sapUiTableCtrl tr.sapUiTableTr"),
+			rowH = (tr && tr.offsetHeight) || (mode.getRowContentHeight && mode.getRowContentHeight() ? mode.getRowContentHeight() + 1 : 33),
+			chrome = Math.max(0, d.offsetHeight - mode.getRowCount() * rowH),
+			sc = scroller(d), top = d.getBoundingClientRect().top + (sc ? sc.scrollTop : 0),
+			space = window.innerHeight - top - chrome - 16;
+		if (space < 6 * rowH) { space = (sc ? sc.clientHeight : window.innerHeight) - chrome - 24; }
+		return Math.max(5, Math.floor(space / rowH));
+	};
+
+	var fit = function (t) {
+		var mode = t.getRowMode && t.getRowMode();
+		if (!mode || !mode.setRowCount) { return; }
+		var b = t.getBinding("rows"), n = b ? b.getLength() : 0, r = room(t, mode),
+			max = r === null ? (t.__fitMax || 15) : r, want = n ? Math.min(n, max) : (t.__fitEmpty || 7);
+		if (r !== null) { t.__fitMax = r; }
+		if (mode.getRowCount() !== want) { mode.setRowCount(want); }
+	};
+
+	return {
+		/* the table follows its data and the window from now on */
+		attach: function (t, empty) {
+			if (!t || t.__fit) { return; }
+			t.__fit = true;
+			t.__fitEmpty = empty || 7;
+			// before the first measure, a guess from the window (most list tables start about a third down the page), so
+			// the first drawing usually has the right number of rows and is not drawn twice
+			var m = t.getRowMode && t.getRowMode(), rh = (m && m.getRowContentHeight && m.getRowContentHeight()) || 32;
+			t.__fitMax = Math.max(5, Math.floor((window.innerHeight - 330) / (rh + 1)));
+			tables.push(t);
+			t.attachRowsUpdated(function () { fit(t); });
+			// the page above the table settles after it (strips, headers, cards loading): measure again then
+			t.addEventDelegate({ onAfterRendering: function () {
+				[0, 300, 1200].forEach(function (ms) { setTimeout(function () { if (!t.bIsDestroyed) { fit(t); } }, ms); });
+				// and whenever the page's scroll area changes size (its header opening or closing, the window)
+				var sc = scroller(t.getDomRef());
+				if (sc && window.ResizeObserver && t.__fitSc !== sc) {
+					if (t.__fitRo) { t.__fitRo.disconnect(); }
+					var due = null;
+					t.__fitSc = sc;
+					t.__fitRo = new ResizeObserver(function () { clearTimeout(due); due = setTimeout(function () { if (!t.bIsDestroyed) { fit(t); } }, 60); });
+					t.__fitRo.observe(sc);  // its own size only: the table's rows change its content, never its size
+				}
+			} });
+
+		},
+		fit: fit
+	};
+});

@@ -24,8 +24,9 @@ sap.ui.define([
 	"repoio/console/util/live",
 	"sap/ui/table/Column",
 	"sap/m/Label",
-	"repoio/console/util/modelAttrs"
-], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens, Live, GridColumn, Label, MA) {
+	"repoio/console/util/modelAttrs",
+	"repoio/console/util/gridFit"
+], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens, Live, GridColumn, Label, MA, GridFit) {
 	"use strict";
 
 	var FILTERS = ["status", "id", "name", "src", "quality"],
@@ -46,6 +47,7 @@ sap.ui.define([
 	   the domains the user's role grants. */
 	return BaseController.extend("repoio.console.controller.GoldenRecords", {
 		onInit: function () {
+			GridFit.attach(this.byId("grTable"));
 			var show = Object.assign({}, DEFAULT_SHOW, this.store("repoio-gr-show2") || {}), cols = this.store("repoio-gr-cols2") || {};
 			COLS.forEach(function (k) { if (cols[k] === undefined) { cols[k] = true; } });
 			this.viewModel().setProperty("/gr", { repo: "customer-master", domain: "customers", variant: "standard", f: EMPTY(), applied: EMPTY(), show: show, cols: cols,

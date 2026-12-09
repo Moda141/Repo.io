@@ -53,11 +53,18 @@ Status: approved by Mohamed in chat, 2026-12-08 ("كل ال page اللي بتع
    data: its fields are the attributes of the repository's model (labels, order, required, sensitivity), its header the
    first attributes with a value, instead of the fixed groups per kind (`util/modelAttrs.js` serves both).
 
+7. List grids fill the page's height (`util/gridFit.js`, asked for on 2026-12-09): as many rows as fit between the
+   table's top and the bottom of the window (one screen of the page's scroll for a table further down), never more than
+   the data has; recounted with the data, the window and the page's scroll area; a first guess from the window so the
+   first drawing is not redone. Detail pages with several tables (repository, table) keep up to 15 rows. When every
+   column has a fixed width, the widest takes the rest of the row and gives way first when the row is too narrow.
+
 ## Acceptance
 
 - Every converted page opens without console errors; selection, row press and toolbar actions work; an empty list shows its
   message whole.
 - Field mapping: picking or typing a source column in the table maps the field, emptying it unmaps it; in Lines every
   mapped pair is drawn as a straight line; both views in Arabic RTL and English LTR.
+- A list page at 1600×900: the grid ends within one row of the window's bottom; the UI budget passes.
 - Golden records: the columns and filter fields are the repository's model attributes (a vendor repository shows the vendor
   model's); an attribute filter narrows the list on the server; the UI budget (performance-baseline) passes.

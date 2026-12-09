@@ -16,8 +16,9 @@ sap.ui.define([
 	"sap/ui/core/Fragment",
 	"repoio/console/util/optimise",
 	"repoio/console/util/people",
-	"repoio/console/util/directory"
-], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people, Directory) {
+	"repoio/console/util/directory",
+	"repoio/console/util/gridFit"
+], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people, Directory, GridFit) {
 	"use strict";
 
 	var FIELDS = ["name", "mobile_1", "mobile_2", "whatsapp", "email", "account_type", "state_id", "main_territory_id", "territory_1_id", "final_subject",
@@ -32,6 +33,7 @@ sap.ui.define([
 	   The console sends decisions to the match review API; it never merges records itself. */
 	return BaseController.extend("repoio.console.controller.MatchDetection", {
 		onInit: function () {
+			GridFit.attach(this.byId("mdTable"));
 			this.viewModel().setProperty("/md", { page: 1, size: 50, tab: "pairs", layout: "OneColumn", f: { q: "", seg: [], bands: [], age: [], assigned: "" }, filterMode: "compact", onlyDiff: false,
 				count: {}, it: {}, selCount: 0 });
 			this.router().getRoute("matches").attachPatternMatched(this._onMatched, this);

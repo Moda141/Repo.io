@@ -2,7 +2,8 @@
  * Grid — the console's list table: a sap.ui.table grid (only the rows on screen are drawn, Fiori's grid table) with
  * the defaults every list page wants, so a page declares only its columns.
  *
- * - Height follows the data: as many rows as there are, up to maxRows (then it scrolls); an empty table keeps
+ * - Height follows the data and the page: as many rows as there are, up to what fits in the page's height
+ *   (util/gridFit; then it scrolls); an empty table keeps
  *   emptyRows of height so its "no data" message is shown whole and at one size on every page (Spot).
  * - noDataText shows as an illustrated message (Fiori's empty state).
  * - press: a click on a row (not on a link, button or field in it) or on its navigation arrow (rowNav). The handler
@@ -16,8 +17,9 @@ sap.ui.define([
 	"sap/ui/table/rowmodes/Fixed",
 	"sap/ui/table/RowAction",
 	"sap/ui/table/RowActionItem",
-	"sap/m/IllustratedMessage"
-], function (Table, TableRenderer, Fixed, RowAction, RowActionItem, IllustratedMessage) {
+	"sap/m/IllustratedMessage",
+	"repoio/console/util/gridFit"
+], function (Table, TableRenderer, Fixed, RowAction, RowActionItem, IllustratedMessage, GridFit) {
 	"use strict";
 
 	var INTERACTIVE = ["sap.m.Link", "sap.m.Button", "sap.m.InputBase", "sap.m.CheckBox", "sap.m.Switch", "sap.m.Select", "sap.m.ComboBoxBase",
@@ -54,7 +56,7 @@ sap.ui.define([
 			this.attachRowSelectionChange(function () {
 				if (!this._quietSel) { this.fireSelectionChange({ listItems: this.getSelectedItems() }); }
 			}, this);
-			this.attachRowsUpdated(this._fit, this);
+			GridFit.attach(this, this.getEmptyRows());
 		},
 
 		setMode: function (s) {
@@ -94,25 +96,18 @@ sap.ui.define([
 		},
 
 		/** When every visible column has a fixed width, the widest one takes the rest of the row (no empty strip beside
-		    the columns); it keeps its width as its minimum. */
+		    the columns), and gives way first when the row is too narrow. */
 		_fill: function () {
 			var cols = this.getColumns().filter(function (c) { return c.getVisible(); });
 			if (!cols.length || cols.some(function (c) { return !c.getWidth() || c.getWidth() === "auto"; })) { return; }
 			var px = function (w) { var n = parseFloat(w); return /rem$/.test(w) ? n * 16 : /px$/.test(w) ? n : 0; },
 				widest = cols.reduce(function (a, c) { return px(c.getWidth()) > px(a.getWidth()) ? c : a; }, cols[0]);
-			widest.setMinWidth(Math.round(px(widest.getWidth())) || 160);
+			// it may shrink (to 15rem at most) so the other columns fit before a horizontal scroll is needed
+			widest.setMinWidth(Math.min(Math.round(px(widest.getWidth())) || 160, 240));
 			widest.setWidth("");
 		},
 
-		/** As many rows as there are (up to maxRows); an empty table keeps room for its message. */
-		_fit: function () {
-			var b = this.getBinding("rows"), n = b ? b.getLength() : 0,
-				want = n ? Math.min(n, this.getMaxRows()) : this.getEmptyRows();
-			if (this._fixed.getRowCount() !== want) { this._fixed.setRowCount(want); }
-		},
-
 		onBeforeRendering: function () {
-			this._fit();
 			this._fill();
 			return Table.prototype.onBeforeRendering && Table.prototype.onBeforeRendering.apply(this, arguments);
 		},
