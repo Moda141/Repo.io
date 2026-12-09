@@ -15,8 +15,9 @@ sap.ui.define([
 	"repoio/console/util/requests",
 	"repoio/console/util/sensitive",
 	"repoio/console/util/audit",
-	"sap/m/Dialog", "sap/m/Button", "sap/m/TextArea", "sap/m/Label"
-], function (Live, BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds, Req, Sens, Audit, Dialog, Button, TextArea, Label) {
+	"sap/m/Dialog", "sap/m/Button", "sap/m/TextArea", "sap/m/Label",
+	"repoio/console/util/modelAttrs"
+], function (Live, BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds, Req, Sens, Audit, Dialog, Button, TextArea, Label, MA) {
 	"use strict";
 
 	var SEG_ICON = { teacher: "sap-icon://education", retailer: "sap-icon://retail-store", callCenter: "sap-icon://call", student: "sap-icon://family-care",
@@ -72,6 +73,7 @@ sap.ui.define([
 		_t: function (o) { return o ? (this._ar() ? o.ar || o.en : o.en || o.ar) : ""; },
 		_srcName: function (id) { var s = (this.data().getProperty("/sources") || {})[id]; return s ? s.name : id; },
 		_col: function (k) {
+			if (this._attrLabel && this._attrLabel[k]) { return this._attrLabel[k]; }
 			var c = (this.getOwnerComponent().getModel("rules").getProperty("/repoColumns/" + this._repo) || []).filter(function (x) { return x.col === k; })[0];
 			return c ? this._t(c) : k;
 		},
@@ -121,9 +123,17 @@ sap.ui.define([
 			if (!rec) { vm.setProperty("/go", { rec: { id: this._id, name: this.text("go.notFound") }, basic: [], basicMore: [], contact: [], address: [], typeFields: [],
 				sources: [], prov: [], rel: [], history: [], requests: [], dq: [], facet1: [], facet2: [] }); return; }
 			var d = rd.details[rec.id], P = {}, seg = ((this._model() || {}).segments || []).filter(function (s) { return s.key === rec.segment; })[0], repo = (this.data().getProperty("/repos") || {})[this._repo],
-				K = Kinds.get(this._repo), cust = K.key === "customer", GR = K.record.groups, LTRK = K.record.ltr, ctx, ca, cb, cc, H = function (x) { return that.text("gr.h." + K.key + "." + x); };
-			this._K = K; ctx = this._ctx(); ca = K.a.cell(rec, ctx); cb = K.b.cell(rec, ctx); cc = K.c.cell(rec, ctx);
+				K = Kinds.get(this._repo), cust = K.key === "customer";
 			d.prov.forEach(function (p) { P[p.col] = p; });
+			// The record's fields are the attributes of its repository's model (ADR-0028), in the model's order and with its
+			// labels; a repository without a model shows the attributes the record carries
+			var attrs = MA.of(this.getOwnerComponent().getModel("rules").getProperty("/models"), this._repo, this._ar(), d.prov.map(function (p) { return p.col; })),
+				names = attrs.map(function (a) { return a.name; }),
+				GR = { basic: names, contact: [], address: [], type: [], basicMore: [] },
+				LTRK = attrs.filter(MA.ltr).map(function (a) { return a.name; }).concat(K.record.ltr || []);
+			this._attrLabel = {};
+			attrs.forEach(function (a) { that._attrLabel[a.name] = a.label; });
+			this._K = { record: { ltr: LTRK } };
 			this._d = d; this._rec = rec; this._P = P;
 			// Sensitive values (ADR-0022): unmasked for people with access to this repository; restricted ones revealed one at a time
 			var me = this.getOwnerComponent().getModel("templates").getProperty("/me"),
@@ -135,7 +145,8 @@ sap.ui.define([
 			var dm = this._dm = { prov: d.prov.map(function (p) { return Object.assign({}, p, { value: mv(p.col, p.value) }); }),
 				sourceRows: d.sourceRows.map(function (s) { var o = {}; Object.keys(s.values || {}).forEach(function (k) { o[k] = mv(k, s.values[k]); }); return Object.assign({}, s, { values: o }); }) };
 			// Required attributes always show (an empty one as missing); an empty optional one moves under "Show more"
-			var REQ = K.record.required || [], has = function (k) { return !!(P[k] && P[k].value); }, spare = [];
+			var REQ = attrs.filter(function (a) { return a.required; }).map(function (a) { return a.name; })
+				.concat((K.record.required || []).filter(function (k) { return names.indexOf(k) > -1; })), has = function (k) { return !!(P[k] && P[k].value); }, spare = [];
 			var field = function (k) {
 				var p = P[k], miss = REQ.indexOf(k) > -1 && !has(k), s = sv(k, p && p.value);
 				return { col: k, label: that._col(k), value: miss ? "" : s.masked ? s.text : that._display(k, p && p.value), dir: LTRK.indexOf(k) > -1 || s.masked ? "LTR" : "Inherit", missing: miss,
@@ -150,18 +161,18 @@ sap.ui.define([
 			// An open change request on this record, from the change request API (requests in the caller's domains)
 			var openCr = (this.getOwnerComponent().getModel("requests").getProperty("/requests") || []).filter(function (r) { return r.record === rec.id && Req.isOpen(r); })[0];
 			this._openCr = openCr;
+			var heads = attrs.filter(function (a) { return a.type !== "name" && ["name", "title"].indexOf(a.name) < 0 && has(a.name); }).slice(0, 3)
+				.map(function (a) { var s0 = sv(a.name, P[a.name].value); return { label: a.label, value: s0.masked ? s0.text : that._display(a.name, P[a.name].value), dir: MA.ltr(a) || s0.masked ? "LTR" : "Inherit" }; });
 			var st = openCr ? ["Information", "go.banner.openCrLive"] : { unchanged: null, openCr: ["Information", "go.banner.openCr"], review: ["Warning", "go.banner.review"] }[rec.status];
 			vm.setProperty("/go", {
 				rec: Object.assign({}, rec, { name: cust || this._ar() ? rec.name : (rec.nameEn || rec.name) }), repoName: repo ? repo.name : this._repo,
-				icon: rec.image || (cust ? SEG_ICON[rec.segment] : "") || K.icon, color: (cust ? SEG_COLOR[rec.segment] : "") || K.color,
-				segIcon: (cust ? SEG_ICON[rec.segment] : "") || K.icon, hasImage: !!rec.image, imgBanner: this._imgBanner(rec.id), hasLineage: !!rd.lineage,
+				icon: rec.image || K.icon, color: K.color,
+				segIcon: K.icon, hasImage: !!rec.image, imgBanner: this._imgBanner(rec.id), hasLineage: !!rd.lineage,
 				stars: rec.rating ? rec.rating.stars : 0, ratingText: rec.rating ? this.text("rt.tip", [rec.rating.stars, rec.rating.score]) : "",
-				snapped: cust ? (seg ? this._t(seg) : "") + " · " + this.text("gov." + rec.state) + " · " + sv("mobile_1", rec.mobile).text : [ca.v, cc.v, cb.state ? cb.v : sv(K.b.col, cb.v).text].filter(Boolean).join(" · "),
-				facet1: cust ? [{ label: this.text("go.f.segment"), value: seg ? this._t(seg) : "—" }, { label: this.text("go.f.account"), value: rec.accountType, dir: "LTR" },
-					{ label: this.text("go.f.gov"), value: this.text("gov." + rec.state) + " · " + rec.territory }]
-					: [{ label: H("a"), value: ca.v + (ca.sub ? " · " + ca.sub : "") }, { label: H("c"), value: cc.v + (cc.sub ? " · " + cc.sub : "") }].concat(K.d ? [{ label: H("d"), value: K.d.cell(rec, ctx).v + (K.d.cell(rec, ctx).sub ? " · " + K.d.cell(rec, ctx).sub : "") }] : []),
-				facet2: (cust ? [{ label: this.text("go.f.mobile"), value: sv("mobile_1", rec.mobile).text, dir: "LTR" }] : [{ label: H("b"), value: cb.state ? cb.v : sv(K.b.col, cb.v).text, dir: "LTR" }]).concat([{ label: this.text("go.f.sources"), value: rec.sources.map(this._srcName, this).join(" · ") },
-					{ label: this.text("go.f.since"), value: rec.since, dir: "LTR" }, { label: this.text("go.f.changed"), value: rec.changed + " ·", dir: "Inherit", person: rec.changedBy }]),
+				snapped: heads.map(function (h) { return h.value; }).join(" · "),
+				facet1: heads,
+				facet2: [{ label: this.text("go.f.sources"), value: rec.sources.map(this._srcName, this).join(" · ") },
+					{ label: this.text("go.f.since"), value: rec.since, dir: "LTR" }, { label: this.text("go.f.changed"), value: rec.changed + " ·", dir: "Inherit", person: rec.changedBy }],
 				qualityText: typeof rec.quality === "number" ? rec.quality.toFixed(1) : "—", qualityState: typeof rec.quality === "number" ? Sem.quality(rec.quality) : "None",
 				probPct: rec.prob === null ? null : Math.round(rec.prob * 100), probText: rec.prob === null ? "—" : rec.prob.toFixed(3), matchNote: this.text("go.matchNote", [d.sourceRows.length]),
 				banner: st ? this.text(st[1], openCr ? [openCr.id, this.text("cr.st." + openCr.status)] : d.review ? [d.review.pair, d.review.prob.toFixed(2)] : [d.requests[0] ? d.requests[0].id : ""]) : "",
@@ -170,7 +181,7 @@ sap.ui.define([
 				scoreSub: rec.rating ? this.text("go.scoreSub", [rec.rating.stars, d.sourceRows.length]) : this.text("go.matchNote", [d.sourceRows.length]),
 				maskText: !access && Object.keys(P).some(function (k) { return Sens.of(k) && P[k].value; }) ? this.text("sens.record", [repo ? repo.name : this._repo, repo && repo.owners[0] ? this.personLabel(repo.owners[0].name) : ""]) : "",
 				missingText: missing.length ? this.text("go.missing", [missing.length, missing.map(this._col, this).join("، ")]) : "", bannerLink: st ? this.text(rec.status === "review" ? "go.a.matchDetection" : "go.a.openRequest") : "",
-				basic: g(GR.basic), contact: g(GR.contact), address: g(GR.address), typeFields: g(GR.type), typeTitle: cust ? this.text("go.ss.type", [seg ? this._t(seg) : ""]) : this.text("go.ss.more"),
+				basic: g(GR.basic), contact: g(GR.contact), address: g(GR.address), typeFields: g(GR.type), typeTitle: this.text("go.ss.more"),
 				sources: dm.sourceRows.map(function (s, i) {
 					return { name: that._srcName(s.source), table: s.table, key: s.key, vName: s.values.name || s.values.title, vPhones: [s.values.mobile_1, s.values.mobile_2].filter(Boolean).join(" · "),
 						pct: s.prob === null ? null : Math.round(s.prob * 100), probText: s.prob === null ? "—" : s.prob.toFixed(2), probState: s.prob === null ? "None" : s.prob >= 0.95 ? "Success" : "Warning",

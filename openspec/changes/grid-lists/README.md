@@ -47,6 +47,12 @@ Status: approved by Mohamed in chat, 2026-12-08 ("كل ال page اللي بتع
    - One scroll for the whole mapping (the column heads stay on top) instead of a long page; one search for both sides.
    The mapping itself, auto-map, fx and drag-and-drop are unchanged.
 
+6. Golden records, as decided on 2026-12-09: the **list** has the same standard columns in every repository — image, master
+   ID, name, sources, quality, rating, editing status, last change; the model's attributes stay available as optional
+   columns (Columns), after the standard ones, and as filter fields. The **record page** shows the repository's own
+   data: its fields are the attributes of the repository's model (labels, order, required, sensitivity), its header the
+   first attributes with a value, instead of the fixed groups per kind (`util/modelAttrs.js` serves both).
+
 ## Acceptance
 
 - Every converted page opens without console errors; selection, row press and toolbar actions work; an empty list shows its

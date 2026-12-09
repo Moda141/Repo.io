@@ -23,8 +23,9 @@ sap.ui.define([
 	"repoio/console/util/sensitive",
 	"repoio/console/util/live",
 	"sap/ui/table/Column",
-	"sap/m/Label"
-], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens, Live, GridColumn, Label) {
+	"sap/m/Label",
+	"repoio/console/util/modelAttrs"
+], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens, Live, GridColumn, Label, MA) {
 	"use strict";
 
 	var FILTERS = ["status", "id", "name", "src", "quality"],
@@ -32,7 +33,7 @@ sap.ui.define([
 		COLS = ["image", "src", "quality", "rating", "status", "changed"],
 		// keys the golden API adds to every record (not the model's attributes)
 		SYSTEM = ["masterId", "sourceKeys", "qualityScore", "status", "changedAt", "createdAt", "masked", "version", "address"],
-		ATTR_COLS = 6, ATTR_FILTERS = 3,
+		ATTR_COLS = 0, ATTR_FILTERS = 3,
 		LTR_TYPES = ["phone", "email", "id", "code", "number", "integer", "decimal", "date", "datetime", "url"],
 		camel = function (n) { return String(n).replace(/_([a-z0-9])/g, function (m, c) { return c.toUpperCase(); }); },
 		BASE_VARIANTS = { standard: {}, review: { status: "review" }, lowQuality: { quality: "low" } },
@@ -114,23 +115,12 @@ sap.ui.define([
 		/* The attributes of the repository's published model (the latest model when none is published yet); a repository
 		   without a model shows the attributes its records carry. */
 		_attrs: function () {
-			var repo = this.viewModel().getProperty("/gr/repo"), that = this,
-				ms = (this.getOwnerComponent().getModel("rules").getProperty("/models") || []).filter(function (m) { return m.repo === repo && (m.attributes || []).length; }),
-				m = ms.filter(function (x) { return x.published && String(x.version) === String(x.published); })[0] || ms.filter(function (x) { return x.apiStatus === "published"; })[0] || ms[ms.length - 1];
-			if (m) {
-				// an attribute is an object (name, labels, type, sensitivity) or, in a model saved before ADR-0028, its name only
-				return m.attributes.map(function (a) { return typeof a === "string" ? { name: a } : a; }).filter(function (a) { return a && a.name; }).map(function (a) {
-					return { name: a.name, label: (that._ar() ? a.ar || a.en : a.en || a.ar) || that._humanize(a.name), type: a.type || "text", sens: a.sensitivity || "none", mask: a.mask || "" };
-				});
-			}
-			var seen = {}, out = [];
+			var seen = {}, carried = [];
 			(this._page || []).forEach(function (r) {
-				Object.keys(r._api || {}).forEach(function (k) {
-					if (SYSTEM.indexOf(k) < 0 && !seen[k]) { seen[k] = 1; out.push({ name: k, label: that._humanize(k), type: k === "name" ? "name" : "text", sens: "none" }); }
-				});
-				Object.keys((r._api || {}).address || {}).forEach(function (k) { if (!seen[k]) { seen[k] = 1; out.push({ name: k, label: that._humanize(k), type: "text", sens: "none" }); } });
+				var x = r._api || {};
+				Object.keys(x).concat(Object.keys(x.address || {})).forEach(function (k) { if (SYSTEM.indexOf(k) < 0 && !seen[k]) { seen[k] = 1; carried.push(k); } });
 			});
-			return out;
+			return MA.of(this.getOwnerComponent().getModel("rules").getProperty("/models"), this.viewModel().getProperty("/gr/repo"), this._ar(), carried);
 		},
 		_humanize: function (n) {
 			return String(n).split(".").map(function (p) {
@@ -179,7 +169,9 @@ sap.ui.define([
 			if (this._colSig !== sig) {
 				this._colSig = sig;
 				(this._attrColumns || []).forEach(function (c) { t.removeColumn(c); c.destroy(); });
-				var at = t.indexOfColumn(this.byId("grColName")) + 1;
+				// the repository's attributes come after the standard columns (image, ID, name, sources, quality, rating,
+				// editing status, last change), the same in every repository
+				var at = t.indexOfColumn(this.byId("grColChanged")) + 1;
 				this._attrColumns = cols.map(function (a, i) {
 					var ltr = LTR_TYPES.indexOf(a.type) > -1, sens = a.sens !== "none" && a.sens !== "public",
 						c = new GridColumn({ width: ltr ? "10rem" : "12rem", label: new Label({ text: a.label, wrapping: false, tooltip: a.label + " (" + a.name + ")" }),

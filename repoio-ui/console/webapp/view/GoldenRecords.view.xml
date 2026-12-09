@@ -225,7 +225,7 @@
 								</HBox>
 							</t:template>
 						</t:Column>
-						<t:Column width="9rem" visible="{= ${view>/gr/cols/changed} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }">
+						<t:Column id="grColChanged" width="9rem" visible="{= ${view>/gr/cols/changed} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }">
 							<Label text="{i18n>gr.c.changed}" wrapping="false"/>
 							<t:template>
 								<VBox renderType="Bare">
