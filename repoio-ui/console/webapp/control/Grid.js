@@ -3,7 +3,7 @@
  * the defaults every list page wants, so a page declares only its columns.
  *
  * - Height follows the data: as many rows as there are, up to maxRows (then it scrolls); an empty table keeps
- *   emptyRows of height so its "no data" message is shown whole, never clipped to one row.
+ *   emptyRows of height so its "no data" message is shown whole and at one size on every page (Spot).
  * - noDataText shows as an illustrated message (Fiori's empty state).
  * - press: a click on a row (not on a link, button or field in it) or on its navigation arrow (rowNav). The handler
  *   gets the row's binding context as the "rowContext" parameter (BaseController.rowContext reads it).
@@ -29,7 +29,7 @@ sap.ui.define([
 				/** "MultiSelect" turns on multi selection (sap.m.Table's name); "None" (default) has none. */
 				mode: { type: "string", defaultValue: "None" },
 				maxRows: { type: "int", defaultValue: 15 },
-				emptyRows: { type: "int", defaultValue: 4 },
+				emptyRows: { type: "int", defaultValue: 7 },
 				/** Height of a row's content in px; 0 keeps the theme's. Two-line cells want about 52. */
 				rowHeight: { type: "int", defaultValue: 0 },
 				noDataText: { type: "string", defaultValue: "" },
@@ -65,8 +65,12 @@ sap.ui.define([
 
 		setNoDataText: function (s) {
 			this.setProperty("noDataText", s, true);
-			this.setNoData(new IllustratedMessage({ illustrationType: "sapIllus-NoSearchResults", illustrationSize: "Spot", title: s,
-				enableVerticalResponsiveness: true }));
+			// one message, its title changed with the text (a bound text changes often)
+			if (!this._empty) {
+				this._empty = new IllustratedMessage({ illustrationType: "sapIllus-NoSearchResults", illustrationSize: "Spot" });
+				this.setNoData(this._empty);
+			}
+			this._empty.setTitle(s);
 			return this;
 		},
 

@@ -148,7 +148,7 @@
 				<t:Table id="grTable" busy="{= !!${view>/gr/busy} }" busyIndicatorDelay="300" visible="{= ${view>/gr/state} === 'ok' }" rows="{view>/gr/rows}"
 					selectionMode="MultiToggle" rowSelectionChange=".onSelect" cellClick=".onCellClick" enableColumnReordering="false"
 					rowActionCount="1" class="repoioGrTable repoioGrid repoioGridCard" ariaLabelledBy="grTitle">
-					<t:noData><IllustratedMessage illustrationType="sapIllus-NoSearchResults" illustrationSize="Spot" title="{view>/gr/noData}" enableVerticalResponsiveness="true"/></t:noData>
+					<t:noData><IllustratedMessage illustrationType="sapIllus-NoSearchResults" illustrationSize="Spot" title="{view>/gr/noData}"/></t:noData>
 					<t:extension>
 						<OverflowToolbar style="Clear">
 							<Title id="grTitle" text="{view>/gr/countText}" level="H2"/>
@@ -174,7 +174,7 @@
 							<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>gr.export}" press=".onExport"/>
 						</OverflowToolbar>
 					</t:extension>
-					<t:rowMode><rm:Fixed rowCount="{= ${view>/gr/rows}.length ? Math.min(${view>/gr/rows}.length, 15) : 4 }" rowContentHeight="44"/></t:rowMode>
+					<t:rowMode><rm:Fixed rowCount="{= ${view>/gr/rows}.length ? Math.min(${view>/gr/rows}.length, 15) : 7 }" rowContentHeight="44"/></t:rowMode>
 					<t:rowSettingsTemplate><t:RowSettings highlight="{view>hl}" navigated="{view>navigated}"/></t:rowSettingsTemplate>
 					<t:rowActionTemplate>
 						<t:RowAction><t:items><t:RowActionItem type="Navigation" press=".onRowNav"/></t:items></t:RowAction>

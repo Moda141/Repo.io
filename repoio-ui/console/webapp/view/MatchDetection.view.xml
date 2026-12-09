@@ -117,7 +117,7 @@
 						<t:Table id="mdTable" rows="{view>/md/rows}" visible="{= ${view>/md/tab} !== 'clusters' }"
 							selectionMode="{= ${view>/md/tab} === 'pairs' ? 'MultiToggle' : 'None' }" rowSelectionChange=".onSelectRows" cellClick=".onCellClick"
 							enableColumnReordering="false" rowActionCount="1" class="repoioGrid" ariaLabelledBy="mdTitle">
-							<t:noData><IllustratedMessage illustrationType="sapIllus-NoSearchResults" illustrationSize="Spot" title="{view>/md/noData}" enableVerticalResponsiveness="true"/></t:noData>
+							<t:noData><IllustratedMessage illustrationType="sapIllus-NoSearchResults" illustrationSize="Spot" title="{view>/md/noData}"/></t:noData>
 							<t:extension>
 								<OverflowToolbar style="Clear">
 									<Title id="mdTitle" text="{view>/md/listTitle}" level="H2" visible="{= ${view>/md/layout} === 'OneColumn' }"/>
@@ -133,7 +133,7 @@
 										tooltip="{i18n>opt.as.btnTip}" press=".onAutoAssign"/>
 								</OverflowToolbar>
 							</t:extension>
-							<t:rowMode><rm:Fixed rowCount="{= ${view>/md/rows}.length ? Math.min(${view>/md/rows}.length, 15) : 4 }" rowContentHeight="56"/></t:rowMode>
+							<t:rowMode><rm:Fixed rowCount="{= ${view>/md/rows}.length ? Math.min(${view>/md/rows}.length, 15) : 7 }" rowContentHeight="56"/></t:rowMode>
 							<t:rowSettingsTemplate><t:RowSettings highlight="{view>highlight}" navigated="{view>navigated}"/></t:rowSettingsTemplate>
 							<t:rowActionTemplate><t:RowAction><t:items><t:RowActionItem type="Navigation" press=".onRowNav"/></t:items></t:RowAction></t:rowActionTemplate>
 							<t:columns>
