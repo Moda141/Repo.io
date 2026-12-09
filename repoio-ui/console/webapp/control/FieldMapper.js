@@ -1,8 +1,14 @@
 /*
  * FieldMapper — Datasphere-style field mapping for the Write-back step: template fields on one side,
  * target-system fields (the write-back allowlist) on the other, curved lines between mapped pairs.
- * Map by dragging a template field onto a target field, or by clicking one then the other.
- * Filter All / Mapped / Unmapped and search each column. Pure OpenUI5 control (no library).
+ * Two views of the same mapping (switch in the bar):
+ * - Table (default): one row per target field, its source chosen from a searchable list; no lines to follow, and only the
+ *   target fields are listed however many source columns there are.
+ * - Lines: the source column of each mapped field sits on the same row as its field, so the lines run straight and never
+ *   cross; the source columns not used are folded under "Other columns"; hovering a field lights its line only. Map by
+ *   dragging a source column onto a field, or by clicking one then the other.
+ * One scroll for the whole mapper (column heads stay on top). Filter All / Mapped / Unmapped and search. Pure OpenUI5
+ * control (no library).
  *
  * mapping = { <targetField>: <templateField> | { src, fx: { type, arg, src2 } } } — a target takes one template
  * field, optionally transformed (constant, combine, truncate, upper case, trim, default); a template field may
@@ -35,6 +41,8 @@ sap.ui.define([
 				target: { type: "object", defaultValue: [] },      // [{ name, type, key, codeList }]
 				mapping: { type: "object", defaultValue: {} },
 				editable: { type: "boolean", defaultValue: true },
+				/* "table" (default) or "lines" */
+				view: { type: "string", defaultValue: "table" },
 				texts: { type: "object", defaultValue: {} }        // all, mapped, unmapped, search, src, tgt, unmap, valueMap, key, auto, hint
 			},
 			events: {
@@ -44,45 +52,106 @@ sap.ui.define([
 			}
 		},
 
-		init: function () { this._filter = "all"; this._pick = null; },
+		init: function () { this._filter = "all"; this._pick = null; this._q = ""; },
+
+		/* A text from the owner's texts, else the console's i18n, else the given English */
+		_t: function (k, i18nKey, dflt) {
+			var T = this.getTexts() || {}, m = this.getModel && this.getModel("i18n"), rb = m && m.getResourceBundle && m.getResourceBundle();
+			if (T[k]) { return T[k]; }
+			if (rb && i18nKey && rb.hasText && rb.hasText(i18nKey)) { return rb.getText(i18nKey); }
+			return dflt;
+		},
 
 		renderer: {
 			apiVersion: 2,
 			render: function (oRm, c) {
-				var T = c.getTexts(), map = c.getMapping() || {}, used = {}, ed = c.getEditable();
-				Object.keys(map).forEach(function (k) { used[srcOf(map[k])] = true; });
-				var fxText = c.getTexts().fx || {};
-				oRm.openStart("div", c).class("repoioMapper").openEnd();
+				var T = c.getTexts(), map = c.getMapping() || {}, used = {}, ed = c.getEditable(), view = c.getView() === "lines" ? "lines" : "table",
+					sources = c.getSource() || [], targets = c.getTarget() || [], byName = {};
+				Object.keys(map).forEach(function (k) { if (srcOf(map[k])) { (used[srcOf(map[k])] = used[srcOf(map[k])] || []).push(k); } });
+				sources.forEach(function (f) { byName[f.name] = f; });
+				var fxText = T.fx || {}, mappedCount = Object.keys(map).length;
+				var fxLabel = function (m) { var fx = m && m.fx; return fx ? (fxText[fx.type] || fx.type) + (fx.arg ? ": " + fx.arg : "") + (fx.src2 ? " + " + fx.src2 : "") : ""; };
+				oRm.openStart("div", c).class("repoioMapper").class("fmView-" + view).openEnd();
 				var seg = ["all", "mapped", "unmapped"].map(function (k) {
 					return "<button type=\"button\" class=\"fmSeg" + (c._filter === k ? " fmOn" : "") + "\" data-f=\"" + k + "\" aria-pressed=\"" + (c._filter === k) + "\">" + esc(T[k]) + "</button>";
 				}).join("");
-				var mappedCount = Object.keys(map).length;
-				var col = function (side, title, items) {
-					return "<div class=\"fmCol fmCol-" + side + "\"><div class=\"fmColHead\">" + icon("sap-icon://table-view") +
-						"<span class=\"fmColTitle\">" + esc(title) + " (" + items.length + ")</span></div>" +
-						"<div class=\"fmSearch\"><input type=\"search\" class=\"fmQ\" data-side=\"" + side + "\" placeholder=\"" + esc(T.search) + "\" aria-label=\"" + esc(T.search + " " + title) + "\">" +
-						icon("sap-icon://search") + "</div><div class=\"fmList\" role=\"list\">" + items.join("") + "</div></div>";
+				var views = [["table", "sap-icon://table-view", c._t("viewTable", "fd.map.viewTable", "Table")], ["lines", "sap-icon://chain-link", c._t("viewLines", "fd.map.viewLines", "Lines")]].map(function (v) {
+					return "<button type=\"button\" class=\"fmSeg fmViewBtn" + (view === v[0] ? " fmOn" : "") + "\" data-view=\"" + v[0] + "\" aria-pressed=\"" + (view === v[0]) + "\" title=\"" + esc(v[2]) + "\">" +
+						icon(v[1]) + "<span>" + esc(v[2]) + "</span></button>";
+				}).join("");
+				var bar = "<div class=\"fmBar\"><div class=\"fmSegs\" role=\"group\">" + seg + "</div><span class=\"fmCount\">" +
+					esc(T.count ? T.count.replace("{0}", mappedCount).replace("{1}", targets.length) : "") + "</span>" +
+					"<div class=\"fmSegs fmViews\" role=\"group\">" + views + "</div>" +
+					(ed ? "<button type=\"button\" class=\"fmAuto\">" + icon("sap-icon://synchronize") + esc(T.auto) + "</button>" : "") + "</div>";
+				var tgtName = function (f) {
+					return typeMark(f.type) + "<span class=\"fmName\" dir=\"ltr\">" + esc(f.name) + (f.maxLen ? "<small>≤" + f.maxLen + "</small>" : "") + "</span>" +
+						(f.req ? "<span class=\"fmReq\" title=\"" + esc(c._t("required", "fd.map.required", "Required")) + "\">*</span>" : "") +
+						(f.key ? icon("sap-icon://key", "fmKey fmGlyph") : "");
 				};
-				var src = (c.getSource() || []).map(function (f) {
-					return "<div class=\"fmItem" + (used[f.name] ? " fmUsed" : "") + (c._pick === f.name ? " fmPick" : "") + "\" role=\"listitem\" tabindex=\"0\" data-side=\"src\" data-name=\"" + esc(f.name) + "\"" +
-						(ed ? " draggable=\"true\"" : "") + " title=\"" + esc(f.label + " · " + f.name) + "\"><span class=\"fmGrip\">⋮</span>" + typeMark(f.type) +
-						"<span class=\"fmName\">" + esc(f.label) + "<small>" + esc(f.name) + "</small></span>" + (f.key ? icon("sap-icon://key", "fmKey fmGlyph") : "") + "</div>";
-				});
-				var tgt = (c.getTarget() || []).map(function (f) {
-					var m = map[f.name], fx = m && m.fx, fxLabel = fx ? (fxText[fx.type] || fx.type) + (fx.arg ? ": " + fx.arg : "") + (fx.src2 ? " + " + fx.src2 : "") : "";
-					return "<div class=\"fmItem" + (m ? " fmUsed" : "") + "\" role=\"listitem\" tabindex=\"0\" data-side=\"tgt\" data-name=\"" + esc(f.name) + "\" title=\"" + esc(f.name + (m ? " ← " + (srcOf(m) || fxLabel) : "")) + "\">" +
-						"<span class=\"fmGrip\">⋮</span>" + typeMark(f.type) + "<span class=\"fmName\" dir=\"ltr\">" + esc(f.name) + (f.maxLen ? "<small>≤" + f.maxLen + "</small>" : "") + "</span>" +
-						(fx ? "<span class=\"fmFx\" dir=\"ltr\">" + esc(fxLabel) + "</span>" : "") +
-						(ed ? "<button type=\"button\" class=\"fmFxBtn" + (fx ? " fmFxOn" : "") + "\" data-name=\"" + esc(f.name) + "\" title=\"" + esc(T.fxTip || "fx") + "\">fx</button>" : "") +
+				var tools = function (f, m) {
+					return (m && m.fx ? "<span class=\"fmFx\" dir=\"ltr\">" + esc(fxLabel(m)) + "</span>" : "") +
+						(ed ? "<button type=\"button\" class=\"fmFxBtn" + (m && m.fx ? " fmFxOn" : "") + "\" data-name=\"" + esc(f.name) + "\" title=\"" + esc(T.fxTip || "fx") + "\">fx</button>" : "") +
 						(f.codeList ? "<span class=\"fmVm\" title=\"" + esc(T.valueMap) + "\">" + icon("sap-icon://value-help") + "</span>" : "") +
-						(f.key ? icon("sap-icon://key", "fmKey fmGlyph") : "") +
-						(m && ed ? "<button type=\"button\" class=\"fmUnmap\" data-name=\"" + esc(f.name) + "\" title=\"" + esc(T.unmap) + "\" aria-label=\"" + esc(T.unmap + " " + f.name) + "\">" + icon("sap-icon://decline") + "</button>" : "") +
-						"</div>";
-				});
-				oRm.unsafeHtml("<div class=\"fmBar\"><div class=\"fmSegs\" role=\"group\">" + seg + "</div><span class=\"fmCount\">" + esc(T.count ? T.count.replace("{0}", mappedCount).replace("{1}", (c.getTarget() || []).length) : "") + "</span>" +
-					(ed ? "<button type=\"button\" class=\"fmAuto\">" + icon("sap-icon://synchronize") + esc(T.auto) + "</button>" : "") + "</div>" +
-					"<div class=\"fmCols\"><svg class=\"fmSvg\" aria-hidden=\"true\"></svg>" + col("src", T.src, src) + "<div class=\"fmGap\"></div>" + col("tgt", T.tgt, tgt) + "</div>" +
-					(ed ? "<div class=\"fmHint\">" + esc(T.hint) + "</div>" : ""));
+						(m && ed ? "<button type=\"button\" class=\"fmUnmap\" data-name=\"" + esc(f.name) + "\" title=\"" + esc(T.unmap) + "\" aria-label=\"" + esc(T.unmap + " " + f.name) + "\">" + icon("sap-icon://decline") + "</button>" : "");
+				};
+				var search = "<div class=\"fmSearch\"><input type=\"search\" class=\"fmQ\" value=\"" + esc(c._q) + "\" placeholder=\"" + esc(T.search) + "\" aria-label=\"" + esc(T.search) + "\">" + icon("sap-icon://search") + "</div>";
+				var html = bar;
+
+				if (view === "table") {
+					// one row per target field: what it is, where it comes from, its transformation and state
+					var dl = c.getId() + "-src";
+					html += search + "<datalist id=\"" + esc(dl) + "\">" + sources.map(function (f) {
+						return "<option value=\"" + esc(f.name) + "\">" + esc(f.label && f.label !== f.name ? f.label : "") + "</option>";
+					}).join("") + "</datalist>";
+					html += "<div class=\"fmBody\"><div class=\"fmTbl\" role=\"table\"><div class=\"fmTr fmTh\" role=\"row\"><span role=\"columnheader\">" + icon("sap-icon://table-view") + esc(T.tgt) + " (" + targets.length + ")</span>" +
+						"<span></span><span role=\"columnheader\">" + icon("sap-icon://table-view") + esc(T.src) + " (" + sources.length + ")</span><span></span><span role=\"columnheader\" class=\"fmStCol\"></span></div>";
+					html += targets.map(function (f) {
+						var m = map[f.name], s0 = srcOf(m), sf = byName[s0], fx = m && m.fx && !s0;
+						var state = m ? "<span class=\"fmSt fmStOk\" title=\"" + esc(T.mapped) + "\">" + icon("sap-icon://accept") + "</span>"
+							: f.req ? "<span class=\"fmSt fmStReq\">" + icon("sap-icon://alert") + esc(c._t("required", "fd.map.required", "Required")) + "</span>" : "<span class=\"fmSt\">—</span>";
+						var pick = fx ? "<span class=\"fmConst\" dir=\"ltr\">" + esc(fxLabel(m)) + "</span>"
+							: "<input class=\"fmPickIn\" list=\"" + esc(dl) + "\" data-name=\"" + esc(f.name) + "\" value=\"" + esc(s0) + "\" dir=\"ltr\"" + (ed ? "" : " disabled") +
+								" placeholder=\"" + esc(c._t("pick", "fd.map.pick", "Choose a source column")) + "\" aria-label=\"" + esc(f.name) + "\" title=\"" + esc(sf ? sf.label + " · " + sf.name : s0) + "\">";
+						return "<div class=\"fmTr" + (m ? " fmUsed" : "") + (!m && f.req ? " fmMissing" : "") + "\" role=\"row\" data-name=\"" + esc(f.name) + "\" data-src=\"" + esc(s0) + "\">" +
+							"<span class=\"fmTd fmTdTgt\">" + tgtName(f) + "</span><span class=\"fmTd fmArrow\" aria-hidden=\"true\">⟵</span>" +
+							"<span class=\"fmTd fmTdSrc\">" + pick + (sf ? "<small class=\"fmSrcLabel\">" + esc(sf.label !== sf.name ? sf.label : "") + "</small>" : "") + "</span>" +
+							"<span class=\"fmTd fmTdTools\">" + tools(f, m) + "</span><span class=\"fmTd fmStCol\">" + state + "</span></div>";
+					}).join("") + "</div></div>";
+				} else {
+					// lines: the mapped source columns in the order of their fields (straight lines); a source feeding several
+					// fields keeps a row free for each; the others folded under "Other columns"
+					var order = targets.filter(function (f) { return srcOf(map[f.name]) && byName[srcOf(map[f.name])]; }).concat(targets.filter(function (f) { return !(srcOf(map[f.name]) && byName[srcOf(map[f.name])]); })),
+						seen = {}, left = [], rest = sources.filter(function (f) { return !used[f.name]; });
+					var srcItem = function (f) {
+						return "<div class=\"fmItem" + (used[f.name] ? " fmUsed" : "") + (c._pick === f.name ? " fmPick" : "") + "\" role=\"listitem\" tabindex=\"0\" data-side=\"src\" data-name=\"" + esc(f.name) + "\"" +
+							(ed ? " draggable=\"true\"" : "") + " title=\"" + esc(f.label + " · " + f.name) + "\"><span class=\"fmGrip\">⋮</span>" + typeMark(f.type) +
+							"<span class=\"fmName\">" + esc(f.label || f.name) + (f.label && f.label !== f.name ? "<small>" + esc(f.name) + "</small>" : "") + "</span>" + (f.key ? icon("sap-icon://key", "fmKey fmGlyph") : "") + "</div>";
+					};
+					order.forEach(function (f) {
+						var s0 = srcOf(map[f.name]);
+						if (s0 && byName[s0]) {
+							if (seen[s0]) { left.push("<div class=\"fmItem fmSpacer\" aria-hidden=\"true\"></div>"); return; }
+							seen[s0] = true;
+							left.push(srcItem(byName[s0]));
+						}
+					});
+					var more = rest.length ? "<details class=\"fmMore\"" + (c._moreOpen || c._filter === "unmapped" ? " open" : "") + "><summary>" +
+						esc(c._t("others", "fd.map.others", "Other columns ({0})").replace("{0}", rest.length)) + "</summary>" + rest.map(srcItem).join("") + "</details>" : "";
+					var tgt = order.map(function (f) {
+						var m = map[f.name];
+						return "<div class=\"fmItem" + (m ? " fmUsed" : "") + (!m && f.req ? " fmMissing" : "") + "\" role=\"listitem\" tabindex=\"0\" data-side=\"tgt\" data-name=\"" + esc(f.name) + "\" title=\"" +
+							esc(f.name + (m ? " ← " + (srcOf(m) || fxLabel(m)) : "")) + "\"><span class=\"fmGrip\">⋮</span>" + tgtName(f) + tools(f, m) + "</div>";
+					});
+					var head = function (side, title, n) {
+						return "<div class=\"fmColHead\">" + icon("sap-icon://table-view") + "<span class=\"fmColTitle\">" + esc(title) + " (" + n + ")</span></div>";
+					};
+					html += search + "<div class=\"fmBody\"><div class=\"fmCols\"><svg class=\"fmSvg\" aria-hidden=\"true\"></svg>" +
+						"<div class=\"fmCol fmCol-src\">" + head("src", T.src, sources.length) + "<div class=\"fmList\" role=\"list\">" + left.join("") + more + "</div></div>" +
+						"<div class=\"fmGap\"></div>" +
+						"<div class=\"fmCol fmCol-tgt\">" + head("tgt", T.tgt, targets.length) + "<div class=\"fmList\" role=\"list\">" + tgt.join("") + "</div></div></div></div>" +
+						(ed ? "<div class=\"fmHint\">" + esc(T.hint) + "</div>" : "");
+				}
+				oRm.unsafeHtml(html);
 				oRm.close("div");
 			}
 		},
@@ -95,7 +164,29 @@ sap.ui.define([
 			this._boundEl = d; // bind once per DOM element (re-rendering may replace it)
 			d.addEventListener("click", this._onClick.bind(this));
 			d.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("fmItem")) { e.preventDefault(); that._onItem(e.target); } });
-			d.addEventListener("input", function (e) { if (e.target.classList.contains("fmQ")) { that._applyFilter(); } });
+			d.addEventListener("input", function (e) { if (e.target.classList.contains("fmQ")) { that._q = e.target.value; that._applyFilter(); } });
+			// table view: a source typed or picked from the list maps the field; emptied, unmaps it
+			d.addEventListener("change", function (e) {
+				var t = e.target;
+				if (!t.classList || !t.classList.contains("fmPickIn")) { return; }
+				var v = String(t.value || "").trim(), tgt = t.getAttribute("data-name"), src = that.getSource() || [],
+					hit = src.filter(function (f) { return f.name === v; })[0] || src.filter(function (f) { return f.name.toLowerCase() === v.toLowerCase() || String(f.label || "").toLowerCase() === v.toLowerCase(); })[0];
+				if (!v) { var m = Object.assign({}, that.getMapping()); delete m[tgt]; that._set(m); return; }
+				if (hit) { that._map(tgt, hit.name); } else { t.classList.add("fmBad"); }
+			});
+			d.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("fmMore")) { that._moreOpen = e.target.open; that._lines(); } }, true);
+			// lines view: hovering a field or a source column lights its lines only
+			d.addEventListener("mouseover", function (e) {
+				var it = e.target.closest && e.target.closest(".fmItem[data-name]"), svg = d.querySelector(".fmSvg");
+				if (!svg) { return; }
+				var side = it && it.getAttribute("data-side"), name = it && it.getAttribute("data-name"), any = false;
+				svg.querySelectorAll("[data-t]").forEach(function (p) {
+					var hot = !!it && (side === "src" ? p.getAttribute("data-s") === name : p.getAttribute("data-t") === name);
+					p.classList.toggle("fmHot", hot);
+					any = any || hot;
+				});
+				svg.classList.toggle("fmDim", any);
+			});
 			d.addEventListener("dragstart", function (e) {
 				var it = e.target.closest && e.target.closest(".fmItem[data-side=src]");
 				if (it) { e.dataTransfer.setData("text/plain", it.getAttribute("data-name")); e.dataTransfer.effectAllowed = "link"; }
@@ -112,6 +203,8 @@ sap.ui.define([
 
 		_onClick: function (e) {
 			var t = e.target, s = t.closest(".fmSeg"), u = t.closest(".fmUnmap"), it = t.closest(".fmItem");
+			var vb = t.closest(".fmViewBtn");
+			if (vb) { this.setView(vb.getAttribute("data-view")); return; }
 			if (s) { this._filter = s.getAttribute("data-f"); this.invalidate(); return; }
 			var fxb = t.closest(".fmFxBtn");
 			if (fxb) { e.stopPropagation(); this.fireTransform({ target: fxb.getAttribute("data-name"), domRef: fxb }); return; }
@@ -149,15 +242,19 @@ sap.ui.define([
 
 		_applyFilter: function () {
 			var d = this.getDomRef(); if (!d) { return; }
-			var f = this._filter;
-			d.querySelectorAll(".fmCol").forEach(function (col) {
-				var q = (col.querySelector(".fmQ").value || "").toLowerCase();
-				col.querySelectorAll(".fmItem").forEach(function (it) {
-					var used = it.classList.contains("fmUsed"), txt = it.textContent.toLowerCase();
-					var show = (f === "all" || (f === "mapped" ? used : !used)) && (!q || txt.indexOf(q) > -1);
-					it.style.display = show ? "" : "none";
-				});
+			var f = this._filter, q = (this._q || "").toLowerCase(), more = d.querySelector(".fmMore");
+			var keep = function (el, used) { return (f === "all" || (f === "mapped" ? used : !used)) && (!q || el.textContent.toLowerCase().indexOf(q) > -1 ||
+				(el.getAttribute("data-name") || "").toLowerCase().indexOf(q) > -1 || (el.getAttribute("data-src") || "").toLowerCase().indexOf(q) > -1); };
+			d.querySelectorAll(".fmTr:not(.fmTh)").forEach(function (r) { r.style.display = keep(r, r.classList.contains("fmUsed")) ? "" : "none"; });
+			var hit = false;
+			d.querySelectorAll(".fmCol .fmItem:not(.fmSpacer)").forEach(function (it) {
+				var show = keep(it, it.classList.contains("fmUsed"));
+				it.style.display = show ? "" : "none";
+				if (show && q && more && more.contains(it)) { hit = true; }
 			});
+			// a search that finds a column among the others opens them; a filter that hides a pair hides its spacer too
+			if (hit && more && !more.open) { more.open = true; }
+			if (f !== "all" || q) { d.querySelectorAll(".fmSpacer").forEach(function (sp) { sp.style.display = "none"; }); }
 			this._lines();
 		},
 
@@ -169,7 +266,7 @@ sap.ui.define([
 			svg.setAttribute("width", B.width); svg.setAttribute("height", B.height);
 			var find = function (side, name) {
 				var el = box.querySelector(".fmItem[data-side=" + side + "][data-name=\"" + CSS.escape(name) + "\"]");
-				return el && el.style.display !== "none" ? el.getBoundingClientRect() : null;
+				return el && el.style.display !== "none" && el.offsetParent !== null ? el.getBoundingClientRect() : null;
 			};
 			Object.keys(map).forEach(function (t) {
 				if (!srcOf(map[t])) { return; } // constants have no source line
@@ -177,8 +274,9 @@ sap.ui.define([
 				var ltr = a.left < b.left;
 				var x1 = (ltr ? a.right : a.left) - B.left, y1 = a.top + a.height / 2 - B.top, x2 = (ltr ? b.left : b.right) - B.left, y2 = b.top + b.height / 2 - B.top;
 				var dx = (x2 - x1) / 2;
-				out.push("<path d=\"M" + x1 + " " + y1 + " C" + (x1 + dx) + " " + y1 + " " + (x2 - dx) + " " + y2 + " " + x2 + " " + y2 + "\" class=\"fmLine\" />" +
-					"<circle cx=\"" + x2 + "\" cy=\"" + y2 + "\" r=\"3.5\" class=\"fmDot\" />");
+				var attrs = " data-s=\"" + esc(srcOf(map[t])) + "\" data-t=\"" + esc(t) + "\"";
+				out.push("<path d=\"M" + x1 + " " + y1 + " C" + (x1 + dx) + " " + y1 + " " + (x2 - dx) + " " + y2 + " " + x2 + " " + y2 + "\" class=\"fmLine\"" + attrs + " />" +
+					"<circle cx=\"" + x2 + "\" cy=\"" + y2 + "\" r=\"3.5\" class=\"fmDot\"" + attrs + " />");
 			});
 			svg.innerHTML = out.join("");
 		},

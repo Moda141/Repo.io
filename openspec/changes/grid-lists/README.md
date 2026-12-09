@@ -36,9 +36,22 @@ Status: approved by Mohamed in chat, 2026-12-08 ("كل ال page اللي بتع
    previous / next, full screen and close in the record's title; the list keeps its first columns while a record is open.
    The record's own address (`golden-records/{repo}/{id}`) opens the list with the record beside it.
 
+5. Field mapping (projection in data sync, write-back in the workflow designer; `control/FieldMapper.js`), asked for on
+   2026-12-09 ("الشكل ده … و الscroll رخم"): two views of the same mapping, switched in its bar.
+   - **Table** (default): one row per model field — the field (type, required, key), the source column picked from a
+     searchable list of the source's columns, its transformation (fx), its value mapping and its state (mapped, required
+     and missing in red). Only the model's fields are listed, however many columns the source has.
+   - **Lines**: the source column of each mapped field sits on the row of its field, so every line is straight and none
+     cross (a column feeding several fields keeps a free row for each); the columns not used are folded under "Other
+     columns (n)", opened by a search that finds one; hovering a field or a column lights its lines and fades the others.
+   - One scroll for the whole mapping (the column heads stay on top) instead of a long page; one search for both sides.
+   The mapping itself, auto-map, fx and drag-and-drop are unchanged.
+
 ## Acceptance
 
 - Every converted page opens without console errors; selection, row press and toolbar actions work; an empty list shows its
   message whole.
+- Field mapping: picking or typing a source column in the table maps the field, emptying it unmaps it; in Lines every
+  mapped pair is drawn as a straight line; both views in Arabic RTL and English LTR.
 - Golden records: the columns and filter fields are the repository's model attributes (a vendor repository shows the vendor
   model's); an attribute filter narrows the list on the server; the UI budget (performance-baseline) passes.
