@@ -26,6 +26,8 @@ def duckdb_connection() -> duckdb.DuckDBPyConnection:
     return duckdb.connect(":memory:", config={
         "temp_directory": tmp,
         "memory_limit": os.environ.get("REPOIO_MATCH_MEMORY", "3GB"),
+        # a batch that would spill more fails on its own instead of filling the VM's disk
+        "max_temp_directory_size": os.environ.get("REPOIO_MATCH_MAX_SPILL", "10GB"),
         "threads": int(os.environ.get("REPOIO_MATCH_THREADS", os.environ.get("REPOIO_SPARK_CORES", "2"))),
         "preserve_insertion_order": False,
     })

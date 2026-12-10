@@ -47,7 +47,7 @@ cd repoio-stream && PYTHONPATH=python pytest -q python/tests   # unit tests (nee
 | `REPOIO_STREAM_CPUS` (production compose) | CPU limit of the container | 3 |
 | `REPOIO_STREAM_MEMORY` (production compose) | memory ceiling of the container, no swap; reaching it restarts the stream alone, which goes on from its checkpoints (openspec/changes/stream-memory-limit) | 14g |
 | `REPOIO_MATCH_MAX_BLOCK`, `REPOIO_MATCH_MAX_PAIRS` | a blocking value shared by more records is not used to pair them; a batch with more possible pairs is mastered in halves (openspec/changes/match-block-limits) | 500, 2000000 |
-| `REPOIO_MATCH_MEMORY`, `REPOIO_MATCH_THREADS`, `REPOIO_MATCH_TEMP_DIR` | Splink's DuckDB per batch: memory before it spills, threads, spill directory | 3GB, `REPOIO_SPARK_CORES`, `/var/lib/repoio-stream/duckdb-tmp` |
+| `REPOIO_MATCH_MEMORY`, `REPOIO_MATCH_THREADS`, `REPOIO_MATCH_TEMP_DIR`, `REPOIO_MATCH_MAX_SPILL` | Splink's DuckDB per batch: memory before it spills, threads, spill directory (cleared at start), most it may spill | 3GB, `REPOIO_SPARK_CORES`, `/var/lib/repoio-stream/duckdb-tmp`, 10GB |
 | `REPOIO_MAINTENANCE_MINUTES`, `REPOIO_MAINTENANCE_FIRST_MINUTES`, `REPOIO_MAINTENANCE_MIN_FILES`, `REPOIO_SNAPSHOT_RETAIN_HOURS` | Iceberg table maintenance (`openspec/changes/table-maintenance`): compaction past the file count, snapshot expiry | 60, 5, 20, 24 |
 
 After a model publish, a flow deploy or a restart, raw is merged again except the records already staged or held from

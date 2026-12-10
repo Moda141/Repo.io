@@ -45,3 +45,12 @@ container's memory on top of the Spark driver. Each batch now gets its own DuckD
 Acceptance: `test_matching_spills_to_the_stream_volume_not_the_working_directory`; run as a non-root user, the stream's
 tests pass and a sort larger than the limit completes from `/`. On the VM: the stream's restart count stays put while
 the load runs and its log has no `Permission denied`.
+
+## Addendum 2026-12-10 (evening): the disk filled up
+
+The stream restarted 111 times with `No space left on device`: the VM's 145 GB disk was full. Two causes: the deploy
+script pruned only dangling images, so every deploy's tagged images stayed (179 images, 93 GB reclaimable); and DuckDB
+spill files of runs that were stopped hard stayed on the stream's volume (19 GB). Fixes: the deploy removes unused
+images older than 48 hours (`docker image prune -af`); the stream's entrypoint clears Spark's scratch in /tmp and the
+matching spill directory before it starts; DuckDB's spill per batch is capped by `REPOIO_MATCH_MAX_SPILL` (10GB), so a
+batch that would spill more fails alone instead of filling the disk.

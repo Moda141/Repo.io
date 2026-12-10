@@ -30,5 +30,7 @@ compose up -d --remove-orphans --wait --wait-timeout 900
 curl -fsS http://127.0.0.1:8586/healthcheck >/dev/null && echo "service healthy"
 curl -fsSk -o /dev/null https://127.0.0.1/ && echo "console answers over HTTPS"
 echo "$VERSION $(date -u +%FT%TZ)" >> "$HOME/.repoio-deployed"
-docker image prune -f --filter "until=168h" >/dev/null || true
+# Older versions' images are removed (-a: tagged ones too, not only dangling layers; images in use stay). Without -a every
+# deploy left its images behind: 179 images, 93 GB, filled the trial VM's disk on 2026-12-10. GHCR keeps every version.
+docker image prune -af --filter "until=48h" >/dev/null || true
 echo "== deployed $VERSION"
