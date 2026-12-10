@@ -82,6 +82,11 @@ services:
       timeout: 3s
       retries: 30
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   seaweedfs:
     image: chrislusf/seaweedfs:3.97
     command:
@@ -106,6 +111,11 @@ services:
       timeout: 5s
       retries: 30
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   lakekeeper-migrate:
     image: quay.io/lakekeeper/catalog:v0.11.2
     command:
@@ -121,6 +131,11 @@ services:
       postgres:
         condition: service_healthy
     restart: 'no'
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   lakekeeper:
     image: quay.io/lakekeeper/catalog:v0.11.2
     command:
@@ -146,6 +161,11 @@ services:
       timeout: 5s
       retries: 30
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   kafka:
     image: apache/kafka:3.9.1
     environment:
@@ -172,6 +192,11 @@ services:
       timeout: 10s
       retries: 30
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   repoio-init:
     image: apache/kafka:3.9.1
     user: root
@@ -186,6 +211,11 @@ services:
       kafka:
         condition: service_healthy
     restart: 'no'
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   catalog-init:
     image: curlimages/curl:8.15.0
     environment:
@@ -212,6 +242,11 @@ services:
       seaweedfs:
         condition: service_healthy
     restart: 'no'
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   trino:
     image: trinodb/trino:483
     mem_limit: ${REPOIO_TRINO_MEMORY:-6g}
@@ -233,6 +268,11 @@ services:
       timeout: 5s
       retries: 40
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   openbao:
     image: openbao/openbao:2.1.0
     command:
@@ -250,6 +290,11 @@ services:
       timeout: 3s
       retries: 40
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   openbao-init:
     image: openbao/openbao:2.1.0
     entrypoint:
@@ -286,6 +331,11 @@ services:
       timeout: 3s
       retries: 60
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   repoio-service:
     image: ghcr.io/moda141/repoio-service:${REPOIO_VERSION:?set REPOIO_VERSION, e.g. sha-<commit>}
     depends_on:
@@ -310,6 +360,11 @@ services:
     ports:
     - 127.0.0.1:8586:8586
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   repoio-console:
     image: ghcr.io/moda141/repoio-console:${REPOIO_VERSION:?set REPOIO_VERSION, e.g. sha-<commit>}
     depends_on:
@@ -318,6 +373,11 @@ services:
       repoio-ingest:
         condition: service_started
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   repoio-ingest:
     image: ghcr.io/moda141/repoio-ingest:${REPOIO_VERSION:?set REPOIO_VERSION, e.g. sha-<commit>}
     environment:
@@ -334,6 +394,11 @@ services:
       repoio-service:
         condition: service_started
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   repoio-stream:
     image: ghcr.io/moda141/repoio-stream:${REPOIO_VERSION:?set REPOIO_VERSION, e.g. sha-<commit>}
     environment:
@@ -363,6 +428,13 @@ services:
         condition: service_started
     restart: unless-stopped
     cpus: ${REPOIO_STREAM_CPUS:-3}
+    mem_limit: ${REPOIO_STREAM_MEMORY:-14g}
+    memswap_limit: ${REPOIO_STREAM_MEMORY:-14g}
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   airflow:
     image: ghcr.io/moda141/repoio-airflow:${REPOIO_VERSION:?set REPOIO_VERSION, e.g. sha-<commit>}
     command:
@@ -395,6 +467,11 @@ services:
       openbao-init:
         condition: service_healthy
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
   edge:
     image: caddy:2.8.4-alpine
     restart: unless-stopped

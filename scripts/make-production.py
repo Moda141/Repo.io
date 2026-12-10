@@ -66,6 +66,15 @@ for name, svc in S.items():
 # The stream's CPU share (openspec/changes/stream-restart): a reprocess no longer takes the cores Trino, the service and
 # the console need; the Spark threads and the Python driver together stay within it
 S["repoio-stream"]["cpus"] = "${REPOIO_STREAM_CPUS:-3}"
+# ... and its memory (openspec/changes/stream-memory-limit): the Spark driver (REPOIO_SPARK_MEMORY) and the Python work
+# beside it (matching and survivorship on each batch) stay within a ceiling, without swap. A stream that reaches it is
+# stopped and started again by Docker and goes on from its checkpoint; the VM, the console, Trino and Postgres keep running.
+S["repoio-stream"]["mem_limit"] = "${REPOIO_STREAM_MEMORY:-14g}"
+S["repoio-stream"]["memswap_limit"] = "${REPOIO_STREAM_MEMORY:-14g}"
+
+# Container logs are rotated (50 MB × 5 per container): a talkative service never fills the VM's disk
+for name, svc in S.items():
+    svc["logging"] = {"driver": "json-file", "options": {"max-size": "50m", "max-file": "5"}}
 
 # The console is reached only through the HTTPS edge
 S["repoio-console"].pop("ports", None)
