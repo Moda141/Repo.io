@@ -207,3 +207,28 @@ def test_matching_only_the_candidate_golden_records_gives_the_same_pairs():
     key = lambda df: sorted((min(a, b), max(a, b), round(p, 6)) for a, b, p in zip(df["uid_l"], df["uid_r"], df["match_probability"]))
     assert key(full) == key(bounded) and len(full) > 0
     assert not any(a.startswith("g:") and b.startswith("g:") for a, b in zip(full["uid_l"], full["uid_r"]))
+
+
+def test_matching_spills_to_the_stream_volume_not_the_working_directory(tmp_path, monkeypatch):
+    """The image runs in / where the stream's user cannot write: DuckDB spilled to ./.tmp and every large batch failed.
+    Scoring runs from a read-only directory, with a memory limit small enough to spill, and its spill files go to the
+    configured directory."""
+    import os
+    import stat
+    from repoio_stream.match import cluster, duckdb_connection, score
+    ro = tmp_path / "ro"
+    ro.mkdir()
+    spill = tmp_path / "spill"
+    monkeypatch.setenv("REPOIO_MATCH_TEMP_DIR", str(spill))
+    monkeypatch.setenv("REPOIO_MATCH_MEMORY", "64MB")
+    con = duckdb_connection()
+    got = dict(con.execute("SELECT name, value FROM duckdb_settings() WHERE name IN ('temp_directory', 'memory_limit')").fetchall())
+    con.close()
+    assert got["temp_directory"] == str(spill) and got["memory_limit"] == "61.0 MiB"
+    ro.chmod(stat.S_IRUSR | stat.S_IXUSR)
+    monkeypatch.chdir(ro)
+    golden = pd.DataFrame([row(C, "g:GR-C-000001", name="مكتبة الشروق", mobile1="01001234567", address={"stateId": "01"})])
+    new = pd.DataFrame([row(C, "n:c4c:1", name="مكتبه الشروق", mobile1="0100 123 4567", address={"stateId": "01"})])
+    assignment, _ = cluster(list(new["uid"]), score(new, golden, C.cfg), {}, C.cfg)
+    assert assignment["n:c4c:1"] == "g:GR-C-000001"
+    assert not os.path.exists(ro / ".tmp")

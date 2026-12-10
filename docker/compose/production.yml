@@ -417,6 +417,7 @@ services:
       REPOIO_MAINTENANCE_MIN_FILES: ${REPOIO_MAINTENANCE_MIN_FILES:-20}
       REPOIO_DOMAINS: ${REPOIO_DOMAINS:-customer,vendor,product,employee}
       REPOIO_PIPELINE_CONFIG_DIR: /opt/repoio/config
+      REPOIO_MATCH_MEMORY: ${REPOIO_MATCH_MEMORY:-3GB}
     volumes:
     - streamstate:/var/lib/repoio-stream
     depends_on:

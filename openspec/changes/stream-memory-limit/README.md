@@ -32,3 +32,16 @@ growing), that is the next change, sized from them.
 - `docker compose config` of the production file is valid and shows the stream's memory and swap limit and a rotated
   log on every service.
 - On the VM after deploy: `docker inspect repoio-repoio-stream-1 --format '{{.HostConfig.Memory}}'` = 15032385536.
+
+## Addendum 2026-12-10: matching spills to the stream's volume
+
+On the VM the stream restarted four times in seven minutes with `OOMKilled=false`. Splink's DuckDB spilled a large
+batch to `.tmp` in the working directory, `/` in the image, which the stream's user cannot write
+(`IO Error: Failed to create directory ".tmp": Permission denied`); with no limit DuckDB would also take 80 % of the
+container's memory on top of the Spark driver. Each batch now gets its own DuckDB database with
+`temp_directory` = `REPOIO_MATCH_TEMP_DIR` (default `/var/lib/repoio-stream/duckdb-tmp`, the stream's volume),
+`memory_limit` = `REPOIO_MATCH_MEMORY` (default 3GB) and the stream's thread count; it is closed after the batch.
+
+Acceptance: `test_matching_spills_to_the_stream_volume_not_the_working_directory`; run as a non-root user, the stream's
+tests pass and a sort larger than the limit completes from `/`. On the VM: the stream's restart count stays put while
+the load runs and its log has no `Permission denied`.

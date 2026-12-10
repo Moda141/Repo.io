@@ -3,9 +3,28 @@ and against each other, blocked on equality keys only (ADR-0011). Decisions by c
 are never merged with each other automatically."""
 from __future__ import annotations
 
+import os
+
+import duckdb
 import pandas as pd
 import splink.comparison_library as cl
 from splink import DuckDBAPI, Linker, SettingsCreator, block_on
+
+
+def duckdb_connection() -> duckdb.DuckDBPyConnection:
+    """The DuckDB database Splink scores a batch in. Without these settings DuckDB spills to ".tmp" in the working
+    directory (/ in the image, not writable: every large batch failed and the stream restarted) and may take 80 % of the
+    container's memory on top of the Spark driver. It spills to the stream's volume
+    instead, within a bounded share of memory (openspec/changes/stream-memory-limit)."""
+    tmp = os.environ.get("REPOIO_MATCH_TEMP_DIR", "/var/lib/repoio-stream/duckdb-tmp")
+    os.makedirs(tmp, exist_ok=True)
+    return duckdb.connect(":memory:", config={
+        "temp_directory": tmp,
+        "memory_limit": os.environ.get("REPOIO_MATCH_MEMORY", "3GB"),
+        "threads": int(os.environ.get("REPOIO_MATCH_THREADS", os.environ.get("REPOIO_SPARK_CORES", "2"))),
+        "preserve_insertion_order": False,
+    })
+
 
 def match_cols(cfg: dict) -> list[str]:
     """Columns the Splink model reads: its comparisons and its blocking keys."""
@@ -69,9 +88,13 @@ def score(new: pd.DataFrame, golden: pd.DataFrame, cfg: dict) -> pd.DataFrame:
             t[c] = t[c].astype("object").where(t[c].notna(), None)
     # With no golden record yet there is one table: dedupe it (link_and_dedupe needs two inputs).
     link_type = "link_and_dedupe" if len(tables) > 1 else "dedupe_only"
-    linker = Linker(tables if len(tables) > 1 else tables[0], _settings(cfg, link_type), db_api=DuckDBAPI(),
-                    input_table_aliases=aliases if len(tables) > 1 else aliases[0])
-    pred = linker.inference.predict(threshold_match_probability=cfg["match"]["review_threshold"]).as_pandas_dataframe()
+    con = duckdb_connection()
+    try:
+        linker = Linker(tables if len(tables) > 1 else tables[0], _settings(cfg, link_type), db_api=DuckDBAPI(con),
+                        input_table_aliases=aliases if len(tables) > 1 else aliases[0])
+        pred = linker.inference.predict(threshold_match_probability=cfg["match"]["review_threshold"]).as_pandas_dataframe()
+    finally:
+        con.close()  # one database per batch: its memory and spill files go with it
     if pred.empty:
         return pd.DataFrame(columns=["uid_l", "uid_r", "match_probability", "match_weight"])
     # A batch is matched against golden records, not golden records against each other: two golden records already
