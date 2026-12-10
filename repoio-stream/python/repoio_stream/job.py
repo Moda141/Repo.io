@@ -263,27 +263,6 @@ def ingest(d: Domain):
     return run
 
 
-def name_block_sql(block_col: str | None) -> str:
-    """domain.name_block in Spark SQL, from the stored name_norm (single spaces, trimmed)."""
-    w = "split(name_norm, ' ')"
-    block = f"coalesce(CAST({block_col} AS STRING), '')" if block_col else "''"
-    return (f"CASE WHEN name_norm IS NULL OR name_norm = '' THEN NULL ELSE concat(substr({w}[0], 1, 4), '|', "
-            f"CASE WHEN size({w}) > 1 THEN substr(element_at({w}, -1), 1, 4) ELSE '' END, '|', {block}) END")
-
-
-def rekey(s: SparkSession, d: Domain) -> None:
-    """Rewrites name_block stored in the old form (first word | block field: one '|') in the new one, once
-    (openspec/changes/match-block-limits). Rows already rewritten have two '|' and are left alone."""
-    for table in (f"lake.staged.{d.name}", f"lake.golden.{d.name}"):
-        have = {f.name for f in s.table(table).schema.fields}
-        bf = d.cfg.get("block_field")
-        old = "name_block IS NOT NULL AND name_block NOT LIKE '%|%|%'"
-        n = s.table(table).where(old).count()
-        if n:
-            s.sql(f"UPDATE {table} SET name_block = {name_block_sql(bf if bf in have else None)} WHERE {old}")
-            print(f"repoio: {table} name keys rewritten for {n} rows", flush=True)
-
-
 # ---------------------------------------------------------------- query 2: match + survivorship
 def master_query(d: Domain):
     def run(batch: DataFrame, _batch_id: int) -> None:
@@ -656,8 +635,6 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
             if name not in started:
                 d = D[name] = Domain.load(name, CONFIG_DIR)
                 ddl(s, d)
-                with GOLDEN_LOCK:
-                    rekey(s, d)
                 kafka = lambda topic: (s.readStream.format("kafka").option("kafka.bootstrap.servers", KAFKA)  # noqa: E731
                                        .option("subscribe", topic).option("startingOffsets", "earliest")
                                        .option("maxOffsetsPerTrigger", ENV("REPOIO_MAX_OFFSETS", "20000"))

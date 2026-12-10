@@ -12,16 +12,6 @@ from .standardise import digits, email, normalise_name, phone_e164
 DOMAINS = ["customer", "vendor", "product", "employee"]  # ADR-0029
 
 
-def name_block(name_norm: str | None, block) -> str | None:
-    """The name blocking key (openspec/changes/match-block-limits): first four letters of the first word | of the last
-    word | the block field. The first word alone made blocks of tens of thousands (محمد, احمد)."""
-    words = (name_norm or "").split(" ")
-    if not words[0]:
-        return None
-    last = words[-1][:4] if len(words) > 1 else ""
-    return f"{words[0][:4]}|{last}|{block or ''}"
-
-
 @dataclass
 class Domain:
     name: str
@@ -94,15 +84,19 @@ class Domain:
         out["phone_key"] = phones[0] if phones else None
         mail = next((out[f["column"]] for f in self.scalars if f.get("kind") == "email" and out.get(f["column"])), None)
         out["has_contact"] = bool(phones or mail)
-        out["name_block"] = name_block(out["name_norm"], out.get(self.cfg.get("block_field") or "", None))
+        first = (out["name_norm"] or "").split(" ")[0][:4]
+        block = out.get(self.cfg.get("block_field") or "", None) or ""
+        out["name_block"] = f"{first}|{block}" if first else None
         return out
 
     def match_keys(self, values: dict) -> dict:
         """The match keys of a golden record, computed from its surviving values (stored with it for matching)."""
         name_norm = normalise_name(values.get(self.cfg["name_field"]))
         phones = [values.get(c) for c in self.phone_cols if isinstance(values.get(c), str) and values[c].startswith("+")]
+        first = (name_norm or "").split(" ")[0][:4]
+        block = values.get(self.cfg.get("block_field") or "") or ""
         return {"name_norm": name_norm, "phone_key": phones[0] if phones else None,
-                "name_block": name_block(name_norm, values.get(self.cfg.get("block_field") or ""))}
+                "name_block": f"{first}|{block}" if first else None}
 
     @property
     def derived_cols(self) -> list[str]:
