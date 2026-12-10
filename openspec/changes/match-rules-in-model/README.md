@@ -48,9 +48,14 @@ The owner picks how an Evidence or Must agree attribute compares, from what its 
 | Comparison | Agrees when | Example |
 |---|---|---|
 | Exact | the values are equal | state |
-| Overlap | multi-valued attributes share at least one value | stage: "primary" vs "primary, preparatory" agree |
-| Same group | both values belong to the same group of the attribute's reference list (ADR-0017 hierarchy or a group list), maintained in Reference data, never in code | promotion type: "teacher: schools" and "schools and lessons" are both in the "schools" group |
+| Overlap | the values, split on the **separator the owner sets for the attribute**, share at least one part | stage on "-": "ابتدائي" vs "ابتدائي - اعدادي"; promotion type on "/": "مدارس" vs "مدارس / دروس" |
 | Similar | Jaro-Winkler at the owner's thresholds | street |
+
+One comparison, overlap, covers both stage and promotion type; only the separator differs (decided 2026-12-10). There is
+no group list in reference data for matching.
+
+Similar-text attributes (the name) compare on their normalised value at five levels: equal, one contains the other as
+whole words (the C4C check's partial ratio), Jaro-Winkler ≥ 0.92, ≥ 0.8, else.
 
 ### 2. Stopwords, suggested from the data, decided by the user
 
@@ -68,10 +73,10 @@ The owner picks how an Evidence or Must agree attribute compares, from what its 
 
 ### Worked example (from the review)
 
-"محمد محمود" (primary; teacher: schools; Cairo) and "محمد محمود محمد" (primary, preparatory; schools and lessons;
-Cairo), Teachers segment, no shared phone: both names are all stopwords, so they block on محمد + Cairo + Teachers and
-meet; name similar (one contains the other), state equal, stage overlaps, promotion type in the same group → a
-**review** pair for the steward, not an automatic merge. With a shared phone the score rises to the owner's
+"محمد محمود" (ابتدائي; مدارس; Cairo) and "محمد محمود محمد" (ابتدائي - اعدادي; مدارس / دروس; Cairo), Teachers segment,
+no shared phone: both names are all stopwords, so they block on محمد + Cairo + Teachers and meet; one name contains
+the other, state equal, stage overlaps on "-", promotion type overlaps on "/" → 0.90, a **review** pair for the
+steward, not an automatic merge (tested: `test_rules.py`). With a shared phone the score rises to the owner's
 auto-merge threshold.
 
 ### 3. A cost preview before publishing
@@ -95,9 +100,8 @@ the stream slower, never down.
 ## Contract and data
 
 - `repoio-spec`: the model schema gains `match.roles{<attribute>: {role, compare}}` (`role`: `identifier | similar |
-  agree | evidence | none`; `compare`: `exact | overlap | group | similar`), `segments[].match.roles` (the same, per
+  agree | evidence | none`; `compare`: `exact | overlap | similar`, and `separator` for overlap), `segments[].match.roles` (the same, per
   segment) and `match.stopwords{<attribute>: [..]}`; a model without them defaults from the domain configuration.
-  Group lists are reference data (`list_code`, group level), referenced by the attribute's reference list.
 - Control plane: the model JSON carries them (no new table). Service: `GET /api/v1/models/{id}/match-profile`
   (stopword suggestions and cost preview, computed with Trino on the staged table, permission-filtered).
 - Stream: `effective()` builds blocking rules and comparisons from the roles; a model version change re-keys staged
@@ -107,7 +111,7 @@ the stream slower, never down.
 
 - Tests: roles → blocking rules and comparisons, per segment; must-agree pairs that differ are never scored and an
   empty value agrees; the phone set compares across attributes; stopwords leave a name's common words out of its keys
-  and an all-stopword name blocks with the must-agree attributes; Overlap and Same group comparisons; the worked
+  and an all-stopword name blocks with the must-agree attributes; Overlap on the owner's separator; the worked
   example gives a review pair; publishing without an identifier or similar attribute is refused.
 - Trial: on the 1M customers the preview suggests محمد and احمد as stopwords, the published model masters every
   staged record without a stream restart, and the C4C check's known duplicates are found (by phone, national ID, or
@@ -117,6 +121,6 @@ the stream slower, never down.
 
 1. Required or not is the owner's choice, independent of matching; an empty Must agree value agrees with all.
 2. Roles per segment.
-3. Common names block with the segment's Must agree attributes; Overlap and Same group comparisons, groups from
-   Reference data.
+3. Common names block with the segment's Must agree attributes. One overlap comparison with a separator the owner
+   sets per attribute ("/" for promotion type, "-" for stage); no reference-data groups.
 4. Stopwords are suggested at 0.5 % of records by default; the owner edits the list before publishing.

@@ -10,9 +10,9 @@ TYPES = {"name": "name", "mobile1": "phone", "whatsapp": "phone", "national_id":
 MATCH = {
     "roles": {"name": {"role": "similar"}, "mobile1": {"role": "identifier"}, "whatsapp": {"role": "identifier"},
               "national_id": {"role": "identifier"}, "state": {"role": "agree"},
-              "stage": {"role": "evidence", "compare": "overlap"}, "promotion": {"role": "evidence", "compare": "group"}},
+              "stage": {"role": "evidence", "compare": "overlap", "separator": "-"},
+              "promotion": {"role": "evidence", "compare": "overlap", "separator": "/"}},
     "stopwords": {"name": ["محمد", "محمود", "احمد"]},
-    "groups": {"promotion": {"مدرس مدارس": "schools", "مدارس ودروس": "schools", "دروس": "lessons"}},
 }
 
 
@@ -49,6 +49,16 @@ def test_a_segment_uses_its_own_roles():
     assert R.plan(m, TYPES, "retailer").evidence == [] and R.plan(m, TYPES, "teacher").evidence
 
 
+def test_overlap_splits_on_the_owners_separator():
+    assert R._values("مدارس / دروس", "/") == ["دروس", "مدارس"]
+    assert R._values("ابتدائي - اعدادي", "-") == ["ابتدايي", "اعدادي"]
+    assert R._values("ابتدائي - اعدادي", "/") == ["ابتدايي اعدادي"]  # another separator: one value
+    p = R.plan(MATCH, TYPES)
+    assert p.separators == {"stage": "-", "promotion": "/"}
+    with pytest.raises(ValueError):
+        R.plan({"roles": {"name": {"role": "similar"}, "promotion": {"role": "evidence", "compare": "group"}}}, TYPES)
+
+
 def test_name_keys_leave_stopwords_out_and_all_stopword_names_block_with_must_agree():
     assert R.name_keys("مكتبة الشروق", {"مكتبه"}, ["01"]) == ["الشروق"]
     assert R.name_keys("محمد محمود", {"محمد", "محمود"}, ["القاهرة"]) == ["محمد|القاهرة"]
@@ -57,9 +67,10 @@ def test_name_keys_leave_stopwords_out_and_all_stopword_names_block_with_must_ag
 
 
 def test_the_worked_example_is_a_review_pair():
-    """The review's example: common names, same state, stages overlap, promotion types in the same group, no phone."""
-    a = rec("n:1", name="محمد محمود", state="القاهرة", stage="ابتدائي", promotion="مدرس مدارس")
-    b = rec("g:GR-1", name="محمد محمود محمد", state="القاهرة", stage="ابتدائي, اعدادي", promotion="مدارس ودروس")
+    """The review's example: common names, same state, stages overlap (on "-"), promotion types overlap (on "/"), no
+    phone."""
+    a = rec("n:1", name="محمد محمود", state="القاهرة", stage="ابتدائي", promotion="مدارس")
+    b = rec("g:GR-1", name="محمد محمود محمد", state="القاهرة", stage="ابتدائي - اعدادي", promotion="مدارس / دروس")
     got = pairs(run([a], [b]))
     assert ("g:GR-1", "n:1") in got and 0.8 <= got[("g:GR-1", "n:1")] < 0.95  # review, not auto-merge
 

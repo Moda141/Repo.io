@@ -1,6 +1,6 @@
 """Matching from the repository owner's rules (openspec/changes/match-rules-in-model): each attribute of the model has a
-match role (identifier, similar text, must agree, evidence, not used) and a way to compare (exact, overlap, same group,
-similar), per segment. This module turns those rules into Splink settings and the keys Splink blocks on; it has no Spark
+match role (identifier, similar text, must agree, evidence, not used) and a way to compare (exact, overlap on the
+owner's separator, similar), per segment. This module turns those rules into Splink settings and the keys Splink blocks on; it has no Spark
 and no I/O, so it is tested on its own. Splink owns the scoring (CLAUDE.md §4)."""
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from splink.blocking_rule_library import CustomRule
 from .standardise import normalise_name
 
 ROLES = ("identifier", "similar", "agree", "evidence", "none")
-COMPARES = ("exact", "overlap", "group", "similar")
+COMPARES = ("exact", "overlap", "similar")
 
 # Starting weights by role (m: how often true matches agree, u: how often random pairs do). The owner's thresholds
 # decide; estimating m and u from the data and from steward decisions is a later change (spec, Out of scope).
@@ -38,7 +38,7 @@ class Plan:
     agree: list[tuple[str, str]] = field(default_factory=list)     # (attribute, compare): never differ
     evidence: list[tuple[str, str]] = field(default_factory=list)  # (attribute, compare): score only
     stopwords: dict[str, set] = field(default_factory=dict)
-    groups: dict[str, dict] = field(default_factory=dict)  # attribute → {value: group} from reference data
+    separators: dict[str, str] = field(default_factory=dict)  # overlap: attribute → the separator its values use
 
     @property
     def columns(self) -> list[str]:
@@ -51,8 +51,7 @@ def plan(match: dict, types: dict[str, str], segment: str | None = None) -> Plan
     seg = (match.get("segments") or {}).get(segment or "") or {}
     if seg.get("roles"):
         roles = dict(seg["roles"])
-    p = Plan(stopwords={a: {normalise_name(w) for w in ws if normalise_name(w)} for a, ws in (match.get("stopwords") or {}).items()},
-             groups={a: {str(k): str(v) for k, v in g.items()} for a, g in (match.get("groups") or {}).items()})
+    p = Plan(stopwords={a: {normalise_name(w) for w in ws if normalise_name(w)} for a, ws in (match.get("stopwords") or {}).items()})
     for attr, r in roles.items():
         role, compare = (r.get("role") or "none"), (r.get("compare") or "exact")
         if role not in ROLES or compare not in COMPARES:
@@ -65,6 +64,8 @@ def plan(match: dict, types: dict[str, str], segment: str | None = None) -> Plan
             p.agree.append((attr, compare))
         elif role == "evidence":
             p.evidence.append((attr, compare))
+        if compare == "overlap":
+            p.separators[attr] = r.get("separator") or ","
     if not (p.identifiers or p.phones or p.similar):
         raise ValueError("a model or segment matches on at least one identifier or similar-text attribute")
     return p
@@ -74,15 +75,16 @@ def _blank(v) -> bool:
     return v is None or (isinstance(v, float) and pd.isna(v)) or str(v).strip() == ""
 
 
-def _values(v) -> list[str]:
-    """A cell as a list of values: lists stay lists, text is split on commas (stage: "ابتدائي, اعدادي")."""
+def _values(v, sep: str = ",") -> list[str]:
+    """A cell as a list of values for an overlap comparison: lists stay lists, text is split on the separator the owner
+    set for the attribute (promotion type "مدارس / دروس" on "/", stage "ابتدائي - اعدادي" on "-")."""
     if _blank(v):
         return []
     if isinstance(v, (list, tuple, set)) or hasattr(v, "tolist"):
         items = v.tolist() if hasattr(v, "tolist") else list(v)
     else:
-        items = str(v).replace("،", ",").replace(";", ",").split(",")
-    return sorted({str(x).strip() for x in items if not _blank(x)})
+        items = str(v).split(sep)
+    return sorted({normalise_name(str(x)) for x in items if not _blank(x) and normalise_name(str(x))})
 
 
 def name_keys(value, stop: set, agree_values: list[str]) -> list[str]:
@@ -115,10 +117,8 @@ def keys(df: pd.DataFrame, p: Plan, segment_col: str | None = None) -> pd.DataFr
         if attr not in out:
             out[attr] = None
         if compare == "overlap":
-            out[f"ov_{attr}"] = out[attr].map(_values)
-        elif compare == "group":
-            g = p.groups.get(attr, {})
-            out[f"gr_{attr}"] = out[attr].map(lambda v: None if _blank(v) else g.get(str(v), str(v)))
+            sep = p.separators.get(attr, ",")
+            out[f"ov_{attr}"] = out[attr].map(lambda v, sep=sep: _values(v, sep))
     for c in [WORDS, PHONES]:  # Splink reads empty arrays as no key
         out[c] = out[c].map(lambda v: v if v else None)
     for a in p.identifiers + p.similar:
@@ -134,7 +134,7 @@ def _agree_sql(p: Plan) -> str:
     """Must agree: equal, or empty on either side (an empty value agrees with every value, decided 2026-12-10)."""
     parts = [f"l.{SEG} = r.{SEG}"]
     for attr, compare in p.agree:
-        col = {"overlap": f"ov_{attr}", "group": f"gr_{attr}"}.get(compare, attr)
+        col = f"ov_{attr}" if compare == "overlap" else attr
         if compare == "overlap":
             parts.append(f"(l.{col} IS NULL OR r.{col} IS NULL OR len(l.{col}) = 0 OR len(r.{col}) = 0 "
                          f"OR len(list_intersect(l.{col}, r.{col})) > 0)")
@@ -198,8 +198,6 @@ def comparisons(p: Plan) -> list:
         for attr, compare in attrs:
             if compare == "overlap":
                 out.append(_overlap(f"ov_{attr}", w))
-            elif compare == "group":
-                out.append(_exact(f"gr_{attr}", w))
             elif compare == "similar":
                 out.append(_similar(attr, W_EVIDENCE_SIMILAR, (0.9,)))
             else:
@@ -217,7 +215,7 @@ def frame_columns(p: Plan) -> list[str]:
     """The columns a scored frame keeps: the uid, the keys and what the comparisons read."""
     cols = ["uid", WORDS, PHONES, SEG] + p.identifiers + [f"nm_{a}" for a in p.similar]
     for attr, compare in p.agree + p.evidence:
-        cols.append({"overlap": f"ov_{attr}", "group": f"gr_{attr}"}.get(compare, attr))
+        cols.append(f"ov_{attr}" if compare == "overlap" else attr)
     return list(dict.fromkeys(cols))
 
 
