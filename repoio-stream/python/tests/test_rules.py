@@ -1,0 +1,93 @@
+"""openspec/changes/match-rules-in-model: the owner's match roles drive blocking and scoring."""
+import pandas as pd
+import pytest
+
+from repoio_stream import rules as R
+from repoio_stream.match import duckdb_connection
+
+TYPES = {"name": "name", "mobile1": "phone", "whatsapp": "phone", "national_id": "digits", "state": "text",
+         "segment": "text", "stage": "text", "promotion": "text"}
+MATCH = {
+    "roles": {"name": {"role": "similar"}, "mobile1": {"role": "identifier"}, "whatsapp": {"role": "identifier"},
+              "national_id": {"role": "identifier"}, "state": {"role": "agree"},
+              "stage": {"role": "evidence", "compare": "overlap"}, "promotion": {"role": "evidence", "compare": "group"}},
+    "stopwords": {"name": ["محمد", "محمود", "احمد"]},
+    "groups": {"promotion": {"مدرس مدارس": "schools", "مدارس ودروس": "schools", "دروس": "lessons"}},
+}
+
+
+def rec(uid, **kw):
+    return {"uid": uid, "name": None, "mobile1": None, "whatsapp": None, "national_id": None, "state": None,
+            "segment": "teacher", "stage": None, "promotion": None, **kw}
+
+
+def run(new, golden=(), match=MATCH, **kw):
+    p = R.plan(match, TYPES)
+    con = duckdb_connection()
+    try:
+        return R.score(pd.DataFrame(new), pd.DataFrame(list(golden)), p, 0.0001, 0.8, con, segment_col="segment", **kw)
+    finally:
+        con.close()
+
+
+def pairs(df):
+    return {tuple(sorted((a, b))): round(p, 3) for a, b, p in zip(df["uid_l"], df["uid_r"], df["match_probability"])}
+
+
+def test_the_plan_follows_the_roles_and_the_phone_set_comes_from_the_type():
+    p = R.plan(MATCH, TYPES)
+    assert p.phones == ["mobile1", "whatsapp"] and p.identifiers == ["national_id"] and p.similar == ["name"]
+    assert p.agree == [("state", "exact")] and ("stage", "overlap") in p.evidence
+    with pytest.raises(ValueError):
+        R.plan({"roles": {"state": {"role": "agree"}}}, TYPES)  # nothing to block on
+    with pytest.raises(ValueError):
+        R.plan({"roles": {"name": {"role": "similar", "compare": "soundex"}}}, TYPES)
+
+
+def test_a_segment_uses_its_own_roles():
+    m = {**MATCH, "segments": {"retailer": {"roles": {"name": {"role": "similar"}, "national_id": {"role": "identifier"}}}}}
+    assert R.plan(m, TYPES, "retailer").evidence == [] and R.plan(m, TYPES, "teacher").evidence
+
+
+def test_name_keys_leave_stopwords_out_and_all_stopword_names_block_with_must_agree():
+    assert R.name_keys("مكتبة الشروق", {"مكتبه"}, ["01"]) == ["الشروق"]
+    assert R.name_keys("محمد محمود", {"محمد", "محمود"}, ["القاهرة"]) == ["محمد|القاهرة"]
+    assert R.name_keys("محمد محمود محمد", {"محمد", "محمود"}, ["القاهرة"]) == ["محمد|القاهرة"]
+    assert R.name_keys("محمد محمود", {"محمد", "محمود"}, []) == ["محمد"]
+
+
+def test_the_worked_example_is_a_review_pair():
+    """The review's example: common names, same state, stages overlap, promotion types in the same group, no phone."""
+    a = rec("n:1", name="محمد محمود", state="القاهرة", stage="ابتدائي", promotion="مدرس مدارس")
+    b = rec("g:GR-1", name="محمد محمود محمد", state="القاهرة", stage="ابتدائي, اعدادي", promotion="مدارس ودروس")
+    got = pairs(run([a], [b]))
+    assert ("g:GR-1", "n:1") in got and 0.8 <= got[("g:GR-1", "n:1")] < 0.95  # review, not auto-merge
+
+
+def test_a_shared_phone_across_attributes_pairs_and_scores_high():
+    a = rec("n:1", name="محمد محمود", state="القاهرة", mobile1="+201001234567")
+    b = rec("g:GR-1", name="محمد محمود علي", state="القاهرة", whatsapp="+201001234567")
+    assert pairs(run([a], [b]))[("g:GR-1", "n:1")] >= 0.95
+
+
+def test_must_agree_keeps_different_states_apart_and_empty_agrees():
+    a = rec("n:1", name="مكتبة الشروق", state="القاهرة", mobile1="+201001234567")
+    b = rec("g:GR-1", name="مكتبة الشروق", state="الجيزة", mobile1="+201001234567")
+    c = rec("g:GR-2", name="مكتبة الشروق", state=None, mobile1="+201001234567")
+    got = pairs(run([a], [b, c]))
+    assert ("g:GR-1", "n:1") not in got and ("g:GR-2", "n:1") in got
+
+
+def test_segments_are_never_compared_with_each_other():
+    a = rec("n:1", name="مكتبة الشروق", state="القاهرة", mobile1="+201001234567")
+    b = rec("g:GR-1", name="مكتبة الشروق", state="القاهرة", mobile1="+201001234567", segment="retailer")
+    assert not pairs(run([a], [b]))
+
+
+def test_shared_values_left_out_do_not_block_but_others_still_do():
+    a = rec("n:1", name="مكتبة الشروق", state="القاهرة", national_id="29001010101010")
+    b = rec("g:GR-1", name="مكتبة الشروق", state="القاهرة", national_id="29001010101010")
+    got = pairs(run([a], [b], stops={R.WORDS: {"الشروق", "مكتبه"}}))
+    assert ("g:GR-1", "n:1") in got  # the national ID still pairs them
+    got = pairs(run([a], [b], stops={R.WORDS: {"الشروق", "مكتبه"}, "national_id": {"29001010101010"}}))
+    assert not got  # nothing left to block on
