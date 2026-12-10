@@ -2242,11 +2242,16 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioGrid .sapUiTableCell .sapMFlexBox > .sapUiIcon, .repoioGrid .sapUiTableCell .sapMFlexBox > .sapMImg, .repoioGrid .sapUiTableCell .sapMFlexBox > .sapMFlexBox:first-child:has(> .sapMImg) { flex-shrink: 0; }
 /* Golden records: the model's attribute fields sit in the filter bar's own row, aligned with the fixed fields */
 .repoioGrFilters > .repoioGrAttrFilters { display: contents; }
-/* Golden records as a Fiori list report: the variant is the title, Go right after the fields, the table on a card */
+/* Golden records as a Fiori list report (SAP's "Display Customer List"): the variant is the title, Go and Adapt Filters
+   at the end of the filter bar, a compact table on the page with its count and links for the record's ID and name */
 .repoioGrVariantTitle .sapMBtnInner { font-size: 1.5rem; font-weight: bold; padding-inline: 0; }
 .repoioGrVariantTitle .sapMBtnContent, .repoioGrVariantTitle .sapUiIcon { color: var(--sapLinkColor, #0a6ed1); }
-.repoioGrList .repoioGrFilterBtns { margin-inline-start: 0.5rem; }
-.repoioGrList .repoioGrTable.repoioGridCard { margin: 0.75rem 1rem 1rem; width: auto; }
+.repoioGrList .repoioGrFilterBtns { margin-inline-start: auto; padding-inline-start: 1rem; }
+.repoioGrList .repoioGrTable { margin: 0 1rem 0.5rem; width: auto; background: var(--sapList_Background, #fff); }
+.repoioGrList .repoioGrTable .sapUiTableExt { background: var(--sapList_Background, #fff); border-bottom: 1px solid var(--sapList_BorderColor, #e5e5e5); }
+.repoioGrList .repoioGrTable .sapUiTableExt .sapMTitle { font-size: var(--sapFontHeader5Size, 1rem); }
+.repoioGrChanged { gap: 0.375rem; }
+.repoioGrChanged .sapFAvatar { width: 1.25rem; height: 1.25rem; font-size: 0.625rem; }
 .repoioGrList .repoioGrTable .sapUiTableCell .repoioGrName { font-weight: bold; }
 .repoioGrAvatar.sapFAvatar { border-radius: 0.5rem; }
 .repoioGrAvatar.sapFAvatar { background: var(--sapInformationBackground, #e5f0fa) !important; color: var(--sapBrandColor, #0a6ed1) !important; border: 0; }
@@ -2302,3 +2307,5 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioWfMapPanel .fmStReq { font-size: 0; }
 .repoioWfMapPanel .fmStReq .fmGlyph { font-size: 0.875rem; }
 .repoioWfMapPanel .fmViewBtn span:not(.fmGlyph) { display: none; }
+.repoioGrList .repoioGrTable .repoioRtBtn .sapUiIcon { font-size: 0.75rem; }
+.repoioGrList .repoioGrTable .repoioRtBtn.sapMBtn, .repoioGrList .repoioGrTable .repoioRtBtn .sapMBtnInner { height: 1.25rem; min-width: 1.25rem; }

@@ -124,8 +124,8 @@
 							</Select>
 						</VBox>
 						<HBox class="repoioGrFilterBtns" alignItems="Center" renderType="Bare" visible="{= ${view>/gr/state} === 'ok' }">
-							<Button text="{view>/gr/adaptText}" type="Transparent" press=".onAdapt"/>
 							<Button text="{i18n>gr.go}" type="Emphasized" press=".onGo"/>
+							<Button text="{view>/gr/adaptText}" type="Transparent" press=".onAdapt"/>
 						</HBox>
 					</FlexBox>
 				</VBox>
@@ -147,7 +147,7 @@
 				     screen and reuses them while scrolling, so 25, 50 or 100 records per page cost the same to draw. -->
 				<t:Table id="grTable" busy="{= !!${view>/gr/busy} }" busyIndicatorDelay="300" visible="{= ${view>/gr/state} === 'ok' }" rows="{view>/gr/rows}"
 					selectionMode="MultiToggle" rowSelectionChange=".onSelect" cellClick=".onCellClick" enableColumnReordering="false"
-					rowActionCount="1" class="repoioGrTable repoioGrid repoioGridCard" ariaLabelledBy="grTitle">
+					class="repoioGrTable repoioGrid sapUiSizeCompact" ariaLabelledBy="grTitle">
 					<t:noData><IllustratedMessage illustrationType="sapIllus-NoSearchResults" illustrationSize="Spot" title="{view>/gr/noData}"/></t:noData>
 					<t:extension>
 						<OverflowToolbar style="Clear">
@@ -159,6 +159,7 @@
 									<MenuItem text="{i18n>gr.a.copy}" icon="sap-icon://copy" enabled="{= !!${view>/gr/sel} }" press=".onCopy"/>
 								</Menu></menu>
 							</MenuButton>
+							<Button text="{i18n>go.request}" type="Transparent" enabled="{= !!${view>/gr/sel} }" press=".onRequestSelected"/>
 							<ToolbarSeparator/>
 							<Button icon="sap-icon://display" type="Transparent" tooltip="{i18n>gr.a.open}" enabled="{= !!${view>/gr/sel} }" press=".onOpenSelected"/>
 							<Button icon="sap-icon://org-chart" type="Transparent" tooltip="{i18n>gr.a.lineage}" enabled="{= !!${view>/gr/sel} }" press=".onLineage"/>
@@ -174,43 +175,40 @@
 							<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>gr.export}" press=".onExport"/>
 						</OverflowToolbar>
 					</t:extension>
-					<t:rowMode><rm:Fixed rowCount="7" rowContentHeight="44"/></t:rowMode>
+					<t:rowMode><rm:Fixed rowCount="7" rowContentHeight="32"/></t:rowMode>
 					<t:rowSettingsTemplate><t:RowSettings highlight="{view>hl}" navigated="{view>navigated}"/></t:rowSettingsTemplate>
-					<t:rowActionTemplate>
-						<t:RowAction><t:items><t:RowActionItem type="Navigation" press=".onRowNav"/></t:items></t:RowAction>
-					</t:rowActionTemplate>
 					<t:columns>
-						<t:Column width="4.5rem" hAlign="Center" visible="{= ${view>/gr/cols/image} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }">
+						<t:Column width="4rem" hAlign="Center" visible="{= ${view>/gr/cols/image} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }">
 							<Label text="{i18n>gr.c.image}" wrapping="false"/>
 							<t:template>
-								<Avatar src="{view>icon}" displayShape="Square" displaySize="XS" backgroundColor="{view>color}" tooltip="{view>statusText}" class="repoioGrAvatar"/>
+								<Avatar src="{view>icon}" displayShape="Square" displaySize="Custom" customDisplaySize="1.5rem" customFontSize="0.875rem" backgroundColor="{view>color}" tooltip="{view>statusText}" class="repoioGrAvatar"/>
 							</t:template>
 						</t:Column>
 						<t:Column width="9.5rem">
 							<Label text="{i18n>gr.c.id}" wrapping="false"/>
-							<t:template><Text text="{view>id}" class="repoioGrKey" textDirection="LTR" wrapping="false"/></t:template>
+							<t:template><Link text="{view>id}" press=".onOpen" textDirection="LTR" wrapping="false"/></t:template>
 						</t:Column>
-						<t:Column id="grColName" width="15rem">
+						<t:Column id="grColName" minWidth="240">
 							<Label text="{i18n>gr.f.name}" wrapping="false"/>
-							<t:template><Text text="{view>name}" class="repoioGrKey" wrapping="false" tooltip="{view>name}"/></t:template>
+							<t:template><Link text="{view>name}" press=".onOpen" wrapping="false" tooltip="{view>name}"/></t:template>
 						</t:Column>
 						<t:Column width="9rem" visible="{= ${view>/gr/cols/src} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }">
 							<Label text="{i18n>gr.c.src}" wrapping="false"/>
 							<t:template>
-								<rc:TokenCell values="{view>srcList}" itemsText="{i18n>gr.srcCount}" title="{i18n>gr.c.src}"/>
+								<Text text="{= (${view>srcList} || []).join(', ') }" wrapping="false" tooltip="{= (${view>srcList} || []).join(', ') }"/>
 							</t:template>
 						</t:Column>
 						<t:Column width="9.5rem" visible="{= ${view>/gr/cols/quality} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }" hAlign="End">
 							<Label text="{i18n>gr.c.quality}" wrapping="false"/>
 							<t:template>
-								<GenericTag text="{i18n>tag.dq}" status="{view>qualityState}" design="StatusIconHidden" class="repoioKpiTag"><value><ObjectNumber number="{view>qualityText}" unit="%" state="{view>qualityState}" emphasized="false"/></value></GenericTag>
+								<ObjectNumber number="{view>qualityText}" unit="%" state="{view>qualityState}" emphasized="false"/>
 							</t:template>
 						</t:Column>
 						<t:Column width="9rem" visible="{= ${view>/gr/cols/rating} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }">
 							<Label text="{i18n>gr.c.rating}" wrapping="false"/>
 							<t:template>
 								<HBox alignItems="Center" renderType="Bare" class="repoioRtCell">
-									<RatingIndicator value="{view>stars}" maxValue="5" displayOnly="true" iconSize="0.875rem" tooltip="{view>ratingTip}"/>
+									<RatingIndicator value="{view>stars}" maxValue="5" displayOnly="true" iconSize="0.75rem" tooltip="{view>ratingTip}"/>
 									<Button icon="sap-icon://hint" type="Transparent" tooltip="{i18n>rt.why}" press=".onRating" class="repoioRtBtn"/>
 								</HBox>
 							</t:template>
@@ -219,25 +217,18 @@
 							<Label text="{i18n>gr.c.status}" wrapping="false"/>
 							<t:template>
 								<HBox renderType="Bare" alignItems="Center">
-									<GenericTag text="{view>statusText}" status="{view>statusState}" design="Full" visible="{= ${view>statusState} === 'Warning' }" class="repoioSitTag"/>
-									<ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}" visible="{= ${view>statusState} !== 'Warning' }"/>
+									<ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{= ${view>statusState} === 'None' ? '' : ${view>statusIcon} }"/>
 									<Link text="{view>crId}" tooltip="{view>crTip}" press=".onOpenCr" visible="{= !!${view>crId} }" class="repoioMono sapUiTinyMarginBegin"/>
 								</HBox>
 							</t:template>
 						</t:Column>
-						<t:Column id="grColChanged" width="9rem" visible="{= ${view>/gr/cols/changed} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }">
+						<t:Column id="grColChanged" width="10rem" visible="{= ${view>/gr/cols/changed} &amp;&amp; ${view>/gr/layout} === 'OneColumn' }">
 							<Label text="{i18n>gr.c.changed}" wrapping="false"/>
 							<t:template>
-								<VBox renderType="Bare">
+								<HBox renderType="Bare" alignItems="Center" class="repoioGrChanged">
 									<Text text="{view>changed}" textDirection="LTR" wrapping="false"/>
-									<rc:PersonLink name="{view>changedBy}" showName="true"/>
-								</VBox>
-							</t:template>
-						</t:Column>
-						<t:Column width="3.5rem" hAlign="Center" visible="{= ${view>/gr/layout} === 'OneColumn' }">
-							<Label text="" wrapping="false"/>
-							<t:template>
-								<Button icon="sap-icon://request" type="Transparent" tooltip="{i18n>go.request}" press=".onRowRequest" enabled="{= !${view>crId} }"/>
+									<rc:PersonLink name="{view>changedBy}" visible="{= !!${view>changedBy} }"/>
+								</HBox>
 							</t:template>
 						</t:Column>
 					</t:columns>

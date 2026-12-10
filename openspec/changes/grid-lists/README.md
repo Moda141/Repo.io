@@ -59,6 +59,12 @@ Status: approved by Mohamed in chat, 2026-12-08 ("كل ال page اللي بتع
    first drawing is not redone. Detail pages with several tables (repository, table) keep up to 15 rows. When every
    column has a fixed width, the widest takes the rest of the row and gives way first when the row is too narrow.
 
+8. Golden records list in the look of SAP's "Display Customer List" (asked for on 2026-12-10; the columns of item 6
+   unchanged): compact rows (32 px), the table on the page instead of a card, its title "Golden records (n)", the ID
+   and the name as links that open the record beside the list, sources as text, quality as a number, the editing status
+   on one line, the last change with its author's avatar on one line; Go then Adapt Filters at the end of the filter
+   bar; "Request a change" in the toolbar for the selected record instead of a button and an arrow on every row.
+
 ## Acceptance
 
 - Every converted page opens without console errors; selection, row press and toolbar actions work; an empty list shows its

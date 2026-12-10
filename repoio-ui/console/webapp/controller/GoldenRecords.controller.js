@@ -314,7 +314,7 @@ sap.ui.define([
 					crId: OPEN[r.id] ? OPEN[r.id].id : "", crTip: OPEN[r.id] ? that.text("cr.st." + OPEN[r.id].status) : "" };
 			}));
 			this._syncSelection();
-			vm.setProperty("/gr/countText", "(" + this.fmt.num(res.total) + ")");
+			vm.setProperty("/gr/countText", this.text("gr.count", [this.fmt.num(res.total)]));
 			var all = typeof fc.tabTotal === "number" ? fc.tabTotal : res.total, openN = fc.openCount || 0,
 				tn = function (k) { return that.fmt.num(k === "all" ? all : k === "openCr" ? openN : k === "unchanged" ? Math.max(0, all - openN) : 0); };
 			vm.setProperty("/gr/tabs", { all: this.text("gr.tab.all", [tn("all")]), unchanged: this.text("gr.tab.unchanged", [tn("unchanged")]),
@@ -517,6 +517,7 @@ sap.ui.define([
 			if (c) { this._go(c.getProperty("id")); }
 		},
 		onOpenCr: function (oEvent) { this.router().navTo("request", { id: oEvent.getSource().getBindingContext("view").getProperty("crId") }); },
+		onRequestSelected: function () { this.router().navTo("catalog", { "?query": { record: this.viewModel().getProperty("/gr/sel") } }); },
 		onRowRequest: function (oEvent) { this.router().navTo("catalog", { "?query": { record: oEvent.getSource().getBindingContext("view").getProperty("id") } }); },
 		/* Compare 2–3 records attribute by attribute. Comparing changes nothing: two records that are the same entity are linked
 		   by a relationship request (same_as) or sent to match review, never merged from here. */
