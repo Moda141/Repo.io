@@ -1,6 +1,6 @@
 # Change: match-rules-in-model
 
-Author: Mohamed · Status: **proposed 2026-12-10**, for review · Target: M3 (matching), M4 (Models & rules screen)
+Author: Mohamed · Status: **approved 2026-12-10** · Target: M3 (matching), M4 (Models & rules screen)
 
 ## Why
 
@@ -18,30 +18,61 @@ decision, and Databricks ARC's pair budget (blocking chosen within a maximum num
 
 ## What changes
 
-### 1. Match roles per attribute, in the model
+### 1. Match roles per attribute, in the model and per segment
 
 Each attribute of a repository's model gets one match role, chosen by its owner in Models & rules:
 
 | Role | Meaning | Engine |
 |---|---|---|
 | Identifier | the same value means the same entity (phone, national ID, tax number, e-mail) | blocks on its value; exact comparison, strong weight |
-| Similar text | compared by similarity (name, title) | blocks on its words that are not stopwords; Jaro-Winkler comparison |
-| Must agree | records with different values are never the same (account type, state) | added to every blocking rule; pairs that differ are not scored |
-| Evidence | raises or lowers the score (stage, subject, territory) | comparison only, never blocks |
+| Similar text | compared by similarity (name, title) | blocks on its words that are not stopwords; Jaro-Winkler on the whole value |
+| Must agree | records with different values are never the same (state, account type) | added to every blocking rule; pairs that differ are not scored |
+| Evidence | raises or lowers the score (stage, subject, promotion type) | comparison only, never blocks |
 | Not used | — | — |
 
+- **Per segment** (decided 2026-12-10): a segment (Teachers, Retailers …) can set its own roles, as the C4C check does
+  (teachers on stage and subject, retailers on their own fields); a segment without its own roles uses the model's.
+  Thresholds per segment stay as they are. Records are compared only within their segment.
+- **Required is separate** (decided 2026-12-10): whether an attribute is required stays the owner's choice in the
+  model, as today; a match role does not make it required. A Must agree attribute left empty agrees with every value
+  (the record is compared across them), so missing data never hides a duplicate.
 - Attributes of type phone form **one phone set**: every phone attribute is compared with every other (mobile 1 vs
   WhatsApp), from the attribute's type, not its name.
-- Weights and thresholds stay where they are today (comparisons on, auto-merge and review thresholds, segments).
-- A model must have at least one Identifier or Similar text attribute; publishing without one is refused.
+- A model (or segment) must have at least one Identifier or Similar text attribute; publishing without one is refused.
 - `config/<domain>.yaml` keeps standardisation and the defaults a new model starts from, not the rules.
+
+### 1b. How values compare
+
+The owner picks how an Evidence or Must agree attribute compares, from what its type allows:
+
+| Comparison | Agrees when | Example |
+|---|---|---|
+| Exact | the values are equal | state |
+| Overlap | multi-valued attributes share at least one value | stage: "primary" vs "primary, preparatory" agree |
+| Same group | both values belong to the same group of the attribute's reference list (ADR-0017 hierarchy or a group list), maintained in Reference data, never in code | promotion type: "teacher: schools" and "schools and lessons" are both in the "schools" group |
+| Similar | Jaro-Winkler at the owner's thresholds | street |
 
 ### 2. Stopwords, suggested from the data, decided by the user
 
-- For each Similar text attribute the service profiles the repository's staged records: the words held by more than
-  a share of records (default 0.5 %) are **suggested** as stopwords (محمد, احمد, مكتبة, شركة …) with their counts.
-- The owner accepts, removes or adds words; the list is part of the model version (draft → published, immutable).
-- A name whose words are all stopwords blocks on its whole normalised value.
+- Matching works in two steps: **which records are compared** (blocking), then **how alike they are** (the score).
+  Stopwords act on the first step only: a common word does not choose who is compared; the score still compares the
+  whole value, stopwords included.
+- For each Similar text attribute the service profiles the repository's staged records and **suggests** as stopwords
+  the words held by at least a share of records (default 0.5 %; on 880,710 customers about 4,400), with their counts
+  (محمد 66,107, احمد 39,831 …). The owner accepts, removes or adds words; the list is part of the model version
+  (draft → published, immutable).
+- **A name whose words are all stopwords** (محمد محمود) blocks on its first word **together with the Must agree
+  attributes** of its segment (محمد + Cairo + Teachers), as the C4C check does (same first word, same state and
+  territories), so two common names in the same state and segment still meet. The cost preview (part 3) shows how
+  large these blocks are; the guards of match-block-limits still apply.
+
+### Worked example (from the review)
+
+"محمد محمود" (primary; teacher: schools; Cairo) and "محمد محمود محمد" (primary, preparatory; schools and lessons;
+Cairo), Teachers segment, no shared phone: both names are all stopwords, so they block on محمد + Cairo + Teachers and
+meet; name similar (one contains the other), state equal, stage overlaps, promotion type in the same group → a
+**review** pair for the steward, not an automatic merge. With a shared phone the score rises to the owner's
+auto-merge threshold.
 
 ### 3. A cost preview before publishing
 
@@ -63,8 +94,10 @@ the stream slower, never down.
 
 ## Contract and data
 
-- `repoio-spec`: the model schema gains `attributes[].matchRole` (`identifier | similar | agree | evidence | none`)
-  and `stopwords{<attribute>: [..]}`; existing models default from the domain configuration.
+- `repoio-spec`: the model schema gains `match.roles{<attribute>: {role, compare}}` (`role`: `identifier | similar |
+  agree | evidence | none`; `compare`: `exact | overlap | group | similar`), `segments[].match.roles` (the same, per
+  segment) and `match.stopwords{<attribute>: [..]}`; a model without them defaults from the domain configuration.
+  Group lists are reference data (`list_code`, group level), referenced by the attribute's reference list.
 - Control plane: the model JSON carries them (no new table). Service: `GET /api/v1/models/{id}/match-profile`
   (stopword suggestions and cost preview, computed with Trino on the staged table, permission-filtered).
 - Stream: `effective()` builds blocking rules and comparisons from the roles; a model version change re-keys staged
@@ -72,17 +105,18 @@ the stream slower, never down.
 
 ## Acceptance
 
-- Tests: roles → blocking rules and comparisons; must-agree pairs are never scored; the phone set compares across
-  attributes; stopwords leave a name's common words out of its keys; publishing without an identifier or similar
-  attribute is refused.
+- Tests: roles → blocking rules and comparisons, per segment; must-agree pairs that differ are never scored and an
+  empty value agrees; the phone set compares across attributes; stopwords leave a name's common words out of its keys
+  and an all-stopword name blocks with the must-agree attributes; Overlap and Same group comparisons; the worked
+  example gives a review pair; publishing without an identifier or similar attribute is refused.
 - Trial: on the 1M customers the preview suggests محمد and احمد as stopwords, the published model masters every
   staged record without a stream restart, and the C4C check's known duplicates are found (by phone, national ID, or
   similar name within the same account type and state).
 
-## Open questions for review
+## Decisions (Mohamed, 2026-12-10)
 
-1. Must agree on an empty value: does a record without a state pair with records of every state (proposed: yes),
-   or with none?
-2. Stopword share: 0.5 % of records by default, or a count?
-3. Should a segment (e.g. Teachers vs Retailers) be able to have its own roles, or roles per model only (proposed:
-   per model; segments keep their own thresholds)?
+1. Required or not is the owner's choice, independent of matching; an empty Must agree value agrees with all.
+2. Roles per segment.
+3. Common names block with the segment's Must agree attributes; Overlap and Same group comparisons, groups from
+   Reference data.
+4. Stopwords are suggested at 0.5 % of records by default; the owner edits the list before publishing.
