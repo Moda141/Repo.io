@@ -73,6 +73,9 @@ S["repoio-stream"]["mem_limit"] = "${REPOIO_STREAM_MEMORY:-14g}"
 S["repoio-stream"]["memswap_limit"] = "${REPOIO_STREAM_MEMORY:-14g}"
 # Within it, Splink's DuckDB scores each batch in a bounded share and spills the rest to the stream's volume
 S["repoio-stream"]["environment"]["REPOIO_MATCH_MEMORY"] = "${REPOIO_MATCH_MEMORY:-3GB}"
+# ... and pairs records only on values that tell something (openspec/changes/match-block-limits)
+S["repoio-stream"]["environment"]["REPOIO_MATCH_MAX_BLOCK"] = "${REPOIO_MATCH_MAX_BLOCK:-500}"
+S["repoio-stream"]["environment"]["REPOIO_MATCH_MAX_PAIRS"] = "${REPOIO_MATCH_MAX_PAIRS:-2000000}"
 
 # Container logs are rotated (50 MB × 5 per container): a talkative service never fills the VM's disk
 for name, svc in S.items():

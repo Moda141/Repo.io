@@ -152,7 +152,7 @@ dq:
     value: ^[23][0-9]{13}$
     severity: flag
 match:
-  model_version: customer-splink-0.1
+  model_version: customer-splink-0.2
   auto_merge_threshold: 0.95
   review_threshold: 0.8
   probability_two_random_records_match: 0.0001

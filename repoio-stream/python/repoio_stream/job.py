@@ -23,7 +23,7 @@ from pyspark.sql import functions as F
 
 from .domain import DOMAINS, Domain
 from .dq import Gate
-from .match import blocking_values, cluster, match_cols, score
+from .match import blocking_values, cluster, match_cols, pair_estimate, score, stop_values
 from .model import attributes, effective, extend, passes, to_record
 from .model import model_domain as typed_domain
 from .model import names as attribute_names
@@ -263,6 +263,27 @@ def ingest(d: Domain):
     return run
 
 
+def name_block_sql(block_col: str | None) -> str:
+    """domain.name_block in Spark SQL, from the stored name_norm (single spaces, trimmed)."""
+    w = "split(name_norm, ' ')"
+    block = f"coalesce(CAST({block_col} AS STRING), '')" if block_col else "''"
+    return (f"CASE WHEN name_norm IS NULL OR name_norm = '' THEN NULL ELSE concat(substr({w}[0], 1, 4), '|', "
+            f"CASE WHEN size({w}) > 1 THEN substr(element_at({w}, -1), 1, 4) ELSE '' END, '|', {block}) END")
+
+
+def rekey(s: SparkSession, d: Domain) -> None:
+    """Rewrites name_block stored in the old form (first word | block field: one '|') in the new one, once
+    (openspec/changes/match-block-limits). Rows already rewritten have two '|' and are left alone."""
+    for table in (f"lake.staged.{d.name}", f"lake.golden.{d.name}"):
+        have = {f.name for f in s.table(table).schema.fields}
+        bf = d.cfg.get("block_field")
+        old = "name_block IS NOT NULL AND name_block NOT LIKE '%|%|%'"
+        n = s.table(table).where(old).count()
+        if n:
+            s.sql(f"UPDATE {table} SET name_block = {name_block_sql(bf if bf in have else None)} WHERE {old}")
+            print(f"repoio: {table} name keys rewritten for {n} rows", flush=True)
+
+
 # ---------------------------------------------------------------- query 2: match + survivorship
 def master_query(d: Domain):
     def run(batch: DataFrame, _batch_id: int) -> None:
@@ -279,14 +300,38 @@ def _next_master(s: SparkSession, d: Domain) -> int:
     return s.sql(f"SELECT max(CAST(substr(master_id, {n}) AS BIGINT)) AS m FROM lake.golden.{d.name}").collect()[0].m or 0
 
 
+MAX_BLOCK = int(ENV("REPOIO_MATCH_MAX_BLOCK", "500"))
+MAX_PAIRS = int(ENV("REPOIO_MATCH_MAX_PAIRS", "2000000"))
+
+
+def golden_counts(s: SparkSession, d: Domain, new: pd.DataFrame) -> dict[str, dict]:
+    """How many active golden records hold each of the batch's blocking values (one grouped read per key)."""
+    out = {}
+    for b, vals in blocking_values(new, d.cfg).items():
+        rows = s.table(f"lake.golden.{d.name}").where("status = 'Active'").where(F.col(b).isin(vals)) \
+            .groupBy(b).count().collect()
+        out[b] = {str(r[0]): int(r[1]) for r in rows}
+    return out
+
+
 def master(s: SparkSession, d: Domain, keys: list[str]) -> list[str]:
+    t0 = time.monotonic()
     cols = match_cols(d.cfg)
     new = s.table(f"lake.staged.{d.name}").where(F.col("source_key").isin(keys)).select("source_key", *cols).toPandas()
+    counts = golden_counts(s, d, new)
+    stops = stop_values(new, counts, d.cfg, MAX_BLOCK)
+    est = pair_estimate(new, counts, stops, d.cfg)
+    if est > MAX_PAIRS and len(keys) > 1:
+        # Mastered in halves, one after the other: each half sees the golden records the previous one wrote
+        # (openspec/changes/match-block-limits), so a large batch is slower, never killed.
+        half = len(keys) // 2
+        print(f"repoio: {d.name} batch of {len(keys)} would compare ~{est} pairs; mastered in halves", flush=True)
+        return master(s, d, keys[:half]) + master(s, d, keys[half:])
     fixed = {f"n:{r.source_key}": r.master_id for r in s.table(f"lake.golden.{d.name}_xref")
              .where(F.col("source_key").isin(keys)).collect()}
-    # Only the golden records that share a blocking key value with the batch are read (Iceberg filters the files):
-    # Splink could pair the batch with no other, so memory stays bounded by the batch, not by the golden table.
-    values = blocking_values(new, d.cfg)
+    # Only the golden records that share a used blocking key value with the batch are read (Iceberg filters the
+    # files): Splink could pair the batch with no other, so memory stays bounded by the batch, not by the golden table.
+    values = blocking_values(new, d.cfg, stops)
     if values:
         cond = None
         for b, vals in values.items():
@@ -298,7 +343,7 @@ def master(s: SparkSession, d: Domain, keys: list[str]) -> list[str]:
     golden["uid"] = "g:" + golden["master_id"]
     new["uid"] = "n:" + new["source_key"]
     to_match = new[~new["uid"].isin(fixed)]
-    pairs = score(to_match, golden, d.cfg) if len(to_match) else pd.DataFrame(columns=["uid_l", "uid_r", "match_probability", "match_weight"])
+    pairs = score(to_match, golden, d.cfg, stops) if len(to_match) else pd.DataFrame(columns=["uid_l", "uid_r", "match_probability", "match_weight"])
     assignment, decisions = cluster(list(new["uid"]), pairs, fixed, d.cfg)
     mx, new_ids, links, t = _next_master(s, d), {}, [], now()
     for uid, target in assignment.items():
@@ -318,7 +363,11 @@ def master(s: SparkSession, d: Domain, keys: list[str]) -> list[str]:
         s.createDataFrame([(str(uuid.uuid4()), a, b, p, w, dec, d.cfg["match"]["model_version"],
                             "open" if dec == "review" else "decided", t, None, None) for a, b, p, w, dec in decisions],
                           s.table(f"lake.matched.{d.name}_pairs").schema).writeTo(f"lake.matched.{d.name}_pairs").append()
-    return survive_masters(s, d, sorted({m for _, m, _, _ in links}), deactivate=set())
+    done = survive_masters(s, d, sorted({m for _, m, _, _ in links}), deactivate=set())
+    left = sum(len(v) for v in stops.values())
+    print(f"repoio: {d.name} mastered {len(keys)} records: ~{est} pairs, {len(pairs)} scored, {left} shared values left "
+          f"out, {len(golden)} golden read, {time.monotonic() - t0:.1f}s", flush=True)
+    return done
 
 
 def survive_masters(s: SparkSession, d: Domain, masters: list[str], deactivate: set[str]) -> list[str]:
@@ -607,6 +656,8 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
             if name not in started:
                 d = D[name] = Domain.load(name, CONFIG_DIR)
                 ddl(s, d)
+                with GOLDEN_LOCK:
+                    rekey(s, d)
                 kafka = lambda topic: (s.readStream.format("kafka").option("kafka.bootstrap.servers", KAFKA)  # noqa: E731
                                        .option("subscribe", topic).option("startingOffsets", "earliest")
                                        .option("maxOffsetsPerTrigger", ENV("REPOIO_MAX_OFFSETS", "20000"))

@@ -418,6 +418,8 @@ services:
       REPOIO_DOMAINS: ${REPOIO_DOMAINS:-customer,vendor,product,employee}
       REPOIO_PIPELINE_CONFIG_DIR: /opt/repoio/config
       REPOIO_MATCH_MEMORY: ${REPOIO_MATCH_MEMORY:-3GB}
+      REPOIO_MATCH_MAX_BLOCK: ${REPOIO_MATCH_MAX_BLOCK:-500}
+      REPOIO_MATCH_MAX_PAIRS: ${REPOIO_MATCH_MAX_PAIRS:-2000000}
     volumes:
     - streamstate:/var/lib/repoio-stream
     depends_on:

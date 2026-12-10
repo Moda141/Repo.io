@@ -37,16 +37,48 @@ def match_cols(cfg: dict) -> list[str]:
     return list(dict.fromkeys(cols))
 
 
-def blocking_values(new: pd.DataFrame, cfg: dict) -> dict[str, list]:
+def _present(series: pd.Series) -> pd.Series:
+    """A blocking column's values that can pair records: Splink's block_on is equality on a non-null key."""
+    v = series.dropna().astype(str)
+    return v[v != ""]
+
+
+def blocking_values(new: pd.DataFrame, cfg: dict, stops: dict[str, set] | None = None) -> dict[str, list]:
     """The blocking key values of a batch: Splink only pairs records that share one of them (block_on is equality on a
-    non-null key), so these are the only golden records the batch can be paired with."""
+    non-null key), so these are the only golden records the batch can be paired with. Values left out (stops) are not
+    blocks, so their golden records are not read."""
     out = {}
     for b in cfg["match"]["blocking"]:
         if b in new:
-            vals = sorted({str(v) for v in new[b].tolist() if v is not None and not (isinstance(v, float) and pd.isna(v)) and str(v) != ""})
+            vals = sorted(set(_present(new[b])) - set((stops or {}).get(b, ())))
             if vals:
                 out[b] = vals
     return out
+
+
+def stop_values(new: pd.DataFrame, golden_counts: dict[str, dict], cfg: dict, limit: int) -> dict[str, set]:
+    """Blocking values shared by more than `limit` records (golden records with the value plus the batch's): they
+    tell little about identity and pair too many records, so they are not used to block
+    (openspec/changes/match-block-limits)."""
+    out = {}
+    for b in cfg["match"]["blocking"]:
+        if b in new:
+            gc = golden_counts.get(b, {})
+            out[b] = {v for v, n in _present(new[b]).value_counts().items() if n + gc.get(v, 0) > limit}
+    return out
+
+
+def pair_estimate(new: pd.DataFrame, golden_counts: dict[str, dict], stops: dict[str, set], cfg: dict) -> int:
+    """An upper bound of the pairs Splink would compare for the batch: per blocking value, the batch's records with
+    each other and with the golden records holding it (pairs found by two rules are counted twice)."""
+    total = 0
+    for b in cfg["match"]["blocking"]:
+        if b in new:
+            gc, skip = golden_counts.get(b, {}), stops.get(b, set())
+            for v, n in _present(new[b]).value_counts().items():
+                if v not in skip:
+                    total += n * (n - 1) // 2 + n * gc.get(v, 0)
+    return total
 
 
 def candidates(golden: pd.DataFrame, values: dict[str, list]) -> pd.DataFrame:
@@ -57,6 +89,9 @@ def candidates(golden: pd.DataFrame, values: dict[str, list]) -> pd.DataFrame:
     for b, vals in values.items():
         keep |= golden[b].astype("object").map(lambda v: v is not None and str(v) in set(vals))
     return golden[keep]
+
+
+BLOCK = "blk_"  # Splink blocks on copies of the blocking columns without the left-out values; comparisons read the originals
 
 
 def _settings(cfg: dict, link_type: str) -> SettingsCreator:
@@ -73,13 +108,14 @@ def _settings(cfg: dict, link_type: str) -> SettingsCreator:
         unique_id_column_name="uid",
         probability_two_random_records_match=m["probability_two_random_records_match"],
         comparisons=comps,
-        blocking_rules_to_generate_predictions=[block_on(c) for c in m["blocking"]],
+        blocking_rules_to_generate_predictions=[block_on(BLOCK + c) for c in m["blocking"]],
         retain_intermediate_calculation_columns=False,
     )
 
 
-def score(new: pd.DataFrame, golden: pd.DataFrame, cfg: dict) -> pd.DataFrame:
-    """Pairs (uid_l, uid_r, match_probability, match_weight). uids are 'n:<source_key>' and 'g:<master_id>'."""
+def score(new: pd.DataFrame, golden: pd.DataFrame, cfg: dict, stops: dict[str, set] | None = None) -> pd.DataFrame:
+    """Pairs (uid_l, uid_r, match_probability, match_weight). uids are 'n:<source_key>' and 'g:<master_id>'.
+    stops: blocking values not used to pair records (stop_values)."""
     if new.empty:
         return pd.DataFrame(columns=["uid_l", "uid_r", "match_probability", "match_weight"])
     cols = match_cols(cfg)
@@ -91,6 +127,9 @@ def score(new: pd.DataFrame, golden: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     for t in tables:
         for c in cols:
             t[c] = t[c].astype("object").where(t[c].notna(), None)
+        for b in cfg["match"]["blocking"]:
+            skip = (stops or {}).get(b, set())
+            t[BLOCK + b] = t[b].map(lambda v: None if v is None or str(v) == "" or str(v) in skip else v)
     # With no golden record yet there is one table: dedupe it (link_and_dedupe needs two inputs).
     link_type = "link_and_dedupe" if len(tables) > 1 else "dedupe_only"
     con = duckdb_connection()

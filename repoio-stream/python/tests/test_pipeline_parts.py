@@ -232,3 +232,42 @@ def test_matching_spills_to_the_stream_volume_not_the_working_directory(tmp_path
     assignment, _ = cluster(list(new["uid"]), score(new, golden, C.cfg), {}, C.cfg)
     assert assignment["n:c4c:1"] == "g:GR-C-000001"
     assert not os.path.exists(ro / ".tmp")
+
+
+def test_the_name_key_is_the_first_and_last_word():
+    """openspec/changes/match-block-limits: the first word alone put 66,107 customers named محمد in one block."""
+    from repoio_stream.domain import name_block
+    assert name_block(normalise_name("محمد أحمد علي"), "01") == "محمد|علي|01"
+    assert name_block(normalise_name("محمد"), None) == "محمد||"
+    assert name_block(None, "01") is None
+    assert C.standardise({"name": "مكتبة الشروق", "address": {"stateId": "01"}})["name_block"] == "مكتب|الشر|01"
+    assert C.match_keys({"name": "مكتبة الشروق", "state_id": "01"})["name_block"] == "مكتب|الشر|01"
+
+
+def _shared_name_batch(n_new: int):
+    """n_new new customers and 30 golden records sharing one name key, two of them also sharing a phone."""
+    new = pd.DataFrame([row(C, "n:c4c:p", name="محمد احمد علي", mobile1="01001234567")] +
+                       [row(C, f"n:c4c:{i}", name=f"محمد {i} علي") for i in range(n_new - 1)])
+    golden = pd.DataFrame([_golden(C, "g:GR-C-000001", name="محمد احمد علي", mobile1="0100 123 4567")] +
+                          [_golden(C, f"g:GR-C-{100 + i:06d}", name=f"محمد {i} علي") for i in range(29)])
+    return new, golden
+
+
+def test_a_shared_name_key_over_the_limit_does_not_block_but_the_phone_still_pairs():
+    from repoio_stream.match import blocking_values, candidates, pair_estimate, score, stop_values
+    new, golden = _shared_name_batch(20)
+    counts = {b: golden[b].dropna().astype(str).value_counts().to_dict() for b in C.cfg["match"]["blocking"] if b in golden}
+    stops = stop_values(new, counts, C.cfg, limit=40)  # 20 new + 30 golden hold محمد|علي|
+    assert stops["name_block"] == {"محمد|علي|"} and not stops["phone_key"]
+    assert pair_estimate(new, counts, stops, C.cfg) == 1  # only the phone: 1 new × 1 golden
+    assert pair_estimate(new, counts, {}, C.cfg) > 600  # without the limit: 20·19/2 + 20·30 + the phone
+    values = blocking_values(new, C.cfg, stops)
+    assert "name_block" not in values
+    cand = candidates(golden, values)
+    assert set(cand["uid"]) == {"g:GR-C-000001"}  # the 29 others are not read
+    pairs = score(new, cand, C.cfg, stops)
+    assert {(a, b) for a, b in zip(pairs["uid_l"], pairs["uid_r"])} <= {("n:c4c:p", "g:GR-C-000001"), ("g:GR-C-000001", "n:c4c:p")}
+    assert len(pairs) == 1
+    within = stop_values(new, counts, C.cfg, limit=500)
+    assert not within["name_block"]  # under the limit the name key still blocks
+    assert len(score(new, golden, C.cfg, within)) >= 1

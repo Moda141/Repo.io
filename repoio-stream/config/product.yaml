@@ -71,7 +71,7 @@ dq:
     severity: flag
     value: ^[0-9]{8,14}$
 match:
-  model_version: product-splink-0.1
+  model_version: product-splink-0.2
   auto_merge_threshold: 0.95
   review_threshold: 0.8
   probability_two_random_records_match: 0.0001
