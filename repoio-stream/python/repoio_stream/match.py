@@ -4,6 +4,7 @@ are never merged with each other automatically."""
 from __future__ import annotations
 
 import os
+import tempfile
 
 import duckdb
 import pandas as pd
@@ -17,7 +18,11 @@ def duckdb_connection() -> duckdb.DuckDBPyConnection:
     container's memory on top of the Spark driver. It spills to the stream's volume
     instead, within a bounded share of memory (openspec/changes/stream-memory-limit)."""
     tmp = os.environ.get("REPOIO_MATCH_TEMP_DIR", "/var/lib/repoio-stream/duckdb-tmp")
-    os.makedirs(tmp, exist_ok=True)
+    try:
+        os.makedirs(tmp, exist_ok=True)
+    except OSError:  # outside the image (tests, a laptop): the system's temporary directory
+        tmp = os.path.join(tempfile.gettempdir(), "repoio-duckdb")
+        os.makedirs(tmp, exist_ok=True)
     return duckdb.connect(":memory:", config={
         "temp_directory": tmp,
         "memory_limit": os.environ.get("REPOIO_MATCH_MEMORY", "3GB"),
