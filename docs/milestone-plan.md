@@ -20,6 +20,32 @@ name.
 
 ---
 
+## Working order (agreed 2026-12-11, Mohamed)
+
+The milestones below say what done means; this is the order the work goes in after the 1M-customer trial
+(2026-12-10). Each step has its own spec under `openspec/changes/`.
+
+1. **Close the 1M trial**: the new deploy script installed on the VM; `~/perf-1m.sh` results; why ~121k raw
+   customers did not reach staged; the one staged record missing from golden; the console over HTTPS after a deploy.
+2. **Match rules in the model** (`match-rules-in-model`, approved): engine ✅ · model and service (roles, stopword
+   suggestions, cost preview) · Models & rules screen · wired into the stream, tried on the 1M customers, the pairs
+   reviewed with a steward.
+3. **Resilience, brought forward from M6** (the gaps the trial showed):
+   1. Backup and replication: a daily backup of Postgres and the lake off the VM, and a tested restore.
+   2. Observability: alerts on disk filling, stream restarts and late batches (the full disk of 2026-12-10 was found
+      by hand after 132 restarts); OpenTelemetry follows in M6.
+   3. Rate limiting on the API tokens and MCP before they are opened beyond the team.
+4. **Performance plan** (`performance-baseline`), in the order the `perf-1m` numbers give: fewer commits and golden
+   sorted (step 2), summaries in the control plane (3), Trino resource groups and metadata cache (4), the OpenSearch
+   projection (5), the record lookup ≤ 100 ms (6), one call per screen (7), UI skeletons and prefetch (8). Data
+   compression goes with step 2: measure per table (`$files`, `$snapshots`), zstd, sort order, snapshot retention,
+   Kafka topic compression and retention.
+5. **Milestones**: finish M4, then M5, M6 (horizontal scaling, load balancing, circuit breakers with M9), M7–M9.
+
+Not needed at this scale (2026-12-11): sharding beyond Kafka and Iceberg partitions, consistent hashing, a CDN.
+
+---
+
 ## Feature coverage — nothing is dropped
 
 Every page and feature of the approved prototype is listed in
