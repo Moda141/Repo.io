@@ -32,7 +32,10 @@ Each attribute of a repository's model gets one match role, chosen by its owner 
 
 - **Per segment** (decided 2026-12-10): a segment (Teachers, Retailers …) can set its own roles, as the C4C check does
   (teachers on stage and subject, retailers on their own fields); a segment without its own roles uses the model's.
-  Thresholds per segment stay as they are. Records are compared only within their segment.
+  Thresholds per segment stay as they are. **Names and other similar text are compared only within a segment;
+  identifiers (phone set, national ID, tax number, e-mail) are compared across the whole domain**, as the C4C check
+  does: a teacher's mobile is checked against every customer, since it may belong to another one (fix to the engine
+  of 54a0166, which still keeps every rule within the segment).
 - **Required is separate** (decided 2026-12-10): whether an attribute is required stays the owner's choice in the
   model, as today; a match role does not make it required. A Must agree attribute left empty agrees with every value
   (the record is compared across them), so missing data never hides a duplicate.
