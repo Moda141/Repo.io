@@ -593,6 +593,8 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 			blocking: (cat ? cat.blocking || [] : []).map(function (b) { return { fields: [b] }; }),
 			training: { run: "", pairs: 0, stewardPairs: 0, since: 0, gate: { precision: null, recall: null }, eval: {} },
 			segmentBy: "", segments: [],
+			// the owner's match rules (openspec/changes/match-rules-in-model): roles, segments, separators, stopwords
+			match: JSON.parse(JSON.stringify(m.match || {})),
 			consolidation: { auto: true, autoMerge: m.autoMerge, review: m.review, learn: false },
 			requestCheck: { stop: 0.9, review: 0.8, checks: [], staged: false },
 survivorship: { priority: (m.sourcePriority || []).slice(), dqGate: true, stewardLock: true, tieBreak: "recent", backfill: false, groups: [], rules: [] },
@@ -888,7 +890,8 @@ body = { type: type, repository: repoName(d), priority: "Medium", payload: type 
 				// every comparison on is sent as none listed, so a comparison a new attribute allows starts on
 				required: m.required, comparisons: (m.comparisons || []).every(function (c) { return c.on; }) ? [] :
 					(m.comparisons || []).filter(function (c) { return c.on; }).map(function (c) { return c.field; }),
-				autoMerge: m.consolidation.autoMerge, review: m.consolidation.review, sourcePriority: (m.survivorship || {}).priority || [] };
+				autoMerge: m.consolidation.autoMerge, review: m.consolidation.review, sourcePriority: (m.survivorship || {}).priority || [],
+				match: m.match || {} };
 			var save = m.apiId && m.apiStatus === "draft" ? api.put("api/v1/models/" + m.apiId, body) : api.post("api/v1/models", body);
 			return save.then(function (r) {
 				return publish ? api.post("api/v1/models/" + r.body.id + "/publish", {}) : r;
@@ -899,6 +902,10 @@ body = { type: type, repository: repoName(d), priority: "Medium", payload: type 
 				return refresh(publish ? ["data", "sync", "rules", "golden"] : created ? ["data", "sync", "rules"] : ["rules", "sync"])
 					.then(function () { return r.body; });
 			});
+		},
+		/* What a saved model's match rules would do on the staged records: stopword suggestions and the cost of each key */
+		matchProfile: function (apiId, share) {
+			return api.get("api/v1/models/" + apiId + "/match-profile", share ? { share: share } : undefined);
 		},
 		/* Save a Data sync flow (one source object per flow), then optionally deploy it */
 		saveFlow: function (f, deploy) {

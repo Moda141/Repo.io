@@ -101,6 +101,91 @@
 							<IconTabFilter key="match" text="{i18n>mr.tab.match}" icon="sap-icon://compare">
 								<VBox renderType="Bare">
 									<MessageStrip text="{i18n>mr.match.intro}" type="Information" showIcon="true" class="repoioMrStrip"/>
+									<!-- The owner's match rules (openspec/changes/match-rules-in-model): a role per attribute, per segment -->
+									<OverflowToolbar style="Clear" class="repoioMrSec">
+										<Title text="{i18n>mr.rr.title}" level="H3"/>
+										<ToolbarSpacer/>
+										<Label text="{i18n>mr.rr.segBy}" labelFor="mrRrSegBy"/>
+										<Select id="mrRrSegBy" selectedKey="{view>/mr/rr/segBy}" items="{path: 'view>/mr/rr/segByItems', templateShareable: false}" width="14rem" change=".onRrSegBy">
+											<core:Item key="{view>key}" text="{view>text}"/>
+										</Select>
+										<Button text="{i18n>mr.rr.estimate}" icon="sap-icon://simulate" press=".onRrEstimate" tooltip="{i18n>mr.rr.estimateTip}"/>
+									</OverflowToolbar>
+									<HBox alignItems="Center" wrap="Wrap" class="repoioMrSec" visible="{= !!${view>/mr/rr/segBy} }">
+										<SegmentedButton selectedKey="{view>/mr/rr/scope}" items="{path: 'view>/mr/rr/scopes', templateShareable: false}" selectionChange=".onRrScope">
+											<items><SegmentedButtonItem key="{view>key}" text="{view>text}" width="auto"/></items>
+											<layoutData><FlexItemData shrinkFactor="0"/></layoutData>
+										</SegmentedButton>
+										<Button text="{i18n>mr.rr.addSeg}" icon="sap-icon://add" type="Transparent" press=".onRrAddSeg" class="sapUiSmallMarginBegin"/>
+										<Button text="{i18n>mr.rr.delSeg}" icon="sap-icon://delete" type="Transparent" press=".onRrDelSeg" visible="{= ${view>/mr/rr/scope} !== '' }"/>
+									</HBox>
+									<Text text="{view>/mr/rr/scopeHint}" class="repoioUmMuted repoioMrFoot"/>
+									<Table items="{view>/mr/rr/rows}" class="repoioDenseTable repoioMrTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>mr.rr.none}">
+										<columns>
+											<Column><Text text="{i18n>mr.rr.attr}"/></Column>
+											<Column width="14rem"><Text text="{i18n>mr.rr.role}"/></Column>
+											<Column width="12rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>mr.rr.compare}"/></Column>
+											<Column width="8rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>mr.rr.sep}" tooltip="{i18n>mr.rr.sepTip}"/></Column>
+										</columns>
+										<items>
+											<ColumnListItem>
+												<VBox renderType="Bare">
+													<Text text="{view>label}" wrapping="false"/>
+													<Text text="{view>tech}" class="repoioJrTech" wrapping="false" textDirection="LTR"/>
+												</VBox>
+												<Select selectedKey="{view>role}" width="100%" change=".onRrRole" items="{path: 'view>/mr/rr/roleItems', templateShareable: false}">
+													<core:Item key="{view>key}" text="{view>text}"/>
+												</Select>
+												<Select selectedKey="{view>compare}" width="100%" change=".onRrCompare" enabled="{view>canCompare}"
+													items="{path: 'view>/mr/rr/compareItems', templateShareable: false}">
+													<core:Item key="{view>key}" text="{view>text}"/>
+												</Select>
+												<Input value="{view>separator}" width="100%" change=".onRrSep" visible="{= ${view>compare} === 'overlap' }" maxLength="3"
+													placeholder="/" textAlign="Center" valueState="{= ${view>compare} === 'overlap' &amp;&amp; !${view>separator} ? 'Error' : 'None' }"/>
+											</ColumnListItem>
+										</items>
+									</Table>
+									<Text text="{i18n>mr.rr.foot}" class="repoioUmMuted repoioMrFoot"/>
+									<Table items="{view>/mr/rr/stop}" class="repoioDenseTable repoioMrTable" fixedLayout="false" visible="{= ${view>/mr/rr/stop}.length > 0 }">
+										<headerToolbar>
+											<OverflowToolbar style="Clear"><Title text="{i18n>mr.rr.stopTitle}" level="H3"/></OverflowToolbar>
+										</headerToolbar>
+										<columns>
+											<Column width="14rem"><Text text="{i18n>mr.rr.attr}"/></Column>
+											<Column><Text text="{i18n>mr.rr.stopWords}"/></Column>
+											<Column hAlign="End" width="10rem"><Text text="{i18n>jr.col.actions}" class="sapUiInvisibleText"/></Column>
+										</columns>
+										<items>
+											<ColumnListItem>
+												<Text text="{view>label}"/>
+												<Text text="{view>wordsText}"/>
+												<Button text="{i18n>mr.rr.stopEdit}" icon="sap-icon://edit" type="Transparent" press=".onRrStop"/>
+											</ColumnListItem>
+										</items>
+									</Table>
+									<Table items="{view>/mr/rr/blocks}" class="repoioDenseTable repoioMrTable" fixedLayout="false" visible="{= ${view>/mr/rr/blocks}.length > 0 }">
+										<headerToolbar>
+											<OverflowToolbar style="Clear"><Title text="{view>/mr/rr/costTitle}" level="H3"/></OverflowToolbar>
+										</headerToolbar>
+										<columns>
+											<Column><Text text="{i18n>mr.rr.key}"/></Column>
+											<Column hAlign="End" width="8rem"><Text text="{i18n>mr.rr.values}"/></Column>
+											<Column hAlign="End" width="8rem"><Text text="{i18n>mr.rr.largest}"/></Column>
+											<Column hAlign="End" width="10rem"><Text text="{i18n>mr.rr.pairs}"/></Column>
+											<Column hAlign="End" width="9rem"><Text text="{i18n>mr.rr.over}" tooltip="{i18n>mr.rr.overTip}"/></Column>
+										</columns>
+										<items>
+											<ColumnListItem>
+												<Text text="{view>keyText}"/>
+												<Text text="{view>valuesText}" textDirection="LTR"/>
+												<Text text="{view>largestText}" textDirection="LTR"/>
+												<ObjectNumber number="{view>pairsText}" state="{view>pairsState}" textDirection="LTR"/>
+												<ObjectNumber number="{view>overText}" state="{view>overState}" textDirection="LTR"/>
+											</ColumnListItem>
+										</items>
+									</Table>
+									<Text text="{view>/mr/rr/costNote}" class="repoioUmMuted repoioMrFoot" visible="{= !!${view>/mr/rr/costNote} }"/>
+
 									<Table items="{view>/mr/m/comparisons}" class="repoioDenseTable repoioMrTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>mr.cmp.none}">
 										<headerToolbar>
 											<OverflowToolbar style="Clear">
