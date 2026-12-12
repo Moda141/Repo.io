@@ -319,7 +319,6 @@ assert isinstance(p["stopwords"].get("name"), list), p["stopwords"]
 echo "   ok: the profile counts the staged records and reports the phone set, the e-mail and the name words"
 
 echo "21. Publishing the rules model: the stream matches by the owner's roles (openspec/changes/match-rules-in-model)"
-SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 json -X POST "$BASE/api/v1/models/$V2ID/publish" | grep -q '"status":"published"' || { echo "FAILED: publishing the rules model"; exit 1; }
 { head -1 "$FIXTURE"
   echo "E2E-1005,مدرسة المستقبل,05,01112223333,info@future.example,02,الجيزة,2000,10,02"
@@ -328,8 +327,10 @@ call -b "$JAR/c" -F "file=@$JAR/rules.csv;type=text/csv" "$INGEST/ingest/v1/cust
 master_of() { sql "SELECT master_id FROM lake.golden.customer_xref WHERE source_key = 'c4c:$1'" < /dev/null; }
 both_linked() { [ -n "$(master_of E2E-1005)" ] && [ -n "$(master_of E2E-1006)" ]; }
 wait_for "the two new accounts linked" 600 both_linked
-by_rules() { $COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -q "by the model's rules"; }
-by_rules || { echo "FAILED: the stream did not master by the model's rules"; $COMPOSE logs --since "$SINCE" repoio-stream | tail -40; exit 1; }
+# the merge decision is recorded with the model version that made it: the rules model's
+RULES_PAIR=$(sql "SELECT count(*) FROM lake.matched.customer_pairs WHERE model_version LIKE 'Customers rules-v%' AND decision = 'auto_merge' AND (left_uid = 'n:c4c:E2E-1005' OR right_uid = 'n:c4c:E2E-1005')" < /dev/null)
+[ "${RULES_PAIR:-0}" -ge 1 ] || { echo "FAILED: no merge decision by the rules model for E2E-1005"; \
+  sql "SELECT left_uid, right_uid, match_probability, decision, model_version FROM lake.matched.customer_pairs" < /dev/null; exit 1; }
 # same mobile, same e-mail, a name the other contains: the same school
 [ "$(master_of E2E-1005)" = "$(master_of E2E-1003)" ] || { echo "FAILED: E2E-1005 is not with E2E-1003"; exit 1; }
 # the same name in another state: must agree keeps them apart
