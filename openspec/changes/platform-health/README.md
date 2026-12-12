@@ -1,6 +1,6 @@
 # Change: platform-health
 
-Author: Mohamed · Status: **proposed 2026-12-12**, for review · Replaces the proposed `ui-performance-tracking`
+Author: Mohamed · Status: **approved 2026-12-12** · Replaces the proposed `ui-performance-tracking`
 
 ## Why
 
@@ -21,7 +21,7 @@ One page, one row per part of the platform, each with its state, one line saying
 
 | Part | Green | Amber | Red |
 |---|---|---|---|
-| Server disk (the volume the data lives on) | > 25 % free | 15–25 % | < 15 % |
+| Server disk (the volume the data lives on) | > 25 % free | 15–25 % free, or full within 3 days at the last 6 hours' rate | < 15 % free, or full within 24 hours at that rate |
 | Server memory and load | normal | high for 10 min | at the limit |
 | Console and API | answering | slow (API p95 > 300 ms over 15 min, S12) | not answering |
 | Control plane (Postgres) | up | slow | down |
@@ -36,8 +36,9 @@ One page, one row per part of the platform, each with its state, one line saying
 
 - The page is read-only, for the admin role; each red or amber row links to where to act (the repository, Data jobs,
   the quarantine), never to raw logs.
-- **When a row turns red, admins get a notification** in the console's notification tray and by e-mail through the
-  corporate SMTP relay; one notification per change of state, not one per minute.
+- **When a row turns red, every admin gets a notification** in the console's notification tray and by e-mail through
+  the corporate SMTP relay; one notification per change of state, not one per minute.
+- The thresholds in the table are the defaults; an admin can change them on the page later (each change audited).
 - The home page's existing "pipeline health" summary reads the same states.
 
 ### 2. How the states are known (no Docker socket, no host access from the service)
@@ -67,8 +68,9 @@ Dashboards of metrics over time and tracing: OpenTelemetry in M6. Fixing slow sc
 - A red state notifies the admins once, and once again when it clears.
 - CI fails a change that makes a screen more than 20 % slower than on `main`.
 
-## Open questions
+## Decisions (Mohamed, 2026-12-12)
 
-1. E-mail as well as the notification tray for red states (proposed: yes), and to whom: every admin, or a list set
-   on the page?
-2. The thresholds above as defaults, editable by the admin later?
+1. Red states notify every admin, in the notification tray and by e-mail.
+2. The thresholds above are the defaults, editable by an admin. The disk also turns amber or red on its growth rate
+   (full within 3 days / 24 hours at the last 6 hours' rate): on 2026-12-10 the disk filled within hours, faster than
+   a fixed percentage would have warned.
