@@ -1,6 +1,6 @@
 # Change: opaque-console-links
 
-Author: Mohamed · Status: **proposed 2026-12-12** · Decision: ADR-0032 · Milestone: M4 (console), with M5 (security)
+Author: Mohamed · Status: **approved 2026-12-12** · Decision: ADR-0032 · Milestone: M4 (console), with M5 (security)
 
 ## Why
 
@@ -12,7 +12,7 @@ are replaced by a random key stored on the server (an app state), so there is no
 
 ### 1. App states in the service
 - Flyway migration: `ui_app_state(key TEXT PRIMARY KEY, payload JSONB NOT NULL, created_by TEXT NOT NULL,
-  created_at TIMESTAMPTZ, last_used_at TIMESTAMPTZ, expires_at TIMESTAMPTZ NOT NULL)`, index on `expires_at`.
+  created_at TIMESTAMPTZ, last_used_at TIMESTAMPTZ, expires_at TIMESTAMPTZ, item_ref TEXT)`, index on `expires_at`.
 - `POST /api/v1/app-states` `{page, params}` → `{key}`; the same user, page and params get the same key back while it
   is valid (stable links for bookmarks and back/forward).
 - `GET /api/v1/app-states/{key}` → `{page, params}` for any signed-in user; 404 for unknown or expired keys; updates
@@ -26,8 +26,8 @@ are replaced by a random key stored on the server (an app state), so there is no
 - Every `navTo` and every hand-built hash in controllers goes through the helper; a CI check fails on a route pattern
   or a `navTo` with any parameter other than `s`.
 - An unknown or expired key opens the page empty with a message strip ("This link has expired").
-- Links the platform sends (notifications, tasks, announcements, broadcasts) are minted by the service with the
-  expiry of the item.
+- Links the platform sends (notifications, tasks, announcements, broadcasts) are minted by the service with no expiry
+  while their item exists (`expires_at` null, `item_ref` set; deleted with the item).
 
 ### 3. No personal data in URLs
 - API reads whose filters can hold personal data (golden record search, quarantine and pair search, audit search,
@@ -48,6 +48,7 @@ are replaced by a random key stored on the server (an app state), so there is no
 - No API query string in the e2e run carries a fixture phone, e-mail or name.
 - Screens checked in RTL and LTR; the UI perf guard does not regress (the resolve is one cached call).
 
-## Questions for the product owner
-1. Page name readable (`#/golden-records?s=…`, as SAP) or opaque too (`#/x?s=…`)?
-2. Link lifetime: 90 days without use (proposed), or another period?
+## Decisions (Mohamed, 2026-12-12)
+1. Links opaque as in SAP: the page name stays readable (`#/golden-records?s=…`), every parameter behind the key.
+2. Two kinds of link: navigation links expire after 90 days without use; links the platform sends live as long as
+   their item (a change request's link always opens).

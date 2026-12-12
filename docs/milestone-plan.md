@@ -315,6 +315,11 @@ pages, Golden Record, Change Requests, Pipeline runs, Templates catalog.
       navigation tree is served by the same role-filtered APIs as
       page content; expanded and collapsed-rail modes both verified in
       RTL and LTR.
+- [ ] Opaque console links (ADR-0032, `openspec/changes/opaque-console-links`):
+      the page name readable, every parameter behind a server-side
+      app-state key; navigation links expire after 90 days unused,
+      links the platform sends live as long as their item; no personal
+      data in any console or API URL, checked in CI.
 - [ ] `repoio-ui5-components/` started with at least the shared Table and
       Form controls.
 - [ ] Migration order documented screen-by-screen with parity
