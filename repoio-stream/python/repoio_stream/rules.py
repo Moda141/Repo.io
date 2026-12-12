@@ -4,6 +4,7 @@ owner's separator, similar), per segment. This module turns those rules into Spl
 and no I/O, so it is tested on its own. Splink owns the scoring (CLAUDE.md §4)."""
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass, field
 
 import pandas as pd
@@ -143,15 +144,19 @@ def _agree_sql(p: Plan) -> str:
     return " AND ".join(parts)
 
 
-def blocking_rules(p: Plan) -> list:
-    """One rule per identifier, one for the phone set and one for the name words, each within the segment and the
-    must-agree attributes."""
-    agree = _agree_sql(p)
-    rules = [CustomRule(f"l.{a} = r.{a} AND {agree}") for a in p.identifiers]
+def blocking_rules(p: Plan, cross: bool = False, blocked: tuple = ()) -> list:
+    """Within a segment (cross=False): one rule per identifier, one for the phone set and one for the name words, each
+    within the segment and the must-agree attributes. Across segments (cross=True): identifiers and the phone set only,
+    for pairs in different segments — a teacher's mobile is checked against every customer, a name never leaves its
+    segment (openspec/changes/match-rules-in-model §1). blocked: identifiers that block on their blk_ copy (shared
+    values left out)."""
+    cond = f"l.{SEG} <> r.{SEG}" if cross else _agree_sql(p)
+    col = lambda a: f"blk_{a}" if a in blocked else a
+    rules = [CustomRule(f"l.{col(a)} = r.{col(a)} AND {cond}") for a in p.identifiers]
     if p.phones:
-        rules.append(CustomRule(f"l.{PHONES} = r.{PHONES} AND {agree}", arrays_to_explode=[PHONES]))
-    if p.similar:
-        rules.append(CustomRule(f"l.{WORDS} = r.{WORDS} AND {agree}", arrays_to_explode=[WORDS]))
+        rules.append(CustomRule(f"l.{PHONES} = r.{PHONES} AND {cond}", arrays_to_explode=[PHONES]))
+    if p.similar and not cross:
+        rules.append(CustomRule(f"l.{WORDS} = r.{WORDS} AND {cond}", arrays_to_explode=[WORDS]))
     return rules
 
 
@@ -249,9 +254,9 @@ def drop_stops(df: pd.DataFrame, stops: dict[str, set]) -> pd.DataFrame:
 
 
 def score(new: pd.DataFrame, golden: pd.DataFrame, p: Plan, prior: float, review: float, con,
-          segment_col: str | None = None, stops: dict[str, set] | None = None) -> pd.DataFrame:
+          segment_col: str | None = None, stops: dict[str, set] | None = None, cross: bool = False) -> pd.DataFrame:
     """Pairs (uid_l, uid_r, match_probability, match_weight) of a batch against its candidate golden records and itself,
-    by the owner's rules. con: the DuckDB connection Splink runs in (match.duckdb_connection)."""
+    by one plan's rules (cross: the identifier pass across segments). con: the DuckDB connection Splink runs in."""
     from splink import DuckDBAPI, Linker
     empty = pd.DataFrame(columns=["uid_l", "uid_r", "match_probability", "match_weight"])
     if new.empty:
@@ -262,21 +267,51 @@ def score(new: pd.DataFrame, golden: pd.DataFrame, p: Plan, prior: float, review
         tables.append(drop_stops(keys(golden, p, segment_col), stops))
     # identifiers left out for a value block on their blk_ copy; the comparison still reads the original
     ids_blocked = [a for a in p.identifiers if stops.get(a)]
-    q = Plan(**{**p.__dict__})
-    rules = blocking_rules(q)
-    if ids_blocked:
-        agree = _agree_sql(p)
-        rules = [CustomRule(f"l.blk_{a} = r.blk_{a} AND {agree}") if a in ids_blocked else CustomRule(f"l.{a} = r.{a} AND {agree}")
-                 for a in p.identifiers] + rules[len(p.identifiers):]
+    rules = blocking_rules(p, cross, tuple(ids_blocked))
+    if not rules:
+        return empty
     cols = frame_columns(p) + [f"blk_{a}" for a in ids_blocked]
     tables = [t[[c for c in cols if c in t]] for t in tables]
     link_type = "link_and_dedupe" if len(tables) > 1 else "dedupe_only"
     s = settings(p, prior, link_type)
     s.blocking_rules_to_generate_predictions = rules
+    tag = uuid.uuid4().hex[:8]  # several passes share one DuckDB database; each registers its own tables
     linker = Linker(tables if len(tables) > 1 else tables[0], s, db_api=DuckDBAPI(con),
-                    input_table_aliases=["new", "golden"] if len(tables) > 1 else "new")
+                    input_table_aliases=[f"new_{tag}", f"golden_{tag}"] if len(tables) > 1 else f"new_{tag}")
     pred = linker.inference.predict(threshold_match_probability=review).as_pandas_dataframe()
     if pred.empty:
         return empty
     pred = pred[~(pred["uid_l"].str.startswith("g:") & pred["uid_r"].str.startswith("g:"))]
     return pred[["uid_l", "uid_r", "match_probability", "match_weight"]]
+
+
+def cross_plan(p: Plan) -> Plan:
+    """The identifier pass across segments: the model's identifiers and phone set, scored with its similar-text
+    attributes, nothing that only makes sense inside a segment (must agree, evidence)."""
+    return Plan(identifiers=list(p.identifiers), phones=list(p.phones), similar=list(p.similar),
+                stopwords=dict(p.stopwords))
+
+
+def score_domain(new: pd.DataFrame, golden: pd.DataFrame, match: dict, types: dict[str, str], prior: float,
+                 review: float, con, segment_col: str | None = None, stops: dict[str, set] | None = None) -> pd.DataFrame:
+    """Every pair of a batch: within each segment by that segment's roles, then across segments on identifiers only.
+    A pair found twice keeps its highest probability."""
+    seg = (lambda df: df[segment_col].map(lambda v: "" if _blank(v) else str(v))) if segment_col else (lambda df: pd.Series("", index=df.index))
+    parts = []
+    new_seg = seg(new) if not new.empty else pd.Series(dtype=str)
+    gold_seg = seg(golden) if not golden.empty else pd.Series(dtype=str)
+    for value in sorted(set(new_seg)):
+        n = new[new_seg == value]
+        g = golden[gold_seg == value] if not golden.empty else golden
+        parts.append(score(n, g, plan(match, types, value), prior, review, con, segment_col, stops))
+    if segment_col:
+        base = plan(match, types)
+        if base.identifiers or base.phones:
+            parts.append(score(new, golden, cross_plan(base), prior, review, con, segment_col, stops, cross=True))
+    parts = [x for x in parts if not x.empty]
+    if not parts:
+        return pd.DataFrame(columns=["uid_l", "uid_r", "match_probability", "match_weight"])
+    out = pd.concat(parts, ignore_index=True)
+    key = out.apply(lambda r: tuple(sorted((r["uid_l"], r["uid_r"]))), axis=1)
+    out = out.assign(_k=key).sort_values("match_probability", ascending=False).drop_duplicates("_k")
+    return out.drop(columns="_k").reset_index(drop=True)

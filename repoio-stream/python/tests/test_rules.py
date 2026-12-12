@@ -89,10 +89,30 @@ def test_must_agree_keeps_different_states_apart_and_empty_agrees():
     assert ("g:GR-1", "n:1") not in got and ("g:GR-2", "n:1") in got
 
 
-def test_segments_are_never_compared_with_each_other():
+def run_domain(new, golden=(), match=MATCH):
+    con = duckdb_connection()
+    try:
+        return R.score_domain(pd.DataFrame(new), pd.DataFrame(list(golden)), match, TYPES, 0.0001, 0.8, con, segment_col="segment")
+    finally:
+        con.close()
+
+
+def test_names_stay_in_their_segment_but_a_shared_mobile_is_found_across_segments():
+    """A teacher's mobile is checked against every customer (it may belong to a retailer); a name never pairs two
+    records of different segments."""
     a = rec("n:1", name="مكتبة الشروق", state="القاهرة", mobile1="+201001234567")
-    b = rec("g:GR-1", name="مكتبة الشروق", state="القاهرة", mobile1="+201001234567", segment="retailer")
-    assert not pairs(run([a], [b]))
+    b = rec("g:GR-1", name="مكتبة الشروق", state="القاهرة", whatsapp="+201001234567", segment="retailer")
+    c = rec("g:GR-2", name="مكتبة الشروق", state="القاهرة", segment="retailer")
+    assert not pairs(run([a], [b]))  # one segment's pass alone never crosses segments
+    got = pairs(run_domain([a], [b, c]))
+    assert ("g:GR-1", "n:1") in got and ("g:GR-2", "n:1") not in got
+
+
+def test_a_segment_scores_with_its_own_roles_in_the_domain_pass():
+    m = {**MATCH, "segments": {"retailer": {"roles": {"name": {"role": "similar"}, "national_id": {"role": "identifier"}}}}}
+    a = rec("n:1", name="مكتبة النور", national_id="29001010101010", segment="retailer")
+    b = rec("g:GR-1", name="مكتبة النور", national_id="29001010101010", segment="retailer")
+    assert ("g:GR-1", "n:1") in pairs(run_domain([a], [b], m))
 
 
 def test_shared_values_left_out_do_not_block_but_others_still_do():
