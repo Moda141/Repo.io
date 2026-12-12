@@ -366,6 +366,25 @@ public class ModelingResource {
   }
 
   // ------------------------------------------------------------------ Data sync flows
+  /** What the model's match rules would do on the staged records: stopword suggestions and the cost of each blocking key. */
+  @GET
+  @Path("/models/{id}/match-profile")
+  public MatchProfile.Profile matchProfile(@PathParam("id") UUID id, @QueryParam("share") Double share) {
+    Model m = model(id);
+    double s = share == null ? 0.005 : share;
+    if (!(s > 0 && s < 1)) {
+      throw ProblemException.badRequest("bad_share", "share is the part of the records a word is held by, between 0 and 1.");
+    }
+    try {
+      return MatchProfile.read(lake, m.domain(), m.attributes(), m.match(), s);
+    } catch (RuntimeException e) {
+      if (e instanceof ProblemException) {
+        throw e;
+      }
+      throw new ProblemException(409, "no_staged_records", "Nothing is staged for " + m.domain() + " yet: load a source first.");
+    }
+  }
+
   @GET
   @Path("/flows")
   public List<Flow> flows(@QueryParam("repository") UUID repository) {

@@ -295,4 +295,26 @@ echo "   $H"
 case "$H" in *cache\;desc=*) ;; *) echo "FAILED: the second read was not answered from the cache"; exit 1;; esac
 echo "   ok: the stats total equals the golden table and a repeated read is a cache hit"
 
+echo "20. The match profile reads the staged records: stopword suggestions and the cost of each key (openspec/changes/match-rules-in-model)"
+V2=$(json "$BASE/api/v1/models/$MODEL" | python3 -c '
+import json, sys
+m = json.load(sys.stdin)
+print(json.dumps({"repositoryId": m["repositoryId"], "name": "Customers rules", "attributes": m["attributes"],
+  "match": {"segmentBy": "account_type", "roles": {"name": {"role": "similar"}, "mobile1": {"role": "identifier"},
+            "email": {"role": "identifier"}, "state_id": {"role": "agree"}}, "stopwords": {"name": ["مكتبه"]}}}))')
+V2ID=$(json -d "$V2" "$BASE/api/v1/models" | py 'd["id"]')
+PROFILE=$(json "$BASE/api/v1/models/$V2ID/match-profile?share=0.25")
+echo "   $PROFILE" | cut -c1-400
+echo "$PROFILE" | python3 -c '
+import json, sys
+p = json.load(sys.stdin)
+staged = int(sys.argv[1])
+assert p["total"] == staged, p
+kinds = {(b["key"], b["kind"]) for b in p["blocks"]}
+assert ("phones", "phone set") in kinds and ("email", "identifier") in kinds and ("name", "words") in kinds, kinds
+assert all(b["pairs"] >= 0 and b["largest"] >= 0 for b in p["blocks"]), p["blocks"]
+assert isinstance(p["stopwords"].get("name"), list), p["stopwords"]
+' "$(sql "SELECT count(*) FROM lake.staged.customer")" || { echo "FAILED: the match profile"; exit 1; }
+echo "   ok: the profile counts the staged records and reports the phone set, the e-mail and the name words"
+
 echo "trial e2e OK"
