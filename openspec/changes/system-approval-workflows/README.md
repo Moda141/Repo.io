@@ -18,7 +18,8 @@ cannot be edited, and sends each approval to the reviewer set on the object itse
   appear in **Workflows** with a "System" tag, and open read-only: they cannot be edited, deleted, unpublished or
   replaced. They run on Flowable like every workflow (ADR-0002); scripts never run in them.
 - Each has the same shape: **submitted → review by the object's reviewer → approved (the change takes effect) or
-  rejected with a comment (the change stays a draft)**. The submitter never approves their own change (segregation of
+  rejected with a comment (the change stays a draft)**. **Model versions take two levels** (decided 2026-12-12): the
+  repository's model reviewer, then its second approver, both set on the repository; every other kind takes one. The submitter never approves their own change (segregation of
   duties, ADR-0022). Every step is in the audit trail.
 
 ### 2. The reviewer is set on the object
@@ -61,7 +62,10 @@ data or to C4C / ERP.
   rejecting keeps it a draft with the comment; the submitter cannot approve; all of it audited.
 - With no reviewer set, the admins receive the task.
 
+## Decisions (Mohamed, 2026-12-12)
+
+1. One reviewer per kind of change, except model versions: two levels (model reviewer, then second approver).
+
 ## Open questions
 
 1. Is the list of kinds right (add or remove)?
-2. One reviewer per object, or two levels for some (e.g. a model change: steward, then data owner)?
