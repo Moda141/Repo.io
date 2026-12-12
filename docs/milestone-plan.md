@@ -212,7 +212,7 @@ ingest for SAP C4C.
 - [ ] No connector credentials committed; secrets via environment.
 - [ ] **Search (ADR-0014):** OpenSearch pinned and in compose; metadata
       (domains, repositories, sources, tables, columns, tests, workflows,
-      reports, glossary, people) indexed from the control plane; the
+      reports, ontology concepts and definitions, people) indexed from the control plane; the
       Arabic analyser (hamza, taa marbuta, alef maqsura, diacritics,
       tatweel, Arabic-Indic digits, edge n-grams) versioned as config.
 
@@ -654,7 +654,7 @@ ADR-0003). Rows 34–35 of `docs/feature-coverage.md`.
       entity IDs; the Ontology Explorer renders instance edges with
       their change-request provenance.
 - [ ] Turtle/RDF-XML import/export round-trips.
-- [ ] Links from concepts to canonical entity IDs / glossary / KPIs /
+- [ ] Links from concepts to canonical entity IDs / model attributes / KPIs /
       catalog assets.
 - [ ] Benchmark: Jena/Fuseki/TDB2 against expected graph size, query
       patterns and concurrency before production sizing.

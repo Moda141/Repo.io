@@ -27,9 +27,11 @@ question, and the ontology must not absorb the others' jobs:
 - **Workflow (Flowable)** answers: which process and approvals run?
 
 Concrete consequences: ontology concepts **link to** canonical Repo.io
-entity IDs, glossary terms, KPIs and catalog assets — they never mirror
-entity tables or catalog inventories. The business glossary lives in
-Repo.io's control plane and is published to the ontology (ADR-0023).
+entity IDs, model attributes, KPIs and catalog assets — they never mirror
+entity tables or catalog inventories. There is no separate glossary:
+business definitions live on the model's attributes and on the ontology's
+concepts (`skos:definition`, Arabic and English) (ADR-0023, amended
+2026-12-12).
 Flowable may orchestrate ontology approval workflows; it is never the
 ontology store.
 
@@ -62,7 +64,7 @@ ontology store.
 - SPARQL read/query API behind Repo.io authn/authz.
 - SHACL validation for agreed constraints.
 - Bounded RDFS/OWL reasoning profile, documented.
-- Links from concepts to entity IDs, glossary terms, KPIs, catalog
+- Links from concepts to entity IDs, model attributes, KPIs, catalog
   assets.
 
 ## Verification (must pass before "done")
@@ -88,4 +90,4 @@ ontology store.
 
 ## Architecture review decisions (ADR-0020 to ADR-0024)
 
-- The ontology is the **binding layer** (ADR-0023): glossary term (Repo.io glossary) → class/property → schema entity/attribute → column, API field, reference list (SKOS) → golden record IRI. Structure is projected from `repoio-spec`; coverage blocks publishing for Customer and Vendor.
+- The ontology is the **binding layer** (ADR-0023): class/property (with its definition) → schema entity/attribute → column, API field, reference list (SKOS) → golden record IRI. Structure is projected from `repoio-spec`; coverage blocks publishing for Customer and Vendor.

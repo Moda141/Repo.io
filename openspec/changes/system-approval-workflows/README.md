@@ -40,10 +40,9 @@ cannot be edited, and sends each approval to the reviewer set on the object itse
 
 | Change | Reviewer set on | Takes effect on approval |
 |---|---|---|
-| Model version of a repository (attributes, match rules, segments, stopwords, thresholds) | the repository | published; the stream re-keys |
+| Model version of a repository (attributes and their definitions, match rules, segments, stopwords, thresholds) | the repository | published; the stream re-keys |
 | Survivorship rules | the repository | published |
-| Ontology changes (classes, relations, SHACL shapes) | the ontology | published to the graph (ADR-0023) |
-| Business glossary terms | the glossary | published |
+| Ontology changes (classes and their definitions, relations, SHACL shapes) | the ontology | published to the graph (ADR-0023) |
 | Reference list values and hierarchies | the list (owner, backup approver; ADR-0017) | approved values usable |
 | Request templates | the template's domain | published version N+1 (ADR-0015) |
 | Data-quality rules | the repository | active in the stream |
@@ -65,5 +64,5 @@ data or to C4C / ERP.
 ## Decisions (Mohamed, 2026-12-12)
 
 1. One reviewer per kind of change, except model versions: two levels (model reviewer, then second approver).
-2. The list of kinds is confirmed as it is; the business glossary stays inside Repo.io (ADR-0023, as amended
-   2026-11-29).
+2. The list of kinds is confirmed. There is no separate glossary (ADR-0023, amended 2026-12-12): definitions are
+   approved with the model version and with the ontology.

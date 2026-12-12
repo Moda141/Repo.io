@@ -150,8 +150,8 @@ the API supports it.
 8. From **Domain management** the user opens a **repository** (its
    model and match model, attributes with their matching role and
    survivorship rule, golden records, data sources and tables) and a
-   **source table** (general details, columns with PII and glossary
-   terms, associations, business purpose, data quality review, dependent
+   **source table** (general details, columns with PII and their
+   attribute definitions, associations, business purpose, data quality review, dependent
    repositories, and a data preview with the rows that failed a check).
    Both are read only.
 
@@ -611,7 +611,8 @@ reference list was fixed.
    properties and relationships (Cytoscape.js graph embedded in
    OpenUI5).
 2. A concept page shows its meaning, links to canonical Repo.io entity
-   IDs, glossary terms, KPIs and catalog assets.
+   IDs, the model attributes that realize it with their definitions, KPIs
+   and catalog assets.
 3. SPARQL-backed search runs through the permission-filtered endpoint —
    never an unrestricted query interface.
 4. Ontology changes are versioned, reviewed and audited like every

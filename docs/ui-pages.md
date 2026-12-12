@@ -259,8 +259,9 @@
    customer ↔ customer, product ↔ product — seed catalog in README
    §2.3; type authoring included: types defined per from→to domain
    pair with inverse, cardinality and attributes); concept pages
-   linked to canonical entity IDs, glossary terms, KPIs; glossary and
-   concept **authoring included** (versioned, reviewed, audited like
+   linked to canonical entity IDs, KPIs and the model attributes that
+   realize them, with their definitions (no separate glossary, ADR-0023
+   amended 2026-12-12); concept **authoring included** (versioned, reviewed, audited like
    every governed artifact); permission-filtered SPARQL search.
    Instance edges render here with their change-request provenance.
    [J11, J12]
@@ -439,7 +440,7 @@
   type with "Show all", highlighted matches, ID and path; recent searches
   and browse-by-type when empty. Scope: golden records, requests,
   domains, repositories, sources, tables, data quality tests, workflows,
-  reports, glossary concepts, people and console pages. Arabic-aware
+  reports, ontology concepts and their definitions, people and console pages. Arabic-aware
   matching, IDs and phone numbers in any format. `GET /search` is
   permission-filtered server-side; a result opens the object's own page.
   Explore remains the record-discovery workspace.
@@ -506,7 +507,7 @@ reference-data maintenance is folded into J6; relationships got J12.
 | R3 | Business operation depth (13 pages) | Collapsible sidebar, group-level collapse, RTL-first layout note added |
 | G1 | Write-back conflict reviews had no home | Surface inside Open change requests detail, system named |
 | G2 | Personal notifications had no home | Top-bar notification tray (component, not a page); alert rules stay in DQ |
-| G3 | Glossary authoring undefined | Included in Ontology Explorer, versioned and audited |
+| G3 | Glossary authoring undefined | No separate glossary (ADR-0023, amended 2026-12-12): definitions on model attributes and ontology concepts, versioned and audited with them |
 | G4 | Model schema authoring undefined | Models & rules owns schema + match + survivorship; Domain management only links |
 | G5 | Global search undeclared | Persistent top-bar search component on every page |
 

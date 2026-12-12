@@ -63,7 +63,7 @@ Migrate screen by screen, but OpenUI5 is the final frontend architecture.
 | Policy engine         | **Open Policy Agent** + Trino OPA plugin (ADR-0022)  | `repoio-service/`, Trino           |
 | Secrets               | **Azure Key Vault**, Entra workload identity (ADR-0024) | —                               |
 | Service mesh (mTLS)   | **Istio ambient mode** (ADR-0022, ADR-0024)          | `repoio-dist/` (Helm)              |
-| Business glossary     | **Repo.io glossary** in the control plane, published to the ontology (ADR-0023) | `repoio-service`, `repoio-ontology` |
+| Business definitions  | On the model's attributes and the ontology's concepts, no separate glossary (ADR-0023, amended 2026-12-12) | `repoio-service`, `repoio-ontology` |
 
 The existing scaffold remains the baseline. The target additions in this
 revision are `repoio-catalog`, `repoio-stream`, `ingestion/fastapi/`, the
@@ -199,8 +199,8 @@ Target responsibilities:
 - Define and version business concepts, classes, properties and relationships
   using RDF/RDFS and a controlled OWL profile.
 - Represent semantic relationships across Customer, Account, Product,
-  Vendor, Business Unit, Golden Record, Data Product, Data Asset, KPI and
-  Business Glossary terms.
+  Vendor, Business Unit, Golden Record, Data Product, Data Asset and KPI,
+  each with its business definition (no separate glossary, ADR-0023).
 - Provide SPARQL query and update capabilities through a secured endpoint.
 - Apply SHACL shapes for graph/data validation.
 - Support configured inference/reasoning for supported rules and ontology
@@ -223,8 +223,9 @@ Target responsibilities:
   representations and links back to canonical Repo.io entity identifiers.
 - `repoio-catalog` remains responsible for Iceberg catalog/table metadata;
   ontology references may link business concepts to catalog assets.
-- The business glossary is part of Repo.io (control plane) and published
-  to the ontology; there is no external glossary or catalog integration.
+- Business definitions live on the model's attributes and on the ontology's
+  concepts (ADR-0023, amended 2026-12-12); there is no separate glossary and
+  no external glossary or catalog integration.
 - Flowable orchestrates ontology-related approval workflows when required;
   it is not the ontology store or reasoning engine.
 - `repoio-mcp` exposes authorized semantic search and SPARQL-backed tools
@@ -239,7 +240,7 @@ Target responsibilities:
 - SHACL validation for agreed business constraints.
 - A deliberately bounded RDFS/OWL reasoning profile; document supported
   constructs and performance limits.
-- Links from ontology concepts to Repo.io entity IDs, glossary terms,
+- Links from ontology concepts to Repo.io entity IDs, model attributes,
   KPIs and catalog assets.
 
 Do not promise complete OWL 2 DL reasoning from the initial Jena setup.
@@ -1034,7 +1035,8 @@ Raised by the architecture review and answered in
   Istio ambient mTLS, hash-chained audit anchored in WORM storage, Azure
   Key Vault rotation (M5, M6).
 - **ADR-0023** — the ontology as the binding layer between the
-  Repo.io glossary, the model, reference data, relationships, golden
+  business definitions (on the model and the ontology, amended
+  2026-12-12), the model, reference data, relationships, golden
   records and assets (ontology track).
 - **ADR-0024** — the components above, pinned in M2, M5 and M6.
 

@@ -110,7 +110,7 @@ introduce a parallel technology without an approved ADR.
 | Policy engine | **Open Policy Agent** for `repoio-service` and Trino (OPA plugin: row filters, column masks) (ADR-0022, ADR-0024) |
 | Secrets | **Azure Key Vault** with Entra workload identity (ADR-0024) |
 | Service mesh (mTLS) | **Istio ambient mode** on AKS (ADR-0024) |
-| Business glossary | **Repo.io glossary** in the control plane, published to the ontology (ADR-0023, amended 2026-11-29) |
+| Business definitions | On the model's attributes and the ontology's concepts — no separate glossary (ADR-0023, amended 2026-12-12) |
 
 Explicit traps to avoid:
 

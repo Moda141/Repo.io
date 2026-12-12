@@ -44,7 +44,7 @@ to do this from the bar itself, without leaving the page they are on.
   - source systems and tables;
   - data quality tests;
   - workflows and reports;
-  - glossary concepts;
+  - ontology concepts and their definitions (no separate glossary, ADR-0023 amended 2026-12-12);
   - people and console pages.
 - **Matching:**
   - every word must match, as a prefix of a word in the name;
@@ -65,7 +65,7 @@ user cannot open.
 
 Option A (chosen): **OpenSearch** (already in `repoio-shaded-deps`).
 - **Metadata:** domains, repositories, sources, tables, columns, tests,
-  workflows, reports, glossary and people. The data comes from the control
+  workflows, reports, ontology concepts and definitions, and people. The data comes from the control
   plane.
 - **Golden records:** a *search projection* of display fields only: name
   tokens, IDs, phones, city and segment. It is fed from `changes.<entity>` and
