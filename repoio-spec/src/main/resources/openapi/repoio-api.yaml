@@ -731,6 +731,27 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/DataModel'}
         '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/models/{id}/match-profile:
+    get:
+      tags: [modeling]
+      operationId: modelMatchProfile
+      description: >-
+        What the model's match rules would do on the repository's staged records (openspec/changes/match-rules-in-model):
+        words held by at least `share` of the records, suggested as stopwords (restricted attributes not shown), and per
+        identifier, phone set and name words the distinct values, the largest block, the pairs it would compare and the
+        values over the shared-value guard. Suggests only; nothing in the model changes.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: share, in: query, schema: {type: number, default: 0.005, exclusiveMinimum: 0, exclusiveMaximum: 1}}
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MatchProfile'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /api/v1/models/{id}/publish:
     post:
       tags: [modeling]
@@ -1355,6 +1376,28 @@ components:
           type: object
           description: Per similar-text attribute, words that do not choose who is compared.
           additionalProperties: {type: array, items: {type: string}}
+    MatchProfile:
+      type: object
+      properties:
+        total: {type: integer, description: Staged records.}
+        share: {type: number}
+        stopwords:
+          type: object
+          additionalProperties:
+            type: array
+            items: {type: object, properties: {word: {type: string}, count: {type: integer}}}
+        blocks:
+          type: array
+          items:
+            type: object
+            properties:
+              key: {type: string}
+              kind: {type: string, enum: [identifier, phone set, words]}
+              values: {type: integer}
+              largest: {type: integer}
+              pairs: {type: integer, description: Pairs within the repository; names compare only within a segment.}
+              overLimit: {type: integer, description: Values shared by more records than the guard allows.}
+        notes: {type: array, items: {type: string}}
     MatchRole:
       type: object
       properties:
