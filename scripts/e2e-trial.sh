@@ -319,7 +319,9 @@ assert isinstance(p["stopwords"].get("name"), list), p["stopwords"]
 echo "   ok: the profile counts the staged records and reports the phone set, the e-mail and the name words"
 
 echo "21. Publishing the rules model: the stream matches by the owner's roles (openspec/changes/match-rules-in-model)"
+SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 json -X POST "$BASE/api/v1/models/$V2ID/publish" | grep -q '"status":"published"' || { echo "FAILED: publishing the rules model"; exit 1; }
+wait_for "the stream read the rules model" 600 stream_back  # merged_line from step 17, since the publish
 { head -1 "$FIXTURE"
   echo "E2E-1005,مدرسة المستقبل,05,01112223333,info@future.example,02,الجيزة,2000,10,02"
   echo "E2E-1006,مكتبة النور,02,01299998888,,04,أسيوط,1000,10,01"; } > "$JAR/rules.csv"
