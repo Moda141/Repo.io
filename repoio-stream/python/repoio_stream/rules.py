@@ -321,6 +321,55 @@ def score_domain(new: pd.DataFrame, golden: pd.DataFrame, match: dict, types: di
     return out.drop(columns="_k").reset_index(drop=True)
 
 
+def segment_of(df: pd.DataFrame, segment_col: str | None) -> pd.Series:
+    """Each record's segment value ("" when the model has no segments or the value is empty)."""
+    if not segment_col or segment_col not in df:
+        return pd.Series("", index=df.index, dtype=object)
+    return df[segment_col].map(lambda v: "" if _blank(v) else str(v))
+
+
+def plans(match: dict, types: dict[str, str], segments) -> dict[str, Plan]:
+    """The plan of each segment value, and under None the model's identifier pass across segments (when it has one)."""
+    out: dict = {v: plan(match, types, v) for v in sorted(set(segments))}
+    if match.get("segmentBy"):
+        base = plan(match, types)
+        if base.identifiers or base.phones:
+            out[None] = cross_plan(base)
+    return out
+
+
+def rule_columns(match: dict, types: dict[str, str]) -> list[str]:
+    """Every attribute the rules read, over the model and all its segments, and the segment attribute."""
+    cols = list(plan(match, types).columns)
+    for v in (match.get("segments") or {}):
+        cols += plan(match, types, v).columns
+    if match.get("segmentBy"):
+        cols.append(match["segmentBy"])
+    return list(dict.fromkeys(cols))
+
+
+def batch_keys(new: pd.DataFrame, match: dict, types: dict[str, str]) -> dict[tuple[str, str], int]:
+    """How many records of a batch hold each block key, as (column, value): identifiers by attribute, the phone set
+    under blk_phones and the name words under blk_words, each by the plan of the record's segment (and the identifier
+    pass across segments). These are the keys a golden record must share to be read for the batch."""
+    seg_col = match.get("segmentBy")
+    segs = segment_of(new, seg_col)
+    counts: dict[tuple[str, str], int] = {}
+    cross: dict[tuple[str, str], int] = {}
+    for value, p in plans(match, types, segs).items():
+        part = new if value is None else new[segs == value]
+        if part.empty:
+            continue
+        k, into = keys(part, p, seg_col), (cross if value is None else counts)
+        for col in block_columns(p):
+            for v, n in value_counts(k, col).items():
+                into[(col, v)] = into.get((col, v), 0) + int(n)
+    # the pass across segments sees every record already counted per segment: the larger count, not the sum
+    for kv, n in cross.items():
+        counts[kv] = max(counts.get(kv, 0), n)
+    return counts
+
+
 def problems(match: dict | None, types: dict[str, str]) -> list[str]:
     """What stops a model's match rules from being published (the same checks as the service's MatchRules)."""
     if not (match or {}).get("roles"):
