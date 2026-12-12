@@ -62,6 +62,10 @@ data inside, or there is no cloud; hybrid when data must stay inside but compute
 sources are on-prem and the platform runs in the cloud — the most complex in network and security, recommended only
 with a clear reason.
 
+Nothing waits on people outside the team (decided 2026-12-12): the code and production are finished first; what
+needs a consultant, IT or a vendor is built against the documented interface, reported as not yet verified there, and
+listed in [`docs/external-dependencies.md`](external-dependencies.md), which is handed over when the code is done.
+
 Not needed at this scale (2026-12-11): sharding beyond Kafka and Iceberg partitions, consistent hashing, a CDN.
 
 ---
