@@ -44,6 +44,9 @@ The milestones below say what done means; this is the order the work goes in aft
    compression goes with step 2: measure per table (`$files`, `$snapshots`), zstd, sort order, snapshot retention,
    Kafka topic compression and retention.
 5. **Milestones**: finish M4, then M5, M6 (horizontal scaling, load balancing, circuit breakers with M9), M7–M9.
+   M7 includes the system approval workflows (`system-approval-workflows`, recorded 2026-12-12): one read-only
+   default workflow per governed change (model, match rules, ontology, reference lists …), approval sent to the
+   reviewer set on the object, in the Inbox and by e-mail.
 
 Not needed at this scale (2026-12-11): sharding beyond Kafka and Iceberg partitions, consistent hashing, a CDN.
 
