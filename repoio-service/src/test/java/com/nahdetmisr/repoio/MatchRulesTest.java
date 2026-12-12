@@ -1,0 +1,53 @@
+package com.nahdetmisr.repoio;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.nahdetmisr.repoio.modeling.Catalogue;
+import com.nahdetmisr.repoio.modeling.MatchRules;
+import com.nahdetmisr.repoio.modeling.MatchRules.Role;
+import com.nahdetmisr.repoio.modeling.MatchRules.Segment;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+/** The same checks as repoio_stream.rules.plan (openspec/changes/match-rules-in-model). */
+class MatchRulesTest {
+  private static final List<Catalogue.AttributeDef> DEFS = List.of(
+      new Catalogue.AttributeDef("full_name", "Name", "الاسم", "name", "none", null),
+      new Catalogue.AttributeDef("mobile1", "Mobile", "موبايل", "phone", "restricted", "phone"),
+      new Catalogue.AttributeDef("state", "State", "المحافظة", "code", "none", null),
+      new Catalogue.AttributeDef("stage", "Stage", "المرحلة", "text", "none", null),
+      new Catalogue.AttributeDef("account_type", "Account type", "نوع الحساب", "code", "none", null));
+
+  @Test
+  void noRulesKeepTheDomainConfiguration() {
+    assertThat(MatchRules.empty().problems(DEFS)).isEmpty();
+  }
+
+  @Test
+  void goodRulesPass() {
+    MatchRules m = new MatchRules("account_type",
+        Map.of("full_name", new Role("similar", null, null), "mobile1", new Role("identifier", null, null),
+            "state", new Role("agree", "exact", null), "stage", new Role("evidence", "overlap", "-")),
+        Map.of("Z04", new Segment(Map.of("full_name", new Role("similar", null, null)))),
+        Map.of("full_name", List.of("محمد", "احمد")));
+    assertThat(m.problems(DEFS)).isEmpty();
+  }
+
+  @Test
+  void eachMistakeIsNamed() {
+    MatchRules m = new MatchRules("region",
+        Map.of("state", new Role("agree", "overlap", null), "stage", new Role("evidence", "soundex", null),
+            "ghost", new Role("identifier", null, null), "account_type", new Role("similar", null, null)),
+        Map.of("Z04", new Segment(Map.of("state", new Role("agree", null, null)))),
+        Map.of("state", List.of("x")));
+    assertThat(String.join(" ", m.problems(DEFS)))
+        .contains("region, which is not an attribute")
+        .contains("state compares by overlap and needs the separator")
+        .contains("unknown comparison 'soundex'")
+        .contains("ghost is not an attribute")
+        .contains("account_type is compared by similarity, which needs a name or text attribute")
+        .contains("Segment Z04 matches on at least one identifier or similar-text attribute")
+        .contains("Stopwords are for similar-text attributes: state");
+  }
+}

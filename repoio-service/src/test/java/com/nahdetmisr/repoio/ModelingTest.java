@@ -67,6 +67,24 @@ class ModelingTest {
     assertThat(steward.post("/api/v1/models/" + modelId + "/publish", null).body().path("detail").asText()).contains("below");
     steward.put("/api/v1/models/" + modelId, Map.of("review", 0.8));
 
+    // match rules (openspec/changes/match-rules-in-model): checked at publish, kept through edits that do not send them
+    Map<String, Object> bad = Map.of("segmentBy", "store_code", "roles", Map.of(
+        "store_code", Map.of("role", "evidence", "compare", "overlap"),
+        "owner_mobile", Map.of("role", "similar")));
+    assertThat(steward.put("/api/v1/models/" + modelId, Map.of("match", bad)).status()).isEqualTo(200);
+    String why = steward.post("/api/v1/models/" + modelId + "/publish", null).body().path("detail").asText();
+    assertThat(why).contains("separator").contains("needs a name or text attribute");
+    Map<String, Object> good = Map.of("segmentBy", "store_code",
+        "roles", Map.of("store_name", Map.of("role", "similar"), "owner_mobile", Map.of("role", "identifier"),
+            "store_code", Map.of("role", "evidence", "compare", "overlap", "separator", "/")),
+        "segments", Map.of("01", Map.of("roles", Map.of("owner_mobile", Map.of("role", "identifier")))),
+        "stopwords", Map.of("store_name", List.of("مكتبة", "شركة")));
+    JsonNode saved = steward.put("/api/v1/models/" + modelId, Map.of("match", good)).body();
+    assertThat(saved.path("match").path("roles").path("store_code").path("separator").asText()).isEqualTo("/");
+    assertThat(saved.path("match").path("stopwords").path("store_name").size()).isEqualTo(2);
+    assertThat(steward.put("/api/v1/models/" + modelId, Map.of("name", "Stores")).body().path("match").path("segmentBy").asText())
+        .isEqualTo("store_code");
+
     // the flow maps source fields to the model's attributes; deploying needs the name mapped
     Http.Res flow = steward.post("/api/v1/flows", Map.of("repositoryId", repoId, "sourceSystem", "excel",
         "mapping", Map.of("store_code", "Code")));

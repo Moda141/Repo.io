@@ -56,11 +56,12 @@ public class ModelingResource {
   public record Model(UUID id, UUID repositoryId, String domain, String name, String nameAr, String description,
       int version, String status, List<Catalogue.AttributeDef> attributes, List<String> required, List<String> comparisons,
       List<Catalogue.Comparison> availableComparisons, double autoMerge, double review, List<String> sourcePriority,
-      String createdBy, OffsetDateTime createdAt, OffsetDateTime updatedAt, String publishedBy, OffsetDateTime publishedAt) {}
+      String createdBy, OffsetDateTime createdAt, OffsetDateTime updatedAt, String publishedBy, OffsetDateTime publishedAt,
+      MatchRules match) {}
 
   public record ModelInput(UUID repositoryId, String name, String nameAr, String description,
       List<Catalogue.AttributeDef> attributes, List<String> required, List<String> comparisons, Double autoMerge,
-      Double review, List<String> sourcePriority) {}
+      Double review, List<String> sourcePriority, MatchRules match) {}
 
   public record Flow(UUID id, UUID repositoryId, String domain, String name, String sourceSystem, String keyField,
       Map<String, String> mapping, List<FlowFilter> filters, String status, int version, String createdBy,
@@ -286,13 +287,14 @@ public class ModelingResource {
       int version = h.createQuery("SELECT coalesce(max(version), 0) + 1 FROM data_model WHERE repository_id = :r").bind("r", repo.id())
           .mapTo(Integer.class).one();
       h.createUpdate("INSERT INTO data_model (id, repository_id, domain, name, name_ar, description, version, status, attributes, required, "
-          + "comparisons, auto_merge, review, source_priority, created_by) VALUES (:id, :r, :d, :n, :na, :desc, :v, 'draft', "
-          + "CAST(:a AS jsonb), CAST(:req AS jsonb), CAST(:c AS jsonb), :am, :rv, CAST(:sp AS jsonb), :who)")
+          + "comparisons, auto_merge, review, source_priority, match_rules, created_by) VALUES (:id, :r, :d, :n, :na, :desc, :v, 'draft', "
+          + "CAST(:a AS jsonb), CAST(:req AS jsonb), CAST(:c AS jsonb), :am, :rv, CAST(:sp AS jsonb), CAST(:mr AS jsonb), :who)")
           .bind("id", id).bind("r", repo.id()).bind("d", repo.domain()).bind("n", name).bind("na", blank(in.nameAr()))
           .bind("desc", blank(in.description())).bind("v", version).bind("a", json(attrs)).bind("req", json(names(in.required())))
           .bind("c", json(list(in.comparisons())))
           .bind("am", in.autoMerge() == null ? 0.95 : in.autoMerge()).bind("rv", in.review() == null ? 0.80 : in.review())
-          .bind("sp", json(list(in.sourcePriority()))).bind("who", who).execute();
+          .bind("sp", json(list(in.sourcePriority()))).bind("mr", json(in.match() == null ? MatchRules.empty() : in.match()))
+          .bind("who", who).execute();
       audit(h, who, "model", repo.name() + " · " + name + " v" + version, "create", attrs.size() + " attributes");
     });
     return Response.status(201).entity(model(id)).build();
@@ -311,7 +313,7 @@ public class ModelingResource {
       List<Catalogue.AttributeDef> attrs = in.attributes() == null ? m.attributes() : definitions(m.domain(), in.attributes());
       h.createUpdate("UPDATE data_model SET name = :n, name_ar = :na, description = :desc, attributes = CAST(:a AS jsonb), "
           + "required = CAST(:req AS jsonb), comparisons = CAST(:c AS jsonb), auto_merge = :am, review = :rv, "
-          + "source_priority = CAST(:sp AS jsonb), updated_at = now() WHERE id = :id")
+          + "source_priority = CAST(:sp AS jsonb), match_rules = CAST(:mr AS jsonb), updated_at = now() WHERE id = :id")
           .bind("id", id).bind("n", in.name() == null ? m.name() : text(in.name(), "Name the model."))
           .bind("na", in.nameAr() == null ? m.nameAr() : blank(in.nameAr()))
           .bind("desc", in.description() == null ? m.description() : blank(in.description())).bind("a", json(attrs))
@@ -319,7 +321,8 @@ public class ModelingResource {
           .bind("c", json(in.comparisons() == null ? m.comparisons() : in.comparisons()))
           .bind("am", in.autoMerge() == null ? m.autoMerge() : in.autoMerge())
           .bind("rv", in.review() == null ? m.review() : in.review())
-          .bind("sp", json(in.sourcePriority() == null ? m.sourcePriority() : in.sourcePriority())).execute();
+          .bind("sp", json(in.sourcePriority() == null ? m.sourcePriority() : in.sourcePriority()))
+          .bind("mr", json(in.match() == null ? m.match() : in.match())).execute();
       audit(h, who, "model", m.name() + " v" + m.version(), "update", sensitivity(attrs));
     });
     return model(id);
@@ -335,7 +338,9 @@ public class ModelingResource {
       if (!m.status().equals("draft")) {
         throw ProblemException.conflict("not_draft", "Only a draft is published.");
       }
-      List<String> problems = catalogue.validate(m.domain(), m.attributes(), m.required(), m.comparisons(), m.autoMerge(), m.review());
+      List<String> problems = new java.util.ArrayList<>(
+          catalogue.validate(m.domain(), m.attributes(), m.required(), m.comparisons(), m.autoMerge(), m.review()));
+      problems.addAll(m.match().problems(m.attributes()));
       if (!problems.isEmpty()) {
         throw ProblemException.badRequest("model_incomplete", String.join(" ", problems));
       }
@@ -547,7 +552,18 @@ public class ModelingResource {
         attrs, strings(rs.getString("required")), strings(rs.getString("comparisons")), catalogue.comparisons(domain, attrs),
         rs.getDouble("auto_merge"), rs.getDouble("review"), strings(rs.getString("source_priority")), rs.getString("created_by"),
         rs.getObject("created_at", OffsetDateTime.class), rs.getObject("updated_at", OffsetDateTime.class),
-        rs.getString("published_by"), rs.getObject("published_at", OffsetDateTime.class));
+        rs.getString("published_by"), rs.getObject("published_at", OffsetDateTime.class), matchRules(rs.getString("match_rules")));
+  }
+
+  private static MatchRules matchRules(String json) throws SQLException {
+    if (json == null || json.isBlank()) {
+      return MatchRules.empty();
+    }
+    try {
+      return M.readValue(json, MatchRules.class);
+    } catch (JsonProcessingException e) {
+      throw new SQLException(e);
+    }
   }
 
   private static Flow flow(ResultSet rs) throws SQLException {

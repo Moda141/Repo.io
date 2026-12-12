@@ -172,6 +172,8 @@ def effective(d: Domain, model: dict) -> dict:
     cfg["match"]["auto_merge_threshold"] = float(model.get("autoMerge", cfg["match"]["auto_merge_threshold"]))
     cfg["match"]["review_threshold"] = float(model.get("review", cfg["match"]["review_threshold"]))
     cfg["match"]["model_version"] = f"{model['name']}-v{model['version']}"
+    # the owner's match rules, when the model has them (openspec/changes/match-rules-in-model); none = this configuration
+    cfg["match"]["rules"] = model["match"] if (model.get("match") or {}).get("roles") else None
     cfg["version"] = f"{model['name']}-v{model['version']}"
     prio = {"steward": 0}
     for i, s in enumerate(model.get("sourcePriority") or [], start=1):
@@ -230,6 +232,8 @@ def validate(d: Domain, model: dict) -> list[str]:
     problems += [f"Required attribute not in the model: {a}" for a in required_of(model) if a not in names(defs)]
     if not float(model.get("review", 0.8)) < float(model.get("autoMerge", 0.95)) <= 1:
         problems.append("The review threshold must be below the auto-merge threshold.")
+    from .rules import problems as rule_problems
+    problems += rule_problems(model.get("match"), {a["name"]: a["type"] for a in defs})
     if not problems and not effective(d, model)["match"]["comparisons"]:
         problems.append("Switch on at least one comparison the model's attributes allow.")
     return problems

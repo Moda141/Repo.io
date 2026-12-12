@@ -122,3 +122,14 @@ def test_shared_values_left_out_do_not_block_but_others_still_do():
     assert ("g:GR-1", "n:1") in got  # the national ID still pairs them
     got = pairs(run([a], [b], stops={R.WORDS: {"الشروق", "مكتبه"}, "national_id": {"29001010101010"}}))
     assert not got  # nothing left to block on
+
+
+def test_problems_match_the_services_checks():
+    assert R.problems(None, TYPES) == [] and R.problems({}, TYPES) == []
+    got = " ".join(R.problems({"segmentBy": "region", "roles": {
+        "state": {"role": "agree", "compare": "overlap"}, "mobile1": {"role": "similar"}, "ghost": {"role": "identifier"}},
+        "segments": {"retailer": {"roles": {"stage": {"role": "evidence"}}}}}, TYPES))
+    assert "region, which is not an attribute" in got and "ghost is not an attribute" in got
+    assert "needs the separator" in got or "needs a name or text attribute" in got
+    assert "Segment retailer: a model or segment matches on at least one identifier or similar-text attribute" in got
+    assert R.problems(MATCH, TYPES) == []

@@ -544,11 +544,11 @@ def read_setup() -> dict[str, dict]:
             out[dom] = {"cfg": None, "flows": {}, "stamp": None}
         rows = conn.execute(
             "SELECT r.domain, m.name, m.version, m.attributes, m.required, m.comparisons, m.auto_merge, m.review, "
-            "m.source_priority, m.published_at FROM repository r JOIN data_model m ON m.id = r.model_id "
+            "m.source_priority, m.published_at, m.match_rules FROM repository r JOIN data_model m ON m.id = r.model_id "
             "WHERE m.status = 'published' AND r.status = 'active'").fetchall()
-        for dom, mname, ver, attrs, req, cmp_, auto, rev, prio, pub in rows:
+        for dom, mname, ver, attrs, req, cmp_, auto, rev, prio, pub, rules in rows:
             out[dom]["model"] = {"name": mname, "version": ver, "attributes": attrs, "required": req, "comparisons": cmp_,
-                                 "autoMerge": auto, "review": rev, "sourcePriority": prio}
+                                 "autoMerge": auto, "review": rev, "sourcePriority": prio, "match": rules or {}}
             out[dom]["stamp"] = [str(pub)]
         for dom, src, key, mapping, filters, dep in conn.execute(
                 "SELECT f.domain, f.source_system, f.key_field, f.mapping, f.filters, f.deployed_at FROM sync_flow f "

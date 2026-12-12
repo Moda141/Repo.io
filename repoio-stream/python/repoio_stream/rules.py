@@ -60,13 +60,17 @@ def plan(match: dict, types: dict[str, str], segment: str | None = None) -> Plan
         if role == "identifier":
             (p.phones if types.get(attr) == "phone" else p.identifiers).append(attr)
         elif role == "similar":
+            if types.get(attr) not in ("name", "text"):
+                raise ValueError(f"{attr} is compared by similarity, which needs a name or text attribute")
             p.similar.append(attr)
         elif role == "agree":
             p.agree.append((attr, compare))
         elif role == "evidence":
             p.evidence.append((attr, compare))
         if compare == "overlap":
-            p.separators[attr] = r.get("separator") or ","
+            if not r.get("separator"):
+                raise ValueError(f"{attr} compares by overlap and needs the separator its values use")
+            p.separators[attr] = r["separator"]
     if not (p.identifiers or p.phones or p.similar):
         raise ValueError("a model or segment matches on at least one identifier or similar-text attribute")
     return p
@@ -315,3 +319,23 @@ def score_domain(new: pd.DataFrame, golden: pd.DataFrame, match: dict, types: di
     key = out.apply(lambda r: tuple(sorted((r["uid_l"], r["uid_r"]))), axis=1)
     out = out.assign(_k=key).sort_values("match_probability", ascending=False).drop_duplicates("_k")
     return out.drop(columns="_k").reset_index(drop=True)
+
+
+def problems(match: dict | None, types: dict[str, str]) -> list[str]:
+    """What stops a model's match rules from being published (the same checks as the service's MatchRules)."""
+    if not (match or {}).get("roles"):
+        return []
+    out = []
+    seg_by = match.get("segmentBy")
+    if seg_by and seg_by not in types:
+        out.append(f"Segments come from {seg_by}, which is not an attribute of the model.")
+    for name, roles in [("The model", match["roles"])] + [(f"Segment {v}", (s or {}).get("roles")) for v, s in (match.get("segments") or {}).items()]:
+        if not roles:
+            continue
+        missing = [a for a in roles if a not in types]
+        out += [f"{name}: {a} is not an attribute of the model." for a in missing]
+        try:
+            plan({"roles": {a: r for a, r in roles.items() if a in types}}, types)
+        except ValueError as e:
+            out.append(f"{name}: {e}.")
+    return out

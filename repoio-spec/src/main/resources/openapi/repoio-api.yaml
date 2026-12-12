@@ -1331,6 +1331,36 @@ components:
         autoMerge: {type: number}
         review: {type: number}
         sourcePriority: {type: array, items: {type: string}}
+        match: {$ref: '#/components/schemas/MatchRules'}
+    MatchRules:
+      type: object
+      description: >-
+        How the model's records match, chosen by the repository's owners (openspec/changes/match-rules-in-model). No roles =
+        the domain's configuration. Names compare within a segment; identifiers across the whole domain.
+      properties:
+        segmentBy: {type: string, description: Attribute whose values are the segments (for example account_type).}
+        roles:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/MatchRole'}
+        segments:
+          type: object
+          description: A segment's own roles, by the segmentBy value; a segment without roles uses the model's.
+          additionalProperties:
+            type: object
+            properties:
+              roles:
+                type: object
+                additionalProperties: {$ref: '#/components/schemas/MatchRole'}
+        stopwords:
+          type: object
+          description: Per similar-text attribute, words that do not choose who is compared.
+          additionalProperties: {type: array, items: {type: string}}
+    MatchRole:
+      type: object
+      properties:
+        role: {type: string, enum: [identifier, similar, agree, evidence, none]}
+        compare: {type: string, enum: [exact, overlap, similar], default: exact}
+        separator: {type: string, description: 'Overlap only: what separates the values (for example / or -).'}
     DataModel:
       allOf:
         - {$ref: '#/components/schemas/DataModelInput'}
