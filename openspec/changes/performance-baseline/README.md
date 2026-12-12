@@ -31,7 +31,8 @@ S1 (record lookup ≤ 100 ms), S2 (duplicate check ≤ 1 s) and S8 (search ≤ 5
 7. One API call per screen, short caches, heavy work as background jobs.
 8. UI: skeletons, prefetch, optimistic actions.
 9. Separate compute on AKS (M6).
-10. UI performance followed in CI and on the real system, with an Admin → Performance page (`ui-performance-tracking`).
+10. Performance guarded in CI (every screen compared with `main`) and the platform's state on one Admin → System health
+    page with notifications (`platform-health`).
 
 ## What this change adds
 

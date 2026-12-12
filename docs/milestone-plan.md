@@ -32,14 +32,15 @@ The milestones below say what done means; this is the order the work goes in aft
    reviewed with a steward.
 3. **Resilience, brought forward from M6** (the gaps the trial showed):
    1. Backup and replication: a daily backup of Postgres and the lake off the VM, and a tested restore.
-   2. Observability: alerts on disk filling, stream restarts and late batches (the full disk of 2026-12-10 was found
-      by hand after 132 restarts); OpenTelemetry follows in M6.
+   2. Health check (`platform-health`): one Admin → System health page, green / amber / red per part of the platform
+      (disk, services, stream, each repository, backups), and a notification when something turns red (the full disk
+      of 2026-12-10 was found by hand after 132 restarts); OpenTelemetry follows in M6.
    3. Rate limiting on the API tokens and MCP before they are opened beyond the team.
 4. **Performance plan** (`performance-baseline`), in the order the `perf-1m` numbers give: fewer commits and golden
    sorted (step 2), summaries in the control plane (3), Trino resource groups and metadata cache (4), the OpenSearch
-   projection (5), the record lookup ≤ 100 ms (6), one call per screen (7), UI skeletons and prefetch (8), and the
-   console's own speed followed in CI and from users' browsers on an Admin → Performance page
-   (`ui-performance-tracking`, added 2026-12-12), first in this step so every later one is measured. Data
+   projection (5), the record lookup ≤ 100 ms (6), one call per screen (7), UI skeletons and prefetch (8). Each
+   screen is guarded in CI against getting slower than on `main` (`platform-health` §3), so performance is kept by
+   the build, not by watching it. Data
    compression goes with step 2: measure per table (`$files`, `$snapshots`), zstd, sort order, snapshot retention,
    Kafka topic compression and retention.
 5. **Milestones**: finish M4, then M5, M6 (horizontal scaling, load balancing, circuit breakers with M9), M7–M9.
