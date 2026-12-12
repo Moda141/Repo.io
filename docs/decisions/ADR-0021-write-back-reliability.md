@@ -105,6 +105,18 @@ connection's maximum (default 24 hours), end as **Failed**.
 - The workflow definition decides what happens next for each outcome
   (continue, stop, notify), as part of the versioned Write-back step.
 
+### 4b. When the target creates the record (added 2026-12-12, Mohamed)
+
+- Each target returns its own ID: a write to SAP C4C returns the C4C account ID, a write to SAP ERP returns the ERP
+  customer (business partner) number. Repo.io never waits for one system to copy a record to the other.
+- On **Succeeded**, the returned ID is written at once to the golden record's cross-reference (`<entity>_xref`, source
+  = that system, source key = the returned ID), in the same transaction that closes the command. When the next pull
+  brings the new account in, it lands on the same master ID through the xref, so the record Repo.io created never
+  comes back as a new customer or a duplicate pair.
+- The **requester is notified** in the console's notification tray (e-mail later) with the system and the ID, and the
+  ID shows on the request and on the golden record. This is part of the Write-back step itself, not left to the
+  workflow designer.
+
 ### 5. Ordering and partial writes
 
 - A change request that writes several SAP objects (for example a
@@ -138,7 +150,8 @@ alerts on the age and the failure rate.
   before saving the result (no double write on restart); SAP returns 503
   three times then 200 (one write); SAP returns a business error (task,
   no retry); SAP value changed (Conflict, nothing written); the echo of
-  a write-back does not trigger another write-back.
+  a write-back does not trigger another write-back; a create returns the target's ID, which lands in the xref and in
+  the requester's notification, and the next pull of that account joins the same master ID.
 
 ## Resolved points (2026-11-26)
 

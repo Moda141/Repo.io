@@ -584,6 +584,9 @@ federation (Databricks, Snowflake, Data Fabric).
 **Skills:** `repoio-integrations` (routing: after M7 — workflows must
 exist first, since write-back is workflow-driven)
 
+- [ ] A create written back returns the target's own ID (C4C account ID from C4C, ERP number from ERP): it is
+      written to the golden record's xref at once, shown on the request and the golden record, and sent to the
+      requester as a console notification; the next pull of that account joins the same master ID (ADR-0021 §4b).
 - [ ] `connections` registry in the Postgres control plane: name, type
       (`sap_c4c`, `sap_erp`, `sqlserver`, `rest_api`, file upload),
       endpoint URL, auth method, status, health. (Data platforms reading
