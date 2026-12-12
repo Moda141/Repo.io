@@ -36,8 +36,8 @@ One page, one row per part of the platform, each with its state, one line saying
 
 - The page is read-only, for the admin role; each red or amber row links to where to act (the repository, Data jobs,
   the quarantine), never to raw logs.
-- **When a row turns red, every admin gets a notification** in the console's notification tray and by e-mail through
-  the corporate SMTP relay; one notification per change of state, not one per minute.
+- **When a row turns red, every admin gets a notification** in the console's notification tray (e-mail through the
+  corporate SMTP relay comes later, decided 2026-12-12); one notification per change of state, not one per minute.
 - The thresholds in the table are the defaults; an admin can change them on the page later (each change audited).
 - The home page's existing "pipeline health" summary reads the same states.
 
@@ -70,7 +70,7 @@ Dashboards of metrics over time and tracing: OpenTelemetry in M6. Fixing slow sc
 
 ## Decisions (Mohamed, 2026-12-12)
 
-1. Red states notify every admin, in the notification tray and by e-mail.
+1. Red states notify every admin in the notification tray; e-mail later (2026-12-12).
 2. The thresholds above are the defaults, editable by an admin. The disk also turns amber or red on its growth rate
    (full within 3 days / 24 hours at the last 6 hours' rate): on 2026-12-10 the disk filled within hours, faster than
    a fixed percentage would have warned.

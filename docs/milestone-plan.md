@@ -48,6 +48,11 @@ The milestones below say what done means; this is the order the work goes in aft
    default workflow per governed change (model, match rules, ontology, reference lists …), approval sent to the
    reviewer set on the object, in the Inbox and by e-mail.
 
+Decided 2026-12-12 (Mohamed): the whole end-to-end cycle (ingest → match → golden → requests and workflows →
+write-back to C4C) is built and tried on the current trial VM, customers first. Notifications go to the console only
+for now; e-mail comes later. Production then takes **every domain** (the cycle having been tried end to end), with
+deployment configuration for **both AKS and on-prem**, and a hybrid set up by best practice if that is the choice.
+
 Not needed at this scale (2026-12-11): sharding beyond Kafka and Iceberg partitions, consistent hashing, a CDN.
 
 ---

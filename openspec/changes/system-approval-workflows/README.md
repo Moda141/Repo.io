@@ -31,8 +31,8 @@ cannot be edited, and sends each approval to the reviewer set on the object itse
 
 ### 3. The approval reaches the reviewer
 
-- On submission the reviewer gets a task in the console's **Inbox** and an **e-mail** (corporate SMTP relay) with what
-  changed and a link to the review; the submitter is notified of the decision the same way.
+- On submission the reviewer gets a task in the console's **Inbox** with what changed and a link to the review; the
+  submitter is notified of the decision the same way. E-mail (corporate SMTP relay) is added later (2026-12-12).
 - The review screen shows the change as a diff against the published version (model attributes and rules, ontology
   classes and relations, list values …), never a free-text summary.
 
