@@ -1,5 +1,7 @@
 package com.nahdetmisr.repoio.modeling;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,6 +17,7 @@ import java.util.Set;
  * them, with the same rules as repoio_stream.rules.plan. An empty value (no roles) keeps the domain's configuration.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record MatchRules(String segmentBy, Map<String, Role> roles, Map<String, Segment> segments,
     Map<String, List<String>> stopwords) {
 
@@ -32,6 +35,7 @@ public record MatchRules(String segmentBy, Map<String, Role> roles, Map<String, 
     return new MatchRules(null, Map.of(), Map.of(), Map.of());
   }
 
+  @JsonIgnore
   public boolean isEmpty() {
     return roles == null || roles.isEmpty();
   }

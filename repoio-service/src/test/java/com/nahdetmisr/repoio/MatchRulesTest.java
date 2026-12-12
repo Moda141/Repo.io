@@ -25,6 +25,16 @@ class MatchRulesTest {
   }
 
   @Test
+  void theRulesRoundTripAsJsonWithNothingExtra() throws Exception {
+    com.fasterxml.jackson.databind.ObjectMapper m = new com.fasterxml.jackson.databind.ObjectMapper();
+    String json = m.writeValueAsString(MatchRules.empty());
+    assertThat(json).doesNotContain("empty");
+    assertThat(m.readValue(json, MatchRules.class).isEmpty()).isTrue();
+    MatchRules r = new MatchRules("account_type", Map.of("mobile1", new Role("identifier", null, null)), null, null);
+    assertThat(m.readValue(m.writeValueAsString(r), MatchRules.class)).isEqualTo(r);
+  }
+
+  @Test
   void goodRulesPass() {
     MatchRules m = new MatchRules("account_type",
         Map.of("full_name", new Role("similar", null, null), "mobile1", new Role("identifier", null, null),
