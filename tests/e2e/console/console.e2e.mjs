@@ -99,7 +99,7 @@ async function run(lang) {
   ok("upload channel listed in Connections");
   // The journey the trial built through the APIs (openspec/changes/model-driven-mastering)
   await go("domains/repository/customer-master");
-  await seen(page, /Customers v1/).waitFor({ timeout: 20000 });
+  await seen(page, /Customers( rules)? v\d/).waitFor({ timeout: 20000 });  // the trial ends on the rules model (step 21)
   ok("repository page shows its published model");
   await shot("repository");
   await go("stewardship/models/customer-master");
