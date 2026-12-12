@@ -1,6 +1,6 @@
 # Change: system-approval-workflows
 
-Author: Mohamed · Status: **proposed 2026-12-12** (recorded, not started) · Milestone: M7 (workflow capability)
+Author: Mohamed · Status: **approved 2026-12-12** (not started) · Milestone: M7 (workflow capability)
 
 ## Why
 
@@ -36,7 +36,7 @@ cannot be edited, and sends each approval to the reviewer set on the object itse
 - The review screen shows the change as a diff against the published version (model attributes and rules, ontology
   classes and relations, list values …), never a free-text summary.
 
-### Kinds of change covered (first list, to confirm)
+### Kinds of change covered
 
 | Change | Reviewer set on | Takes effect on approval |
 |---|---|---|
@@ -65,7 +65,5 @@ data or to C4C / ERP.
 ## Decisions (Mohamed, 2026-12-12)
 
 1. One reviewer per kind of change, except model versions: two levels (model reviewer, then second approver).
-
-## Open questions
-
-1. Is the list of kinds right (add or remove)?
+2. The list of kinds is confirmed as it is; the business glossary stays inside Repo.io (ADR-0023, as amended
+   2026-11-29).
