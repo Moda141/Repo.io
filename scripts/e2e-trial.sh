@@ -299,12 +299,13 @@ echo "20. The match profile reads the staged records: stopword suggestions and t
 V2=$(json "$BASE/api/v1/models/$MODEL" | python3 -c '
 import json, sys
 m = json.load(sys.stdin)
-print(json.dumps({"repositoryId": m["repositoryId"], "name": "Customers rules", "attributes": m["attributes"],
+print(json.dumps({"repositoryId": m["repositoryId"], "name": "Customers rules", "attributes": m["attributes"], "sourcePriority": ["c4c"],
   "match": {"segmentBy": "account_type", "roles": {"name": {"role": "similar"}, "mobile1": {"role": "identifier"},
             "email": {"role": "identifier"}, "state_id": {"role": "agree"}}, "stopwords": {"name": ["مكتبه"]}}}))')
 V2ID=$(json -d "$V2" "$BASE/api/v1/models" | py 'd["id"]')
 PROFILE=$(json "$BASE/api/v1/models/$V2ID/match-profile?share=0.25")
 echo "   $PROFILE" | cut -c1-400
+STAGED=$(sql "SELECT count(*) FROM lake.staged.customer" < /dev/null)  # before the pipe: docker exec would read its stdin
 echo "$PROFILE" | python3 -c '
 import json, sys
 p = json.load(sys.stdin)
@@ -314,7 +315,25 @@ kinds = {(b["key"], b["kind"]) for b in p["blocks"]}
 assert ("phones", "phone set") in kinds and ("email", "identifier") in kinds and ("name", "words") in kinds, kinds
 assert all(b["pairs"] >= 0 and b["largest"] >= 0 for b in p["blocks"]), p["blocks"]
 assert isinstance(p["stopwords"].get("name"), list), p["stopwords"]
-' "$(sql "SELECT count(*) FROM lake.staged.customer")" || { echo "FAILED: the match profile"; exit 1; }
+' "$STAGED" || { echo "FAILED: the match profile"; exit 1; }
 echo "   ok: the profile counts the staged records and reports the phone set, the e-mail and the name words"
+
+echo "21. Publishing the rules model: the stream matches by the owner's roles (openspec/changes/match-rules-in-model)"
+SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+json -X POST "$BASE/api/v1/models/$V2ID/publish" | grep -q '"status":"published"' || { echo "FAILED: publishing the rules model"; exit 1; }
+{ head -1 "$FIXTURE"
+  echo "E2E-1005,مدرسة المستقبل,05,01112223333,info@future.example,02,الجيزة,2000,10,02"
+  echo "E2E-1006,مكتبة النور,02,01299998888,,04,أسيوط,1000,10,01"; } > "$JAR/rules.csv"
+call -b "$JAR/c" -F "file=@$JAR/rules.csv;type=text/csv" "$INGEST/ingest/v1/customer/files?source=c4c&key=Account%20ID" >/dev/null
+master_of() { sql "SELECT master_id FROM lake.golden.customer_xref WHERE source_key = 'c4c:$1'" < /dev/null; }
+both_linked() { [ -n "$(master_of E2E-1005)" ] && [ -n "$(master_of E2E-1006)" ]; }
+wait_for "the two new accounts linked" 600 both_linked
+by_rules() { $COMPOSE logs --since "$SINCE" repoio-stream 2>/dev/null | grep -q "by the model's rules"; }
+by_rules || { echo "FAILED: the stream did not master by the model's rules"; $COMPOSE logs --since "$SINCE" repoio-stream | tail -40; exit 1; }
+# same mobile, same e-mail, a name the other contains: the same school
+[ "$(master_of E2E-1005)" = "$(master_of E2E-1003)" ] || { echo "FAILED: E2E-1005 is not with E2E-1003"; exit 1; }
+# the same name in another state: must agree keeps them apart
+[ "$(master_of E2E-1006)" != "$(master_of E2E-1004)" ] || { echo "FAILED: E2E-1006 was merged across states"; exit 1; }
+echo "   ok: identifiers merged the school, the must-agree state kept the two bookshops apart"
 
 echo "trial e2e OK"

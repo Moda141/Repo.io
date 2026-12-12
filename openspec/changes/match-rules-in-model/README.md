@@ -109,13 +109,22 @@ the stream slower, never down.
   (stopword suggestions and cost preview, computed with Trino on the staged table, permission-filtered).
 - Stream: `effective()` builds blocking rules and comparisons from the roles; a model version change re-keys staged
   and golden match keys through the existing reprocess.
+- Stream, as built: a batch's block keys (identifiers, the phone set, name words) are computed in Python
+  (`rules.batch_keys`); the golden records' keys in Spark (`rules_spark.golden_keys`, tested to give the same keys), so
+  only the golden records sharing a key with the batch are read, and a key held by more than `REPOIO_MATCH_MAX_BLOCK`
+  records does not block. Golden name words come from the golden record's normalised name (`name_norm`): only the
+  model's name attribute reads golden records by its words; another similar-text attribute still compares and blocks
+  within the batch. A model without roles keeps the domain configuration.
 
 ## Acceptance
 
 - Tests: roles → blocking rules and comparisons, per segment; must-agree pairs that differ are never scored and an
   empty value agrees; the phone set compares across attributes; stopwords leave a name's common words out of its keys
   and an all-stopword name blocks with the must-agree attributes; Overlap on the owner's separator; the worked
-  example gives a review pair; publishing without an identifier or similar attribute is refused.
+  example gives a review pair; publishing without an identifier or similar attribute is refused; the golden keys in
+  Spark equal the batch keys in Python.
+- e2e (step 21): publishing a rules model, a new account with the same mobile and e-mail and a contained name joins
+  the existing golden record, and the same name in another state (must agree) does not.
 - Trial: on the 1M customers the preview suggests محمد and احمد as stopwords, the published model masters every
   staged record without a stream restart, and the C4C check's known duplicates are found (by phone, national ID, or
   similar name within the same account type and state).
