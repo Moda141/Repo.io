@@ -50,8 +50,17 @@ The milestones below say what done means; this is the order the work goes in aft
 
 Decided 2026-12-12 (Mohamed): the whole end-to-end cycle (ingest → match → golden → requests and workflows →
 write-back to C4C) is built and tried on the current trial VM, customers first. Notifications go to the console only
-for now; e-mail comes later. Production then takes **every domain** (the cycle having been tried end to end), with
-deployment configuration for **both AKS and on-prem**, and a hybrid set up by best practice if that is the choice.
+for now; e-mail comes later. Production then takes **every domain** (the cycle having been tried end to end).
+
+**Deployment options (M6, decided 2026-12-12):** Repo.io is a product, so its documentation guides any organisation
+installing it, not one customer. Three setups ship ready, each with its configuration and install steps: **managed
+Kubernetes (AKS)**, **on-prem**, and **hybrid**. A deployment guide compares them on the same criteria (cost,
+operating effort, scaling under load, availability and recovery, data residency and regulation, nearness to the
+source systems such as SAP, skills the team needs) and gives one general recommendation with its reasons: managed
+Kubernetes by default (least operating effort, scaling and availability built in); on-prem when policy or law keeps
+data inside, or there is no cloud; hybrid when data must stay inside but compute should scale in the cloud, or the
+sources are on-prem and the platform runs in the cloud — the most complex in network and security, recommended only
+with a clear reason.
 
 Not needed at this scale (2026-12-11): sharding beyond Kafka and Iceberg partitions, consistent hashing, a CDN.
 
