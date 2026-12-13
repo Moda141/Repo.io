@@ -70,6 +70,7 @@ class ContractTest {
         ChangeRequestResource.class, GoldenRecordResource.class, StewardshipResource.class, AuditResource.class,
         com.nahdetmisr.repoio.modeling.ModelingResource.class, com.nahdetmisr.repoio.modeling.RematchResource.class,
         com.nahdetmisr.repoio.modeling.TrainingResource.class,
+        com.nahdetmisr.repoio.ui.AppStateResource.class,
         com.nahdetmisr.repoio.jobs.JobRunResource.class,
         com.nahdetmisr.repoio.connections.ConnectionResource.class)) {
       String base = c.getAnnotation(Path.class).value();

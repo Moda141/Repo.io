@@ -24,6 +24,8 @@ tags:
     description: Repo.io's DAGs and runs in Airflow (openspec/changes/console-run-now, raw-before-repository).
   - name: connections
     description: Connections made in the console; credentials in the secret store (ADR-0030).
+  - name: console
+    description: Console support — opaque links (ADR-0032).
 security:
   - session: []
 paths:
@@ -752,6 +754,43 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/app-states:
+    post:
+      tags: [console]
+      operationId: saveAppState
+      description: >-
+        Opaque console links (ADR-0032): stores a console route under the key the console proposes and already shows
+        (26 base32 characters); the console keeps one key per route for its tab. UI parameters only, never record
+        values.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AppState'}
+      responses:
+        '200':
+          description: The key for the route.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AppState'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/app-states/{key}:
+    get:
+      tags: [console]
+      operationId: readAppState
+      description: >-
+        The route behind a key, for any signed-in user (links are shared as in SAP Fiori; the page's own calls are
+        authorised). Unknown or expired keys are 404; reading a key keeps it 90 more days.
+      parameters:
+        - {name: key, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: The route.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AppState'}
+        '404': {$ref: '#/components/responses/Problem'}
   /api/v1/models/{id}/rematch:
     post:
       tags: [modeling]
@@ -1476,6 +1515,12 @@ components:
           type: object
           description: Per similar-text attribute, words that do not choose who is compared.
           additionalProperties: {type: array, items: {type: string}}
+    AppState:
+      type: object
+      required: [key, hash]
+      properties:
+        key: {type: string, pattern: '^[A-Z2-7]{26}$'}
+        hash: {type: string, maxLength: 2048, description: The console's internal route (page and parameters).}
     RematchRun:
       type: object
       description: A re-match preview and its apply (openspec/changes/rematch-with-model).

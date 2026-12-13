@@ -10,24 +10,27 @@ are replaced by a random key stored on the server (an app state), so there is no
 
 ## What changes
 
-### 1. App states in the service
-- Flyway migration: `ui_app_state(key TEXT PRIMARY KEY, payload JSONB NOT NULL, created_by TEXT NOT NULL,
-  created_at TIMESTAMPTZ, last_used_at TIMESTAMPTZ, expires_at TIMESTAMPTZ, item_ref TEXT)`, index on `expires_at`.
-- `POST /api/v1/app-states` `{page, params}` → `{key}`; the same user, page and params get the same key back while it
-  is valid (stable links for bookmarks and back/forward).
-- `GET /api/v1/app-states/{key}` → `{page, params}` for any signed-in user; 404 for unknown or expired keys; updates
-  `last_used_at` and moves `expires_at` to 90 days later.
-- Housekeeping deletes expired keys (existing Airflow housekeeping DAG).
-- Payload limits: 8 KB, UI parameters only (validated against the console's route list in `repoio-spec`).
+### 1. App states in the service (as built)
+- Flyway V18: `ui_app_state(key TEXT PRIMARY KEY (26 base32), hash TEXT (≤ 2,048), created_by, created_at,
+  last_used_at, expires_at, item_ref)`.
+- `POST /api/v1/app-states` `{key, hash}`: stores the console's internal route under the key the console proposes and
+  already shows, so navigation never waits for the service; a taken key is 409 and the console moves to another.
+- `GET /api/v1/app-states/{key}` → `{key, hash}` for any signed-in user; 404 for unknown or expired keys; reading
+  moves `expires_at` to 90 days later. Expired keys are deleted a hundred at a time as links are made.
+- The stored route is UI parameters only (a console route: no scheme, no control characters), never record values.
 
-### 2. Console
-- `manifest.json` routes become `<page>:?query:` with one parameter `s`; one helper (`util/nav.js`) mints the key on
-  navigation and resolves it when a route matches, cached per session.
-- Every `navTo` and every hand-built hash in controllers goes through the helper; a CI check fails on a route pattern
-  or a `navTo` with any parameter other than `s`.
-- An unknown or expired key opens the page empty with a message strip ("This link has expired").
-- Links the platform sends (notifications, tasks, announcements, broadcasts) are minted by the service with no expiry
-  while their item exists (`expires_at` null, `item_ref` set; deleted with the item).
+### 2. Console (as built)
+- One layer under the router (`util/links.js`, a HashChanger as UI5 allows): the router keeps its routes and the 217
+  `navTo` calls are unchanged; the address bar shows `<page>?s=<key>`, the page being the route's static part
+  (`golden-records`, `stewardship/models`), or the page alone when the route has no parameters (`domains`).
+- One key per route for the tab (kept in session storage), so back, forward and refresh keep the same link; a link
+  opened elsewhere is read from the service before the page opens. A readable route typed or bookmarked before this
+  change is replaced in place by its opaque form (no history entry keeps the readable one).
+- An unknown or expired key opens the page without its parameters and says so ("This link has expired or is not
+  available").
+- Copy-link actions share the opaque link once the service has stored its key (`Links.share`).
+- Notifications and tasks open through the router, so each click makes a key: their links always open while the item
+  exists. Links the service will send by e-mail (later) are minted by the service with `item_ref` and no expiry.
 
 ### 3. No personal data in URLs
 - API reads whose filters can hold personal data (golden record search, quarantine and pair search, audit search,

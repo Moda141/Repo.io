@@ -62,8 +62,12 @@ sap.ui.define([
 			} catch (e) { MessageToast.show(this.text("ref.t.downloadFail")); }
 		},
 		onCopyLink: function () {
-			var that = this, link = window.location.href.split("#")[0] + "#/integration/api/reference/" + this.viewModel().getProperty("/ref/sel/id");
-			try { navigator.clipboard.writeText(link).then(function () { MessageToast.show(that.text("api.t.copied")); }, function () { MessageToast.show(that.text("api.t.copyFail")); }); } catch (e) { MessageToast.show(link); }
+			var that = this, id = this.viewModel().getProperty("/ref/sel/id");
+			sap.ui.require(["repoio/console/util/links"], function (Links) {
+				Links.share("integration/api/reference/" + id).then(function (link) {
+					try { navigator.clipboard.writeText(link).then(function () { MessageToast.show(that.text("api.t.copied")); }, function () { MessageToast.show(that.text("api.t.copyFail")); }); } catch (e) { MessageToast.show(link); }
+				});
+			});
 		}
 	});
 });

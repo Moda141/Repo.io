@@ -33,12 +33,14 @@ can be decrypted, because nothing is in it.
    not expire while the item it points to exists — change requests are never deleted, so their links always open.
 6. **No personal data in any URL**, console or API: search text and filters that may hold a phone, a national ID, an
    e-mail or a name go in a POST body, not a query string (URLs are kept in browser history, proxy and server logs).
-7. **Old readable links** are not resolved once the change ships (pre-production; nothing external depends on them).
+7. **Old readable links** typed or bookmarked are replaced in place by their opaque form when opened (amended 2026-12-13,
+   as built: the router still reads them, so nothing breaks, and the address bar never keeps them).
 
 ## Consequences
 
-- Every navigation in the console goes through one helper that stores the parameters and returns the key; routes in
-  `manifest.json` keep their page names with a single `s` parameter.
-- Back/forward, bookmarks and sharing keep working: the key is stable for the same page and parameters of a user.
+- Every navigation goes through one layer under the router (`util/links.js`): routes and navigation calls are unchanged,
+  the address bar shows the page and the key.
+- Back/forward, bookmarks and sharing keep working: one key per route for the tab; another tab may make another key
+  for the same route, both valid.
 - One extra API round trip when a link is opened (resolve the key), cached in the session.
 - OpenUI5 has no Fiori launchpad app-state service (that is `sap.ushell`, SAPUI5 only): we build the small equivalent.

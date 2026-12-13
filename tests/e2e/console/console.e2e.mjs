@@ -65,6 +65,16 @@ async function run(lang) {
   await seen(page, lang === "ar" ? /سجلات المصادر/ : /Source records/).waitFor({ timeout: 30000 });
   ok(`record ${mid} opened with its source records`);
   await shot("golden-record");
+  // ADR-0032: the address bar shows the page and a key, never the record; the link opens it for another session
+  await page.waitForTimeout(1000);
+  const link = page.url();
+  if (/GR-C-|customer-master/.test(decodeURIComponent(link.split("#")[1] || ""))) { fail(`the address bar shows the record: ${link}`); }
+  if (!/\?s=[A-Z2-7]{26}$/.test(link)) { fail(`the record's link has no key: ${link}`); }
+  const other = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: await ctx.storageState() })).newPage();
+  await other.goto(link);
+  await seen(other, new RegExp(mid)).waitFor({ timeout: 60000 });
+  await other.close();
+  ok(`record link is opaque (${link.split("#")[1]}) and opens ${mid} in another session`);
 
   await go("golden/vendors");
   await seen(page, /GR-V-\d{6}/).waitFor({ timeout: 30000 });

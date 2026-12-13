@@ -3,8 +3,9 @@ sap.ui.define([
 	"sap/ui/model/json/JSONModel",
 	"sap/ui/Device",
 	"sap/ui/core/ResizeHandler",
-	"repoio/console/util/live"
-], function (UIComponent, JSONModel, Device, ResizeHandler, Live) {
+	"repoio/console/util/live",
+	"repoio/console/util/links"
+], function (UIComponent, JSONModel, Device, ResizeHandler, Live, Links) {
 	"use strict";
 
 	return UIComponent.extend("repoio.console.Component", {
@@ -75,6 +76,8 @@ sap.ui.define([
 			this.bundleReady = Promise.resolve(this.getModel("i18n").getResourceBundle()).then(function (oBundle) {
 				this.bundle = oBundle;
 				var oRouter = this.getRouter();
+				// links show the page and a key, never record IDs, filters or search text (ADR-0032)
+				Links.install(this.getManifestEntry("/sap.ui5/routing/routes"), oBundle.getText("links.expired"));
 				oRouter.attachRouteMatched(this._pending, this);
 				oRouter.initialize();
 				oRouter.attachRouteMatched(this._warmUp, this);

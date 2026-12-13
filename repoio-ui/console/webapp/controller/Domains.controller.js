@@ -150,10 +150,13 @@ sap.ui.define([
 		},
 
 		onCopyLink: function (e) {
-			var o = this._ctx(e), that = this,
-				url = window.location.href.split("#")[0] + "#/domains/" + encodeURIComponent(o.id);
+			var o = this._ctx(e), that = this;
 			var done = function () { MessageToast.show(that.text("cat.linkCopied")); };
-			try { navigator.clipboard.writeText(url).then(done, done); } catch (err) { done(); }
+			sap.ui.require(["repoio/console/util/links"], function (Links) {
+				Links.share("domains/" + encodeURIComponent(o.id)).then(function (url) {
+					try { navigator.clipboard.writeText(url).then(done, done); } catch (err) { done(); }
+				});
+			});
 		},
 
 		onCreateDomain: function () {
