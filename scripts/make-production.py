@@ -69,6 +69,11 @@ S["repoio-stream"]["cpus"] = "${REPOIO_STREAM_CPUS:-3}"
 # ... and its memory (openspec/changes/stream-memory-limit): the Spark driver (REPOIO_SPARK_MEMORY) and the Python work
 # beside it (matching and survivorship on each batch) stay within a ceiling, without swap. A stream that reaches it is
 # stopped and started again by Docker and goes on from its checkpoint; the VM, the console, Trino and Postgres keep running.
+# Mastering, re-match previews and training give way to the console, the service and Trino when they need the CPU
+# (openspec/changes/scale-to-millions): a relative weight, so an idle VM still gives the stream all its cores; the
+# others keep Docker's default 1024, background loads in Airflow sit between
+S["repoio-stream"]["cpu_shares"] = "${REPOIO_STREAM_CPU_SHARES:-256}"
+S["airflow"]["cpu_shares"] = "${REPOIO_AIRFLOW_CPU_SHARES:-512}"
 S["repoio-stream"]["mem_limit"] = "${REPOIO_STREAM_MEMORY:-14g}"
 S["repoio-stream"]["memswap_limit"] = "${REPOIO_STREAM_MEMORY:-14g}"
 # Within it, Splink's DuckDB scores each batch in a bounded share and spills the rest to the stream's volume
