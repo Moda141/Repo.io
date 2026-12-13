@@ -36,6 +36,6 @@ class MatchProfileTest {
   @Test
   void aBlockReportsItsLargestValueItsPairsAndWhatTheGuardLeavesOut() {
     String sql = MatchProfile.blockSql(MatchProfile.identifierValues("customer", "national_id"));
-    assertThat(sql).contains("max(n)").contains("sum(n * (n - 1) / 2)").contains("count_if(n > " + MatchProfile.MAX_BLOCK + ")");
+    assertThat(sql).contains("max(n)").contains("WHEN n <= " + MatchProfile.MAX_BLOCK + " THEN n * (n - 1) / 2").contains("count_if(n > " + MatchProfile.MAX_BLOCK + ")");
   }
 }

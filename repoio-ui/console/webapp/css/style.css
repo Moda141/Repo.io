@@ -2309,3 +2309,7 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioWfMapPanel .fmViewBtn span:not(.fmGlyph) { display: none; }
 .repoioGrList .repoioGrTable .repoioRtBtn .sapUiIcon { font-size: 0.75rem; }
 .repoioGrList .repoioGrTable .repoioRtBtn.sapMBtn, .repoioGrList .repoioGrTable .repoioRtBtn .sapMBtnInner { height: 1.25rem; min-width: 1.25rem; }
+/* Match rules: tables as wide as their columns, the controls next to the attribute they set */
+.repoioRrTable.sapMList { width: auto; max-width: 100%; }
+.repoioRrTable .sapMListTbl { width: auto; }
+.repoioMrLegacy { margin-top: 1.5rem; }

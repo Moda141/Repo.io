@@ -105,33 +105,28 @@
 									<OverflowToolbar style="Clear" class="repoioMrSec">
 										<Title text="{i18n>mr.rr.title}" level="H3"/>
 										<ToolbarSpacer/>
-										<Label text="{i18n>mr.rr.segBy}" labelFor="mrRrSegBy"/>
-										<Select id="mrRrSegBy" selectedKey="{view>/mr/rr/segBy}" items="{path: 'view>/mr/rr/segByItems', templateShareable: false}" width="14rem" change=".onRrSegBy">
-											<core:Item key="{view>key}" text="{view>text}"/>
-										</Select>
-										<Button text="{i18n>mr.rr.estimate}" icon="sap-icon://simulate" press=".onRrEstimate" tooltip="{i18n>mr.rr.estimateTip}"/>
-									</OverflowToolbar>
-									<HBox alignItems="Center" wrap="Wrap" class="repoioMrSec" visible="{= !!${view>/mr/rr/segBy} }">
-										<SegmentedButton selectedKey="{view>/mr/rr/scope}" items="{path: 'view>/mr/rr/scopes', templateShareable: false}" selectionChange=".onRrScope">
+										<SegmentedButton selectedKey="{view>/mr/rr/scope}" items="{path: 'view>/mr/rr/scopes', templateShareable: false}" selectionChange=".onRrScope"
+											visible="{= !!${view>/mr/rr/segBy} }">
 											<items><SegmentedButtonItem key="{view>key}" text="{view>text}" width="auto"/></items>
-											<layoutData><FlexItemData shrinkFactor="0"/></layoutData>
+											<layoutData><OverflowToolbarLayoutData shrinkable="false" priority="NeverOverflow"/></layoutData>
 										</SegmentedButton>
-										<Button text="{i18n>mr.rr.addSeg}" icon="sap-icon://add" type="Transparent" press=".onRrAddSeg" class="sapUiSmallMarginBegin"/>
-										<Button text="{i18n>mr.rr.delSeg}" icon="sap-icon://delete" type="Transparent" press=".onRrDelSeg" visible="{= ${view>/mr/rr/scope} !== '' }"/>
-									</HBox>
+										<Button text="{i18n>mr.rr.estimate}" icon="sap-icon://simulate" press=".onRrEstimate" tooltip="{i18n>mr.rr.estimateTip}">
+											<layoutData><OverflowToolbarLayoutData priority="NeverOverflow"/></layoutData>
+										</Button>
+									</OverflowToolbar>
 									<Text text="{view>/mr/rr/scopeHint}" class="repoioUmMuted repoioMrFoot"/>
-									<Table items="{view>/mr/rr/rows}" class="repoioDenseTable repoioMrTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>mr.rr.none}">
+									<Table items="{view>/mr/rr/rows}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>mr.rr.none}">
 										<columns>
-											<Column><Text text="{i18n>mr.rr.attr}"/></Column>
-											<Column width="14rem"><Text text="{i18n>mr.rr.role}"/></Column>
-											<Column width="12rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>mr.rr.compare}"/></Column>
-											<Column width="8rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>mr.rr.sep}" tooltip="{i18n>mr.rr.sepTip}"/></Column>
+											<Column width="18rem"><Text text="{i18n>mr.rr.attr}"/></Column>
+											<Column width="12rem"><Text text="{i18n>mr.rr.role}"/></Column>
+											<Column width="10rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>mr.rr.compare}"/></Column>
+											<Column width="6rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>mr.rr.sep}" tooltip="{i18n>mr.rr.sepTip}"/></Column>
 										</columns>
 										<items>
 											<ColumnListItem>
 												<VBox renderType="Bare">
 													<Text text="{view>label}" wrapping="false"/>
-													<Text text="{view>tech}" class="repoioJrTech" wrapping="false" textDirection="LTR"/>
+													<Text text="{view>tech}" class="repoioJrTech" wrapping="false" textDirection="LTR" textAlign="Begin"/>
 												</VBox>
 												<Select selectedKey="{view>role}" width="100%" change=".onRrRole" items="{path: 'view>/mr/rr/roleItems', templateShareable: false}">
 													<core:Item key="{view>key}" text="{view>text}"/>
@@ -146,14 +141,14 @@
 										</items>
 									</Table>
 									<Text text="{i18n>mr.rr.foot}" class="repoioUmMuted repoioMrFoot"/>
-									<Table items="{view>/mr/rr/stop}" class="repoioDenseTable repoioMrTable" fixedLayout="false" visible="{= ${view>/mr/rr/stop}.length > 0 }">
+									<Table items="{view>/mr/rr/stop}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= ${view>/mr/rr/stop}.length > 0 }">
 										<headerToolbar>
 											<OverflowToolbar style="Clear"><Title text="{i18n>mr.rr.stopTitle}" level="H3"/></OverflowToolbar>
 										</headerToolbar>
 										<columns>
-											<Column width="14rem"><Text text="{i18n>mr.rr.attr}"/></Column>
-											<Column><Text text="{i18n>mr.rr.stopWords}"/></Column>
-											<Column hAlign="End" width="10rem"><Text text="{i18n>jr.col.actions}" class="sapUiInvisibleText"/></Column>
+											<Column width="18rem"><Text text="{i18n>mr.rr.attr}"/></Column>
+											<Column width="22rem"><Text text="{i18n>mr.rr.stopWords}"/></Column>
+											<Column hAlign="End" width="6rem"><Text text="{i18n>jr.col.actions}" class="sapUiInvisibleText"/></Column>
 										</columns>
 										<items>
 											<ColumnListItem>
@@ -163,15 +158,15 @@
 											</ColumnListItem>
 										</items>
 									</Table>
-									<Table items="{view>/mr/rr/blocks}" class="repoioDenseTable repoioMrTable" fixedLayout="false" visible="{= ${view>/mr/rr/blocks}.length > 0 }">
+									<Table items="{view>/mr/rr/blocks}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= ${view>/mr/rr/blocks}.length > 0 }">
 										<headerToolbar>
 											<OverflowToolbar style="Clear"><Title text="{view>/mr/rr/costTitle}" level="H3"/></OverflowToolbar>
 										</headerToolbar>
 										<columns>
-											<Column><Text text="{i18n>mr.rr.key}"/></Column>
+											<Column width="18rem"><Text text="{i18n>mr.rr.key}"/></Column>
 											<Column hAlign="End" width="8rem"><Text text="{i18n>mr.rr.values}"/></Column>
 											<Column hAlign="End" width="8rem"><Text text="{i18n>mr.rr.largest}"/></Column>
-											<Column hAlign="End" width="10rem"><Text text="{i18n>mr.rr.pairs}"/></Column>
+											<Column hAlign="End" width="10rem"><Text text="{i18n>mr.rr.pairs}" tooltip="{i18n>mr.rr.pairsTip}"/></Column>
 											<Column hAlign="End" width="9rem"><Text text="{i18n>mr.rr.over}" tooltip="{i18n>mr.rr.overTip}"/></Column>
 										</columns>
 										<items>
@@ -186,6 +181,7 @@
 									</Table>
 									<Text text="{view>/mr/rr/costNote}" class="repoioUmMuted repoioMrFoot" visible="{= !!${view>/mr/rr/costNote} }"/>
 
+									<Panel expandable="true" expanded="{= !${view>/mr/rr/hasRoles} }" headerText="{i18n>mr.rr.legacy}" backgroundDesign="Transparent" class="repoioMrLegacy">
 									<Table items="{view>/mr/m/comparisons}" class="repoioDenseTable repoioMrTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>mr.cmp.none}">
 										<headerToolbar>
 											<OverflowToolbar style="Clear">
@@ -271,21 +267,48 @@
 										</items>
 									</Table>
 									<Text text="{view>/mr/m/gateText}" class="repoioUmMuted repoioMrFoot"/>
+									</Panel>
 									<MessageStrip text="{i18n>mr.eval.dirty}" type="Warning" showIcon="true" visible="{= !!${view>/mr/m/dirty} }" class="repoioMrStrip"/>
 								</VBox>
 							</IconTabFilter>
 
 							<!-- 2. Segments: customer types inside the model -->
-							<IconTabFilter key="segments" text="{i18n>mr.tab.segments}" icon="sap-icon://group" count="{view>/mr/m/segCount}">
+							<IconTabFilter key="segments" text="{i18n>mr.tab.segments}" icon="sap-icon://group" count="{view>/mr/rr/segCount}">
 								<VBox renderType="Bare">
-									<MessageStrip text="{i18n>mr.seg.intro}" type="Information" showIcon="true" class="repoioMrStrip"/>
+									<MessageStrip text="{i18n>mr.rr.segIntro}" type="Information" showIcon="true" class="repoioMrStrip"/>
 									<HBox alignItems="Center" wrap="Wrap" class="repoioMrSec">
-										<Label text="{i18n>mr.seg.by}" labelFor="mrSegBy" class="sapUiSmallMarginEnd"/>
-										<Select id="mrSegBy" selectedKey="{view>/mr/m/segmentBy}" items="{path: 'view>/mr/m/codeCols', templateShareable: false}" forceSelection="false"
-											showSecondaryValues="true" width="18rem" change=".onEdit">
-											<core:ListItem key="{view>key}" text="{view>text}" additionalText="{view>key}"/>
+										<Label text="{i18n>mr.rr.segBy}" labelFor="mrRrSegBy" class="sapUiSmallMarginEnd"/>
+										<Select id="mrRrSegBy" selectedKey="{view>/mr/rr/segBy}" items="{path: 'view>/mr/rr/segByItems', templateShareable: false}" width="18rem" change=".onRrSegBy">
+											<core:Item key="{view>key}" text="{view>text}"/>
 										</Select>
 									</HBox>
+									<Table items="{view>/mr/rr/segRows}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" noDataText="{i18n>mr.rr.segNoRows}"
+										visible="{= !!${view>/mr/rr/segBy} }">
+										<headerToolbar>
+											<OverflowToolbar style="Clear">
+												<Title text="{view>/mr/rr/segTitle}" level="H3"/>
+												<Button text="{i18n>mr.rr.addSeg}" icon="sap-icon://add" type="Transparent" press=".onRrAddSeg"/>
+											</OverflowToolbar>
+										</headerToolbar>
+										<columns>
+											<Column width="14rem"><Text text="{i18n>mr.seg.col}"/></Column>
+											<Column width="22rem"><Text text="{i18n>mr.rr.role}"/></Column>
+											<Column hAlign="End" width="8rem"><Text text="{i18n>jr.col.actions}" class="sapUiInvisibleText"/></Column>
+										</columns>
+										<items>
+											<ColumnListItem>
+												<Text text="{view>text}" textDirection="LTR"/>
+												<Text text="{view>rolesText}"/>
+												<HBox justifyContent="End">
+													<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>mr.rr.segEdit}" press=".onRrEditSeg"/>
+													<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>mr.rr.delSeg}" press=".onRrDelSeg"/>
+												</HBox>
+											</ColumnListItem>
+										</items>
+									</Table>
+									<!-- Thresholds per segment (approved prototype): not saved by the service yet; kept visible, marked, until decided -->
+									<Panel expandable="true" expanded="false" headerText="{i18n>mr.rr.segThresholds}" backgroundDesign="Transparent" class="repoioMrLegacy">
+									<MessageStrip text="{i18n>mr.rr.segThresholdsNote}" type="Warning" showIcon="true" class="repoioMrStrip"/>
 									<Table items="{view>/mr/m/segRows}" class="repoioDenseTable repoioMrTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>mr.seg.none}">
 										<headerToolbar>
 											<OverflowToolbar style="Clear">
@@ -329,6 +352,7 @@
 										</items>
 									</Table>
 									<Text text="{i18n>mr.seg.inherit}" class="repoioUmMuted repoioMrFoot"/>
+									</Panel>
 								</VBox>
 							</IconTabFilter>
 

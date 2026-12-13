@@ -22,7 +22,8 @@ public final class MatchProfile {
 
   public record Word(String word, long count) {}
 
-  /** One blocking key: distinct values, the largest block, the pairs it would compare, values over the guard. */
+  /** One blocking key: distinct values, the largest block, the pairs the stream compares (values over the guard are left
+   * out, so they add none), and how many values are over the guard. */
   public record Block(String key, String kind, long values, long largest, long pairs, long overLimit) {}
 
   public record Profile(long total, double share, Map<String, List<Word>> stopwords, List<Block> blocks, List<String> notes) {}
@@ -42,7 +43,7 @@ public final class MatchProfile {
 
   /** values: an SQL expression producing the key's values, one row per (record, value). */
   static String blockSql(String values) {
-    return "SELECT count(*) AS vals, coalesce(max(n), 0) AS largest, coalesce(sum(n * (n - 1) / 2), 0) AS pairs, "
+    return "SELECT count(*) AS vals, coalesce(max(n), 0) AS largest, coalesce(sum(CASE WHEN n <= " + MAX_BLOCK + " THEN n * (n - 1) / 2 ELSE 0 END), 0) AS pairs, "
         + "count_if(n > " + MAX_BLOCK + ") AS over_limit FROM (SELECT v, count(*) AS n FROM (" + values + ") "
         + "WHERE v IS NOT NULL AND v <> '' GROUP BY v)";
   }

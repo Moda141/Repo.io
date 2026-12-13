@@ -100,7 +100,8 @@ sap.ui.define([
 				return !q || [m.en, m.ar, m.repo, m.domain].concat((m.segments || []).map(function (s) { return s.en + " " + s.ar; })).join(" ").toLowerCase().indexOf(q) > -1;
 			}).map(function (m) {
 				return { key: m.key, text: that._t(m), icon: m.icon || DOMAIN_ICON[m.domain] || "sap-icon://database",
-					sub: that._domainText(m.domain) + " · " + ((m.segments || []).length ? that.text("mr.segN", [m.segments.length]) : that.text("mr.seg.byNone")),
+					sub: that._domainText(m.domain) + " · " + (Object.keys((m.match || {}).segments || {}).length
+						? that.text("mr.segN", [Object.keys(m.match.segments).length]) : that.text("mr.seg.byNone")),
 					info: m.dirty ? that.text("mr.st.changed") : m.pending ? that.text("mr.st.pending") : that.text("mr.st." + m.status, [m.version]),
 					infoState: m.dirty || m.pending ? "Warning" : m.status === "active" ? "Success" : "None", selected: m.key === that._sel };
 			}));
@@ -164,7 +165,14 @@ this._show();
 					var w = (mt.stopwords || {})[a.name] || [];
 					return { attr: a.name, label: that._attrLabel(a), wordsText: w.length ? w.join(that._ar() ? "، " : ", ") : that.text("mr.rr.stopNone") };
 				}),
-				blocks: prev.blocks || [], costTitle: prev.costTitle || "", costNote: prev.costNote || ""
+				blocks: prev.blocks || [], costTitle: prev.costTitle || "", costNote: prev.costNote || "",
+				hasRoles: Object.keys(mt.roles || {}).length > 0,
+				// the Segments tab lists the rules' segments; a segment without roles of its own uses the model's
+				segCount: Object.keys(segs).length, segTitle: this.text("mr.rr.segTitle", [Object.keys(segs).length]),
+				segRows: Object.keys(segs).sort().map(function (v) {
+					var r = (segs[v] || {}).roles || {}, n = Object.keys(r).length;
+					return { key: v, text: v, rolesText: n ? that.text("mr.rr.segOwn", [n]) : that.text("mr.rr.segInherit") };
+				})
 			});
 		},
 		_rrSimilar: function (mt, attr) {
@@ -209,8 +217,15 @@ this._show();
 			this.getView().addDependent(oDlg);
 			oDlg.open();
 		},
-		onRrDelSeg: function () {
-			var that = this, mt = this._model().match, v = this._rrScope;
+		/* From the Segments tab: edit a segment's roles in the Match tab */
+		onRrEditSeg: function (oEvent) {
+			this._rrScope = this._rrRow(oEvent).key;
+			this.viewModel().setProperty("/mr/tab", "match");
+			this._refresh();
+		},
+		onRrDelSeg: function (oEvent) {
+			var that = this, mt = this._model().match, ctx = oEvent && oEvent.getSource().getBindingContext("view"),
+				v = ctx && ctx.getObject().key !== undefined && ctx.getPath().indexOf("/segRows/") > -1 ? ctx.getObject().key : this._rrScope;
 			MessageBox.confirm(this.text("mr.rr.delSegConfirm", [v]), { onClose: function (x) {
 				if (x !== MessageBox.Action.OK) { return; }
 				delete mt.segments[v];
