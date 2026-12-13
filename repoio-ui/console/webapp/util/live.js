@@ -906,9 +906,9 @@ body = { type: type, repository: repoName(d), priority: "Medium", payload: type 
 		/* What a saved model's match rules would do on the staged records: stopword suggestions and the cost of each key */
 		/* Re-matching with a model version (openspec/changes/rematch-with-model): the domain's latest run (null: none) */
 		/* Training a draft's match weights (openspec/changes/match-training): its latest run (null: none) */
-		training: function (apiId) { return api.get("api/v1/models/" + apiId + "/train"); },
+		training: function (apiId) { return api.getQuiet("api/v1/models/" + apiId + "/train"); },
 		trainingStart: function (apiId) { return api.post("api/v1/models/" + apiId + "/train").then(function (r) { return r.body; }); },
-		rematch: function (apiId) { return api.get("api/v1/models/" + apiId + "/rematch"); },
+		rematch: function (apiId) { return api.getQuiet("api/v1/models/" + apiId + "/rematch"); },
 		rematchStart: function (apiId) { return api.post("api/v1/models/" + apiId + "/rematch").then(function (r) { return r.body; }); },
 		rematchCancel: function (runId) { return api.post("api/v1/rematch/" + runId + "/cancel").then(function (r) { return r.body; }); },
 		rematchApply: function (runId) { return api.post("api/v1/rematch/" + runId + "/apply").then(function (r) { return r.body; }); },

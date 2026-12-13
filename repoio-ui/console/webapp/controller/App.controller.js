@@ -38,10 +38,11 @@ sap.ui.define([
 	"sap/m/MenuButton",
 	"sap/m/Menu",
 	"sap/m/MenuItem",
-	"repoio/console/util/live"
+	"repoio/console/util/live",
+	"repoio/console/util/api"
 ], function (Controller, NavigationListItem, NavigationListGroup, ResponsivePopover, VBox, HBox, Avatar, Title, Text, Label, ObjectStatus, List,
 	StandardListItem, MessageToast, Tour, Access, BaseController, HashChanger, NotificationList, NotificationListGroup, NotificationListItem,
-	Button, Bar, IllustratedMessage, people, PersonLink, Icon, Link, FlexBox, SuggestionItem, Search, Popover, CustomListItem, GroupHeaderListItem, FormattedText, ToggleButton, MenuButton, Menu, MenuItem, Live) {
+	Button, Bar, IllustratedMessage, people, PersonLink, Icon, Link, FlexBox, SuggestionItem, Search, Popover, CustomListItem, GroupHeaderListItem, FormattedText, ToggleButton, MenuButton, Menu, MenuItem, Live, Api) {
 	"use strict";
 
 	return Controller.extend("repoio.console.controller.App", {
@@ -64,6 +65,7 @@ sap.ui.define([
 				if (bSigned && !Tour.seen("platform")) { setTimeout(this.onTour.bind(this), 1500); }
 			}.bind(this));
 			this.getOwnerComponent().getRouter().attachRouteMatched(this._onRouteMatched, this);
+			this._pageBusy();
 			this._quietHiddenPages();
 			this._watchScrollAreas();
 			this._searchShortcut();
@@ -553,6 +555,20 @@ sap.ui.define([
 			this.getOwnerComponent().getRouter().navTo("openRequests", { "?query": { tab: "waiting" } });
 		},
 		/* The inbox count: requests waiting for my decision (GET /api/v1/changeRequests?waitingForMe=true). */
+		/* The loading indicator on the page area while a page opens (switching from one record to the next included) and
+		   while a change is saved; after 250 ms so a quick load does not flash. */
+		_pageBusy: function () {
+			var pc = this.byId("pageContainer"), opening = false, R = this.getOwnerComponent().getRouter(), timer = null;
+			if (!pc) { return; }
+			pc.setBusyIndicatorDelay(250);
+			var show = function () { pc.setBusy(opening || Api.busy.count() > 0); };
+			Api.busy.on(function () { clearTimeout(timer); timer = setTimeout(show, 0); });
+			R.attachBeforeRouteMatched(function () { Api.busy.window(1500); opening = true; show(); });
+			R.attachRouteMatched(function () {
+				// the page's own reads start in its route handler: the indicator stays until they answer
+				setTimeout(function () { opening = false; show(); }, 50);
+			});
+		},
 		_inbox: function () {
 			var vm = this.getOwnerComponent().getModel("view");
 			this._api("GET", "api/v1/changeRequests?waitingForMe=true").then(function (r) {

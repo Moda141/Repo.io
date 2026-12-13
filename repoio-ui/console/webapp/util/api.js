@@ -4,7 +4,22 @@ sap.ui.define([], function () {
 	   /ingest → repoio-ingest. The session is the HttpOnly cookie (ADR-0026). Errors are problem+json; the promise
 	   rejects with { status, code, detail, errors } so a page can show what the API said. */
 	var INFLIGHT = {};
+	/* The page's loading indicator (the shell shows it on the page area): a write always counts; a read counts while a
+	   page opens (a short window after each navigation), so background reads and polls never cover the page. */
+	var BUSY = { n: 0, until: 0, fns: [] };
+	function emit() { BUSY.fns.forEach(function (fn) { try { fn(BUSY.n); } catch (e) { /* a listener's error is its own */ } }); }
+	function track(method) {
+		if (method === "GET" && Date.now() > BUSY.until) { return false; }
+		BUSY.n++;
+		emit();
+		return true;
+	}
+	function untrack(counted) { if (counted) { BUSY.n = Math.max(0, BUSY.n - 1); emit(); } }
 	function call(method, path, body, headers) {
+		var counted = track(method);
+		return send(method, path, body, headers).then(function (r) { untrack(counted); return r; }, function (e) { untrack(counted); throw e; });
+	}
+	function send(method, path, body, headers) {
 		var isForm = (typeof FormData !== "undefined" && body instanceof FormData) || (typeof Blob !== "undefined" && body instanceof Blob),
 			h = Object.assign({ "Accept": "application/json" }, headers || {});
 		if (body !== undefined && !isForm) { h["Content-Type"] = "application/json"; }
@@ -47,6 +62,14 @@ sap.ui.define([], function () {
 			return INFLIGHT[url];
 		},
 		getWithTag: function (path) { return call("GET", path); },
+		/* A read that never shows the loading indicator (status polls) */
+		getQuiet: function (path, params) { return send("GET", path + q(params)).then(function (r) { return r.body; }); },
+		busy: {
+			/* reads started within ms from now count (a page opening) */
+			window: function (ms) { BUSY.until = Date.now() + ms; },
+			count: function () { return BUSY.n; },
+			on: function (fn) { BUSY.fns.push(fn); }
+		},
 		/* A file as the raw request body (users import): the content type tells the API how to read it. */
 		upload: function (path, file) {
 			var xlsx = /\.xlsx$/i.test(file.name || "") || /spreadsheetml/.test(file.type || "");
