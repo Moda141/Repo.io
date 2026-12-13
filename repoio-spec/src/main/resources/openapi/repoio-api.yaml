@@ -752,6 +752,73 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/models/{id}/rematch:
+    post:
+      tags: [modeling]
+      operationId: startRematch
+      description: >-
+        Starts a re-match preview with this model version (draft or published; openspec/changes/rematch-with-model): the
+        stream masters every staged record of the domain into shadow tables with the version's match rules, keeping
+        steward-linked records together and steward-rejected pairs apart. Nothing live changes. One run per domain at a
+        time; a new preview replaces a finished one.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '202':
+          description: Queued.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RematchRun'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+    get:
+      tags: [modeling]
+      operationId: latestRematch
+      description: The latest re-match run of the model's domain, whatever version it was made with.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: The run.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RematchRun'}
+        '204': {description: No run yet.}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/rematch/{run}/cancel:
+    post:
+      tags: [modeling]
+      operationId: cancelRematch
+      description: Cancels a queued preview, or asks the stream to stop a running one between batches.
+      parameters:
+        - {name: run, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Cancelled or stopping.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RematchRun'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/rematch/{run}/apply:
+    post:
+      tags: [modeling]
+      operationId: applyRematch
+      description: >-
+        Applies a finished preview whose model version is the repository's published one, within 7 days: the stream
+        moves the records it changes, keeps the master ID of each cluster's majority, gives split parts new IDs and sets
+        emptied golden records Inactive. Never writes back to source systems.
+      parameters:
+        - {name: run, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Apply requested.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RematchRun'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /api/v1/models/{id}/publish:
     post:
       tags: [modeling]
@@ -1376,6 +1443,32 @@ components:
           type: object
           description: Per similar-text attribute, words that do not choose who is compared.
           additionalProperties: {type: array, items: {type: string}}
+    RematchRun:
+      type: object
+      description: A re-match preview and its apply (openspec/changes/rematch-with-model).
+      properties:
+        id: {type: string, format: uuid}
+        domain: {type: string}
+        modelId: {type: string, format: uuid}
+        modelName: {type: string}
+        modelVersion: {type: integer}
+        status: {type: string, enum: [queued, running, done, failed, cancel_requested, cancelled, apply_requested, applying, applied, expired]}
+        requestedBy: {type: string}
+        requestedAt: {type: string, format: date-time}
+        startedAt: {type: [string, "null"], format: date-time}
+        finishedAt: {type: [string, "null"], format: date-time}
+        totalRecords: {type: [integer, "null"]}
+        doneRecords: {type: integer}
+        summary:
+          type: [object, "null"]
+          description: >-
+            Counts in total and per segment (before, after, move, retire, new, review) and samples by source key and
+            master ID; no record values.
+        error: {type: [string, "null"]}
+        appliedBy: {type: [string, "null"]}
+        appliedAt: {type: [string, "null"], format: date-time}
+        expiresAt: {type: [string, "null"], format: date-time}
+        canApply: {type: boolean, description: The preview is done, not expired, and made with the published version.}
     MatchProfile:
       type: object
       properties:
