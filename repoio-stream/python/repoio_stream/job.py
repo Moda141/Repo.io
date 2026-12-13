@@ -812,23 +812,54 @@ def _segments(staged: DataFrame, seg_col: str | None) -> dict[str, str]:
             for r in staged.select("source_key", col.alias("seg")).collect()}
 
 
+def _rows(s: SparkSession, n: str, keys: list[str], cols: list[str]) -> pd.DataFrame:
+    """Staged records by source key (a semi-join on a small frame, not a literal list)."""
+    if not keys:
+        return pd.DataFrame(columns=["source_key", *cols])
+    want = s.createDataFrame([(k,) for k in keys], "source_key STRING")
+    return s.table(f"lake.staged.{n}").join(F.broadcast(want), "source_key", "left_semi").select("source_key", *cols).toPandas()
+
+
+def _index(st: dict, rk: dict[str, set]) -> None:
+    for sk, ks in rk.items():
+        for k in ks:
+            st["index"].setdefault(k, []).append(sk)
+
+
 def _shadow_batch(s: SparkSession, d: Domain, keys: list[str], st: dict) -> None:
-    """Masters a batch of staged records into the shadow clusters: candidates are the staged records already placed,
-    scored by the version's rules, steward-rejected pairs left out, then clustered as the live stream does."""
+    """Masters a batch of staged records into the shadow clusters. The block keys of the records already placed are
+    kept in memory as the preview goes (rules.record_keys), so a batch reads only itself and the records sharing a key
+    with it — not every placed record again. Scored by the version's rules, steward-rejected pairs left out, then
+    clustered as the live stream does."""
     n = d.name
-    placed = s.table(f"lake.rematch.{n}_xref").select("source_key")
-    gold = s.table(f"lake.staged.{n}").join(placed, "source_key", "left_semi").withColumn("master_id", F.col("source_key"))
-    new, golden, stops, est, _cols = _rules_candidates(s, d, keys, gold)
+    rules = d.cfg["match"]["rules"]
+    types = {a["name"]: a["type"] for a in d.cfg.get("attributes") or []}
+    new = _rows(s, n, keys, st["cols"])
+    rk = match_rules.record_keys(new, rules, types)
+    counts: dict[tuple, int] = {}
+    for ks in rk.values():
+        for k in ks:
+            counts[k] = counts.get(k, 0) + 1
+    stops: dict[str, set] = {}
+    cand: set[str] = set()
+    est = 0
+    for k, nb in counts.items():
+        held = st["index"].get(k, ())
+        if nb + len(held) > MAX_BLOCK:
+            stops.setdefault(k[0], set()).add(k[1])
+        else:
+            est += nb * (nb - 1) // 2 + nb * len(held)
+            cand.update(held)
     if est > MAX_PAIRS and len(keys) > 1:
         half = len(keys) // 2
         _shadow_batch(s, d, keys[:half], st)
         _shadow_batch(s, d, keys[half:], st)
         return
-    golden = golden.copy()
-    golden["uid"] = "g:" + golden["master_id"].astype(str)
+    golden = _rows(s, n, sorted(cand), st["cols"])
+    golden["master_id"] = golden["source_key"]
+    golden["uid"] = "g:" + golden["source_key"].astype(str)
+    golden = golden.drop(columns="source_key")
     new["uid"] = "n:" + new["source_key"]
-    rules = d.cfg["match"]["rules"]
-    types = {a["name"]: a["type"] for a in d.cfg.get("attributes") or []}
     pairs = pd.DataFrame(columns=["uid_l", "uid_r", "match_probability", "match_weight"])
     if len(new):
         con = duckdb_connection()
@@ -857,6 +888,7 @@ def _shadow_batch(s: SparkSession, d: Domain, keys: list[str], st: dict) -> None
     if kept:
         s.createDataFrame(kept, "left_uid STRING, right_uid STRING, match_probability DOUBLE, match_weight DOUBLE, decision STRING") \
             .writeTo(f"lake.rematch.{n}_pairs").append()
+    _index(st, rk)
     st["left_out"] += sum(len(v) for v in stops.values())
 
 
@@ -874,7 +906,9 @@ def rematch_preview(s: SparkSession, name: str, run_id, model_id) -> None:
     xref = s.table(f"lake.golden.{name}_xref").collect()
     live = {r.source_key: r.master_id for r in xref}
     linked_by_steward = {r.master_id for r in xref if r.method == "steward"}
-    st = {"live": live, "segment": segment, "cluster_of": {}, "clusters": 0, "left_out": 0,
+    types = {a["name"]: a["type"] for a in d.cfg.get("attributes") or []}
+    st = {"live": live, "segment": segment, "cluster_of": {}, "clusters": 0, "left_out": 0, "index": {},
+          "cols": [c for c in match_rules.rule_columns(rules, types) if c in staged.columns],
           "rejected": rm.rejected_set((r.left_uid, r.right_uid) for r in s.table(f"lake.matched.{name}_pairs")
                                       .where("status = 'rejected'").select("left_uid", "right_uid").collect())}
     # a golden record a steward linked records into starts as one cluster: its records stay together
@@ -882,6 +916,9 @@ def rematch_preview(s: SparkSession, name: str, run_id, model_id) -> None:
     if seeds:
         s.createDataFrame(seeds, "source_key STRING, cluster_id STRING, segment STRING").writeTo(f"lake.rematch.{name}_xref").append()
         st["cluster_of"].update({sk: c for sk, c, _ in seeds})
+        seed_keys = [sk for sk, _, _ in seeds]
+        for i in range(0, len(seed_keys), REMATCH_BATCH):  # steward-linked records are candidates from the start
+            _index(st, match_rules.record_keys(_rows(s, name, seed_keys[i:i + REMATCH_BATCH], st["cols"]), rules, types))
     todo = sorted((k for k in segment if k not in st["cluster_of"]), key=lambda k: (segment[k], k))
     with _db() as c:
         c.execute("UPDATE rematch_run SET total_records = %s, done_records = %s WHERE id = %s", (len(segment), len(seeds), run_id))
@@ -893,6 +930,9 @@ def rematch_preview(s: SparkSession, name: str, run_id, model_id) -> None:
             print(f"repoio: {name} re-match preview cancelled", flush=True)
             return
         _shadow_batch(s, d, todo[i:i + REMATCH_BATCH], st)
+        if (i // REMATCH_BATCH) % 10 == 9:
+            print(f"repoio: {name} re-match preview at {len(seeds) + i + REMATCH_BATCH} of {len(segment)} records, "
+                  f"{time.monotonic() - t0:.0f}s", flush=True)
         with _db() as c:
             c.execute("UPDATE rematch_run SET done_records = %s WHERE id = %s", (len(seeds) + min(i + REMATCH_BATCH, len(todo)), run_id))
     order = {r.master_id: str(r.created_at) for r in s.table(f"lake.golden.{name}").select("master_id", "created_at").collect()}

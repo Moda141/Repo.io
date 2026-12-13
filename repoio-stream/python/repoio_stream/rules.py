@@ -385,6 +385,28 @@ def batch_keys(new: pd.DataFrame, match: dict, types: dict[str, str]) -> dict[tu
     return counts
 
 
+def record_keys(df: pd.DataFrame, match: dict, types: dict[str, str], key_col: str = "source_key") -> dict[str, set]:
+    """Each record's block keys, as (column, value), by the plan of its segment and the identifier pass across
+    segments: the same keys batch_keys counts, kept per record so a re-match can index them as it goes."""
+    seg_col = match.get("segmentBy")
+    segs = segment_of(df, seg_col)
+    out: dict[str, set] = {}
+    for value, p in plans(match, types, segs).items():
+        part = df if value is None else df[segs == value]
+        if part.empty:
+            continue
+        k = keys(part, p, seg_col)
+        for col in block_columns(p):
+            if col not in k:
+                continue
+            for sk, v in zip(k[key_col], k[col]):
+                vals = v if isinstance(v, list) else ([] if _blank(v) else [v])
+                for x in vals:
+                    if x is not None and str(x) != "":
+                        out.setdefault(sk, set()).add((col, str(x)))
+    return out
+
+
 def problems(match: dict | None, types: dict[str, str]) -> list[str]:
     """What stops a model's match rules from being published (the same checks as the service's MatchRules)."""
     if not (match or {}).get("roles"):

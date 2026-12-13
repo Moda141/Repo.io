@@ -89,3 +89,19 @@ def test_batch_keys_count_each_record_once_per_key():
 def test_rule_columns_cover_every_segment_and_the_segment_attribute():
     cols = R.rule_columns(MATCH, TYPES)
     assert {"name", "mobile1", "whatsapp", "national_id", "state", "stage", "segment"} <= set(cols)
+
+
+def test_record_keys_are_the_keys_batch_keys_counts():
+    new = pd.DataFrame([
+        {"source_key": "a", "name": "علي حسن", "mobile1": "+201001112222", "national_id": None, "state": "01", "segment": "teacher"},
+        {"source_key": "b", "name": "علي محمد", "mobile1": "+201001112222", "national_id": None, "state": "01", "segment": "teacher"},
+        {"source_key": "c", "name": "مكتبة النور", "mobile1": None, "national_id": "1234", "state": None, "segment": "retailer"},
+    ])
+    per = R.record_keys(new, MATCH, TYPES)
+    counted = R.batch_keys(new, MATCH, TYPES)
+    holders = {}
+    for sk, ks in per.items():
+        for k in ks:
+            holders.setdefault(k, set()).add(sk)
+    assert {k: len(v) for k, v in holders.items()} == counted
+    assert (R.WORDS, "علي") in per["a"] and ("national_id", "1234") in per["c"]
