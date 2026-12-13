@@ -181,6 +181,66 @@
 									</Table>
 									<Text text="{view>/mr/rr/costNote}" class="repoioUmMuted repoioMrFoot" visible="{= !!${view>/mr/rr/costNote} }"/>
 
+									<!-- Re-match every record with this version (openspec/changes/rematch-with-model) -->
+									<OverflowToolbar style="Clear" class="repoioMrSec repoioRmBar">
+										<Title text="{i18n>mr.rm.title}" level="H3"/>
+										<Button text="{i18n>mr.rm.start}" icon="sap-icon://synchronize" press=".onRmStart" enabled="{view>/mr/rm/canStart}" tooltip="{i18n>mr.rm.startTip}"/>
+										<Button icon="sap-icon://refresh" type="Transparent" press=".onRmRefresh" tooltip="{i18n>p.refresh}" visible="{view>/mr/rm/has}"/>
+										<Button text="{i18n>common.cancel}" type="Transparent" press=".onRmCancel" visible="{view>/mr/rm/canCancel}"/>
+										<Button text="{i18n>mr.rm.apply}" type="Emphasized" icon="sap-icon://accept" press=".onRmApply" visible="{view>/mr/rm/canApply}"/>
+									</OverflowToolbar>
+									<Text text="{i18n>mr.rm.intro}" class="repoioUmMuted repoioMrFoot"/>
+									<MessageStrip text="{view>/mr/rm/statusText}" type="{view>/mr/rm/statusType}" showIcon="true" class="repoioMrStrip repoioRrStrip"/>
+									<ProgressIndicator percentValue="{view>/mr/rm/percent}" displayValue="{view>/mr/rm/progressText}" showValue="true" visible="{view>/mr/rm/showProgress}"
+										class="repoioRmProgress" state="Information"/>
+									<MessageStrip text="{view>/mr/rm/error}" type="Error" visible="{= !!${view>/mr/rm/error} }" class="repoioMrStrip repoioRrStrip"/>
+									<MessageStrip text="{view>/mr/rm/applyNote}" type="Warning" showIcon="true" visible="{= !!${view>/mr/rm/applyNote} }" class="repoioMrStrip repoioRrStrip"/>
+									<Table items="{view>/mr/rm/rows}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= ${view>/mr/rm/rows}.length > 0 }">
+										<headerToolbar>
+											<OverflowToolbar style="Clear"><Title text="{i18n>mr.rm.result}" level="H3"/><Text text="{view>/mr/rm/when}" class="repoioUmMuted"/></OverflowToolbar>
+										</headerToolbar>
+										<columns>
+											<Column width="10rem"><Text text="{i18n>mr.seg.col}"/></Column>
+											<Column hAlign="End" width="7rem"><Text text="{i18n>mr.rm.records}"/></Column>
+											<Column hAlign="End" width="8rem"><Text text="{i18n>mr.rm.before}"/></Column>
+											<Column hAlign="End" width="8rem"><Text text="{i18n>mr.rm.after}"/></Column>
+											<Column hAlign="End" width="7rem"><Text text="{i18n>mr.rm.join}" tooltip="{i18n>mr.rm.joinTip}"/></Column>
+											<Column hAlign="End" width="7rem"><Text text="{i18n>mr.rm.leave}" tooltip="{i18n>mr.rm.leaveTip}"/></Column>
+											<Column hAlign="End" width="7rem"><Text text="{i18n>mr.rm.retire}" tooltip="{i18n>mr.rm.retireTip}"/></Column>
+											<Column hAlign="End" width="7rem"><Text text="{i18n>mr.rm.review}" tooltip="{i18n>mr.rm.reviewTip}"/></Column>
+										</columns>
+										<items>
+											<ColumnListItem>
+												<Text text="{view>label}"/>
+												<Text text="{view>records}" textDirection="LTR"/>
+												<Text text="{view>before}" textDirection="LTR"/>
+												<Text text="{view>after}" textDirection="LTR"/>
+												<ObjectNumber number="{view>join}" state="{view>moveState}" textDirection="LTR"/>
+												<ObjectNumber number="{view>leave}" state="{view>moveState}" textDirection="LTR"/>
+												<Text text="{view>retire}" textDirection="LTR"/>
+												<Text text="{view>review}" textDirection="LTR"/>
+											</ColumnListItem>
+										</items>
+									</Table>
+									<Table items="{view>/mr/rm/moves}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= ${view>/mr/rm/moves}.length > 0 }">
+										<headerToolbar>
+											<OverflowToolbar style="Clear"><Title text="{i18n>mr.rm.samples}" level="H3"/></OverflowToolbar>
+										</headerToolbar>
+										<columns>
+											<Column width="14rem"><Text text="{i18n>mr.rm.record}"/></Column>
+											<Column width="10rem"><Text text="{i18n>mr.rm.from}"/></Column>
+											<Column width="10rem"><Text text="{i18n>mr.rm.to}"/></Column>
+										</columns>
+										<items>
+											<ColumnListItem>
+												<Text text="{view>key}" textDirection="LTR"/>
+												<Text text="{view>from}" textDirection="LTR"/>
+												<Text text="{view>to}" textDirection="LTR"/>
+											</ColumnListItem>
+										</items>
+									</Table>
+									<Text text="{view>/mr/rm/retireText}" class="repoioUmMuted repoioMrFoot" visible="{= !!${view>/mr/rm/retireText} }" textDirection="Inherit"/>
+
 									<Panel expandable="true" expanded="{= !${view>/mr/rr/hasRoles} }" headerText="{i18n>mr.rr.legacy}" backgroundDesign="Transparent" class="repoioMrLegacy">
 									<Table items="{view>/mr/m/comparisons}" class="repoioDenseTable repoioMrTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>mr.cmp.none}">
 										<headerToolbar>

@@ -145,7 +145,7 @@ this._show();
 		_showRules: function (m) {
 			var that = this, vm = this.viewModel(), mt = m.match || (m.match = {}), attrs = m.attributes || [], segs = mt.segments || {},
 				prev = vm.getProperty("/mr/rr") || {};
-			if (this._rrModel !== m.key) { this._rrScope = ""; this._rrModel = m.key; prev = {}; }
+			if (this._rrModel !== m.key) { this._rrScope = ""; this._rrModel = m.key; prev = {}; this._rmLoad(m); }
 			if (this._rrScope && !segs[this._rrScope]) { this._rrScope = ""; }
 			var scope = this._rrScope, own = scope ? (segs[scope] || {}).roles : null, roles = own && Object.keys(own).length ? own : mt.roles || {};
 			vm.setProperty("/mr/rr", {
@@ -175,6 +175,75 @@ this._show();
 				})
 			});
 		},
+		/* ---------- re-match (openspec/changes/rematch-with-model) ----------
+		   A preview masters every staged record of the domain with this version's rules into shadow tables; the owner
+		   reads the counts and applies it once the version is published. The stream does the work; this polls its run. */
+		_live: function () {
+			return new Promise(function (resolve) { sap.ui.require(["repoio/console/util/live"], resolve); });
+		},
+		_rmLoad: function (m) {
+			var that = this;
+			clearTimeout(this._rmTimer);
+			this._rmShow(null);
+			if (!m || !m.apiId) { return; }
+			var key = m.key;
+			this._live().then(function (Live) { return Live.rematch(m.apiId); }).then(function (run) {
+				if (that._sel === key) { that._rmShow(run); }
+			}, function () { /* no run to show */ });
+		},
+		_rmShow: function (run) {
+			var that = this, vm = this.viewModel(), m = this._model() || {}, st = run ? run.status : "",
+				busy = ["queued", "running", "cancel_requested", "apply_requested", "applying"].indexOf(st) > -1,
+				hasRoles = Object.keys((m.match || {}).roles || {}).length > 0, sm = (run && run.summary) || {},
+				row = function (x, label) {
+					return { label: label, records: that._int(x.records), before: that._int(x.before), after: that._int(x.after),
+						join: that._int(x.join), leave: that._int(x.leave), retire: x.retire === undefined ? "" : that._int(x.retire),
+						review: x.review === undefined ? "" : that._int(x.review), moveState: x.move ? "Warning" : "None" };
+				};
+			vm.setProperty("/mr/rm", {
+				has: !!run, busy: busy, status: st,
+				statusText: run ? this.text("mr.rm.st." + st, [run.modelName + " v" + run.modelVersion]) : this.text("mr.rm.none"),
+				statusType: st === "failed" ? "Error" : st === "done" ? (run.canApply ? "Success" : "Warning") : st === "applied" ? "Success" : "Information",
+				percent: run && run.totalRecords ? Math.round(100 * run.doneRecords / run.totalRecords) : 0,
+				progressText: run && run.totalRecords ? this._int(run.doneRecords) + " / " + this._int(run.totalRecords) : "",
+				showProgress: st === "running" || st === "queued",
+				error: (run && run.error) || "",
+				canStart: !!m.apiId && hasRoles && !busy, canCancel: st === "queued" || st === "running",
+				canApply: !!(run && run.canApply), applyNote: st === "done" && !run.canApply ? this.text("mr.rm.publishFirst") : "",
+				rows: sm.total ? [row(sm.total, this.text("mr.rm.total"))].concat((sm.segments || []).map(function (x) { return row(x, x.segment || that.text("mr.rm.noSeg")); })) : [],
+				moves: ((sm.samples || {}).move || []).map(function (x) {
+					return { key: x.sourceKey, from: x.from || that.text("mr.rm.unlinked"), to: x.to || that.text("mr.rm.newGolden") };
+				}),
+				retireText: ((sm.samples || {}).retire || []).length ? this.text("mr.rm.retired", [sm.samples.retire.join(", ")]) : "",
+				when: run && run.finishedAt ? this.text("mr.rm.when", [this._int(sm.seconds || 0), run.requestedBy]) : "",
+				runId: run ? run.id : null, summary: sm
+			});
+			clearTimeout(this._rmTimer);
+			if (busy) { this._rmTimer = setTimeout(function () { that._rmLoad(that._model()); }, 10000); }
+		},
+		onRmStart: function () {
+			var that = this;
+			this._rrSaved().then(function (m) {
+				return that._live().then(function (Live) { return Live.rematchStart(m.apiId); });
+			}).then(function (run) { that._rmShow(run); MessageToast.show(that.text("mr.rm.started")); },
+				function (e) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
+		},
+		onRmRefresh: function () { this._rmLoad(this._model()); },
+		onRmCancel: function () {
+			var that = this, id = this.viewModel().getProperty("/mr/rm/runId");
+			this._live().then(function (Live) { return Live.rematchCancel(id); }).then(function (run) { that._rmShow(run); },
+				function (e) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
+		},
+		onRmApply: function () {
+			var that = this, rm = this.viewModel().getProperty("/mr/rm"), t = (rm.summary || {}).total || {};
+			MessageBox.confirm(this.text("mr.rm.applyConfirm", [this._int(t.move || 0), this._int(t.retire || 0), this._int(t.after || 0)]), {
+				title: this.text("mr.rm.apply"), emphasizedAction: MessageBox.Action.OK, onClose: function (x) {
+					if (x !== MessageBox.Action.OK) { return; }
+					that._live().then(function (Live) { return Live.rematchApply(rm.runId); }).then(function (run) { that._rmShow(run); },
+						function (e) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
+				} });
+		},
+		onExit: function () { clearTimeout(this._rmTimer); },
 		_rrSimilar: function (mt, attr) {
 			var is = function (roles) { return ((roles || {})[attr] || {}).role === "similar"; };
 			return is(mt.roles) || Object.keys(mt.segments || {}).some(function (v) { return is((mt.segments[v] || {}).roles); });
