@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import copy
 import threading
 import time
 import uuid
@@ -23,6 +24,7 @@ from pyspark.sql import functions as F
 
 from .domain import DOMAINS, Domain
 from .dq import Gate
+from . import rematch as rm
 from . import rules as match_rules
 from .match import blocking_values, cluster, duckdb_connection, match_cols, pair_estimate, score, stop_values
 from .model import attributes, effective, extend, passes, to_record
@@ -295,7 +297,7 @@ def golden_counts(s: SparkSession, d: Domain, new: pd.DataFrame) -> dict[str, di
     return out
 
 
-def _rules_candidates(s: SparkSession, d: Domain, keys: list[str]):
+def _rules_candidates(s: SparkSession, d: Domain, keys: list[str], gold: DataFrame | None = None):
     """The owner's match rules (openspec/changes/match-rules-in-model): the batch, the golden records sharing a block
     key with it, the left-out shared keys and the pairs estimate. Golden keys are computed in Spark (rules_spark), the
     batch's in Python; only counts per batch key and the candidate golden rows come back to Python."""
@@ -307,7 +309,8 @@ def _rules_candidates(s: SparkSession, d: Domain, keys: list[str]):
     seg_col = rules.get("segmentBy")
     plans = match_rules.plans(rules, types, match_rules.segment_of(new, seg_col))
     batch = match_rules.batch_keys(new, rules, types)
-    gold = s.table(f"lake.golden.{d.name}").where("status = 'Active'")
+    if gold is None:
+        gold = s.table(f"lake.golden.{d.name}").where("status = 'Active'")
     empty = pd.DataFrame(columns=["master_id", *cols])
     if not batch:
         return new, empty, {}, 0, cols
@@ -751,6 +754,239 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
         s.streams.awaitAnyTermination(timeout=20)
 
 
+# ---------------------------------------------------------------- re-match (openspec/changes/rematch-with-model)
+REMATCH_BATCH = int(ENV("REPOIO_REMATCH_BATCH", "20000"))
+REMATCH_ACTIVE = ("running", "applying", "cancel_requested")
+
+
+def _db():
+    import psycopg
+    return psycopg.connect(DB_DSN, autocommit=True)
+
+
+def _run_status(run_id) -> str:
+    with _db() as c:
+        return c.execute("SELECT status FROM rematch_run WHERE id = %s", (run_id,)).fetchone()[0]
+
+
+def _model_row(model_id) -> dict:
+    with _db() as c:
+        mname, ver, attrs, req, cmp_, auto, rev, prio, rules = c.execute(
+            "SELECT name, version, attributes, required, comparisons, auto_merge, review, source_priority, match_rules "
+            "FROM data_model WHERE id = %s", (model_id,)).fetchone()
+    return {"name": mname, "version": ver, "attributes": attrs, "required": req, "comparisons": cmp_, "autoMerge": auto,
+            "review": rev, "sourcePriority": prio, "match": rules or {}}
+
+
+def _version_domain(name: str, model: dict) -> Domain:
+    """The domain as a model version types it, the live one untouched (a draft may add attributes)."""
+    d = copy.deepcopy(D[name])
+    extend(d, attributes(d, model))
+    cfg = effective(d, model)
+    return typed_domain(d, cfg, cfg["attributes"])
+
+
+def _shadow_tables(s: SparkSession, n: str, fresh: bool) -> None:
+    props = PROPS.format(v=FORMAT_VERSION)
+    s.sql("CREATE NAMESPACE IF NOT EXISTS lake.rematch")
+    if fresh:
+        _drop_shadow(s, n)
+    s.sql(f"CREATE TABLE IF NOT EXISTS lake.rematch.{n}_xref (source_key STRING, cluster_id STRING, segment STRING) "
+          f"USING iceberg TBLPROPERTIES ({props})")
+    s.sql(f"CREATE TABLE IF NOT EXISTS lake.rematch.{n}_pairs (left_uid STRING, right_uid STRING, match_probability DOUBLE, "
+          f"match_weight DOUBLE, decision STRING) USING iceberg TBLPROPERTIES ({props})")
+
+
+def _drop_shadow(s: SparkSession, n: str) -> None:
+    for t in ("xref", "pairs"):
+        s.sql(f"DROP TABLE IF EXISTS lake.rematch.{n}_{t} PURGE")
+
+
+def _segments(staged: DataFrame, seg_col: str | None) -> dict[str, str]:
+    col = F.col(f"`{seg_col}`").cast("string") if seg_col and seg_col in staged.columns else F.lit("")
+    return {r.source_key: ("" if r.seg is None or not str(r.seg).strip() else str(r.seg))
+            for r in staged.select("source_key", col.alias("seg")).collect()}
+
+
+def _shadow_batch(s: SparkSession, d: Domain, keys: list[str], st: dict) -> None:
+    """Masters a batch of staged records into the shadow clusters: candidates are the staged records already placed,
+    scored by the version's rules, steward-rejected pairs left out, then clustered as the live stream does."""
+    n = d.name
+    placed = s.table(f"lake.rematch.{n}_xref").select("source_key")
+    gold = s.table(f"lake.staged.{n}").join(placed, "source_key", "left_semi").withColumn("master_id", F.col("source_key"))
+    new, golden, stops, est, _cols = _rules_candidates(s, d, keys, gold)
+    if est > MAX_PAIRS and len(keys) > 1:
+        half = len(keys) // 2
+        _shadow_batch(s, d, keys[:half], st)
+        _shadow_batch(s, d, keys[half:], st)
+        return
+    golden = golden.copy()
+    golden["uid"] = "g:" + golden["master_id"].astype(str)
+    new["uid"] = "n:" + new["source_key"]
+    rules = d.cfg["match"]["rules"]
+    types = {a["name"]: a["type"] for a in d.cfg.get("attributes") or []}
+    pairs = pd.DataFrame(columns=["uid_l", "uid_r", "match_probability", "match_weight"])
+    if len(new):
+        con = duckdb_connection()
+        try:
+            pairs = match_rules.score_domain(new, golden, rules, types, d.cfg["match"]["probability_two_random_records_match"],
+                                             d.cfg["match"]["review_threshold"], con, rules.get("segmentBy"), stops)
+        finally:
+            con.close()
+    pairs = rm.to_clusters(rm.drop_rejected(pairs, st["rejected"], st["live"]), st["cluster_of"])
+    assignment, decisions = cluster(list(new["uid"]), pairs, {}, d.cfg)
+    fresh: dict[str, str] = {}
+    rows = []
+    for uid, target in assignment.items():
+        if target.startswith("c:"):
+            if target not in fresh:
+                st["clusters"] += 1
+                fresh[target] = f"r{st['clusters']}"
+            cid = fresh[target]
+        else:
+            cid = target[2:]
+        st["cluster_of"][uid[2:]] = cid
+        rows.append((uid[2:], cid, st["segment"].get(uid[2:], "")))
+    if rows:
+        s.createDataFrame(rows, "source_key STRING, cluster_id STRING, segment STRING").writeTo(f"lake.rematch.{n}_xref").append()
+    kept = [(a, b, p, w, dec) for a, b, p, w, dec in decisions if dec != "distinct"]
+    if kept:
+        s.createDataFrame(kept, "left_uid STRING, right_uid STRING, match_probability DOUBLE, match_weight DOUBLE, decision STRING") \
+            .writeTo(f"lake.rematch.{n}_pairs").append()
+    st["left_out"] += sum(len(v) for v in stops.values())
+
+
+def rematch_preview(s: SparkSession, name: str, run_id, model_id) -> None:
+    t0 = time.monotonic()
+    with _db() as c:
+        c.execute("UPDATE rematch_run SET status = 'running', started_at = now() WHERE id = %s", (run_id,))
+    d = _version_domain(name, _model_row(model_id))
+    rules = d.cfg["match"].get("rules")
+    if not rules:
+        raise ValueError("the model version has no match roles")
+    _shadow_tables(s, name, fresh=True)
+    staged = s.table(f"lake.staged.{name}")
+    segment = _segments(staged, rules.get("segmentBy"))
+    xref = s.table(f"lake.golden.{name}_xref").collect()
+    live = {r.source_key: r.master_id for r in xref}
+    linked_by_steward = {r.master_id for r in xref if r.method == "steward"}
+    st = {"live": live, "segment": segment, "cluster_of": {}, "clusters": 0, "left_out": 0,
+          "rejected": rm.rejected_set((r.left_uid, r.right_uid) for r in s.table(f"lake.matched.{name}_pairs")
+                                      .where("status = 'rejected'").select("left_uid", "right_uid").collect())}
+    # a golden record a steward linked records into starts as one cluster: its records stay together
+    seeds = [(sk, "s:" + m, segment[sk]) for sk, m in live.items() if m in linked_by_steward and sk in segment]
+    if seeds:
+        s.createDataFrame(seeds, "source_key STRING, cluster_id STRING, segment STRING").writeTo(f"lake.rematch.{name}_xref").append()
+        st["cluster_of"].update({sk: c for sk, c, _ in seeds})
+    todo = sorted((k for k in segment if k not in st["cluster_of"]), key=lambda k: (segment[k], k))
+    with _db() as c:
+        c.execute("UPDATE rematch_run SET total_records = %s, done_records = %s WHERE id = %s", (len(segment), len(seeds), run_id))
+    for i in range(0, len(todo), REMATCH_BATCH):
+        if _run_status(run_id) == "cancel_requested":
+            _drop_shadow(s, name)
+            with _db() as c:
+                c.execute("UPDATE rematch_run SET status = 'cancelled', finished_at = now() WHERE id = %s", (run_id,))
+            print(f"repoio: {name} re-match preview cancelled", flush=True)
+            return
+        _shadow_batch(s, d, todo[i:i + REMATCH_BATCH], st)
+        with _db() as c:
+            c.execute("UPDATE rematch_run SET done_records = %s WHERE id = %s", (len(seeds) + min(i + REMATCH_BATCH, len(todo)), run_id))
+    order = {r.master_id: str(r.created_at) for r in s.table(f"lake.golden.{name}").select("master_id", "created_at").collect()}
+    _, summary = rm.plan(st["cluster_of"], live, order, segment)
+    summary["total"]["review"] = s.table(f"lake.rematch.{name}_pairs").where("decision = 'review'").count()
+    summary["leftOut"], summary["seconds"] = st["left_out"], round(time.monotonic() - t0)
+    with _db() as c:
+        c.execute("UPDATE rematch_run SET status = 'done', finished_at = now(), expires_at = now() + interval '7 days', "
+                  "summary = %s::jsonb WHERE id = %s", (json.dumps(summary), run_id))
+    t = summary["total"]
+    print(f"repoio: {name} re-match preview: {t['before']} golden records -> {t['after']}, {t['move']} records move, "
+          f"{t['retire']} retire, {summary['seconds']}s", flush=True)
+
+
+def rematch_apply(s: SparkSession, name: str, run_id, model_id) -> None:
+    with _db() as c:
+        published = c.execute("SELECT 1 FROM repository WHERE model_id = %s AND status = 'active'", (model_id,)).fetchone()
+        if not published or not setup(name):
+            raise ValueError("the previewed model version is not the published one")
+        c.execute("UPDATE rematch_run SET status = 'applying' WHERE id = %s", (run_id,))
+    d = model_domain(D[name], setup(name))
+    shadow = {r.source_key: r.cluster_id for r in s.table(f"lake.rematch.{name}_xref").collect()}
+    segment = {r.source_key: r.segment for r in s.table(f"lake.rematch.{name}_xref").select("source_key", "segment").collect()}
+    with GOLDEN_LOCK:
+        live = {r.source_key: r.master_id for r in s.table(f"lake.golden.{name}_xref").collect()}
+        order = {r.master_id: str(r.created_at) for r in s.table(f"lake.golden.{name}").select("master_id", "created_at").collect()}
+        target, summary = rm.plan(shadow, live, order, segment)
+        mx, fresh, t = _next_master(s, d), {}, now()
+        for sk, m in list(target.items()):
+            if m.startswith(rm.NEW):
+                if m not in fresh:
+                    mx += 1
+                    fresh[m] = f"{d.prefix}-{mx:06d}"
+                target[sk] = fresh[m]
+        links = [(sk, m, "rematch", t) for sk, m in target.items() if live.get(sk) != m]
+        if links:
+            s.createDataFrame(links, "source_key STRING, master_id STRING, method STRING, linked_at TIMESTAMP") \
+                .createOrReplaceTempView(f"xref_rm_{name}")
+            s.sql(f"MERGE INTO lake.golden.{name}_xref t USING xref_rm_{name} s ON t.source_key = s.source_key "
+                  "WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *")
+        before = {live[sk] for sk in shadow if sk in live}
+        retire = before - set(target.values())
+        touched = sorted({live[sk] for sk, _, _, _ in links if sk in live} | {m for _, m, _, _ in links})
+        for i in range(0, len(touched), 2000):
+            chunk = touched[i:i + 2000]
+            survive_masters(s, d, chunk, deactivate=retire & set(chunk))
+        # a retired golden record names where its records went
+        went: dict[str, set] = {}
+        for sk, m, _, _ in links:
+            if live.get(sk) in retire:
+                went.setdefault(live[sk], set()).add(m)
+        if went:
+            s.createDataFrame([(str(uuid.uuid4()), m, "records_moved_to", None, ", ".join(sorted(to)), None, d.cfg["version"], t)
+                               for m, to in went.items()], s.table(f"lake.golden.{name}_change_log").schema) \
+                .writeTo(f"lake.golden.{name}_change_log").append()
+        # the old configuration's open review pairs give way to the preview's, in live identifiers
+        s.sql(f"UPDATE lake.matched.{name}_pairs SET status = 'superseded', decided_at = current_timestamp() WHERE status = 'open'")
+        to_master = {c: target[sk] for sk, c in shadow.items()}
+        live_uid = lambda u: "g:" + to_master[u[2:]] if u.startswith("g:") and u[2:] in to_master else u  # noqa: E731
+        review = [(str(uuid.uuid4()), live_uid(r.left_uid), live_uid(r.right_uid), r.match_probability, r.match_weight, "review",
+                   d.cfg["match"]["model_version"], "open", t, None, None)
+                  for r in s.table(f"lake.rematch.{name}_pairs").where("decision = 'review'").collect()]
+        review = [r for r in review if r[1] != r[2]]
+        if review:
+            s.createDataFrame(review, s.table(f"lake.matched.{name}_pairs").schema).writeTo(f"lake.matched.{name}_pairs").append()
+    _drop_shadow(s, name)
+    applied = dict(summary["total"], applied=len(links))
+    with _db() as c:
+        c.execute("UPDATE rematch_run SET status = 'applied', applied_at = now(), "
+                  "summary = jsonb_set(coalesce(summary, '{}'::jsonb), '{applied}', %s::jsonb) WHERE id = %s",
+                  (json.dumps(applied), run_id))
+    print(f"repoio: {name} re-match applied: {len(links)} records moved, {len(retire)} golden records retired", flush=True)
+
+
+def rematch_tick(batch: DataFrame, _batch_id: int) -> None:
+    """Runs one queued preview or apply at a time; expires previews after 7 days with their shadow tables."""
+    if not DB_DSN:
+        return
+    s = batch.sparkSession
+    with _db() as c:
+        for (dom,) in c.execute("UPDATE rematch_run SET status = 'expired' WHERE status = 'done' AND expires_at < now() "
+                                "RETURNING domain").fetchall():
+            if dom in D:
+                _drop_shadow(s, dom)
+        row = c.execute("SELECT id, domain, model_id, status FROM rematch_run WHERE status IN ('queued', 'apply_requested') "
+                        "ORDER BY requested_at LIMIT 1").fetchone()
+    if not row or row[1] not in D:
+        return
+    run_id, name, model_id, status = row
+    try:
+        (rematch_preview if status == "queued" else rematch_apply)(s, name, run_id, model_id)
+    except Exception as e:  # noqa: BLE001 - recorded on the run for its owner; the stream carries on
+        print(f"repoio: {name} re-match {status} failed: {e}", flush=True)
+        with _db() as c:
+            c.execute("UPDATE rematch_run SET status = 'failed', finished_at = now(), error = %s WHERE id = %s",
+                      (str(e)[:2000], run_id))
+
+
 def main() -> None:
     s = SparkSession.builder.appName("repoio-mastering").getOrCreate()
     s.sparkContext.setLogLevel("WARN")
@@ -762,6 +998,16 @@ def main() -> None:
     s.readStream.format("rate").option("rowsPerSecond", 1).load().writeStream.foreachBatch(apply_steward_actions) \
         .queryName("steward-actions").option("checkpointLocation", f"{CHECKPOINTS}/steward") \
         .trigger(processingTime="20 seconds").start()
+    if DB_DSN:
+        try:  # a preview or apply cut by a restart is not resumed: its owner starts again
+            with _db() as c:
+                c.execute("UPDATE rematch_run SET status = 'failed', finished_at = now(), error = 'the stream restarted' "
+                          "WHERE status = ANY(%s)", (list(REMATCH_ACTIVE),))
+        except Exception as e:  # noqa: BLE001 - the control plane may be starting
+            print(f"repoio: re-match runs not checked: {e}", flush=True)
+    s.readStream.format("rate").option("rowsPerSecond", 1).load().writeStream.foreachBatch(rematch_tick) \
+        .queryName("rematch").option("checkpointLocation", f"{CHECKPOINTS}/rematch") \
+        .trigger(processingTime="30 seconds").start()
     supervise(s, names, trigger)
 
 

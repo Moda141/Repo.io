@@ -339,4 +339,28 @@ RULES_PAIR=$(sql "SELECT count(*) FROM lake.matched.customer_pairs WHERE model_v
 [ "$(master_of E2E-1006)" != "$(master_of E2E-1004)" ] || { echo "FAILED: E2E-1006 was merged across states"; exit 1; }
 echo "   ok: identifiers merged the school, the must-agree state kept the two bookshops apart"
 
+echo "22. Re-match with the rules model: a preview changes nothing live; applying gives the preview's counts"
+live_state() { sql "SELECT concat(CAST(count(*) AS varchar), '|', CAST(max(changed_at) AS varchar)) FROM lake.golden.customer" < /dev/null
+               sql "SELECT concat(CAST(count(*) AS varchar), '|', CAST(max(linked_at) AS varchar)) FROM lake.golden.customer_xref" < /dev/null; }
+BEFORE=$(live_state)
+json -X POST "$BASE/api/v1/models/$V2ID/rematch" | grep -q '"status":"queued"' || { echo "FAILED: starting the re-match preview"; exit 1; }
+run_is() { json "$BASE/api/v1/models/$V2ID/rematch" | grep -q "\"status\":\"$1\""; }
+run_failed() { json "$BASE/api/v1/models/$V2ID/rematch" | grep -q '"status":"failed"'; }
+preview_done() { run_failed || run_is done; }  # a failed run ends the wait; the check below prints it
+wait_for "the re-match preview finished" 900 preview_done
+run_is done || { echo "FAILED: the re-match preview"; json "$BASE/api/v1/models/$V2ID/rematch"; echo; $COMPOSE logs --tail 80 repoio-stream; exit 1; }
+[ "$(live_state)" = "$BEFORE" ] || { echo "FAILED: the preview changed the live golden tables"; echo "$BEFORE"; live_state; exit 1; }
+RUN=$(json "$BASE/api/v1/models/$V2ID/rematch")
+RUNID=$(echo "$RUN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+AFTER=$(echo "$RUN" | python3 -c 'import json,sys; r=json.load(sys.stdin); t=r["summary"]["total"]; assert r["canApply"], r; print(t["after"])')
+echo "   preview: $(echo "$RUN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["summary"]["total"])')"
+json -X POST "$BASE/api/v1/rematch/$RUNID/apply" | grep -q '"status":"apply_requested"' || { echo "FAILED: applying the re-match"; exit 1; }
+applied() { run_failed || run_is applied; }
+wait_for "the re-match applied" 600 applied
+run_is applied || { echo "FAILED: the re-match apply"; json "$BASE/api/v1/models/$V2ID/rematch"; echo; $COMPOSE logs --tail 80 repoio-stream; exit 1; }
+GOT=$(sql "SELECT count(DISTINCT x.master_id) FROM lake.golden.customer_xref x JOIN lake.staged.customer s ON s.source_key = x.source_key" < /dev/null)
+[ "$GOT" = "$AFTER" ] || { echo "FAILED: $GOT golden records after the apply, the preview said $AFTER"; exit 1; }
+[ "$(master_of E2E-1005)" = "$(master_of E2E-1003)" ] || { echo "FAILED: the apply split E2E-1005 from E2E-1003"; exit 1; }
+echo "   ok: applied, $GOT golden records as previewed"
+
 echo "trial e2e OK"
