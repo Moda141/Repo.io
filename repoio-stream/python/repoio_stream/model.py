@@ -173,7 +173,8 @@ def effective(d: Domain, model: dict) -> dict:
     cfg["match"]["review_threshold"] = float(model.get("review", cfg["match"]["review_threshold"]))
     cfg["match"]["model_version"] = f"{model['name']}-v{model['version']}"
     # the owner's match rules, when the model has them (openspec/changes/match-rules-in-model); none = this configuration
-    cfg["match"]["rules"] = model["match"] if (model.get("match") or {}).get("roles") else None
+    # the owner's roles and the weights training learned for them (openspec/changes/match-training)
+    cfg["match"]["rules"] = dict(model["match"], weights=model.get("weights") or {}) if (model.get("match") or {}).get("roles") else None
     cfg["version"] = f"{model['name']}-v{model['version']}"
     prio = {"steward": 0}
     for i, s in enumerate(model.get("sourcePriority") or [], start=1):

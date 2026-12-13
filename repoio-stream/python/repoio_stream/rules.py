@@ -164,31 +164,42 @@ def blocking_rules(p: Plan, cross: bool = False, blocked: tuple = ()) -> list:
     return rules
 
 
-def _exact(col: str, w) -> cl.CustomComparison:
+def learned(col: str, w, weights: dict | None):
+    """The m and u of a comparison's non-null levels: learned by training (openspec/changes/match-training) when it
+    holds as many levels as the comparison has, otherwise the starting weights."""
+    lv = ((weights or {}).get("comparisons") or {}).get(col)
+    if lv and len(lv) == len(w[0]) and all(x.get("m") is not None and x.get("u") is not None for x in lv):
+        return [x["m"] for x in lv], [x["u"] for x in lv]
+    return w
+
+
+def _exact(col: str, w, weights: dict | None = None) -> cl.CustomComparison:
+    w = learned(col, w, weights)
     return cl.CustomComparison(output_column_name=col, comparison_levels=[
         cll.NullLevel(col),
         cll.ExactMatchLevel(col).configure(m_probability=w[0][0], u_probability=w[1][0]),
         cll.ElseLevel().configure(m_probability=w[0][1], u_probability=w[1][1])])
 
 
-def _overlap(col: str, w) -> cl.CustomComparison:
+def _overlap(col: str, w, weights: dict | None = None) -> cl.CustomComparison:
+    w = learned(col, w, weights)
     return cl.CustomComparison(output_column_name=col, comparison_levels=[
         cll.CustomLevel(f"{col}_l IS NULL OR {col}_r IS NULL OR len({col}_l) = 0 OR len({col}_r) = 0").configure(is_null_level=True),
         cll.CustomLevel(f"len(list_intersect({col}_l, {col}_r)) > 0", "share a value").configure(m_probability=w[0][0], u_probability=w[1][0]),
         cll.ElseLevel().configure(m_probability=w[0][1], u_probability=w[1][1])])
 
 
-def _similar(col: str, w, thresholds=(0.92, 0.8)) -> cl.Comparison:
-    m, u = w
+def _similar(col: str, w, thresholds=(0.92, 0.8), weights: dict | None = None) -> cl.Comparison:
+    m, u = learned(col, w, weights)
     return cl.JaroWinklerAtThresholds(col, list(thresholds)).configure(m_probabilities=m, u_probabilities=u)
 
 
-def _text(attr: str, w) -> cl.CustomComparison:
+def _text(attr: str, w, weights: dict | None = None) -> cl.CustomComparison:
     """A similar-text attribute, compared on its normalised value: equal, one contains the other as whole words
     ("محمد محمود" in "محمد محمود محمد", as the C4C check's partial ratio), then Jaro-Winkler."""
     c = f"nm_{attr}"
     l, r = f"{c}_l", f"{c}_r"
-    m, u = w
+    m, u = learned(c, w, weights)
     lv = [cll.NullLevel(c),
           cll.ExactMatchLevel(c),
           cll.CustomLevel(f"contains(' ' || {l} || ' ', ' ' || {r} || ' ') OR contains(' ' || {r} || ' ', ' ' || {l} || ' ')", "one contains the other"),
@@ -198,25 +209,25 @@ def _text(attr: str, w) -> cl.CustomComparison:
     return cl.CustomComparison(output_column_name=c, comparison_levels=lv)
 
 
-def comparisons(p: Plan) -> list:
-    out = [_exact(a, W_ID) for a in p.identifiers]
+def comparisons(p: Plan, weights: dict | None = None) -> list:
+    out = [_exact(a, W_ID, weights) for a in p.identifiers]
     if p.phones:
-        out.append(_overlap(PHONES, W_ID))
-    out += [_text(a, W_SIMILAR) for a in p.similar]
+        out.append(_overlap(PHONES, W_ID, weights))
+    out += [_text(a, W_SIMILAR, weights) for a in p.similar]
     for attrs, w in ((p.agree, W_AGREE), (p.evidence, W_EVIDENCE)):
         for attr, compare in attrs:
             if compare == "overlap":
-                out.append(_overlap(f"ov_{attr}", w))
+                out.append(_overlap(f"ov_{attr}", w, weights))
             elif compare == "similar":
-                out.append(_similar(attr, W_EVIDENCE_SIMILAR, (0.9,)))
+                out.append(_similar(attr, W_EVIDENCE_SIMILAR, (0.9,), weights))
             else:
-                out.append(_exact(attr, w))
+                out.append(_exact(attr, w, weights))
     return out
 
 
-def settings(p: Plan, prior: float, link_type: str) -> SettingsCreator:
+def settings(p: Plan, prior: float, link_type: str, weights: dict | None = None) -> SettingsCreator:
     return SettingsCreator(link_type=link_type, unique_id_column_name="uid", probability_two_random_records_match=prior,
-                           comparisons=comparisons(p), blocking_rules_to_generate_predictions=blocking_rules(p),
+                           comparisons=comparisons(p, weights), blocking_rules_to_generate_predictions=blocking_rules(p),
                            retain_intermediate_calculation_columns=False)
 
 
@@ -258,7 +269,8 @@ def drop_stops(df: pd.DataFrame, stops: dict[str, set]) -> pd.DataFrame:
 
 
 def score(new: pd.DataFrame, golden: pd.DataFrame, p: Plan, prior: float, review: float, con,
-          segment_col: str | None = None, stops: dict[str, set] | None = None, cross: bool = False) -> pd.DataFrame:
+          segment_col: str | None = None, stops: dict[str, set] | None = None, cross: bool = False,
+          weights: dict | None = None) -> pd.DataFrame:
     """Pairs (uid_l, uid_r, match_probability, match_weight) of a batch against its candidate golden records and itself,
     by one plan's rules (cross: the identifier pass across segments). con: the DuckDB connection Splink runs in."""
     from splink import DuckDBAPI, Linker
@@ -277,7 +289,7 @@ def score(new: pd.DataFrame, golden: pd.DataFrame, p: Plan, prior: float, review
     cols = frame_columns(p) + [f"blk_{a}" for a in ids_blocked]
     tables = [t[[c for c in cols if c in t]] for t in tables]
     link_type = "link_and_dedupe" if len(tables) > 1 else "dedupe_only"
-    s = settings(p, prior, link_type)
+    s = settings(p, prior, link_type, weights)
     s.blocking_rules_to_generate_predictions = rules
     tag = uuid.uuid4().hex[:8]  # several passes share one DuckDB database; each registers its own tables
     linker = Linker(tables if len(tables) > 1 else tables[0], s, db_api=DuckDBAPI(con),
@@ -299,7 +311,10 @@ def cross_plan(p: Plan) -> Plan:
 def score_domain(new: pd.DataFrame, golden: pd.DataFrame, match: dict, types: dict[str, str], prior: float,
                  review: float, con, segment_col: str | None = None, stops: dict[str, set] | None = None) -> pd.DataFrame:
     """Every pair of a batch: within each segment by that segment's roles, then across segments on identifiers only.
-    A pair found twice keeps its highest probability."""
+    A pair found twice keeps its highest probability. Learned weights (match["weights"], match-training) replace the
+    starting ones, and their prior the configured one."""
+    weights = match.get("weights") or {}
+    prior = weights.get("prior") or prior
     seg = (lambda df: df[segment_col].map(lambda v: "" if _blank(v) else str(v))) if segment_col else (lambda df: pd.Series("", index=df.index))
     parts = []
     new_seg = seg(new) if not new.empty else pd.Series(dtype=str)
@@ -307,11 +322,11 @@ def score_domain(new: pd.DataFrame, golden: pd.DataFrame, match: dict, types: di
     for value in sorted(set(new_seg)):
         n = new[new_seg == value]
         g = golden[gold_seg == value] if not golden.empty else golden
-        parts.append(score(n, g, plan(match, types, value), prior, review, con, segment_col, stops))
+        parts.append(score(n, g, plan(match, types, value), prior, review, con, segment_col, stops, weights=weights))
     if segment_col:
         base = plan(match, types)
         if base.identifiers or base.phones:
-            parts.append(score(new, golden, cross_plan(base), prior, review, con, segment_col, stops, cross=True))
+            parts.append(score(new, golden, cross_plan(base), prior, review, con, segment_col, stops, cross=True, weights=weights))
     parts = [x for x in parts if not x.empty]
     if not parts:
         return pd.DataFrame(columns=["uid_l", "uid_r", "match_probability", "match_weight"])

@@ -819,6 +819,39 @@ paths:
               schema: {$ref: '#/components/schemas/RematchRun'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/models/{id}/train:
+    post:
+      tags: [modeling]
+      operationId: trainModel
+      description: >-
+        Learns the draft's match weights from its domain's staged records (openspec/changes/match-training): u from random
+        pairs, m by expectation maximisation blocked on the phones and on the whole name, and the prior; the stream saves
+        them on the draft and scores the stewards' decided pairs with them. One training per domain at a time.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '202':
+          description: Queued.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ModelTraining'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+    get:
+      tags: [modeling]
+      operationId: latestTraining
+      description: The model version's latest training.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: The training.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ModelTraining'}
+        '204': {description: Not trained yet.}
+        '404': {$ref: '#/components/responses/Problem'}
   /api/v1/models/{id}/publish:
     post:
       tags: [modeling]
@@ -1469,6 +1502,25 @@ components:
         appliedAt: {type: [string, "null"], format: date-time}
         expiresAt: {type: [string, "null"], format: date-time}
         canApply: {type: boolean, description: The preview is done, not expired, and made with the published version.}
+    ModelTraining:
+      type: object
+      description: Training a draft's match weights (openspec/changes/match-training).
+      properties:
+        id: {type: string, format: uuid}
+        domain: {type: string}
+        modelId: {type: string, format: uuid}
+        status: {type: string, enum: [queued, running, done, failed]}
+        requestedBy: {type: string}
+        requestedAt: {type: string, format: date-time}
+        startedAt: {type: [string, "null"], format: date-time}
+        finishedAt: {type: [string, "null"], format: date-time}
+        records: {type: [integer, "null"], description: Staged records the weights were learned on.}
+        result:
+          type: [object, "null"]
+          description: >-
+            weights (prior; per comparison its levels with label, m, u and weight = log2 m/u), quality (pairs,
+            confirmed, precision and recall at the auto-merge and review thresholds), notes and seconds.
+        error: {type: [string, "null"]}
     MatchProfile:
       type: object
       properties:

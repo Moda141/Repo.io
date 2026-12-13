@@ -62,6 +62,44 @@ class RematchTest {
     assertThat(steward.post("/api/v1/rematch/" + second + "/apply", null).body().path("code").asText()).isEqualTo("not_published");
   }
 
+  @Test
+  void aDraftIsTrainedOnceAtATimeAndItsWeightsGoWhenItsRolesChange() throws Exception {
+    int port = APP.getLocalPort();
+    Http steward = Fixtures.user(port, "STEWARD");
+    String repoId = steward.post("/api/v1/repositories", Map.of("name", "stores-t", "domain", "vendor")).body().path("id").asText();
+    String modelId = steward.post("/api/v1/models", Map.of("repositoryId", repoId, "name", "Vendors")).body().path("id").asText();
+    steward.put("/api/v1/models/" + modelId, Map.of("attributes", List.of(attr("vendor_name", "name"), attr("tax_no", "code"))));
+    assertThat(steward.post("/api/v1/models/" + modelId + "/train", null).body().path("code").asText()).isEqualTo("no_match_rules");
+    Map<String, Object> roles = Map.of("roles", Map.of("vendor_name", Map.of("role", "similar"), "tax_no", Map.of("role", "identifier")));
+    steward.put("/api/v1/models/" + modelId, Map.of("match", roles));
+    assertThat(steward.get("/api/v1/models/" + modelId + "/train").status()).isEqualTo(204);
+    Http.Res t = steward.post("/api/v1/models/" + modelId + "/train", null);
+    assertThat(t.status()).as(t.body().toString()).isEqualTo(202);
+    assertThat(t.body().path("status").asText()).isEqualTo("queued");
+    assertThat(steward.post("/api/v1/models/" + modelId + "/train", null).status()).isEqualTo(409);
+
+    // the stream saves the weights; an edit that keeps roles and attribute types keeps them, a role change clears them
+    sql("UPDATE model_training SET status = 'done' WHERE model_id = '" + modelId + "'");
+    sql("UPDATE data_model SET match_weights = '{\"prior\": 0.001}' WHERE id = '" + modelId + "'");
+    steward.put("/api/v1/models/" + modelId, Map.of("description", "the vendors", "match", roles));
+    assertThat(weights(modelId)).contains("prior");
+    steward.put("/api/v1/models/" + modelId, Map.of("match", Map.of("roles", Map.of("vendor_name", Map.of("role", "similar")))));
+    assertThat(weights(modelId)).isEqualTo("{}");
+
+    // a published version is not trained: its weights are those it was published with
+    steward.put("/api/v1/models/" + modelId, Map.of("match", roles));
+    assertThat(steward.post("/api/v1/models/" + modelId + "/publish", null).status()).isEqualTo(200);
+    assertThat(steward.post("/api/v1/models/" + modelId + "/train", null).body().path("code").asText()).isEqualTo("not_draft");
+  }
+
+  private static String weights(String modelId) throws Exception {
+    try (Connection c = DriverManager.getConnection(URL, TestDb.PG.getUsername(), TestDb.PG.getPassword());
+        Statement s = c.createStatement(); var rs = s.executeQuery("SELECT match_weights::text FROM data_model WHERE id = '" + modelId + "'")) {
+      rs.next();
+      return rs.getString(1).replace(" ", "");
+    }
+  }
+
   private static void sql(String q) throws Exception {
     try (Connection c = DriverManager.getConnection(URL, TestDb.PG.getUsername(), TestDb.PG.getPassword());
         Statement s = c.createStatement()) {

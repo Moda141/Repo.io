@@ -145,7 +145,7 @@ this._show();
 		_showRules: function (m) {
 			var that = this, vm = this.viewModel(), mt = m.match || (m.match = {}), attrs = m.attributes || [], segs = mt.segments || {},
 				prev = vm.getProperty("/mr/rr") || {};
-			if (this._rrModel !== m.key) { this._rrScope = ""; this._rrModel = m.key; prev = {}; this._rmLoad(m); }
+			if (this._rrModel !== m.key) { this._rrScope = ""; this._rrModel = m.key; prev = {}; this._rmLoad(m); this._trLoad(m); }
 			if (this._rrScope && !segs[this._rrScope]) { this._rrScope = ""; }
 			var scope = this._rrScope, own = scope ? (segs[scope] || {}).roles : null, roles = own && Object.keys(own).length ? own : mt.roles || {};
 			vm.setProperty("/mr/rr", {
@@ -243,7 +243,72 @@ this._show();
 						function (e) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
 				} });
 		},
-		onExit: function () { clearTimeout(this._rmTimer); },
+		/* ---------- training (openspec/changes/match-training) ----------
+		   The stream learns the draft's weights from its data and measures them on the stewards' decisions. */
+		_trLoad: function (m) {
+			var that = this;
+			clearTimeout(this._trTimer);
+			this._trShow(null);
+			if (!m || !m.apiId) { return; }
+			var key = m.key;
+			this._live().then(function (Live) { return Live.training(m.apiId); }).then(function (t) {
+				if (that._sel === key) { that._trShow(t); }
+			}, function () { /* no training to show */ });
+		},
+		_trLevel: function (label) {
+			var l = String(label || "");
+			if (/^Exact match/i.test(l)) { return this.text("mr.tr.lv.exact"); }
+			if (/share a value/i.test(l)) { return this.text("mr.tr.lv.share"); }
+			if (/contains the other/i.test(l)) { return this.text("mr.tr.lv.contains"); }
+			var jw = /Jaro-Winkler.*>=\s*([0-9.]+)/i.exec(l);
+			if (jw) { return this.text("mr.tr.lv.similar", [jw[1]]); }
+			if (/All other/i.test(l)) { return this.text("mr.tr.lv.else"); }
+			return l;
+		},
+		_trShow: function (t) {
+			var that = this, vm = this.viewModel(), m = this._model() || {}, st = t ? t.status : "", busy = st === "queued" || st === "running",
+				res = (t && t.result) || {}, w = res.weights || {}, q = res.quality || {}, labels = {},
+				num = function (x, d) { return x === null || x === undefined ? "—" : Number(x).toFixed(d); },
+				pct = function (x) { return x === null || x === undefined ? that.text("mr.tr.na") : (100 * x).toFixed(1) + "%"; };
+			(m.attributes || []).forEach(function (a) { labels[a.name] = that._attrLabel(a); });
+			var attrOf = function (col) {
+				if (col === "blk_phones") { return that.text("mr.rr.phones"); }
+				var a = col.replace(/^(nm_|ov_)/, "");
+				return labels[a] || a;
+			};
+			var levels = [];
+			Object.keys(w.comparisons || {}).forEach(function (col) {
+				(w.comparisons[col] || []).forEach(function (lv, i) {
+					levels.push({ attr: i === 0 ? attrOf(col) : "", label: that._trLevel(lv.label), weight: num(lv.weight, 2),
+						state: lv.weight > 0 ? "Success" : lv.weight < 0 ? "Error" : "None", m: num(lv.m, 4), u: num(lv.u, 5) });
+				});
+			});
+			vm.setProperty("/mr/tr", {
+				has: !!t, busy: busy,
+				canStart: !!m.apiId && !busy && Object.keys((m.match || {}).roles || {}).length > 0 && (m.apiStatus === "draft" || !!m.dirty),
+				statusText: !t ? this.text(m.apiStatus === "draft" || m.dirty ? "mr.tr.none" : "mr.tr.needDraft")
+					: this.text("mr.tr.st." + st, [this._int(t.records || 0), this._int(res.seconds || 0), t.requestedBy]),
+				statusType: st === "failed" ? "Error" : st === "done" ? "Success" : "Information",
+				error: (t && t.error) || "",
+				quality: q.pairs ? [
+					{ label: this.text("mr.tr.atAuto", [q.autoMerge.threshold]), p: pct(q.autoMerge.precision), r: pct(q.autoMerge.recall) },
+					{ label: this.text("mr.tr.atReview", [q.review.threshold]), p: pct(q.review.precision), r: pct(q.review.recall) }] : [],
+				qualityNote: q.pairs ? this.text("mr.tr.measured", [this._int(q.pairs), this._int(q.confirmed)]) : "",
+				levels: levels
+			});
+			if (st === "done" && !q.pairs) { vm.setProperty("/mr/tr/statusText", vm.getProperty("/mr/tr/statusText") + " " + this.text("mr.tr.noDecisions")); }
+			clearTimeout(this._trTimer);
+			if (busy) { this._trTimer = setTimeout(function () { that._trLoad(that._model()); }, 10000); }
+		},
+		onTrStart: function () {
+			var that = this;
+			this._rrSaved().then(function (m) {
+				return that._live().then(function (Live) { return Live.trainingStart(m.apiId); });
+			}).then(function (t) { that._trShow(t); MessageToast.show(that.text("mr.tr.started")); },
+				function (e) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
+		},
+		onTrRefresh: function () { this._trLoad(this._model()); },
+		onExit: function () { clearTimeout(this._rmTimer); clearTimeout(this._trTimer); },
 		_rrSimilar: function (mt, attr) {
 			var is = function (roles) { return ((roles || {})[attr] || {}).role === "similar"; };
 			return is(mt.roles) || Object.keys(mt.segments || {}).some(function (v) { return is((mt.segments[v] || {}).roles); });

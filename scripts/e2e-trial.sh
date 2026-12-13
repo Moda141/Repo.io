@@ -363,4 +363,23 @@ GOT=$(sql "SELECT count(DISTINCT x.master_id) FROM lake.golden.customer_xref x J
 [ "$(master_of E2E-1005)" = "$(master_of E2E-1003)" ] || { echo "FAILED: the apply split E2E-1005 from E2E-1003"; exit 1; }
 echo "   ok: applied, $GOT golden records as previewed"
 
+echo "23. Training a draft's match weights from the data (openspec/changes/match-training)"
+V3ID=$(json "$BASE/api/v1/models/$V2ID" | python3 -c '
+import json, sys
+m = json.load(sys.stdin)
+print(json.dumps({"repositoryId": m["repositoryId"], "name": "Customers trained", "attributes": m["attributes"],
+                  "sourcePriority": m["sourcePriority"], "match": m["match"]}))' | json -X POST "$BASE/api/v1/models" -d @- \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+json -X POST "$BASE/api/v1/models/$V3ID/train" | grep -q '"status":"queued"' || { echo "FAILED: starting the training"; exit 1; }
+trained() { json "$BASE/api/v1/models/$V3ID/train" | grep -q '"status":"\(done\|failed\)"'; }
+wait_for "the training finished" 600 trained
+json "$BASE/api/v1/models/$V3ID/train" | python3 -c '
+import json, sys
+t = json.load(sys.stdin)
+assert t["status"] == "done", t
+w, q = t["result"]["weights"], t["result"]["quality"]
+assert w["comparisons"] and all(lv["m"] is not None and lv["u"] is not None for c in w["comparisons"].values() for lv in c), w
+print("   ok: weights for", ", ".join(sorted(w["comparisons"])), "on", t["records"], "records; decided pairs measured:", q.get("pairs"))
+' || { echo "FAILED: the training"; json "$BASE/api/v1/models/$V3ID/train"; echo; $COMPOSE logs --tail 80 repoio-stream; exit 1; }
+
 echo "trial e2e OK"

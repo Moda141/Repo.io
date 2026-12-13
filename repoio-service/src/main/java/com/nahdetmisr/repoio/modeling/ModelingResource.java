@@ -85,6 +85,9 @@ public class ModelingResource {
   /** filled: share of the profiled records with a value; mappedTo: "repository.attribute" of deployed flows. */
   public record SourceColumn(String field, String sample, Double filled, List<String> mappedTo, String sensitivity) {}
 
+  /** An attribute list as the names and types matching reads (a SQL function applied to a jsonb array). */
+  private static final String TYPED = "repoio_typed_attributes";
+
   private static final int PROFILE = 1000;
   private static final int SAMPLE = 25;
 
@@ -313,7 +316,11 @@ public class ModelingResource {
       List<Catalogue.AttributeDef> attrs = in.attributes() == null ? m.attributes() : definitions(m.domain(), in.attributes());
       h.createUpdate("UPDATE data_model SET name = :n, name_ar = :na, description = :desc, attributes = CAST(:a AS jsonb), "
           + "required = CAST(:req AS jsonb), comparisons = CAST(:c AS jsonb), auto_merge = :am, review = :rv, "
-          + "source_priority = CAST(:sp AS jsonb), match_rules = CAST(:mr AS jsonb), updated_at = now() WHERE id = :id")
+          + "source_priority = CAST(:sp AS jsonb), match_rules = CAST(:mr AS jsonb), "
+          // learned weights belong to the roles and attributes they were trained on (openspec/changes/match-training)
+          // (names and types: an edited label or sensitivity keeps them)
+          + "match_weights = CASE WHEN match_rules = CAST(:mr AS jsonb) AND " + TYPED + "(attributes) = " + TYPED + "(CAST(:a AS jsonb)) "
+          + "THEN match_weights ELSE '{}'::jsonb END, updated_at = now() WHERE id = :id")
           .bind("id", id).bind("n", in.name() == null ? m.name() : text(in.name(), "Name the model."))
           .bind("na", in.nameAr() == null ? m.nameAr() : blank(in.nameAr()))
           .bind("desc", in.description() == null ? m.description() : blank(in.description())).bind("a", json(attrs))

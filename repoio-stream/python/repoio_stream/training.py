@@ -1,0 +1,118 @@
+"""Learning a model version's match weights from its data (openspec/changes/match-training).
+
+Splink estimates, for each comparison of the owner's roles, how often two different records agree by chance (u, from
+random pairs) and how often one customer is recorded alike (m, by expectation maximisation blocked once on the phones
+and once on the whole normalised name, so each comparison is learned in a session that does not block on it). The
+result is saved on the draft and replaces the starting weights wherever the comparison is used. Precision and recall
+are measured on the pairs stewards decided.
+"""
+from __future__ import annotations
+
+import math
+import uuid
+
+import pandas as pd
+
+from . import rules as R
+
+BK_PHONE, BK_NAME = "bk_phone", "bk_name"
+
+
+def _training_frame(records: pd.DataFrame, p: R.Plan, max_block: int) -> pd.DataFrame:
+    """The comparison columns, plus the two EM blocking keys: the first phone and the whole normalised name, each left
+    out when shared by more than max_block records (the guard the stream uses)."""
+    k = R.keys(records.reset_index(drop=True), p, None)
+    if "uid" not in k:
+        k["uid"] = [f"t:{i}" for i in range(len(k))]
+    cols = [c for c in R.frame_columns(p) if c in k]
+    out = k[cols].copy()
+    out[BK_PHONE] = k[R.PHONES].map(lambda v: v[0] if isinstance(v, list) and v else None) if R.PHONES in k else None
+    name = p.similar[0] if p.similar else None
+    out[BK_NAME] = k[f"nm_{name}"] if name and f"nm_{name}" in k else None
+    for c in (BK_PHONE, BK_NAME):
+        n = out[c].map(out[c].value_counts())
+        out.loc[n > max_block, c] = None
+    return out
+
+
+def _deterministic(p: R.Plan) -> list[str]:
+    rules = [f"l.{a} = r.{a}" for a in p.identifiers]
+    if p.phones:
+        rules.append(f"l.{BK_PHONE} = r.{BK_PHONE}")
+    return rules
+
+
+def _weights(model: dict, prior: float) -> dict:
+    """m and u of each comparison's non-null levels, in level order, from Splink's saved model."""
+    out = {}
+    for c in model["comparisons"]:
+        levels = [lv for lv in c["comparison_levels"] if not lv.get("is_null_level")]
+        out[c["output_column_name"]] = [
+            {"label": lv.get("label_for_charts") or "", "m": lv.get("m_probability"), "u": lv.get("u_probability"),
+             "weight": _log2(lv.get("m_probability"), lv.get("u_probability"))} for lv in levels]
+    return {"prior": prior, "comparisons": out}
+
+
+def _log2(m, u):
+    if not m or not u:
+        return None
+    return round(math.log2(m / u), 3)
+
+
+def train(records: pd.DataFrame, match: dict, types: dict[str, str], prior: float, con, max_block: int = 500,
+          max_pairs: float = 5e6) -> tuple[dict, list[str]]:
+    """Learns the weights of the model's roles on a sample of its records. Returns (weights, notes)."""
+    from splink import DuckDBAPI, Linker
+    p = R.plan(match, types)
+    frame = _training_frame(records, p, max_block)
+    s = R.settings(p, prior, "dedupe_only")
+    linker = Linker(frame, s, db_api=DuckDBAPI(con), input_table_aliases=f"train_{uuid.uuid4().hex[:8]}")
+    notes = []
+    det = _deterministic(p)
+    if det:
+        try:
+            linker.training.estimate_probability_two_random_records_match(det, recall=0.8)
+        except Exception as e:  # noqa: BLE001 - no deterministic match in the sample: the configured prior stays
+            notes.append(f"prior kept ({type(e).__name__})")
+    linker.training.estimate_u_using_random_sampling(max_pairs=max_pairs)
+    sessions = []
+    # each session fixes the comparison it blocks on (Splink reads the columns of the rule) and learns the others
+    if p.phones and frame[BK_PHONE].notna().any():
+        sessions.append(f"l.{BK_PHONE} = r.{BK_PHONE} AND len(list_intersect(l.{R.PHONES}, r.{R.PHONES})) > 0")
+    if p.similar and frame[BK_NAME].notna().any():
+        name = f"nm_{p.similar[0]}"
+        sessions.append(f"l.{BK_NAME} = r.{BK_NAME} AND l.{name} = r.{name}")
+    for rule in sessions:
+        try:
+            linker.training.estimate_parameters_using_expectation_maximisation(rule, fix_probability_two_random_records_match=True)
+        except Exception as e:  # noqa: BLE001 - too few pairs in a block to learn from: the starting m stays
+            notes.append(f"EM on {rule.split(' ')[0]} skipped ({type(e).__name__})")
+    model = linker.misc.save_model_to_json()
+    return _weights(model, model.get("probability_two_random_records_match") or prior), notes
+
+
+def evaluate(labelled: list[tuple[dict, dict, bool]], match: dict, types: dict[str, str], weights: dict, prior: float,
+             con, auto: float, review: float) -> dict:
+    """Precision and recall of the weights on the stewards' decisions: (left record, right record, confirmed)."""
+    if not labelled:
+        return {"pairs": 0}
+    from splink import DuckDBAPI, Linker
+    p = R.plan(match, types)
+    rows = []
+    for i, (a, b, _ok) in enumerate(labelled):
+        rows += [dict(a, uid=f"{i}:l", pid=str(i)), dict(b, uid=f"{i}:r", pid=str(i))]
+    frame = R.keys(pd.DataFrame(rows), p, None)
+    frame = frame[[c for c in R.frame_columns(p) + ["pid"] if c in frame]]
+    s = R.settings(p, weights.get("prior") or prior, "dedupe_only", weights)
+    s.blocking_rules_to_generate_predictions = ["l.pid = r.pid"]
+    linker = Linker(frame, s, db_api=DuckDBAPI(con), input_table_aliases=f"eval_{uuid.uuid4().hex[:8]}")
+    pred = linker.inference.predict().as_pandas_dataframe()
+    prob = {str(r.uid_l).split(":")[0]: float(r.match_probability) for r in pred.itertuples()}
+    out = {"pairs": len(labelled), "confirmed": sum(1 for *_, ok in labelled if ok)}
+    for name, t in (("autoMerge", auto), ("review", review)):
+        found = [prob.get(str(i), 0.0) >= t for i in range(len(labelled))]
+        tp = sum(1 for f, (*_, ok) in zip(found, labelled) if f and ok)
+        pos = sum(found)
+        out[name] = {"threshold": t, "precision": round(tp / pos, 4) if pos else None,
+                     "recall": round(tp / out["confirmed"], 4) if out["confirmed"] else None}
+    return out

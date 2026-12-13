@@ -11,6 +11,7 @@ marks them Deployed. One writer per golden table (ADR-0020): only this job write
 from __future__ import annotations
 
 import json
+import math
 import os
 import copy
 import threading
@@ -626,11 +627,12 @@ def read_setup() -> dict[str, dict]:
             out[dom] = {"cfg": None, "flows": {}, "stamp": None}
         rows = conn.execute(
             "SELECT r.domain, m.name, m.version, m.attributes, m.required, m.comparisons, m.auto_merge, m.review, "
-            "m.source_priority, m.published_at, m.match_rules FROM repository r JOIN data_model m ON m.id = r.model_id "
+            "m.source_priority, m.published_at, m.match_rules, m.match_weights FROM repository r JOIN data_model m ON m.id = r.model_id "
             "WHERE m.status = 'published' AND r.status = 'active'").fetchall()
-        for dom, mname, ver, attrs, req, cmp_, auto, rev, prio, pub, rules in rows:
+        for dom, mname, ver, attrs, req, cmp_, auto, rev, prio, pub, rules, weights in rows:
             out[dom]["model"] = {"name": mname, "version": ver, "attributes": attrs, "required": req, "comparisons": cmp_,
-                                 "autoMerge": auto, "review": rev, "sourcePriority": prio, "match": rules or {}}
+                                 "autoMerge": auto, "review": rev, "sourcePriority": prio, "match": rules or {},
+                                 "weights": weights or {}}
             out[dom]["stamp"] = [str(pub)]
         for dom, src, key, mapping, filters, dep in conn.execute(
                 "SELECT f.domain, f.source_system, f.key_field, f.mapping, f.filters, f.deployed_at FROM sync_flow f "
@@ -771,11 +773,11 @@ def _run_status(run_id) -> str:
 
 def _model_row(model_id) -> dict:
     with _db() as c:
-        mname, ver, attrs, req, cmp_, auto, rev, prio, rules = c.execute(
-            "SELECT name, version, attributes, required, comparisons, auto_merge, review, source_priority, match_rules "
-            "FROM data_model WHERE id = %s", (model_id,)).fetchone()
+        mname, ver, attrs, req, cmp_, auto, rev, prio, rules, weights = c.execute(
+            "SELECT name, version, attributes, required, comparisons, auto_merge, review, source_priority, match_rules, "
+            "match_weights FROM data_model WHERE id = %s", (model_id,)).fetchone()
     return {"name": mname, "version": ver, "attributes": attrs, "required": req, "comparisons": cmp_, "autoMerge": auto,
-            "review": rev, "sourcePriority": prio, "match": rules or {}}
+            "review": rev, "sourcePriority": prio, "match": rules or {}, "weights": weights or {}}
 
 
 def _version_domain(name: str, model: dict) -> Domain:
@@ -965,6 +967,76 @@ def rematch_apply(s: SparkSession, name: str, run_id, model_id) -> None:
     print(f"repoio: {name} re-match applied: {len(links)} records moved, {len(retire)} golden records retired", flush=True)
 
 
+# ---------------------------------------------------------------- training (openspec/changes/match-training)
+TRAIN_RECORDS = int(ENV("REPOIO_TRAIN_RECORDS", "300000"))
+
+
+def _labelled(s: SparkSession, name: str, cols: list[str], limit: int = 2000) -> list[tuple[dict, dict, bool]]:
+    """The pairs stewards decided, as (left record, right record, confirmed); a golden side is one of its records."""
+    pairs = s.table(f"lake.matched.{name}_pairs").where("status IN ('confirmed', 'rejected')") \
+        .select("left_uid", "right_uid", "status").limit(limit).collect()
+    if not pairs:
+        return []
+    masters = {u[2:] for p in pairs for u in (p.left_uid, p.right_uid) if u.startswith("g:")}
+    first: dict[str, str] = {}
+    if masters:
+        for r in s.table(f"lake.golden.{name}_xref").where(F.col("master_id").isin(sorted(masters))) \
+                .select("master_id", "source_key").orderBy("source_key").collect():
+            first.setdefault(r.master_id, r.source_key)
+    sk = lambda u: first.get(u[2:]) if u.startswith("g:") else u[2:]  # noqa: E731
+    keys = sorted({k for p in pairs for k in (sk(p.left_uid), sk(p.right_uid)) if k})
+    rec = {r["source_key"]: r for r in s.table(f"lake.staged.{name}").where(F.col("source_key").isin(keys))
+           .select("source_key", *cols).toPandas().to_dict("records")}
+    out = []
+    for p in pairs:
+        a, b = rec.get(sk(p.left_uid) or ""), rec.get(sk(p.right_uid) or "")
+        if a is not None and b is not None and a["source_key"] != b["source_key"]:
+            out.append((a, b, p.status == "confirmed"))
+    return out
+
+
+def training_run(s: SparkSession, name: str, run_id, model_id) -> None:
+    from .training import evaluate, train
+    t0 = time.monotonic()
+    with _db() as c:
+        c.execute("UPDATE model_training SET status = 'running', started_at = now() WHERE id = %s", (run_id,))
+    model = _model_row(model_id)
+    d = _version_domain(name, model)
+    rules = d.cfg["match"].get("rules")
+    if not rules:
+        raise ValueError("the model version has no match roles")
+    types = {a["name"]: a["type"] for a in d.cfg.get("attributes") or []}
+    staged = s.table(f"lake.staged.{name}")
+    cols = [c for c in match_rules.rule_columns(rules, types) if c in staged.columns]
+    total = staged.count()
+    if not total:
+        raise ValueError("nothing is staged yet: load a source first")
+    # records sharing a phone (or a name, without one) are drawn together, so true matches stay in the sample
+    p = match_rules.plan(rules, types)
+    first_phone = next((a for a in p.phones if a in staged.columns), None)
+    key = F.coalesce(*([F.col(f"`{first_phone}`")] if first_phone else []), F.col("name_norm"), F.col("source_key"))
+    pct = min(100, math.ceil(100 * TRAIN_RECORDS / total))
+    sample = staged.where(F.pmod(F.hash(key), F.lit(100)) < pct).select(*cols).toPandas()
+    prior, m = d.cfg["match"]["probability_two_random_records_match"], d.cfg["match"]
+    con = duckdb_connection()
+    try:
+        weights, notes = train(sample, rules, types, prior, con, MAX_BLOCK)
+        quality = evaluate(_labelled(s, name, cols), rules, types, weights, prior, con, m["auto_merge_threshold"], m["review_threshold"])
+    finally:
+        con.close()
+    result = {"weights": weights, "quality": quality, "notes": notes, "seconds": round(time.monotonic() - t0), "sampled": pct}
+    with _db() as c:
+        # saved only on the draft and only if its roles are still those it was trained on
+        saved = c.execute("UPDATE data_model SET match_weights = %s::jsonb WHERE id = %s AND status = 'draft' AND match_rules = %s::jsonb",
+                          (json.dumps(weights), model_id, json.dumps(model["match"]))).rowcount
+        if not saved:
+            result["notes"].append("not saved: the draft was published or its roles changed while training")
+        c.execute("UPDATE model_training SET status = 'done', finished_at = now(), records = %s, result = %s::jsonb WHERE id = %s",
+                  (len(sample), json.dumps(result), run_id))
+    print(f"repoio: {name} match weights learned on {len(sample)} records in {result['seconds']}s; "
+          f"{quality.get('pairs', 0)} decided pairs measured", flush=True)
+
+
 def rematch_tick(batch: DataFrame, _batch_id: int) -> None:
     """Runs one queued preview or apply at a time; expires previews after 7 days with their shadow tables."""
     if not DB_DSN:
@@ -975,8 +1047,19 @@ def rematch_tick(batch: DataFrame, _batch_id: int) -> None:
                                 "RETURNING domain").fetchall():
             if dom in D:
                 _drop_shadow(s, dom)
+        train_row = c.execute("SELECT id, domain, model_id FROM model_training WHERE status = 'queued' "
+                              "ORDER BY requested_at LIMIT 1").fetchone()
         row = c.execute("SELECT id, domain, model_id, status FROM rematch_run WHERE status IN ('queued', 'apply_requested') "
                         "ORDER BY requested_at LIMIT 1").fetchone()
+    if train_row and train_row[1] in D:
+        try:
+            training_run(s, train_row[1], train_row[0], train_row[2])
+        except Exception as e:  # noqa: BLE001 - recorded on the run for its owner; the stream carries on
+            print(f"repoio: {train_row[1]} training failed: {e}", flush=True)
+            with _db() as c:
+                c.execute("UPDATE model_training SET status = 'failed', finished_at = now(), error = %s WHERE id = %s",
+                          (str(e)[:2000], train_row[0]))
+        return
     if not row or row[1] not in D:
         return
     run_id, name, model_id, status = row
@@ -1005,6 +1088,8 @@ def main() -> None:
             with _db() as c:
                 c.execute("UPDATE rematch_run SET status = 'failed', finished_at = now(), error = 'the stream restarted' "
                           "WHERE status = ANY(%s)", (list(REMATCH_ACTIVE),))
+                c.execute("UPDATE model_training SET status = 'failed', finished_at = now(), error = 'the stream restarted' "
+                          "WHERE status = 'running'")
         except Exception as e:  # noqa: BLE001 - the control plane may be starting
             print(f"repoio: re-match runs not checked: {e}", flush=True)
     s.readStream.format("rate").option("rowsPerSecond", 1).load().writeStream.foreachBatch(rematch_tick) \
