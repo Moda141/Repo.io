@@ -273,6 +273,16 @@ Expectations), Splink match, survivorship.
       ≤ 2 min, micro-batch ≤ 30 s p95, form duplicate check ≤ 1 s p95,
       full re-match of 1 M ≤ 1 h) — targets confirmed with the business
       owner; a missed target comes with a measured cause and a fix plan.
+- [ ] **Re-match at production volume (Mohamed, 2026-12-13):** production
+      must be fast on millions of customers, products and vendors. Measured
+      on the trial VM (one VM shared with the console): 880,710 customers in
+      8,936 s, then 6,594 s once block keys were kept in memory — over the
+      1 h target. Next, in order: staged records read once per preview (not
+      twice per batch), pairs per batch in the progress line; the heavy jobs
+      (preview, training) on their own CPU and memory budget so the console
+      stays fast; in production (M6) on workers apart from the service and
+      console, scaled by volume, with the target measured per domain at
+      several millions of records.
 - [ ] **Decision optimisation (ADR-0013):** model scores calibrated on the
       labelled pairs; cost-based threshold suggestion per segment (costs
       and capacity from the business owner); blocking rule set chosen by
