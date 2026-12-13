@@ -1,6 +1,6 @@
 # Change: rematch-with-model
 
-Author: Mohamed · Status: **proposed 2026-12-13** · Follows: `match-rules-in-model` · Milestone: M3
+Author: Mohamed · Status: **approved 2026-12-13** · Follows: `match-rules-in-model` · Milestone: M3
 
 ## Why
 
@@ -60,6 +60,6 @@ by hand and without losing what stewards decided.
   reported.
 - Screens in RTL and LTR.
 
-## Decisions to confirm
-1. Apply by the model owner now, a 1-level approval once system approval workflows exist (proposed).
-2. Shadow results kept 7 days (proposed).
+## Decisions (Mohamed, 2026-12-13)
+1. Apply by the model owner now; a 1-level approval once system approval workflows exist.
+2. Shadow results kept 7 days.

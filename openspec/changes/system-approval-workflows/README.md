@@ -48,6 +48,32 @@ cannot be edited, and sends each approval to the reviewer set on the object itse
 | Data-quality rules | the repository | active in the stream |
 | Relationship types | the relationship catalog | usable in the Relationship builder |
 | Workflow definitions (user-made) | the workflow's domain | published |
+| Record attachments — images and documents on a customer, product, vendor or employee record: add, replace, remove | the repository | attached to the golden record (a removed one is kept in history, never deleted) |
+| Access to restricted data — a time-limited request to see a repository's restricted attributes and attachments | the repository (its data owner) | opened for the approved time, then closed on its own |
+
+### 4. Record attachments (added 2026-12-13)
+
+- Images and documents (a national ID image, a contract, a product photo) belong to a golden record of any of the four
+  domains. Files live in the object store (SeaweedFS on the trial VM, Azure Blob in production) under a random key —
+  never in Postgres or in Iceberg rows; the control plane keeps their metadata (record, type, name, size, checksum,
+  sensitivity, status, version).
+- The document type comes from a reference list (ADR-0015 §1d); the repository's owners mark which types are
+  restricted (a national ID image is), and a restricted attachment is masked like a restricted attribute (ADR-0022).
+- Add, replace and remove go through the system workflow: the file is held as pending until approved; a rejected one is
+  deleted with its comment kept; a removed one stays in the record's history, readable by those with access.
+- Limits: allowed types (images, PDF), size per the platform setting (10 MB proposed, as ADR-0003), a malware scan
+  before review; files are served through the service with the caller's permissions, never by a public link.
+
+### 5. Access to restricted data (added 2026-12-13)
+
+- A user without access to a repository's restricted attributes asks for it from the masked value: which repository,
+  the attributes (or all restricted ones, attachments included), a reason, and the time needed.
+- The repository's data owner approves or rejects; the requester never approves their own request. Approved access
+  opens for the approved time (24 hours by default; the admin sets the maximum), then closes on its own; the owner or
+  an admin can close it earlier.
+- While open, the values are unmasked on the server for that user only (ADR-0022); every view of a restricted value
+  is audited with the request it was opened under.
+- AI agents never get this: MCP responses keep tokens for personal data whatever the user's access (ADR-0025).
 
 ## Out of scope
 
@@ -60,9 +86,15 @@ data or to C4C / ERP.
 - A submitted model version creates an Inbox task and an e-mail for the repository's reviewer; approving publishes it,
   rejecting keeps it a draft with the comment; the submitter cannot approve; all of it audited.
 - With no reviewer set, the admins receive the task.
+- An attachment added to a customer is pending until approved, then shown on the golden record; a restricted one is
+  masked for users without access.
+- A restricted-access request, once approved, unmasks the values for that user only and closes on its own at the end
+  of its time; each view is in the audit trail.
 
 ## Decisions (Mohamed, 2026-12-12)
 
 1. One reviewer per kind of change, except model versions: two levels (model reviewer, then second approver).
+3. (2026-12-13) Two kinds added: record attachments (images and documents on customer, product, vendor and employee
+   records) and time-limited access to restricted data.
 2. The list of kinds is confirmed. There is no separate glossary (ADR-0023, amended 2026-12-12): definitions are
    approved with the model version and with the ontology.
