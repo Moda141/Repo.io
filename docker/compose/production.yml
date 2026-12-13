@@ -431,6 +431,9 @@ services:
         condition: service_started
     restart: unless-stopped
     cpus: ${REPOIO_STREAM_CPUS:-3}
+    # mastering, re-match previews and training give way to the console, the service and Trino when they need the CPU
+    # (a relative weight: idle, the stream still uses all its cores; the others keep Docker's default 1024)
+    cpu_shares: ${REPOIO_STREAM_CPU_SHARES:-256}
     mem_limit: ${REPOIO_STREAM_MEMORY:-14g}
     memswap_limit: ${REPOIO_STREAM_MEMORY:-14g}
     logging:
@@ -469,6 +472,7 @@ services:
         condition: service_completed_successfully
       openbao-init:
         condition: service_healthy
+    cpu_shares: ${REPOIO_AIRFLOW_CPU_SHARES:-512}  # background loads give way to the console (see repoio-stream)
     restart: unless-stopped
     logging:
       driver: json-file

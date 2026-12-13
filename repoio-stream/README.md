@@ -45,6 +45,9 @@ cd repoio-stream && PYTHONPATH=python pytest -q python/tests   # unit tests (nee
 | `REPOIO_ICEBERG_FORMAT_VERSION` | table format | `3` |
 | `REPOIO_SPARK_CORES`, `REPOIO_SPARK_MEMORY`, `REPOIO_MAX_OFFSETS`, `REPOIO_TRIGGER` | sizing | 2, 1536m, 20000, 10 s |
 | `REPOIO_STREAM_CPUS` (production compose) | CPU limit of the container | 3 |
+| `REPOIO_STREAM_CPU_SHARES` (production compose) | CPU priority when contended: the stream gives way to the console, service and Trino (1024) | 256 |
+| `REPOIO_REMATCH_BATCH`, `REPOIO_REMATCH_IN_MEMORY` | re-match preview: records per batch; up to this many staged records are read once and kept in memory, beyond they are read per batch | 20000, 2000000 |
+| `REPOIO_TRAIN_RECORDS` | training sample (drawn by phone, so true matches stay together) | 300000 |
 | `REPOIO_STREAM_MEMORY` (production compose) | memory ceiling of the container, no swap; reaching it restarts the stream alone, which goes on from its checkpoints (openspec/changes/stream-memory-limit) | 14g |
 | `REPOIO_MATCH_MAX_BLOCK`, `REPOIO_MATCH_MAX_PAIRS` | a blocking value shared by more records is not used to pair them; a batch with more possible pairs is mastered in halves (openspec/changes/match-block-limits) | 500, 2000000 |
 | `REPOIO_MATCH_MEMORY`, `REPOIO_MATCH_THREADS`, `REPOIO_MATCH_TEMP_DIR`, `REPOIO_MATCH_MAX_SPILL` | Splink's DuckDB per batch: memory before it spills, threads, spill directory (cleared at start), most it may spill | 3GB, `REPOIO_SPARK_CORES`, `/var/lib/repoio-stream/duckdb-tmp`, 10GB |

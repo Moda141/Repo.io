@@ -812,10 +812,16 @@ def _segments(staged: DataFrame, seg_col: str | None) -> dict[str, str]:
             for r in staged.select("source_key", col.alias("seg")).collect()}
 
 
-def _rows(s: SparkSession, n: str, keys: list[str], cols: list[str]) -> pd.DataFrame:
-    """Staged records by source key (a semi-join on a small frame, not a literal list)."""
+REMATCH_IN_MEMORY = int(ENV("REPOIO_REMATCH_IN_MEMORY", "2000000"))
+
+
+def _rows(s: SparkSession, n: str, keys: list[str], cols: list[str], table: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Staged records by source key: from the preview's copy in memory when it has one (read once, so the preview
+    does not read the lake twice per batch beside the console's queries), otherwise a semi-join on a small frame."""
     if not keys:
         return pd.DataFrame(columns=["source_key", *cols])
+    if table is not None:
+        return table.loc[table.index.intersection(keys)].reset_index(drop=True)
     want = s.createDataFrame([(k,) for k in keys], "source_key STRING")
     return s.table(f"lake.staged.{n}").join(F.broadcast(want), "source_key", "left_semi").select("source_key", *cols).toPandas()
 
@@ -834,7 +840,7 @@ def _shadow_batch(s: SparkSession, d: Domain, keys: list[str], st: dict) -> None
     n = d.name
     rules = d.cfg["match"]["rules"]
     types = {a["name"]: a["type"] for a in d.cfg.get("attributes") or []}
-    new = _rows(s, n, keys, st["cols"])
+    new = _rows(s, n, keys, st["cols"], st.get("table"))
     rk = match_rules.record_keys(new, rules, types)
     counts: dict[tuple, int] = {}
     for ks in rk.values():
@@ -855,7 +861,10 @@ def _shadow_batch(s: SparkSession, d: Domain, keys: list[str], st: dict) -> None
         _shadow_batch(s, d, keys[:half], st)
         _shadow_batch(s, d, keys[half:], st)
         return
-    golden = _rows(s, n, sorted(cand), st["cols"])
+    st["pairs"] = st.get("pairs", 0) + est
+    t_read = time.monotonic()
+    golden = _rows(s, n, sorted(cand), st["cols"], st.get("table"))
+    st["read_s"] = st.get("read_s", 0.0) + time.monotonic() - t_read
     golden["master_id"] = golden["source_key"]
     golden["uid"] = "g:" + golden["source_key"].astype(str)
     golden = golden.drop(columns="source_key")
@@ -911,6 +920,8 @@ def rematch_preview(s: SparkSession, name: str, run_id, model_id) -> None:
           "cols": [c for c in match_rules.rule_columns(rules, types) if c in staged.columns],
           "rejected": rm.rejected_set((r.left_uid, r.right_uid) for r in s.table(f"lake.matched.{name}_pairs")
                                       .where("status = 'rejected'").select("left_uid", "right_uid").collect())}
+    if len(segment) <= REMATCH_IN_MEMORY:  # read once; beyond, each batch reads its records (production runs elsewhere)
+        st["table"] = staged.select("source_key", *st["cols"]).toPandas().set_index("source_key", drop=False)
     # a golden record a steward linked records into starts as one cluster: its records stay together
     seeds = [(sk, "s:" + m, segment[sk]) for sk, m in live.items() if m in linked_by_steward and sk in segment]
     if seeds:
@@ -918,7 +929,7 @@ def rematch_preview(s: SparkSession, name: str, run_id, model_id) -> None:
         st["cluster_of"].update({sk: c for sk, c, _ in seeds})
         seed_keys = [sk for sk, _, _ in seeds]
         for i in range(0, len(seed_keys), REMATCH_BATCH):  # steward-linked records are candidates from the start
-            _index(st, match_rules.record_keys(_rows(s, name, seed_keys[i:i + REMATCH_BATCH], st["cols"]), rules, types))
+            _index(st, match_rules.record_keys(_rows(s, name, seed_keys[i:i + REMATCH_BATCH], st["cols"], st.get("table")), rules, types))
     todo = sorted((k for k in segment if k not in st["cluster_of"]), key=lambda k: (segment[k], k))
     with _db() as c:
         c.execute("UPDATE rematch_run SET total_records = %s, done_records = %s WHERE id = %s", (len(segment), len(seeds), run_id))
@@ -932,9 +943,12 @@ def rematch_preview(s: SparkSession, name: str, run_id, model_id) -> None:
         _shadow_batch(s, d, todo[i:i + REMATCH_BATCH], st)
         if (i // REMATCH_BATCH) % 10 == 9:
             print(f"repoio: {name} re-match preview at {len(seeds) + i + REMATCH_BATCH} of {len(segment)} records, "
-                  f"{time.monotonic() - t0:.0f}s", flush=True)
+                  f"{time.monotonic() - t0:.0f}s, ~{st.get('pairs', 0)} pairs, {st.get('read_s', 0):.0f}s reading candidates, "
+                  f"in memory: {'table' in st}", flush=True)
         with _db() as c:
             c.execute("UPDATE rematch_run SET done_records = %s WHERE id = %s", (len(seeds) + min(i + REMATCH_BATCH, len(todo)), run_id))
+    st.pop("table", None)
+    st["index"].clear()
     order = {r.master_id: str(r.created_at) for r in s.table(f"lake.golden.{name}").select("master_id", "created_at").collect()}
     _, summary = rm.plan(st["cluster_of"], live, order, segment)
     summary["total"]["review"] = s.table(f"lake.rematch.{name}_pairs").where("decision = 'review'").count()
