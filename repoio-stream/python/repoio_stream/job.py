@@ -799,7 +799,9 @@ def _shadow_tables(s: SparkSession, n: str, fresh: bool) -> None:
 
 def _drop_shadow(s: SparkSession, n: str) -> None:
     for t in ("xref", "pairs"):
-        s.sql(f"DROP TABLE IF EXISTS lake.rematch.{n}_{t} PURGE")
+        # no PURGE: Spark would sign the file deletes after the catalog dropped the table, and the REST signer refuses;
+        # the catalog removes a dropped table's files itself
+        s.sql(f"DROP TABLE IF EXISTS lake.rematch.{n}_{t}")
 
 
 def _segments(staged: DataFrame, seg_col: str | None) -> dict[str, str]:
