@@ -555,18 +555,31 @@ sap.ui.define([
 			this.getOwnerComponent().getRouter().navTo("openRequests", { "?query": { tab: "waiting" } });
 		},
 		/* The inbox count: requests waiting for my decision (GET /api/v1/changeRequests?waitingForMe=true). */
-		/* The loading indicator on the page area while a page opens (switching from one record to the next included) and
-		   while a change is saved; after 250 ms so a quick load does not flash. */
+		/* The loading indicator on the page area, on every page: from the click until the page is drawn and its own reads
+		   have answered (switching from one record to the next included), and while a change is saved. The browser is
+		   busy building a page, so a timer could not show it: it is shown at once on navigation, and only reads and
+		   writes outside a navigation wait 250 ms so a quick save does not flash. */
 		_pageBusy: function () {
-			var pc = this.byId("pageContainer"), opening = false, R = this.getOwnerComponent().getRouter(), timer = null;
+			var pc = this.byId("pageContainer"), opening = false, R = this.getOwnerComponent().getRouter(), late = null;
 			if (!pc) { return; }
-			pc.setBusyIndicatorDelay(250);
-			var show = function () { pc.setBusy(opening || Api.busy.count() > 0); };
-			Api.busy.on(function () { clearTimeout(timer); timer = setTimeout(show, 0); });
+			pc.setBusyIndicatorDelay(0);
+			var frames = function (fn) { requestAnimationFrame(function () { requestAnimationFrame(fn); }); };
+			var show = function () {
+				var on = opening || Api.busy.count() > 0;
+				if (on && !pc.getBusy()) {
+					if (opening) { pc.setBusy(true); return; }
+					clearTimeout(late);
+					late = setTimeout(function () { pc.setBusy(opening || Api.busy.count() > 0); }, 250);
+				} else if (!on) {
+					clearTimeout(late);
+					pc.setBusy(false);
+				}
+			};
+			Api.busy.on(function () { setTimeout(show, 0); });
 			R.attachBeforeRouteMatched(function () { Api.busy.window(1500); opening = true; show(); });
 			R.attachRouteMatched(function () {
-				// the page's own reads start in its route handler: the indicator stays until they answer
-				setTimeout(function () { opening = false; show(); }, 50);
+				// the page's own reads start in its route handler; it is done once drawn and they have answered
+				frames(function () { opening = false; show(); });
 			});
 		},
 		_inbox: function () {
