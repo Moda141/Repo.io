@@ -103,7 +103,7 @@ public class GoldenRecordResource {
     }
     List<String> quality = new ArrayList<>(query.applied(c, "quality"));
     quality.add("qualityKnown");
-    c.card("byQuality", "CASE WHEN quality_score >= 0.9 THEN 'high' WHEN quality_score >= 0.8 THEN 'mid' ELSE 'low' END", List.of(),
+    c.card("byQuality", "CASE WHEN quality_score >= 90 THEN 'high' WHEN quality_score >= 80 THEN 'mid' ELSE 'low' END", List.of(),
         quality, 3);
     c.count("tabTotal", query.applied(c, "tab"));
     if (!query.open.isEmpty()) {
@@ -217,8 +217,8 @@ public class GoldenRecordResource {
             List.copyOf(source)));
       }
       if (quality != null && !quality.isBlank()) {
-        out.add(new Part("quality", "high".equals(quality) ? "quality_score >= 0.9" : "mid".equals(quality)
-            ? "quality_score >= 0.8 AND quality_score < 0.9" : "quality_score < 0.8", List.of()));
+        out.add(new Part("quality", "high".equals(quality) ? "quality_score >= 90" : "mid".equals(quality)
+            ? "quality_score >= 80 AND quality_score < 90" : "quality_score < 80", List.of()));
       }
       for (String e : eq) {
         int i = e.indexOf('=');

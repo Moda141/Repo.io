@@ -11,7 +11,7 @@
     "parent":{"$ref":"../type/reference.json"},
     "children":{"type":"array","items":{"$ref":"../type/reference.json"}},
     "status":{"type":"string","enum":["Draft","Active","Pending approval","Deactivated","Absent"],"description":"Absent: no source holds the record any more (left out of a replace upload); kept, never deleted."},
-    "qualityScore":{"type":"number"},
+    "qualityScore":{"type":"number","minimum":0,"maximum":100,"description":"Share of the data quality checks the record passes, in percent (0-100)."},
     "rating":{"$ref":"../type/recordRating.json"},
     "image":{"$ref":"../type/recordImage.json"},
     "attributes":{"type":"array","items":{"type":"object"}},
