@@ -99,11 +99,12 @@ sap.ui.define([
 		fireHashChanged: function (sNew, sOld) {
 			var that = this, m = OPAQUE.exec(sNew || ""), oldI = internal(sOld) || "",
 				fire = function (h) {
-					// the loading indicator is drawn first, then the page is built: a page built in one go would block the
-					// browser before it could draw anything (console-read-path)
+					// the loading indicator is drawn first, then the page is built as an ordinary task: one frame for the
+					// indicator, and the build keeps its small steps (built inside a frame callback it was one long block
+					// that the UI budget refused, S9)
 					if (beforeOpen) { beforeOpen(); }
 					requestAnimationFrame(function () {
-						requestAnimationFrame(function () { HashChanger.prototype.fireHashChanged.call(that, h, oldI); });
+						setTimeout(function () { HashChanger.prototype.fireHashChanged.call(that, h, oldI); }, 0);
 					});
 				};
 			if (m) {
