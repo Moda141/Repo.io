@@ -48,6 +48,24 @@ The milestones below say what done means; this is the order the work goes in aft
    default workflow per governed change (model, match rules, ontology, reference lists …), approval sent to the
    reviewer set on the object, in the Inbox and by e-mail.
 
+**Where the order stands (2026-12-14):** in step 1 the deploy runs from CI and the console stays on HTTPS after a
+deploy (`REPOIO_DEFAULT_SNI`); no closure is recorded for the ~121k raw customers missing from staged or the one
+staged record missing from golden, so those are checked first. Step 2 is built through the stream (rules in the model,
+Models & rules screen, re-match preview/apply, training from steward decisions); what is left of it is the trial on the
+VM customers: train the customers draft, preview with the learned weights, review the sample pairs with a steward,
+publish and apply. The order resumes on 2026-12-15 (Mohamed): the two open step 1 checks, then that trial, then step 3.1 and
+onward.
+
+**Deferred until after the working order (decided 2026-12-14, Mohamed):** work started out of order stays where it
+is and resumes only after the last step above; new ideas that come up go to the end of this list, not into the order.
+- `console-read-path` steps 3–4 (summary table for the list and stats; CI check on 500k records).
+- `opaque-console-links` §3 (personal data out of API query strings).
+- `scale-to-millions` (targets to confirm; block-key table, distributed bulk matching, per-domain benchmarks).
+- The CI screen-timing check measured three times, taking the fastest (it failed on runner noise on 2026-12-14).
+- A display-size setting in the console (100 / 90 / 80 %): app-side zoom misplaces popups and chart hover, so for now
+  browser zoom is the way; building it means fixing each chart and drag control.
+- Keep or remove the per-segment thresholds panel ("not saved yet") on the Segments tab.
+
 Decided 2026-12-12 (Mohamed): the whole end-to-end cycle (ingest → match → golden → requests and workflows →
 write-back to C4C) is built and tried on the current trial VM, customers first. Notifications go to the console only
 for now; e-mail comes later. Production then takes **every domain** (the cycle having been tried end to end).
