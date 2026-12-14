@@ -56,6 +56,12 @@ configs:
 
       s3.aws-secret-key=${REPOIO_S3_SECRET_KEY:?set REPOIO_S3_SECRET_KEY in the env file}
 
+      fs.cache.enabled=true
+
+      fs.cache.directories=/data/trino/cache
+
+      fs.cache.max-sizes=${REPOIO_TRINO_CACHE_SIZE:-10GB}
+
       '
   caddyfile:
     content: "{\n\tdefault_sni {$$REPOIO_DEFAULT_SNI}\n}\n{$$REPOIO_SITE} {\n\t{$$REPOIO_TLS}\n\tencode zstd gzip\n\theader\

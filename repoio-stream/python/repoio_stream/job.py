@@ -32,6 +32,7 @@ from .model import attributes, effective, extend, passes, to_record
 from .model import model_domain as typed_domain
 from .model import names as attribute_names
 from .maintenance import calls as maintenance_calls
+from .maintenance import layout_calls
 from .maintenance import due as maintenance_due
 from .maintenance import retain_until
 from .maintenance import tables as maintained_tables
@@ -680,6 +681,11 @@ def _count(s: SparkSession, table: str, meta: str) -> int:
     return s.sql(f"SELECT count(*) AS n FROM lake.{table}.{meta}").collect()[0].n
 
 
+def _prop(s: SparkSession, table: str, key: str) -> str | None:
+    rows = [r for r in s.sql(f"SHOW TBLPROPERTIES lake.{table}").collect() if r[0] == key]
+    return rows[0][1] if rows else None
+
+
 def maintain(s: SparkSession, name: str) -> None:
     """Compacts the domain's tables and expires old snapshots (openspec/changes/table-maintenance), holding both locks
     so no micro-batch commits meanwhile (the same order as a reprocess: raw, then golden)."""
@@ -689,6 +695,13 @@ def maintain(s: SparkSession, name: str) -> None:
         for t in maintained_tables(name):
             try:
                 f0, s0 = _count(s, t, "files"), _count(s, t, "snapshots")
+                laid = layout_calls(t, _prop(s, t, "repoio.layout"))
+                if laid:  # once per table: sorted for its lookups, small files, bloom filters (console-read-path)
+                    t1 = time.monotonic()
+                    for sql in laid:
+                        s.sql(sql).collect()
+                    print(f"repoio: maintenance {t} laid out for lookups in {time.monotonic() - t1:.0f}s", flush=True)
+                    f0 = _count(s, t, "files")
                 for sql in maintenance_calls(t, f0, min_files, until):
                     s.sql(sql).collect()
                 f1, s1 = _count(s, t, "files"), _count(s, t, "snapshots")

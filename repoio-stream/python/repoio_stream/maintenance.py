@@ -18,11 +18,53 @@ def retain_until(now: datetime, hours: float) -> str:
     return t.strftime("%Y-%m-%d %H:%M:%S") + "Z"
 
 
+# How each table is read by the console (openspec/changes/console-read-path): sorted by its lookup column, small files
+# and row groups and a bloom filter on it, so Trino finds one record by reading one row group, not a whole file.
+LAYOUT_VERSION = "1"
+_PROPS = {"write.target-file-size-bytes": "33554432", "write.parquet.row-group-size-bytes": "4194304"}
+
+
+def layout(table: str) -> tuple[list[str], list[str]] | None:
+    """(sort columns, bloom filter columns) of a table the console looks records up in, or None."""
+    ns, _, t = table.partition(".")
+    if ns == "golden" and t.endswith("_change_log"):
+        return ["master_id", "changed_at"], ["master_id"]
+    if ns == "golden" and t.endswith("_xref"):
+        return ["master_id"], ["master_id", "source_key"]
+    if ns == "golden":
+        return ["master_id"], ["master_id"]
+    if ns == "staged":
+        return ["source_key"], ["source_key"]
+    return None
+
+
+def layout_calls(table: str, current: str | None, catalog: str = "lake") -> list[str]:
+    """The statements that lay a table out for its lookups, once (current: its repoio.layout property)."""
+    lay = layout(table)
+    if not lay or current == LAYOUT_VERSION:
+        return []
+    sort, bloom = lay
+    props = dict(_PROPS)
+    props.update({f"write.parquet.bloom-filter-enabled.column.{c}": "true" for c in bloom})
+    t = f"{catalog}.{table}"
+    pairs = ", ".join("'%s'='%s'" % kv for kv in props.items())
+    return [
+        f"ALTER TABLE {t} SET TBLPROPERTIES ({pairs})",
+        f"ALTER TABLE {t} WRITE ORDERED BY {', '.join(sort)}",
+        # the files written before the layout: rewritten once, sorted, in the new size
+        f"CALL {catalog}.system.rewrite_data_files(table => '{table}', strategy => 'sort', "
+        "options => map('rewrite-all', 'true'))",
+        f"ALTER TABLE {t} SET TBLPROPERTIES ('repoio.layout'='{LAYOUT_VERSION}')",
+    ]
+
+
 def calls(table: str, files: int, min_files: int, until: str, catalog: str = "lake") -> list[str]:
-    """The procedure calls for one table: compaction (and its manifests) only past min_files, snapshot expiry always."""
+    """The procedure calls for one table: compaction (and its manifests) only past min_files, snapshot expiry always.
+    A table laid out for lookups is compacted sorted, so it stays laid out."""
     out = []
     if files > min_files:
-        out.append(f"CALL {catalog}.system.rewrite_data_files(table => '{table}', "
+        strategy = "strategy => 'sort', " if layout(table) else ""
+        out.append(f"CALL {catalog}.system.rewrite_data_files(table => '{table}', {strategy}"
                    "options => map('min-input-files', '2', 'delete-file-threshold', '1'))")
     out.append(f"CALL {catalog}.system.expire_snapshots(table => '{table}', older_than => TIMESTAMP '{until}', "
                "retain_last => 5)")

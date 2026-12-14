@@ -32,3 +32,22 @@ def test_first_run_after_the_delay_then_every_interval():
     assert due(None, 100 + 300, 100, 60, 5)
     assert not due(1000, 1000 + 3599, 0, 60, 5)
     assert due(1000, 1000 + 3600, 0, 60, 5)
+
+
+def test_lookup_tables_are_laid_out_once_and_compacted_sorted():
+    """openspec/changes/console-read-path: golden by master ID, staged by source key; small files, bloom filters."""
+    from repoio_stream.maintenance import LAYOUT_VERSION, calls, layout, layout_calls
+    assert layout("golden.customer") == (["master_id"], ["master_id"])
+    assert layout("golden.customer_xref")[0] == ["master_id"]
+    assert layout("golden.customer_change_log")[0] == ["master_id", "changed_at"]
+    assert layout("staged.customer") == (["source_key"], ["source_key"])
+    assert layout("raw.customer") is None and layout("matched.customer_pairs") is None
+    sql = layout_calls("golden.customer", None)
+    assert "WRITE ORDERED BY master_id" in sql[1]
+    assert "bloom-filter-enabled.column.master_id'='true'" in sql[0] and "'write.target-file-size-bytes'='33554432'" in sql[0]
+    assert "strategy => 'sort'" in sql[2] and "rewrite-all" in sql[2]
+    assert f"'repoio.layout'='{LAYOUT_VERSION}'" in sql[3]
+    assert layout_calls("golden.customer", LAYOUT_VERSION) == []
+    assert layout_calls("raw.customer", None) == []
+    assert "strategy => 'sort'" in calls("golden.customer", 30, 20, "2026-01-01 00:00:00Z")[0]
+    assert "strategy" not in calls("raw.customer", 30, 20, "2026-01-01 00:00:00Z")[0]

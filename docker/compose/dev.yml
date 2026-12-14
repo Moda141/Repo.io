@@ -29,6 +29,8 @@ configs:
          "region": "us-east-1", "path-style-access": true, "flavor": "s3-compat", "sts-enabled": false},
        "storage-credential": {"type": "s3", "credential-type": "access-key",
          "aws-access-key-id": "${REPOIO_S3_ACCESS_KEY:-repoio-local}", "aws-secret-access-key": "${REPOIO_S3_SECRET_KEY:-repoio-local-secret}"}}
+  # fs.cache.*: data files read once are read from local disk next time, not object storage
+  # (openspec/changes/console-read-path); under Trino's own data directory, lost with the container as a cache may be
   trino-lake:
     content: |
       connector.name=iceberg
@@ -43,6 +45,9 @@ configs:
       s3.path-style-access=true
       s3.aws-access-key=${REPOIO_S3_ACCESS_KEY:-repoio-local}
       s3.aws-secret-key=${REPOIO_S3_SECRET_KEY:-repoio-local-secret}
+      fs.cache.enabled=true
+      fs.cache.directories=/data/trino/cache
+      fs.cache.max-sizes=${REPOIO_TRINO_CACHE_SIZE:-10GB}
 
 services:
   postgres:

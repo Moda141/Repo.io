@@ -322,8 +322,18 @@ public class GoldenRecordResource {
     if (!d.masterId().matcher(masterId).matches()) {
       throw ProblemException.badRequest("master_id_format", "A " + d.name() + " masterId looks like " + d.example() + ".");
     }
-    ArrayNode rows = store.query(json(d), "SELECT " + cols(d, "") + ", " + SYSTEM_COLS + " FROM golden." + d.name()
+    // the record, its sources and its changes are independent reads: side by side (console-read-path)
+    var rowsF = store.async(json(d), "SELECT " + cols(d, "") + ", " + SYSTEM_COLS + " FROM golden." + d.name()
         + " WHERE master_id = ?", masterId);
+    var sourcesF = store.async(json(d), "SELECT s.source_key, s.source_system, s.source_id, CAST(s.received_at AS varchar) AS received_at, "
+            + cols(d, "s.").replace("s.master_id, ", "") + ", s.quality_score, "
+            + "json_format(CAST(s.dq_failures AS JSON)) AS dq_failures, x.method "
+            + "FROM golden." + d.name() + "_xref x JOIN staged." + d.name() + " s ON s.source_key = x.source_key "
+            + "WHERE x.master_id = ? ORDER BY s.received_at DESC", masterId);
+    var changesF = store.async("SELECT change_id, field, old_value, new_value, source_key, rule_version, "
+            + "CAST(changed_at AS varchar) AS changed_at FROM golden." + d.name() + "_change_log WHERE master_id = ? "
+            + "ORDER BY changed_at DESC LIMIT 500", masterId);
+    ArrayNode rows = GoldenStore.get(rowsF);
     if (rows.isEmpty()) {
       throw ProblemException.notFound("No such golden record.");
     }
@@ -331,17 +341,9 @@ public class GoldenRecordResource {
     ObjectNode out = M.createObjectNode();
     out.set("record", record(d, (ObjectNode) rows.get(0), me));
     ArrayNode sources = out.putArray("sources");
-    store.query(json(d), "SELECT s.source_key, s.source_system, s.source_id, CAST(s.received_at AS varchar) AS received_at, "
-            + cols(d, "s.").replace("s.master_id, ", "") + ", s.quality_score, "
-            + "json_format(CAST(s.dq_failures AS JSON)) AS dq_failures, x.method "
-            + "FROM golden." + d.name() + "_xref x JOIN staged." + d.name() + " s ON s.source_key = x.source_key "
-            + "WHERE x.master_id = ? ORDER BY s.received_at DESC", masterId)
-        .forEach(r -> sources.add(record(d, (ObjectNode) r, me)));
+    GoldenStore.get(sourcesF).forEach(r -> sources.add(record(d, (ObjectNode) r, me)));
     ArrayNode changes = out.putArray("changes");
-    store.query("SELECT change_id, field, old_value, new_value, source_key, rule_version, "
-            + "CAST(changed_at AS varchar) AS changed_at FROM golden." + d.name() + "_change_log WHERE master_id = ? "
-            + "ORDER BY changed_at DESC LIMIT 500", masterId)
-        .forEach(r -> changes.add(maskChange(d, camel((ObjectNode) r), me)));
+    GoldenStore.get(changesF).forEach(r -> changes.add(maskChange(d, camel((ObjectNode) r), me)));
     return out;
   }
 
