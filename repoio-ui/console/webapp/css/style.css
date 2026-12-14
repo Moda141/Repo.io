@@ -2321,3 +2321,7 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioRrStrip { max-width: 64rem; }
 .repoioRmProgress { max-width: 40rem; margin: 0.5rem 1.25rem; }
 .repoioRmBar { margin-top: 1.5rem; }
+
+/* A dynamic page keeps the room of its scroll bar whether the bar shows or not: otherwise the bar appearing narrows the
+   page, the filter bar wraps to one more line, the page changes height, the bar goes away and the page swings for ever */
+.sapFDynamicPageContentWrapper { scrollbar-gutter: stable; }
