@@ -94,7 +94,9 @@ S["edge"] = {
     "depends_on": ["repoio-console"],
     "ports": ["80:80", "443:443"],
     "environment": {"REPOIO_SITE": "${REPOIO_SITE:?set REPOIO_SITE: a DNS name for a Let's Encrypt certificate, or :443}",
-                    "REPOIO_TLS": "${REPOIO_TLS:-}"},
+                    "REPOIO_TLS": "${REPOIO_TLS:-}",
+                    # the certificate for a browser that sends no server name (a site opened by its IP address)
+                    "REPOIO_DEFAULT_SNI": "${REPOIO_DEFAULT_SNI:-localhost}"},
     "command": ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"],
     "configs": [{"source": "caddyfile", "target": "/etc/caddy/Caddyfile"}],
     "volumes": ["caddydata:/data", "caddyconfig:/config"],
@@ -160,6 +162,11 @@ done
 
 doc["services"] = S
 doc.setdefault("configs", {})["caddyfile"] = {"content": (
+    # a browser opening the site by its IP sends no server name: Caddy answers with this one's certificate, instead of
+    # failing the handshake (tlsv1 alert internal error) — set REPOIO_DEFAULT_SNI to the VM's public IP or name
+    "{\n"
+    "\tdefault_sni {$$REPOIO_DEFAULT_SNI}\n"
+    "}\n"
     "{$$REPOIO_SITE} {\n"
     "\t{$$REPOIO_TLS}\n"
     "\tencode zstd gzip\n"

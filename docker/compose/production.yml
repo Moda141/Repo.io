@@ -58,8 +58,8 @@ configs:
 
       '
   caddyfile:
-    content: "{$$REPOIO_SITE} {\n\t{$$REPOIO_TLS}\n\tencode zstd gzip\n\theader Strict-Transport-Security \"max-age=31536000\"\
-      \n\treverse_proxy repoio-console:8080\n}\n"
+    content: "{\n\tdefault_sni {$$REPOIO_DEFAULT_SNI}\n}\n{$$REPOIO_SITE} {\n\t{$$REPOIO_TLS}\n\tencode zstd gzip\n\theader\
+      \ Strict-Transport-Security \"max-age=31536000\"\n\treverse_proxy repoio-console:8080\n}\n"
 services:
   postgres:
     image: postgres:15.10
@@ -488,6 +488,7 @@ services:
     environment:
       REPOIO_SITE: '${REPOIO_SITE:?set REPOIO_SITE: a DNS name for a Let''s Encrypt certificate, or :443}'
       REPOIO_TLS: ${REPOIO_TLS:-}
+      REPOIO_DEFAULT_SNI: ${REPOIO_DEFAULT_SNI:-localhost}
     command:
     - caddy
     - run
