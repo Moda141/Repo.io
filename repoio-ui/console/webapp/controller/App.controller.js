@@ -576,7 +576,14 @@ sap.ui.define([
 				}
 			};
 			Api.busy.on(function () { setTimeout(show, 0); });
-			R.attachBeforeRouteMatched(function () { Api.busy.window(1500); opening = true; show(); });
+			var opens = function () { Api.busy.window(1500); opening = true; show(); };
+			// shown before the page is built (the router waits two frames for it), and again as its route matches
+			sap.ui.require(["repoio/console/util/links"], function (Links) { Links.onBeforeOpen(opens); });
+			R.attachBeforeRouteMatched(opens);
+			// inside a page: the reads a click or Enter starts (a filter, a tab, the next page) show it too, after 250 ms
+			var acted = function (e) { if (e.type === "click" || e.key === "Enter") { Api.busy.window(1500); } };
+			document.addEventListener("click", acted, true);
+			document.addEventListener("keydown", acted, true);
 			R.attachRouteMatched(function () {
 				// the page's own reads start in its route handler; it is done once drawn and they have answered
 				frames(function () { opening = false; show(); });

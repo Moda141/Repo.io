@@ -19,6 +19,7 @@ sap.ui.define([
 		prefixes = [""],         // the routes' static parts, longest first: the page a route belongs to
 		toKey = {}, toHash = {}, // route <-> key, for this tab
 		saving = {},             // key -> the service's answer
+		beforeOpen = null,       // called as a page starts to open (the shell shows its loading indicator)
 		expiredText = "This link has expired or is not available.";
 
 	try {
@@ -97,7 +98,14 @@ sap.ui.define([
 		},
 		fireHashChanged: function (sNew, sOld) {
 			var that = this, m = OPAQUE.exec(sNew || ""), oldI = internal(sOld) || "",
-				fire = function (h) { HashChanger.prototype.fireHashChanged.call(that, h, oldI); };
+				fire = function (h) {
+					// the loading indicator is drawn first, then the page is built: a page built in one go would block the
+					// browser before it could draw anything (console-read-path)
+					if (beforeOpen) { beforeOpen(); }
+					requestAnimationFrame(function () {
+						requestAnimationFrame(function () { HashChanger.prototype.fireHashChanged.call(that, h, oldI); });
+					});
+				};
 			if (m) {
 				if (toHash[m[2]] !== undefined) { fire(toHash[m[2]]); return; }
 				// a link opened from elsewhere: read its route, then open it
@@ -130,6 +138,8 @@ sap.ui.define([
 			if (expired) { expiredText = expired; }
 			HashChanger.replaceHashChanger(new OpaqueHashChanger());
 		},
+		/* Called as a page starts to open, before it is built. */
+		onBeforeOpen: function (fn) { beforeOpen = fn; },
 		/* A shareable link to an internal route, once the service has stored its key. */
 		share: function (hash) {
 			var v = visible(hash), m = OPAQUE.exec(v), base = window.location.href.split("#")[0] + "#/";
