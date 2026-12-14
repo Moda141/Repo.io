@@ -47,6 +47,21 @@ because mastering, the console's queries and the lake share one CPU, one disk an
 | Training | ≤ 15 min |
 | Console page while heavy work runs | p95 ≤ 1 s |
 
+## Sizes (Mohamed, 2026-12-14)
+
+Repo.io serves organisations of every size — some with thousands of records per domain, some with millions. One code
+base; the deployment setup and its sizing grow with the volume, never a different product:
+
+| Size | Records per domain | Setup (deployment guide, M6) |
+|------|--------------------|------------------------------|
+| Small | up to ~100,000 | one VM (Docker Compose), as the trial; heavy work on a lower CPU priority |
+| Medium | up to ~2 million | one Kubernetes cluster: interactive pool + a small batch pool |
+| Large | 2 million to tens of millions | interactive pool + an autoscaled batch pool, bulk matching distributed on Spark |
+
+- The same features and the same match results at every size; only where the heavy work runs and how wide changes.
+- The deployment guide asks the volume per domain first and recommends the size; moving up a size is a configuration
+  change, with the data kept.
+- Benchmarks at 100,000, 1 million and 10 million records per domain, the targets checked at each.
+
 ## Questions for the product owner
-1. The volumes to plan for per domain (customers about 1 million today; products, vendors, employees?) and their growth.
-2. The targets above, or others.
+1. The targets above, or others.
