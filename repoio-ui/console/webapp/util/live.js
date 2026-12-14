@@ -89,7 +89,8 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 		return a.name.replace(/_([a-z0-9])/g, function (_x, c) { return c.toUpperCase(); });
 	}
 	function arUi() { return sap.ui.getCore().getConfiguration().getLanguage().indexOf("ar") === 0; }  // as BaseController.lang()
-	function pct(x) { return x === null || x === undefined ? null : Math.round(x * 1000) / 10; }
+	// quality scores are percentages (0–100) from the stream; one decimal
+	function pct(x) { return x === null || x === undefined ? null : Math.round(x * 10) / 10; }
 	function qState(q) { return q === null ? "None" : q >= 90 ? "Success" : q >= 75 ? "Warning" : "Error"; }
 
 	var C, state = {}, me = null;

@@ -552,7 +552,7 @@ sap.ui.define([
 		_openRecord: function (repo, id) {
 			var vm = this.viewModel(), rec = this.byId("grRec");
 			this._recId = id;
-			if (vm.getProperty("/gr/layout") === "OneColumn") { vm.setProperty("/gr/layout", "TwoColumnsMidExpanded"); }
+			if (vm.getProperty("/gr/layout") === "OneColumn") { vm.setProperty("/gr/layout", this.openLayout()); }
 			this._buildColumns();
 			if (rec) { rec.getController().showRecord(repo, id, this); }
 			// the row of the open record is marked in the list

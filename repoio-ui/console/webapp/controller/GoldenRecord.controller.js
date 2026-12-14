@@ -131,7 +131,7 @@ sap.ui.define([
 				names = attrs.map(function (a) { return a.name; }),
 				GR = { basic: names, contact: [], address: [], type: [], basicMore: [] },
 				LTRK = attrs.filter(MA.ltr).map(function (a) { return a.name; }).concat(K.record.ltr || []);
-			this._attrLabel = {};
+			this._attrLabel = {}; this._attrOrder = names;
 			attrs.forEach(function (a) { that._attrLabel[a.name] = a.label; });
 			this._K = { record: { ltr: LTRK } };
 			this._d = d; this._rec = rec; this._P = P;
@@ -224,8 +224,13 @@ sap.ui.define([
 			var that = this, vm = this.viewModel(), q = (vm.getProperty("/go/provQ") || "").toLowerCase(), all = vm.getProperty("/go/provAll") || [];
 			var rows = all.map(function (p) {
 				return { col: p.col, label: that._col(p.col), value: that._display(p.col, p.value), dir: (that._K ? that._K.record.ltr : LTR).indexOf(p.col) > -1 ? "LTR" : "Inherit",
-					srcText: that._srcName(p.source), ruleText: that._ruleText(p.rule), candidates: String(p.candidates), verText: "v" + p.version + " · " + p.at, locked: !!p.locked };
+					srcText: that._srcName(p.source), ruleText: that._ruleText(p.rule), candidates: String(p.candidates), verText: (/^\d+$/.test(String(p.version)) ? "v" + p.version : p.version) + (p.at ? " · " + p.at : ""), locked: !!p.locked };
 			}).filter(function (r) { return !q || (r.label + " " + r.col + " " + r.value).toLowerCase().indexOf(q) > -1; });
+			// only the attributes of the repository's model, in the model's order (system and source-only columns stay out)
+			var order = this._attrOrder || [];
+			if (order.length) {
+				rows = rows.filter(function (r) { return order.indexOf(r.col) > -1; }).sort(function (a, b) { return order.indexOf(a.col) - order.indexOf(b.col); });
+			}
 			vm.setProperty("/go/prov", rows);
 			vm.setProperty("/go/provTitle", this.text("go.provTitle", [rows.length]));
 		},

@@ -165,7 +165,7 @@
 			<uxap:ObjectPageSection id="secSources" title="{i18n>go.s.sources}" titleUppercase="false">
 				<uxap:subSections>
 					<uxap:ObjectPageSubSection id="ssSourceRecs" title="{i18n>go.s.sources}" titleUppercase="false">
-						<Table items="{view>/go/sources}" class="repoioDenseTable" fixedLayout="false" popinLayout="GridSmall">
+						<Table contextualWidth="Auto" items="{view>/go/sources}" class="repoioDenseTable" fixedLayout="false" popinLayout="GridSmall">
 							<headerToolbar>
 								<OverflowToolbar style="Clear">
 									<Title text="{view>/go/sourcesTitle}" level="H4"/>
@@ -195,7 +195,7 @@
 										<ProgressIndicator percentValue="{view>pct}" displayValue="{view>probText}" state="{view>probState}" height="0.875rem" width="9rem"/>
 										<Text text="{view>role}" class="repoioUmMuted"/>
 									</VBox>
-									<Text text="{view>synced}" textDirection="LTR"/>
+									<Text text="{view>synced}" textDirection="LTR" wrapping="false"/>
 								</ColumnListItem>
 							</items>
 						</Table>
@@ -207,7 +207,7 @@
 			<uxap:ObjectPageSection id="secSurvive" title="{i18n>go.s.survive}" titleUppercase="false">
 				<uxap:subSections>
 					<uxap:ObjectPageSubSection id="ssSurvive" title="{i18n>go.s.survive}" titleUppercase="false">
-						<Table items="{view>/go/prov}" class="repoioDenseTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>go.noMatch}">
+						<Table contextualWidth="Auto" items="{view>/go/prov}" class="repoioDenseTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>go.noMatch}">
 							<headerToolbar>
 								<OverflowToolbar style="Clear">
 									<Title text="{view>/go/provTitle}" level="H4"/>
@@ -221,8 +221,8 @@
 								<Column><Text text="{i18n>go.c.value}"/></Column>
 								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>go.c.winner}"/></Column>
 								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>mr.sv.rule}"/></Column>
-								<Column minScreenWidth="Desktop" demandPopin="true" width="7rem" hAlign="Center"><Text text="{i18n>go.c.candidates}"/></Column>
-								<Column minScreenWidth="Desktop" demandPopin="true" width="8rem"><Text text="{i18n>go.c.version}"/></Column>
+								<Column minScreenWidth="800px" demandPopin="true" width="7rem" hAlign="Center"><Text text="{i18n>go.c.candidates}"/></Column>
+								<Column minScreenWidth="800px" demandPopin="true"><Text text="{i18n>go.c.version}"/></Column>
 							</columns>
 							<items>
 								<ColumnListItem type="Active" press=".onProv">
@@ -237,7 +237,7 @@
 									<Text text="{view>srcText}"/>
 									<Text text="{view>ruleText}"/>
 									<Text text="{view>candidates}"/>
-									<Text text="{view>verText}" textDirection="LTR"/>
+									<Text text="{view>verText}" textDirection="LTR" wrapping="false"/>
 								</ColumnListItem>
 							</items>
 						</Table>
@@ -249,7 +249,7 @@
 			<uxap:ObjectPageSection id="secRel" title="{i18n>go.s.rel}" titleUppercase="false">
 				<uxap:subSections>
 					<uxap:ObjectPageSubSection id="ssRel" title="{i18n>go.s.rel}" titleUppercase="false">
-						<Table items="{view>/go/rel}" class="repoioDenseTable" fixedLayout="false" noDataText="{i18n>go.noRel}">
+						<Table contextualWidth="Auto" items="{view>/go/rel}" class="repoioDenseTable" fixedLayout="false" noDataText="{i18n>go.noRel}">
 							<headerToolbar>
 								<OverflowToolbar style="Clear">
 									<Title text="{view>/go/relTitle}" level="H4"/>
@@ -272,7 +272,7 @@
 										<Text text="{view>targetName}"/>
 										<Text text="{view>target}" class="repoioMono repoioUmMuted" textDirection="LTR"/>
 									</VBox>
-									<Text text="{view>since}" textDirection="LTR"/>
+									<Text text="{view>since}" textDirection="LTR" wrapping="false"/>
 								</ColumnListItem>
 							</items>
 						</Table>
@@ -284,7 +284,7 @@
 			<uxap:ObjectPageSection id="secHistory" title="{i18n>go.s.history}" titleUppercase="false">
 				<uxap:subSections>
 					<uxap:ObjectPageSubSection id="ssChanges" title="{i18n>go.ss.changes}" titleUppercase="false">
-						<Table items="{view>/go/history}" class="repoioDenseTable" fixedLayout="false" popinLayout="GridSmall">
+						<Table contextualWidth="Auto" items="{view>/go/history}" class="repoioDenseTable" fixedLayout="false" popinLayout="GridSmall">
 							<headerToolbar>
 								<OverflowToolbar style="Clear">
 									<Title text="{view>/go/historyTitle}" level="H4"/>
@@ -296,12 +296,12 @@
 								<Column width="10rem"><Text text="{i18n>go.c.when}"/></Column>
 								<Column><Text text="{i18n>mr.cmp.field}"/></Column>
 								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>go.c.change}"/></Column>
-								<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>go.c.why}"/></Column>
-								<Column minScreenWidth="Desktop" demandPopin="true" width="9rem"><Text text="{i18n>go.c.cr}"/></Column>
+								<Column minScreenWidth="800px" demandPopin="true"><Text text="{i18n>go.c.why}"/></Column>
+								<Column minScreenWidth="800px" demandPopin="true" width="9rem"><Text text="{i18n>go.c.cr}"/></Column>
 							</columns>
 							<items>
 								<ColumnListItem>
-									<Text text="{view>at}" textDirection="LTR"/>
+									<Text text="{view>at}" textDirection="LTR" wrapping="false"/>
 									<Text text="{view>label}"/>
 									<Text text="{view>change}"/>
 									<Text text="{view>why}"/>
@@ -311,7 +311,7 @@
 						</Table>
 					</uxap:ObjectPageSubSection>
 					<uxap:ObjectPageSubSection id="ssRequests" title="{i18n>go.ss.requests}" titleUppercase="false">
-						<Table items="{view>/go/requests}" class="repoioDenseTable" fixedLayout="false" noDataText="{i18n>go.noRequests}">
+						<Table contextualWidth="Auto" items="{view>/go/requests}" class="repoioDenseTable" fixedLayout="false" noDataText="{i18n>go.noRequests}">
 							<headerToolbar>
 								<OverflowToolbar style="Clear">
 									<Title text="{view>/go/requestsTitle}" level="H4"/>

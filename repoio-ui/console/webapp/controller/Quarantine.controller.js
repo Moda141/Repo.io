@@ -256,7 +256,7 @@ sap.ui.define([
 			var x = this._find(id), vm = this.viewModel();
 			if (!x) { MessageToast.show(this.text("md.t.gone", [id])); this.router().navTo("quarantine", {}, true); return; }
 			this._openId = id;
-			if (vm.getProperty("/qa/layout") === "OneColumn") { vm.setProperty("/qa/layout", "TwoColumnsMidExpanded"); }
+			if (vm.getProperty("/qa/layout") === "OneColumn") { vm.setProperty("/qa/layout", this.openLayout()); }
 			this.byId("qaQueue").setHeaderExpanded(false); // the queue column is narrow while a record is open
 			this._show(x);
 			this._refresh();

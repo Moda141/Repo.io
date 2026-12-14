@@ -12,6 +12,9 @@ sap.ui.define([
 		router: function () { return UIComponent.getRouterFor(this); },
 		text: function (sKey, aArgs) { return this.getOwnerComponent().bundle.getText(sKey, aArgs); },
 		viewModel: function () { return this.getOwnerComponent().getModel("view"); },
+		/* An item opened from a list: beside the list on a wide screen; on a laptop (under 1440 px) on the whole page, so neither
+		   the list nor the item is squeezed into a narrow column. Close returns to the list. */
+		openLayout: function () { return window.innerWidth < 1440 ? "MidColumnFullScreen" : "TwoColumnsMidExpanded"; },
 		/** The row behind an event: a grid row press (rowContext) or a control inside the row (its binding context). */
 		rowContext: function (oEvent, sModel) {
 			return (oEvent.getParameter && oEvent.getParameter("rowContext")) || oEvent.getSource().getBindingContext(sModel);

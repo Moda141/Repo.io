@@ -500,7 +500,7 @@ sap.ui.define([
 			if (!f) { MessageToast.show(this.text("md.t.gone", [id])); this.router().navTo("matches", {}, true); return; }
 			this._openId = id;
 			if (f.list !== vm.getProperty("/md/tab") && vm.getProperty("/md/layout") === "OneColumn") { vm.setProperty("/md/tab", f.list); }
-			if (vm.getProperty("/md/layout") === "OneColumn") { vm.setProperty("/md/layout", "TwoColumnsMidExpanded"); }
+			if (vm.getProperty("/md/layout") === "OneColumn") { vm.setProperty("/md/layout", this.openLayout()); }
 			this.byId("mdQueue").setHeaderExpanded(false); // the queue column is narrow while an item is open
 			this._show(f);
 			this._refresh();

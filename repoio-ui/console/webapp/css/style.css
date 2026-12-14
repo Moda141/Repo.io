@@ -643,8 +643,13 @@ html[dir="rtl"] .repoioJdArrow { transform: scaleX(-1); }
 .repoioEdge .sapFDynamicPageContent, .repoioEdge .sapFDynamicPageContentFitContainer { padding: 0 !important; }
 .repoioEdge .sapFDynamicPageContentWrapper { background: var(--sapGroup_ContentBackground, #fff); }
 .repoioEdge .sapMListTbl, .repoioEdge .sapMList { border-radius: 0; }
-.repoioEdge .sapMListHdrTBar.sapMTB, .repoioEdge .sapMList > .sapMListHdr .sapMTB { padding-inline: 1rem; }
-.repoioEdge .repoioJrOverview { padding: 1rem 1rem 1rem; background: var(--sapBackgroundColor, #f7f7f7); border-bottom: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); }
+/* Edge-to-edge pages: the table runs to the page edges, but its toolbar title lines up with the page title, whose inset the
+   dynamic page sets by width (1rem phone, 2rem tablet and desktop, 3rem extra-large) */
+.repoioEdge { --repoioEdgePad: 1rem; }
+.repoioEdge.sapFDynamicPage-Std-Tablet, .repoioEdge.sapFDynamicPage-Std-Desktop { --repoioEdgePad: 2rem; }
+.repoioEdge.sapFDynamicPage-Std-Desktop-XL { --repoioEdgePad: 3rem; }
+.repoioEdge .sapMListHdrTBar.sapMTB, .repoioEdge .sapMList > .sapMListHdr .sapMTB { padding-inline: var(--repoioEdgePad); }
+.repoioEdge .repoioJrOverview { padding: 1rem var(--repoioEdgePad); background: var(--sapBackgroundColor, #f7f7f7); border-bottom: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); }
 .repoioEdge .sapFDynamicPageContentFitContainer, .repoioEdge .sapFDynamicPageContent { background: var(--sapGroup_ContentBackground, #fff); }
 /* Every page shows its tab strip on the page background and the table as a separate card, as the prototype does with
    its sample rows, also when the page holds few rows and its content fits without scrolling. */
@@ -674,8 +679,8 @@ html[dir="rtl"] .repoioJdArrow { transform: scaleX(-1); }
 .repoioFacetList .sapMLIBCounter { color: var(--sapBrandColor, #0a6ed1); font-size: 0.875rem; padding-inline-end: 0.5rem; }
 .repoioFacetList .sapMLIBSelectM { margin-inline-end: 0.25rem; }
 /* Domains on the explorer layout: edge to edge; cards keep a gutter, the list does not. */
-.repoioCatalog.repoioEdge .repoioCatTabs .sapMITH { padding-inline: 1rem; }
-.repoioCatalog.repoioEdge .repoioCatBar.sapMTB { padding-inline: 1rem; margin-top: 0; border-bottom: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); }
+.repoioCatalog.repoioEdge .repoioCatTabs .sapMITH { padding-inline: var(--repoioEdgePad); }
+.repoioCatalog.repoioEdge .repoioCatBar.sapMTB { padding-inline: var(--repoioEdgePad); margin-top: 0; border-bottom: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); }
 .repoioCatalog.repoioEdge .repoioCatBody { gap: 0; padding-bottom: 0; min-height: calc(100vh - 20rem); }
 .repoioCatBody[data-mode="cards"] .repoioCatResults { padding: 1rem; background: var(--sapBackgroundColor, #f7f7f7); }
 .repoioCatBody[data-mode="list"] .repoioCatResults { padding: 0; }
