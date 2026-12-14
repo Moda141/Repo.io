@@ -2,7 +2,7 @@
 FROM maven:3.9.9-eclipse-temurin-17 AS jars
 WORKDIR /jars
 COPY repoio-stream/jars/pom.xml pom.xml
-RUN mvn -B -q dependency:copy-dependencies -DoutputDirectory=/jars/out -DincludeScope=runtime \
+RUN mvn -B -q org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DoutputDirectory=/jars/out -DincludeScope=runtime \
  && rm -f /jars/out/spark-sql_* /jars/out/spark-core_* /jars/out/spark-catalyst_* /jars/out/scala-library-* \
           /jars/out/slf4j-api-* /jars/out/hadoop-client-* /jars/out/spark-tags_* /jars/out/spark-unsafe_* \
           /jars/out/spark-network-* /jars/out/spark-common-utils_* /jars/out/spark-launcher_* /jars/out/spark-kvstore_*
