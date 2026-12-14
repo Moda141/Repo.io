@@ -192,7 +192,7 @@
 										<Text text="{view>vPhones}" class="repoioMono repoioUmMuted" textDirection="LTR"/>
 									</VBox>
 									<VBox renderType="Bare">
-										<ProgressIndicator percentValue="{view>pct}" displayValue="{view>probText}" state="{view>probState}" height="0.875rem" width="9rem"/>
+										<ProgressIndicator percentValue="{view>pct}" displayValue="{view>probText}" state="{view>probState}" height="0.875rem" width="9rem" visible="{= ${view>pct} !== null }"/>
 										<Text text="{view>role}" class="repoioUmMuted"/>
 									</VBox>
 									<Text text="{view>synced}" textDirection="LTR" wrapping="false"/>

@@ -38,8 +38,24 @@ sap.ui.define([
 			}
 		},
 
+		/* A chart with nothing to draw (no series, empty series, or a pie whose values are all zero) says so in words
+		   instead of showing an empty frame or a grey ring. */
+		_isEmpty: function (o) {
+			var series = [].concat(o.series || []);
+			var val = function (v) { return v && typeof v === "object" ? (Array.isArray(v) ? v[v.length - 1] : v.value) : v; };
+			return !series.length || series.every(function (x) {
+				var d = x.data || [];
+				if (!d.length) { return true; }
+				return x.type === "pie" && d.every(function (v) { var n = val(v); return n === null || n === undefined || n === 0 || n === "-"; });
+			});
+		},
+		_empty: function () {
+			var m = this.getModel("i18n"), t = (m && m.getProperty("chart.noData")) || "";
+			return { title: { text: t, left: "center", top: "middle", textStyle: { fontSize: 13, fontWeight: "normal", color: "#6a6d70" } }, series: [] };
+		},
 		/* Charts use the console font stack (72 with the Arabic font, css/style.css) unless an option sets its own. */
 		_withFont: function (o) {
+			if (o && !o.graphic && this._isEmpty(o)) { o = this._empty(); }
 			if (!o || (o.textStyle && o.textStyle.fontFamily)) { return o; }
 			var f = "";
 			try { f = getComputedStyle(document.documentElement).getPropertyValue("--sapFontFamily").trim(); } catch (e) { /* no styles yet */ }

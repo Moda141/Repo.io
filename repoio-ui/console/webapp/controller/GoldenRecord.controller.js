@@ -197,10 +197,14 @@ sap.ui.define([
 						why: that.text("go.why", [that._srcName(h.source), that._ruleText(h.rule), h.version]), cr: h.cr || "—" };
 				}),
 				historyTitle: this.text("go.historyTitle", [d.history.length]),
-				requests: d.requests.map(function (r) { return { id: r.id, whatText: that.text("go.changeOf", [that._col(r.what)]), by: r.by, at: r.at, stepText: that.text("go.step." + r.step) }; }),
+				requests: d.requests.map(function (r) {
+					var st = String(r.status || "").replace(/\s+/g, "").toLowerCase();
+					return { id: r.id, whatText: r.what ? that.text("go.changeOf", [that._col(r.what)]) : that.label("go.crType.", r.type), by: r.by, at: r.at,
+						stepText: r.step ? that.label("go.step.", r.step) : that.label("go.crs.", st) };
+				}),
 				requestsTitle: this.text("go.requestsTitle", [d.requests.length]),
 				dq: d.dq.map(function (x) {
-					return { text: that.text("go.dq." + x.key), desc: that.text(x.ok ? "go.dq.pass" : "go.dq.fail"), icon: x.ok ? "sap-icon://message-success" : "sap-icon://message-warning",
+					return { text: that.label("go.dq.", x.key), desc: that.text(x.ok ? "go.dq.pass" : "go.dq.fail"), icon: x.ok ? "sap-icon://message-success" : "sap-icon://message-warning",
 						color: x.ok ? "Positive" : "Critical" };
 				}),
 				dqTitle: this.text("go.dqTitle", [d.dq.filter(function (x) { return x.ok; }).length, d.dq.length]),

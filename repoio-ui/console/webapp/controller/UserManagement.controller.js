@@ -195,7 +195,7 @@ sap.ui.define([
 			var node = function (u) {
 				var n = u.type === "org" ? active : (per[u.id] || 0);
 				return { key: u.type === "org" ? "" : u.id, text: that._t(u), icon: A.TYPE_ICON[u.type], count: n, tip: that.text("um.type." + u.type),
-					selected: (u.type === "org" ? "" : u.id) === sel, nodes: (u.units || []).map(node) };
+					selected: (u.type === "org" ? "" : u.id) === sel, nodes: (u.units || []).slice().sort(function (a, b) { return String(that._t(a)).localeCompare(String(that._t(b)), undefined, { numeric: true }); }).map(node) };
 			};
 			var tree = [node(d.org)], sig = JSON.stringify(tree);
 			// the same tree is left as it is: expanding it again rebuilt every node on each visit

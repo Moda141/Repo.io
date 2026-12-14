@@ -69,7 +69,8 @@ sap.ui.define([
 			this.setProperty("noDataText", s, true);
 			// one message, its title changed with the text (a bound text changes often)
 			if (!this._empty) {
-				this._empty = new IllustratedMessage({ illustrationType: "sapIllus-NoSearchResults", illustrationSize: "Spot" });
+				// the page's own text only: the default "Try adjusting your search" was wrong on a list that is simply empty
+				this._empty = new IllustratedMessage({ illustrationType: "sapIllus-NoEntries", illustrationSize: "Spot", enableDefaultTitleAndDescription: false });
 				this.setNoData(this._empty);
 			}
 			this._empty.setTitle(s);

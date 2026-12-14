@@ -54,6 +54,8 @@ sap.ui.define([], function () {
 		scoped: function (tpl) { return !!this.scopeField(tpl.target) && this.scopeSystems.indexOf(tpl.target) >= 0; },
 		/* Where a field lives in a source system (ADR-0015 §1b): "table.column", "request", or undefined (no column) */
 		src: function (path, sys, arrayPath) {
+			// a template with no source system writes nowhere: every model field is a request field, none is "missing"
+			if (!sys) { return "request"; }
 			if (arrayPath) { var a = this.def(arrayPath), c = this.def(path, arrayPath); return a && a.src[sys] && c && c.src[sys] ? a.src[sys] + "." + c.src[sys] : undefined; }
 			var d = this.def(path);
 			return d && d.src ? d.src[sys] : undefined;

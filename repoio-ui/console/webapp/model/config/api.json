@@ -77,8 +77,8 @@
   },
   {
    "id": "golden-product",
-   "en": "Book catalog golden records",
-   "ar": "السجلات الذهبية لكتالوج الكتب",
+   "en": "Product golden records",
+   "ar": "السجلات الذهبية للمنتجات",
    "kind": "rest",
    "domain": "products",
    "version": "v1",

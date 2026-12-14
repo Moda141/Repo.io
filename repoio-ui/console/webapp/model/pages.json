@@ -68,11 +68,8 @@
 		},
 		"apiManagement": {
 			"nav": "apiManagement",
-			"milestone": "M5"
-		},
-		"roles": {
-			"nav": "rolesAccess",
-			"milestone": "M5"
+			"milestone": "M5",
+			"text": "p.pending.apiCatalog"
 		},
 		"system": {
 			"nav": "systemConfiguration",
@@ -108,11 +105,13 @@
 		},
 		"templates": {
 			"nav": "templateAuthoring",
-			"milestone": "M1"
+			"milestone": "M1",
+			"text": "p.pending.templates"
 		},
 		"template": {
 			"nav": "templateAuthoring",
-			"milestone": "M1"
+			"milestone": "M1",
+			"text": "p.pending.templates"
 		},
 		"refdata": {
 			"nav": "referenceData",

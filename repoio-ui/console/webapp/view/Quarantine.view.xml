@@ -90,7 +90,7 @@
 					<!-- A grid table (sap.ui.table): only the rows on screen are drawn, whatever the page size -->
 					<t:Table id="qaTable" rows="{view>/qa/rows}" selectionMode="MultiToggle" rowSelectionChange=".onSelectRows" cellClick=".onCellClick"
 						enableColumnReordering="false" rowActionCount="1" class="repoioGrid" ariaLabelledBy="qaTitle">
-						<t:noData><IllustratedMessage illustrationType="sapIllus-NoSearchResults" illustrationSize="Spot" title="{i18n>qa.none}"/></t:noData>
+						<t:noData><IllustratedMessage illustrationType="sapIllus-NoEntries" illustrationSize="Spot" enableDefaultTitleAndDescription="false" title="{i18n>qa.none}"/></t:noData>
 						<t:extension>
 							<OverflowToolbar style="Clear">
 								<Title id="qaTitle" text="{view>/qa/listTitle}" level="H2" visible="{= ${view>/qa/layout} === 'OneColumn' }"/>

@@ -119,7 +119,7 @@ sap.ui.define([
 			var that = this;
 			return (it.parts || []).filter(function (p) { return p.w > 0; }).sort(function (a, b) { return b.w - a.w; }).slice(0, 2).map(function (p) {
 				return that._compLabel(p.comp) + " " + that._levelText(p).toLowerCase();
-			}).join(" · ");
+			}).join(" · ") || (it.weight ? this.text("md.whyWeight", [this.fmt ? (Math.round(it.weight * 10) / 10) : it.weight]) : "\u2014");
 		},
 		_levelText: function (p) {
 			if (!p || p.level === "null") { return this.text("md.lv.null"); }

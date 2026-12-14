@@ -326,8 +326,13 @@ sap.ui.define([
 		_mailInfo: function () {
 			var that = this, oA = this.getOwnerComponent().getModel("admin");
 			oA.dataLoaded().then(function () {
-				var s = oA.getData().system, ok = s.mail.lastTestOk !== false;
-				that.viewModel().setProperty("/bc/mailText", that.text(ok ? "bc.mail.ok" : "bc.mail.fail", [s.mail.from, s.retention.exportDays]));
+				var s = oA.getData().system, mail = s.mail || {}, days = (s.retention || {}).exportDays, ok = mail.lastTestOk !== false;
+				if (!mail.from) { // e-mail not set up in System configuration yet
+					that.viewModel().setProperty("/bc/mailText", that.text("bc.mail.none"));
+					that.viewModel().setProperty("/bc/mailType", "Warning");
+					return;
+				}
+				that.viewModel().setProperty("/bc/mailText", that.text(ok ? "bc.mail.ok" : "bc.mail.fail", [mail.from, days || "\u2014"]));
 				that.viewModel().setProperty("/bc/mailType", ok ? "Information" : "Warning");
 			});
 		},

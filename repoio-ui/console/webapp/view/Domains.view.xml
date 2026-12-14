@@ -90,7 +90,7 @@
 												<core:Icon src="{view>icon}" size="1.25rem" color="Default" class="repoioCatIcon"/>
 												<VBox class="repoioCatHead" renderType="Bare">
 													<Link text="{view>title}" press=".onOpen" wrapping="false" tooltip="{view>title}"/>
-													<Label text="{view>typeText} · {view>context}" wrapping="false" tooltip="{view>typeText} · {view>context}"/>
+													<Label text="{= ${view>context} ? ${view>typeText} + ' · ' + ${view>context} : ${view>typeText} }" wrapping="false" tooltip="{= ${view>context} ? ${view>typeText} + ' · ' + ${view>context} : ${view>typeText} }"/>
 												</VBox>
 											</HBox>
 											<Text text="{view>desc}" maxLines="2" class="repoioCatDesc"/>

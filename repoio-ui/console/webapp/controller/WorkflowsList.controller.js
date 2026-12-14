@@ -59,13 +59,15 @@ sap.ui.define([
 				(c === "shared" && w.shared) || (c === "fav" && w.fav);
 		},
 
-		/* The signed-in user (E-1001 in the prototype) and their roles, as on the shell user card. */
+		/* The signed-in user (from the session) and their roles, as on the shell user card. */
 		onMe: function (oEvent) { this.openPerson(this.viewModel().getProperty("/wl/me/person"), oEvent.getSource()); },
 		_me: function (d) {
-			var ar = this.lang() === "ar", e = d.employees.filter(function (x) { return x.id === "E-1001"; })[0] || {},
-				u = d.users.filter(function (x) { return x.employee === e.id; })[0] || { direct: [] };
-			this.viewModel().setProperty("/wl/me", { person: e.name, name: this.personLabel(e.name), initials: "MM", title: ar ? e.title_ar : e.title_en,
-				roles: u.direct.map(function (k) { var r = d.roles.filter(function (x) { return x.id === k; })[0]; return { text: r ? (ar ? r.ar || r.en : r.en || r.ar) : k }; }) });
+			var me = this.viewModel().getProperty("/me") || {}, user = me.user || {}, name = user.displayName || user.username || "",
+				uname = user.username || "", ar = this.lang() === "ar",
+				u = (d.users || []).filter(function (x) { return uname && (x.username === uname || x.id === user.id); })[0] || { direct: me.roles || [] };
+			this.viewModel().setProperty("/wl/me", { person: name, name: name,
+				initials: name.split(/[\s.@]+/).filter(Boolean).slice(0, 2).map(function (x) { return x[0].toUpperCase(); }).join(""), title: "",
+				roles: (u.direct || []).map(function (k) { var r = (d.roles || []).filter(function (x) { return x.id === k; })[0]; return { text: r ? (ar ? r.ar || r.en : r.en || r.ar) : k }; }) });
 		},
 		_myRoles: function (w) {
 			var out = [];

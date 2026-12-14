@@ -76,7 +76,7 @@ sap.ui.define([
 					ruleText: that.getOwnerComponent().bundle.hasText("go.dq." + x.rule) ? T("go.dq." + x.rule) : x.rule, more: x.also.length ? T("qa.more", [x.also.length]) : "", col: r.col, value: x.record[r.col] || T("qa.empty"),
 					run: x.run, statusText: T("qa.st." + x.status), statusState: st[0], statusIcon: st[1], held: T("qa.heldAt", [x.held]),
 					highlight: x.status === "held" ? "None" : st[0], checked: !!checked[x.id], navigated: x.id === that._openId,
-					short: T("go.dq." + x.rule) + " · " + (x.record[r.col] || T("qa.empty")), statusShort: T("qa.stShort." + that._statusKey(x)) };
+					short: that.label("go.dq.", x.rule) + " · " + (x.record[r.col] || T("qa.empty")), statusShort: T("qa.stShort." + that._statusKey(x)) };
 			});
 			this._header(rows, f, T);
 		},
@@ -187,7 +187,7 @@ sap.ui.define([
 			vm.setProperty("/qa/ruleList", known.concat(seen).map(function (k) { return { key: k, text: B.hasText("go.dq." + k) ? T("go.dq." + k) : k }; }));
 			this._charts();
 			var one = f.rules.length === 1 ? f.rules[0] : "";
-			vm.setProperty("/qa/byRuleText", one ? T("qa.a.byRule", [T("go.dq." + one), this._q.filter(function (x) { return x.rule === one && !that._pending(x); }).length]) : "");
+			vm.setProperty("/qa/byRuleText", one ? T("qa.a.byRule", [this.label("go.dq.", one), this._q.filter(function (x) { return x.rule === one && !that._pending(x); }).length]) : "");
 			this._selState();
 		},
 		_selState: function () {
@@ -264,7 +264,7 @@ sap.ui.define([
 		_show: function (x) {
 			var that = this, T = this.text.bind(this), me = this._me(), rules = [x.rule].concat(x.also), bad = rules.map(function (k) { return that._rule(k).col; }),
 				st = this._status(x), pending = this._pending(x), canSecond = pending && x.first.by !== me;
-			var history = [{ icon: "sap-icon://locked", text: T("qa.h.held", [T("go.dq." + x.rule), x.run]), at: x.held }];
+			var history = [{ icon: "sap-icon://locked", text: T("qa.h.held", [this.label("go.dq.", x.rule), x.run]), at: x.held }];
 			if (x.attempts > 1) { history.push({ icon: "sap-icon://synchronize", text: T("qa.h.attempts", [x.attempts - 1]), at: "" }); }
 			if (x.status === "ready") { history.push({ icon: "sap-icon://accept", text: T("qa.h.ready", [this._srcName(x.source)]), at: "" }); }
 			if (pending) { history.push({ icon: "sap-icon://group", text: T("qa.h.first." + x.status, [x.first.by, x.first.note]), at: x.first.at }); }
@@ -277,7 +277,7 @@ sap.ui.define([
 				stripType: pending ? "Warning" : x.status === "ready" ? "Success" : "Information",
 				checks: rules.map(function (k) {
 					var r = that._rule(k);
-					return { text: T("go.dq." + k), ge: r.ge, col: r.col, value: x.record[r.col] || T("qa.empty"), expect: r.expect, severity: r.severity, sevText: T("qa.sev." + r.severity) };
+					return { text: that.label("go.dq.", k), ge: r.ge, col: r.col, value: x.record[r.col] || T("qa.empty"), expect: r.expect, severity: r.severity, sevText: T("qa.sev." + r.severity) };
 				}),
 				fields: Object.keys(x.record).filter(function (k) { return ["source", "id"].indexOf(k) < 0 && (x.record[k] || bad.indexOf(k) > -1); }).map(function (k) {
 					return { col: k, label: k === "changed" ? T("md.changedInSource") : that._col(x.repo, k), value: x.record[k] || T("qa.empty"), bad: bad.indexOf(k) > -1,
@@ -312,7 +312,7 @@ sap.ui.define([
 		onReprocess: function () {
 			if (this.getOwnerComponent().getModel("stewardship").getProperty("/quarantine").some(function (q) { return q.domain; })) { MessageToast.show(this.text("p.qa.later")); return; }
 			var x = this._find(this._openId), ok = this._reprocess(x);
-			MessageToast.show(this.text(ok ? "qa.t.passed" : "qa.t.stillFails", [x.id, this.text("go.dq." + x.rule)]));
+			MessageToast.show(this.text(ok ? "qa.t.passed" : "qa.t.stillFails", [x.id, this.label("go.dq.", x.rule)]));
 			if (ok) { this._next(x.id); } else { this._show(x); this._refresh(); }
 		},
 		_batch: function (list) {
@@ -331,7 +331,7 @@ sap.ui.define([
 		onReprocessRule: function () {
 			if (this.getOwnerComponent().getModel("stewardship").getProperty("/quarantine").some(function (q) { return q.domain; })) { MessageToast.show(this.text("p.qa.later")); return; }
 			var that = this, k = this.viewModel().getProperty("/qa/f/rules")[0], list = this._q.filter(function (x) { return x.rule === k; });
-			MessageBox.confirm(this.text("qa.ruleConfirm", [list.length, this.text("go.dq." + k)]), { onClose: function (a) {
+			MessageBox.confirm(this.text("qa.ruleConfirm", [list.length, this.label("go.dq.", k)]), { onClose: function (a) {
 				if (a !== MessageBox.Action.OK) { return; }
 				list.forEach(function (x) { if (!that._pending(x)) { x.status = "ready"; } });
 				that._batch(list);

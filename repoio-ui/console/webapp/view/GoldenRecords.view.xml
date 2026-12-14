@@ -148,7 +148,7 @@
 				<t:Table id="grTable" busy="{= !!${view>/gr/busy} }" busyIndicatorDelay="300" visible="{= ${view>/gr/state} === 'ok' }" rows="{view>/gr/rows}"
 					selectionMode="MultiToggle" rowSelectionChange=".onSelect" cellClick=".onCellClick" enableColumnReordering="false"
 					class="repoioGrTable repoioGrid sapUiSizeCompact" ariaLabelledBy="grTitle">
-					<t:noData><IllustratedMessage illustrationType="sapIllus-NoSearchResults" illustrationSize="Spot" title="{view>/gr/noData}"/></t:noData>
+					<t:noData><IllustratedMessage illustrationType="sapIllus-NoEntries" illustrationSize="Spot" enableDefaultTitleAndDescription="false" title="{view>/gr/noData}"/></t:noData>
 					<t:extension>
 						<OverflowToolbar style="Clear">
 							<Title id="grTitle" text="{view>/gr/countText}" level="H2"/>

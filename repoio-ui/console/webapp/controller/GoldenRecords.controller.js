@@ -192,7 +192,7 @@ sap.ui.define([
 			var that = this, vm = this.viewModel(), repos = this.data().getProperty("/repos") || {}, rd = this._repoData(),
 				domain = vm.getProperty("/gr/domain"), d = (this.data().getProperty("/domains") || []).filter(function (x) { return x.id === domain; })[0],
 				repo = repos[vm.getProperty("/gr/repo")], grants = this.getOwnerComponent().getModel("templates").getProperty("/grants") || [];
-			vm.setProperty("/gr/domainName", this.text("nav.golden" + domain.charAt(0).toUpperCase() + domain.slice(1)));
+			vm.setProperty("/gr/domainName", this.label("nav.golden", domain.charAt(0).toUpperCase() + domain.slice(1)));
 			vm.setProperty("/gr/domainIcon", d ? d.icon : "sap-icon://database");
 			vm.setProperty("/gr/repos", Object.keys(repos).filter(function (k) { return repos[k].domainId === domain; }).map(function (k) {
 				return { key: k, text: repos[k].name + (repos[k].statusKey !== "deployed" ? " · " + that.text("gr.rs." + repos[k].statusKey) : "") };

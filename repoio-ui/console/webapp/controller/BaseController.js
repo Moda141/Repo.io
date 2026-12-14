@@ -11,10 +11,17 @@ sap.ui.define([
 
 		router: function () { return UIComponent.getRouterFor(this); },
 		text: function (sKey, aArgs) { return this.getOwnerComponent().bundle.getText(sKey, aArgs); },
+		/* The label of a code the server sends (a check, a step …): the translated text when there is one, otherwise the
+		   code itself (a check named by its author), never the bare key or "undefined". */
+		label: function (sPrefix, sCode) {
+			if (sCode === undefined || sCode === null || sCode === "") { return "\u2014"; }
+			var b = this.getOwnerComponent().bundle;
+			return b.hasText(sPrefix + sCode) ? b.getText(sPrefix + sCode) : String(sCode);
+		},
 		viewModel: function () { return this.getOwnerComponent().getModel("view"); },
-		/* An item opened from a list: beside the list on a wide screen; on a laptop (under 1440 px) on the whole page, so neither
+		/* An item opened from a list: beside the list on a wide screen; on a laptop (under 1600 px) on the whole page, so neither
 		   the list nor the item is squeezed into a narrow column. Close returns to the list. */
-		openLayout: function () { return window.innerWidth < 1440 ? "MidColumnFullScreen" : "TwoColumnsMidExpanded"; },
+		openLayout: function () { return window.innerWidth < 1600 ? "MidColumnFullScreen" : "TwoColumnsMidExpanded"; },
 		/** The row behind an event: a grid row press (rowContext) or a control inside the row (its binding context). */
 		rowContext: function (oEvent, sModel) {
 			return (oEvent.getParameter && oEvent.getParameter("rowContext")) || oEvent.getSource().getBindingContext(sModel);
