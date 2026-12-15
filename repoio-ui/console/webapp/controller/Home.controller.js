@@ -15,7 +15,9 @@ sap.ui.define([
 ], function (BaseController, Filter, FilterOperator, MessageToast, Dialog, Button, TextArea, Label, List, StandardListItem, DateTypeRange, coreLibrary, Sem) {
 	"use strict";
 
-	var LAYOUT_KEY = "repoio-proto-home-cards-v2",
+	// v3: five cards by default (2026-12-15); a saved layout from before starts again from the default
+	var LAYOUT_KEY = "repoio-proto-home-cards-v3",
+		DEFAULT_CARDS = ["card_welcome", "card_attention", "card_recent", "card_actions", "card_golden"],
 		TODAY = (function () { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }());
 
 	return BaseController.extend("repoio.console.controller.Home", {
@@ -265,8 +267,11 @@ sap.ui.define([
 		},
 
 		_restoreLayout: function () {
-			var aSaved = this.store(LAYOUT_KEY), oGrid = this.byId("cards"), that = this;
-			if (!Array.isArray(aSaved)) { return; }
+			var aSaved = this.store(LAYOUT_KEY), oGrid = this.byId("cards"), that = this, sPrefix = this.createId("");
+			if (!Array.isArray(aSaved)) { // the default: at most five cards; the rest are one click away in Manage cards
+				oGrid.getItems().forEach(function (c) { c.setVisible(DEFAULT_CARDS.indexOf(c.getId().replace(sPrefix, "")) > -1); });
+				return;
+			}
 			aSaved.forEach(function (s, i) {
 				var oCard = that.byId(s.id);
 				if (!oCard) { return; }
