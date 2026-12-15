@@ -66,11 +66,29 @@ public class GoldenRecordResource {
     int off = Math.max(0, offset);
     Query query = new Query(d, q, status, clean(source), quality, clean(eq), clean(like), tab, clean(open));
     Where all = query.where(null);
+    // without filters, the totals and cards come from the stream's summary and the page from the newest records
+    // (console-read-path §3), not from reading every record; a page past the newest it lists reads the table
+    Summary sum = query.parts().isEmpty() ? summary(d) : null;
+    if (sum != null && sum.covers(off, lim)) {
+      var rowsF = store.async(json(d), "SELECT " + cols(d, "") + ", " + SYSTEM_COLS + " FROM golden." + d.name()
+          + " WHERE changed_at >= CAST(? AS timestamp(6) with time zone) ORDER BY changed_at DESC, master_id OFFSET " + off + " LIMIT " + lim,
+          sum.cutoff);
+      java.util.function.Consumer<ObjectNode> facets = clean(facet).isEmpty() ? o -> { } : facets(d, query, clean(facet), sum);
+      ObjectNode out = M.createObjectNode();
+      out.put("domain", d.name());
+      out.put("total", sum.total);
+      out.put("offset", off);
+      out.put("summaryAt", sum.builtAt);
+      ArrayNode items = out.putArray("items");
+      GoldenStore.get(rowsF).forEach(r -> items.add(record(d, (ObjectNode) r, me(sc))));
+      facets.accept(out);
+      return out;
+    }
     // the page, its total and the filter cards are independent reads: run side by side (performance-baseline, step 3)
     var rowsF = store.async(json(d), "SELECT " + cols(d, "") + ", " + SYSTEM_COLS + " FROM golden." + d.name()
         + all.sql + " ORDER BY changed_at DESC, master_id OFFSET " + off + " LIMIT " + lim, all.params.toArray());
     var totalF = store.async("SELECT count(*) AS n FROM golden." + d.name() + all.sql, all.params.toArray());
-    java.util.function.Consumer<ObjectNode> facets = clean(facet).isEmpty() ? o -> { } : facets(d, query, clean(facet));
+    java.util.function.Consumer<ObjectNode> facets = clean(facet).isEmpty() ? o -> { } : facets(d, query, clean(facet), null);
     ObjectNode out = M.createObjectNode();
     out.put("domain", d.name());
     ArrayNode total = GoldenStore.get(totalF);
@@ -87,7 +105,7 @@ public class GoldenRecordResource {
    * leaves out its own filter, as a visual filter card does), and the per-source card from a second (it unnests the
    * record's sources). The returned step waits for them and writes them into the answer.
    */
-  private java.util.function.Consumer<ObjectNode> facets(Domains.Domain d, Query query, List<String> facet) {
+  private java.util.function.Consumer<ObjectNode> facets(Domains.Domain d, Query query, List<String> facet, Summary sum) {
     Counts c = query.counts("golden." + d.name());
     if (!query.open.isEmpty()) {
       c.flag("isOpen", "master_id IN (" + marks(query.open.size()) + ")", query.open.toArray());
@@ -101,36 +119,59 @@ public class GoldenRecordResource {
         c.card("facet:" + name, field.column(), List.of(), query.applied(c, "eq:" + name), 50);
       }
     }
-    List<String> quality = new ArrayList<>(query.applied(c, "quality"));
-    quality.add("qualityKnown");
-    c.card("byQuality", "CASE WHEN quality_score >= 90 THEN 'high' WHEN quality_score >= 80 THEN 'mid' ELSE 'low' END", List.of(),
-        quality, 3);
-    c.count("tabTotal", query.applied(c, "tab"));
+    if (sum == null) {  // with the summary (no filters), the quality and source cards and the tab total are its counts
+      List<String> quality = new ArrayList<>(query.applied(c, "quality"));
+      quality.add("qualityKnown");
+      c.card("byQuality", "CASE WHEN quality_score >= 90 THEN 'high' WHEN quality_score >= 80 THEN 'mid' ELSE 'low' END",
+          List.of(), quality, 3);
+      c.count("tabTotal", query.applied(c, "tab"));
+    }
     if (!query.open.isEmpty()) {
       List<String> open = new ArrayList<>(query.applied(c, "tab"));
       open.add("isOpen");
       c.count("openCount", open);
     }
-    var countsF = c.async(store);
-    Where ws = query.where("source");
-    var sourceF = store.async("SELECT split_part(k, ':', 1) AS s, count(DISTINCT master_id) AS n FROM golden." + d.name()
-        + " CROSS JOIN UNNEST(source_keys) AS u(k)" + ws.sql + " GROUP BY 1", ws.params.toArray());
+    // the attribute cards and the open count still read the table; nothing to read when there are none
+    var countsF = sum != null && cards.isEmpty() && query.open.isEmpty() ? null : c.async(store);
+    var sourceF = sum != null ? null : sourceCard(d, query);
     return out -> {
-      Counts.Answer a = Counts.Answer.of(countsF);
+      Counts.Answer a = countsF == null ? null : Counts.Answer.of(countsF);
       ObjectNode f = out.putObject("facets");
       for (String name : facet) {
-        if (query.fieldOrNull(name) != null) {
+        if (query.fieldOrNull(name) != null && a != null) {
           ObjectNode counts = f.putObject(name);
           a.card("facet:" + name).forEach(counts::put);
         }
       }
       ObjectNode bySource = out.putObject("bySource");
-      GoldenStore.get(sourceF).forEach(r -> bySource.put(r.path("s").asText(), r.path("n").asLong()));
       ObjectNode byQuality = out.putObject("byQuality");
-      a.card("byQuality").forEach(byQuality::put);
-      out.put("tabTotal", a.number("tabTotal"));
-      out.put("openCount", query.open.isEmpty() ? 0 : a.number("openCount"));
+      if (sum != null) {
+        sum.source.forEach(bySource::put);
+        sum.quality.forEach(byQuality::put);
+        out.put("tabTotal", sum.total);
+      } else {
+        GoldenStore.get(sourceF).forEach(r -> bySource.put(r.path("s").asText(), r.path("n").asLong()));
+        a.card("byQuality").forEach(byQuality::put);
+        out.put("tabTotal", a.number("tabTotal"));
+      }
+      out.put("openCount", query.open.isEmpty() || a == null ? 0 : a.number("openCount"));
     };
+  }
+
+  private java.util.concurrent.CompletableFuture<ArrayNode> sourceCard(Domains.Domain d, Query query) {
+    Where ws = query.where("source");
+    return store.async("SELECT split_part(k, ':', 1) AS s, count(DISTINCT master_id) AS n FROM golden." + d.name()
+        + " CROSS JOIN UNNEST(source_keys) AS u(k)" + ws.sql + " GROUP BY 1", ws.params.toArray());
+  }
+
+  /** The stream's summary of the domain (console-read-path §3), or null when it is not built yet or not readable. */
+  private Summary summary(Domains.Domain d) {
+    try {
+      return Summary.of(store.query("SELECT kind, k, n, v, CAST(at AS varchar) AS at, CAST(built_at AS varchar) AS built "
+          + "FROM golden." + d.name() + "_summary"));
+    } catch (RuntimeException e) {
+      return null;  // an older stream without the summary: the tables are read as before
+    }
   }
 
   private static List<String> clean(List<String> l) {
@@ -289,6 +330,26 @@ public class GoldenRecordResource {
     Domains.Domain d = attributes.golden(domain);
     String n = d.name();
     ObjectNode out = M.createObjectNode();
+    Summary sum = summary(d);
+    if (sum != null) {  // the stream's summary (console-read-path §3), not four reads of whole tables
+      out.put("domain", n);
+      out.put("total", sum.total);
+      out.put("active", sum.status("Active"));
+      out.put("deactivated", sum.status("Deactivated"));
+      out.put("absent", sum.status("Absent"));
+      if (sum.avgQuality == null) {
+        out.putNull("avgQuality");
+      } else {
+        out.put("avgQuality", sum.avgQuality);
+      }
+      out.put("lastChange", sum.lastChange);
+      out.put("openPairs", sum.openPairs);
+      out.put("matchedPairs", sum.pairs);
+      out.put("quarantined", sum.quarantined);
+      out.put("rawRecords", sum.raw);
+      out.put("summaryAt", sum.builtAt);
+      return out;
+    }
     var gF = store.async("SELECT count(*) AS total, count_if(status = 'Active') AS active, "
         + "count_if(status = 'Deactivated') AS deactivated, count_if(status = 'Absent') AS absent, avg(quality_score) AS avg_quality, "
         + "CAST(max(changed_at) AS varchar) AS last_change FROM golden." + n);
