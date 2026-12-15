@@ -49,8 +49,8 @@ The milestones below say what done means; this is the order the work goes in aft
    reviewer set on the object, in the Inbox and by e-mail.
 
 **Where the order stands (2026-12-14):** in step 1 the deploy runs from CI and the console stays on HTTPS after a
-deploy (`REPOIO_DEFAULT_SNI`); no closure is recorded for the ~121k raw customers missing from staged or the one
-staged record missing from golden, so those are checked first. Step 2 is built through the stream (rules in the model,
+deploy (`REPOIO_DEFAULT_SNI`); the ~121k raw customers not in staged are the ones left out by the filter on the C4C
+sync (Mohamed, 2026-12-15), not a fault; the one staged record missing from golden is still to check. Step 2 is built through the stream (rules in the model,
 Models & rules screen, re-match preview/apply, training from steward decisions); what is left of it is the trial on the
 VM customers: train the customers draft, preview with the learned weights, review the sample pairs with a steward,
 publish and apply. The order resumes on 2026-12-15 (Mohamed): the two open step 1 checks, then that trial, then step 3.1 and
