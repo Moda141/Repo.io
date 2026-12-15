@@ -1660,6 +1660,11 @@ html[dir="rtl"] .repoioJdArrow { transform: scaleX(-1); }
 .repoioDqeCols { flex: 1 1 0; }
 .repoioDqeProps { flex: 0 0 22rem; }
 .repoioDqeCode { flex: 1 1 0; }
+/* Each pane keeps the screen's height and scrolls on its own; titles and the column search stay on top (the footer bar
+   no longer covers the last columns) */
+.repoioDqeBuilder > .repoioDqePane { max-height: max(24rem, calc(100vh - 21rem)); }
+.repoioDqeBuilder > .repoioDqePane > .sapMList { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.repoioDqeBuilder > .repoioDqeProps { overflow-y: auto; }
 .repoioDqePaneHint { font-size: var(--sapFontSmallSize, 0.75rem); margin-bottom: 0.25rem; }
 .repoioDqePalList .sapMLIB.repoioDqeChk { padding: 0; cursor: grab; border-radius: 0.5rem; }
 .repoioDqePalList .sapMLIB.repoioDqeChk:hover { background: var(--sapList_Hover_Background); }

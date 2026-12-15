@@ -50,8 +50,9 @@ sap.ui.define([
 				modeText: T("dq.author." + mode), modeIcon: mode === "python" ? "sap-icon://syntax" : "sap-icon://drag-and-drop",
 				// A new test opened from a table page arrives on that table (?level=source&table=c4c.sales.customer)
 				level: base ? base.level : q.level === "source" && tables[q.table] ? "source" : "repository",
-				repo: base && base.repo ? base.repo : repos[q.repo] ? q.repo : "customer-master",
-				tableKey: base && base.level === "source" ? base.source + "." + base.schema + "." + base.table : tables[q.table] ? q.table : "c4c.sales.customer",
+				// the repository and table asked for, else the first that exists (never a fixed name the platform may not have)
+				repo: base && base.repo ? base.repo : repos[q.repo] ? q.repo : Object.keys(repos)[0] || "",
+				tableKey: base && base.level === "source" ? base.source + "." + base.schema + "." + base.table : tables[q.table] ? q.table : Object.keys(tables)[0] || "",
 				repoOpts: Object.keys(repos).map(function (k) { return { key: k, text: repos[k].name }; }),
 				tableOpts: Object.keys(tables).map(function (k) { var p = k.split("."); return { key: k, text: DQ.SRC[p[0]] + " · " + p[1] + "." + p[2] }; }),
 				lists: (m.getProperty("/refLists") || []).map(function (l) { return { key: l.key, text: (ar ? l.ar : l.en) + " (" + l.count + ")", systems: l.systems }; }),
@@ -90,7 +91,7 @@ sap.ui.define([
 			if (lvl === "repository") {
 				var repo = vm.getProperty("/dqe/repo"), rc = this.getOwnerComponent().getModel("rules").getProperty("/repoColumns/" + repo) || [];
 				rc.filter(function (c) { return !c.derived; }).forEach(function (c) {
-					cols.push({ key: c.col, name: c.col, label: ar ? c.ar : c.en, icon: that._icon(c.kind), meta: T("dqe.kind." + (c.kind || "text")), kind: c.kind || "text" });
+					cols.push({ key: c.col, name: c.col, label: ar ? c.ar : c.en, icon: that._icon(c.kind), meta: that.label("dqe.kind.", c.kind || "text"), kind: c.kind || "text" });
 				});
 				mine = tests.filter(function (t) { return t.level === "repository" && t.repo === repo; });
 				this._target = { level: lvl, repo: repo, table: "staged." + ({ customers: "customer", products: "product", vendors: "vendor", employees: "employee" })[this.data().getProperty("/repos/" + repo + "/domainId")] };
