@@ -17,7 +17,7 @@ RUN pip install --no-cache-dir -r /opt/repoio/requirements.lock
 COPY --from=jars /jars/out/ /opt/repoio/jars/
 COPY repoio-stream/python/ /opt/repoio/python/
 COPY repoio-stream/config/ /opt/repoio/config/
-COPY repoio-stream/entrypoint.sh /opt/repoio/entrypoint.sh
+COPY repoio-stream/entrypoint.sh repoio-stream/spark-args.sh /opt/repoio/
 RUN mkdir -p /var/lib/repoio-stream && chown repoio:repoio /var/lib/repoio-stream
 USER repoio
 ENTRYPOINT ["/opt/repoio/entrypoint.sh"]
