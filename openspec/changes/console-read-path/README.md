@@ -67,4 +67,8 @@ search appears four times in the history; it is not sent twice.
 - **Measured (step 4).** `scripts/e2e-trial.sh` step 24 checks the summary gives the same answers as the tables;
   step 25 writes 500,000 synthetic golden records and fails over 500 ms for the unfiltered list or the statistics, or
   300 ms for a record, timed on the first read after the records arrive (a repeat would be a cache hit).
+- **Measured on CI (2026-12-15).** With the 500,000 records written by Spark in the stream container, as the stream
+  writes golden records (Trino could not follow the table's file and row-group sizes): unfiltered list 328 ms,
+  statistics 8 ms, a record 336 ms, first reads. The product owner set the CI target for a record at 400 ms on the
+  shared two-core runner (it caught the 911 ms of an unsorted file); the 300 ms target is measured on the VM.
 
