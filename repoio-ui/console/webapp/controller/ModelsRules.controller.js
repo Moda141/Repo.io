@@ -181,10 +181,11 @@ this._show();
 		_live: function () {
 			return new Promise(function (resolve) { sap.ui.require(["repoio/console/util/live"], resolve); });
 		},
-		_rmLoad: function (m) {
+		_rmLoad: function (m, poll) {
 			var that = this;
 			clearTimeout(this._rmTimer);
-			this._rmShow(null);
+			// a poll updates the run in place; only another model starts from nothing (no flicker while a run progresses)
+			if (!poll) { this._rmShow(null); }
 			if (!m || !m.apiId) { return; }
 			var key = m.key;
 			this._live().then(function (Live) { return Live.rematch(m.apiId); }).then(function (run) {
@@ -219,7 +220,7 @@ this._show();
 				runId: run ? run.id : null, summary: sm
 			});
 			clearTimeout(this._rmTimer);
-			if (busy) { this._rmTimer = setTimeout(function () { that._rmLoad(that._model()); }, 10000); }
+			if (busy) { this._rmTimer = setTimeout(function () { that._rmLoad(that._model(), true); }, 10000); }
 		},
 		onRmStart: function () {
 			var that = this;
