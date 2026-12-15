@@ -408,16 +408,25 @@ assert "summaryAt" not in p, p
 echo "   ok: statistics and the unfiltered list from the summary, the newest record first; a search reads the table"
 
 echo "25. Timed on 500,000 golden records: the unfiltered list and the statistics under 500 ms, a record under 300 ms (console-read-path §4)"
-# written as the stream's layout prescribes for golden tables (step 18 set it): sorted by master ID, which Trino follows,
-# with the table's bloom filter, in 32 MB files of 4 MB row groups (the stream's write.* properties; Trino takes its
-# row group size from its session; 500,000 rows fit one file), so a lookup reads what it reads on the VM, not one unsorted file
-OUT=$($COMPOSE exec -T trino trino --session lake.parquet_writer_row_group_size=4MB \
-  --execute "INSERT INTO lake.golden.customer (master_id, status, quality_score, source_keys, created_at, changed_at)
-     SELECT concat('GR-C-9', lpad(CAST(i AS varchar), 6, '0')), IF(i % 20 = 0, 'Deactivated', 'Active'), CAST(60 + i % 40 AS double),
-            ARRAY[concat('syn:', CAST(i AS varchar))], TIMESTAMP '2026-01-01 00:00:00 UTC' + i * INTERVAL '1' SECOND,
-            TIMESTAMP '2026-01-01 00:00:00 UTC' + i * INTERVAL '1' SECOND
-     FROM (SELECT a * 1000 + b AS i FROM UNNEST(sequence(0, 499)) AS x(a) CROSS JOIN UNNEST(sequence(1, 1000)) AS y(b))" \
-  < /dev/null 2>&1) || { echo "FAILED: writing the synthetic records: $(echo "$OUT" | tail -3)"; exit 1; }  # sequence() stops at 10,000
+# written by Spark in the stream container, as the stream writes golden records: Spark follows the table's layout (step
+# 18 set it: sorted by master ID, 32 MB files of 4 MB row groups, a bloom filter on master ID), so a lookup reads what
+# it reads on the VM. Trino would write one file in its own sizes.
+$COMPOSE exec -T repoio-stream sh -c 'cat > /tmp/synthetic_golden.py' <<'PY'
+from pyspark.sql import SparkSession, functions as F
+s = SparkSession.builder.getOrCreate()
+t = s.table("lake.golden.customer")
+i = F.col("id")
+made = {"master_id": F.concat(F.lit("GR-C-9"), F.lpad(i.cast("string"), 6, "0")),
+        "status": F.when(i % 20 == 0, F.lit("Deactivated")).otherwise(F.lit("Active")),
+        "quality_score": (F.lit(60) + i % 40).cast("double"),
+        "source_keys": F.array(F.concat(F.lit("syn:"), i.cast("string"))),
+        "created_at": F.timestamp_seconds(F.lit(1767225600) + i), "changed_at": F.timestamp_seconds(F.lit(1767225600) + i)}
+rows = s.range(1, 500001).select(*[(made[f.name] if f.name in made else F.lit(None)).cast(f.dataType).alias(f.name)
+                                   for f in t.schema.fields])
+rows.writeTo("lake.golden.customer").append()
+PY
+OUT=$($COMPOSE exec -T repoio-stream bash -c '. /opt/repoio/spark-args.sh; spark-submit --master "local[1]" --driver-memory 1g "${SPARK_ARGS[@]}" /tmp/synthetic_golden.py' \
+  < /dev/null 2>&1) || { echo "FAILED: writing the synthetic records: $(echo "$OUT" | grep -v '^\s*at ' | tail -5)"; exit 1; }
 [ "$(sql "SELECT count(*) FROM lake.golden.customer WHERE master_id LIKE 'GR-C-9%'" < /dev/null)" = "500000" ] \
   || { echo "FAILED: writing the 500,000 synthetic golden records"; exit 1; }
 FILES=$(sql 'SELECT count(*) FROM lake.golden."customer$files"' < /dev/null)
