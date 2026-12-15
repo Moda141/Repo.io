@@ -408,11 +408,12 @@ assert "summaryAt" not in p, p
 echo "   ok: statistics and the unfiltered list from the summary, the newest record first; a search reads the table"
 
 echo "25. Timed on 500,000 golden records: the unfiltered list and the statistics under 500 ms, a record under 300 ms (console-read-path §4)"
-sql "INSERT INTO lake.golden.customer (master_id, status, quality_score, source_keys, created_at, changed_at)
+OUT=$($COMPOSE exec -T trino trino --execute "INSERT INTO lake.golden.customer (master_id, status, quality_score, source_keys, created_at, changed_at)
      SELECT concat('GR-C-9', lpad(CAST(i AS varchar), 6, '0')), IF(i % 20 = 0, 'Deactivated', 'Active'), CAST(60 + i % 40 AS double),
             ARRAY[concat('syn:', CAST(i AS varchar))], TIMESTAMP '2026-01-01 00:00:00 UTC' + i * INTERVAL '1' SECOND,
             TIMESTAMP '2026-01-01 00:00:00 UTC' + i * INTERVAL '1' SECOND
-     FROM UNNEST(sequence(1, 500000)) AS t(i)" < /dev/null > /dev/null
+     FROM (SELECT a * 1000 + b AS i FROM UNNEST(sequence(0, 499)) AS x(a) CROSS JOIN UNNEST(sequence(1, 1000)) AS y(b))" \
+  < /dev/null 2>&1) || { echo "FAILED: writing the synthetic records: $(echo "$OUT" | tail -3)"; exit 1; }  # sequence() stops at 10,000
 [ "$(sql "SELECT count(*) FROM lake.golden.customer WHERE master_id LIKE 'GR-C-9%'" < /dev/null)" = "500000" ] \
   || { echo "FAILED: writing the 500,000 synthetic golden records"; exit 1; }
 wait_for "the summary to count the 500,000 records" 300 summary_current
