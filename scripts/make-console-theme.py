@@ -95,14 +95,25 @@ def subjects(sel):
     return out
 
 
-def color_decls(decls):
+def family(prop):
+    """border-*, outline-* and background-* count as one family: a restated shorthand (border: solid #e5e5e5) must be
+    followed by the longhands the theme set after it (border-width: 0 0 1px), or it resets them."""
+    p = prop.lower()
+    for f in ("border", "outline", "background"):
+        if p == f or p.startswith(f + "-"):
+            return f
+    return p
+
+
+def color_decls(decls, families=None):
     out = []
     for d in decls.split(";"):
         if ":" not in d:
             continue
         prop, val = d.split(":", 1)
-        if COLOR_PROPS.match(prop.strip()):
-            out.append((prop.strip(), val.strip()))
+        prop = prop.strip()
+        if (families is None and COLOR_PROPS.match(prop)) or (families is not None and family(prop) in families):
+            out.append((prop, val.strip()))
     return out
 
 
@@ -130,7 +141,7 @@ def main():
         for prelude, sel, decls in rs:
             if sel.startswith(":root") or prelude.startswith(("@keyframes", "@font-face")):
                 continue
-            props = {k.lower() for k, v in color_decls(decls) if "var(" not in v and swap(v) != v}
+            props = {family(k) for k, v in color_decls(decls) if "var(" not in v and swap(v) != v}
             for c in (subjects(sel) if props else ()):
                 touched.setdefault(c, set()).update(props)
     # 3. every colour rule of those elements again, in the theme's own order, so a later state rule (selected, hover)
@@ -143,7 +154,7 @@ def main():
             props = set().union(*[touched.get(c, set()) for c in subjects(sel)]) if subjects(sel) else set()
             if not props:
                 continue
-            cd = [(k, v) for k, v in color_decls(decls) if k.lower() in props]
+            cd = color_decls(decls, props)
             if not cd:
                 continue
             restated.append((prelude, sel, ";".join("%s:%s" % (k, swap(v)) for k, v in cd)))
