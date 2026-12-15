@@ -13,6 +13,14 @@ sap.ui.define([
 		text: function (sKey, aArgs) { return this.getOwnerComponent().bundle.getText(sKey, aArgs); },
 		/* The label of a code the server sends (a check, a step …): the translated text when there is one, otherwise the
 		   code itself (a check named by its author), never the bare key or "undefined". */
+		/* The page shows it is loading until p settles, instead of an empty page while its first data comes in. */
+		loading: function (p) {
+			var v = this.getView(), t = setTimeout(function () { v.setBusyIndicatorDelay(0); v.setBusy(true); }, 150);
+			var done = function () { clearTimeout(t); v.setBusy(false); };
+			p.then(done, done);
+			return p;
+		},
+
 		label: function (sPrefix, sCode) {
 			if (sCode === undefined || sCode === null || sCode === "") { return "\u2014"; }
 			var b = this.getOwnerComponent().bundle;

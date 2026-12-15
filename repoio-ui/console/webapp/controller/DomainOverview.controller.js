@@ -26,7 +26,7 @@ sap.ui.define([
 		_onMatched: function (e) {
 			this._vw.enter();
 			var that = this, id = e.getParameter("arguments").domain, st = this.getOwnerComponent().getModel("stewardship");
-			Promise.all([this.data().dataLoaded(), st.dataLoaded()]).then(function () {
+			this.loading(Promise.all([this.data().dataLoaded(), st.dataLoaded()])).then(function () {
 				var d = (that.data().getProperty("/domains") || []).filter(function (x) { return x.id === id; })[0];
 				if (!d) { that.router().navTo("domains", {}, true); return; }
 				if (that._id !== id) {
