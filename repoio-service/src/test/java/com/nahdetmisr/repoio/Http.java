@@ -69,6 +69,10 @@ public class Http {
         .PUT(HttpRequest.BodyPublishers.ofString(json(body))), Map.of());
   }
 
+  public Res delete(String path) {
+    return send(HttpRequest.newBuilder(URI.create(base + path)).DELETE(), Map.of());
+  }
+
   public Res upload(String path, byte[] file, String contentType) {
     return send(HttpRequest.newBuilder(URI.create(base + path)).header("Content-Type", contentType)
         .POST(HttpRequest.BodyPublishers.ofByteArray(file)), Map.of());

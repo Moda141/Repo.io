@@ -82,6 +82,7 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     env.jersey().register(new com.nahdetmisr.repoio.modeling.RematchResource(jdbi));
     env.jersey().register(new com.nahdetmisr.repoio.modeling.TrainingResource(jdbi));
     env.jersey().register(new com.nahdetmisr.repoio.ui.AppStateResource(jdbi));
+    env.jersey().register(new com.nahdetmisr.repoio.ui.ViewResource(jdbi));
     env.jersey().register(new ChangeRequestResource(requests));
     env.jersey().register(new GoldenRecordResource(golden, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.jobs.JobRunResource(jdbi, config.getAirflowApiUrl(), config.getAirflowUser(),
