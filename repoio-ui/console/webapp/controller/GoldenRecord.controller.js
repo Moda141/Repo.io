@@ -194,7 +194,7 @@ sap.ui.define([
 				rel: d.relationships.map(function (r) { return { type: r.type, typeText: that.text("go.rel." + r.type), target: r.target, targetName: r.targetName, since: r.since }; }),
 				relTitle: this.text("go.relTitle", [d.relationships.length]),
 				// one row per change to a field (the record's creation is not a change): what kind (added, changed, removed), the
-				// value before and after, where it came from (the source system, or a change request and its number) and why
+				// value before and after, where the change was made (the system, or a change request and its number) and why
 				history: d.history.filter(function (h) { return h.col !== "*"; }).map(function (h) {
 					var had = h.old !== null && h.old !== undefined && h.old !== "",
 						has = h.new !== null && h.new !== undefined && h.new !== "",
@@ -203,8 +203,10 @@ sap.ui.define([
 						kind: kind, kindText: that.text("go.kind." + kind),
 						kindState: kind === "removed" ? "Error" : kind === "changed" ? "Warning" : "Success",
 						from: had ? mv(h.col, h.old) : "\u2014", to: has ? mv(h.col, h.new) : "\u2014",
-						src: h.cr ? that.text("go.src.request") : h.source ? that._srcName(h.source) : "\u2014",
-						why: that.text("go.whyRule", [that._ruleText(h.rule), that._ver(h.version)]), cr: h.cr || "\u2014" };
+						// where the change was made: by the platform (a source sync mastered by the model's rules) or by a change request
+						src: that.text(h.cr ? "go.src.request" : "go.src.system"),
+						why: [h.source && !h.cr ? that._srcName(h.source) : "", that._ruleText(h.rule), that._ver(h.version)].filter(Boolean).join(" \u00b7 "),
+						cr: h.cr || "\u2014" };
 				}),
 				requests: d.requests.map(function (r) {
 					var st = String(r.status || "").replace(/\s+/g, "").toLowerCase();
