@@ -10,7 +10,7 @@
 						<Link text="{i18n>nav.integrationHub}" press=".onToConnections"/>
 					</Breadcrumbs>
 				</f:breadcrumbs>
-				<f:heading><Title text="{i18n>nav.apiManagement}" level="H1"/></f:heading>
+				<f:heading><HBox alignItems="Center" renderType="Bare"><Title text="{i18n>nav.apiManagement}" level="H1"/><MenuButton id="apiViews" type="Transparent" class="repoioGrVariant"/></HBox></f:heading>
 				<f:expandedContent>
 					<VBox renderType="Bare" class="repoioBtpSub">
 						<Text text="{view>/api/allText}" class="repoioBtpAll"/>

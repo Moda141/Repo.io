@@ -7,7 +7,7 @@
 	<f:DynamicPage id="catPage" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioTc">
 		<f:title>
 			<f:DynamicPageTitle>
-				<f:heading><Title text="{i18n>nav.templatesCatalog}" level="H1"/></f:heading>
+				<f:heading><HBox alignItems="Center" renderType="Bare"><Title text="{i18n>nav.templatesCatalog}" level="H1"/><MenuButton id="catViews" type="Transparent" class="repoioGrVariant"/></HBox></f:heading>
 				<f:expandedContent><Text text="{cat>/summary}"/></f:expandedContent>
 				<f:snappedContent><Text text="{cat>/summary}"/></f:snappedContent>
 				<f:actions>

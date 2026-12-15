@@ -6,7 +6,7 @@
 	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="false" class="repoioEdge repoioUmPage">
 		<f:title>
 			<f:DynamicPageTitle>
-				<f:heading><Title text="{i18n>nav.users}" level="H1"/></f:heading>
+				<f:heading><HBox alignItems="Center" renderType="Bare"><Title text="{i18n>nav.users}" level="H1"/><MenuButton id="umViews" type="Transparent" class="repoioGrVariant"/></HBox></f:heading>
 				<f:expandedContent><Text text="{i18n>um.subtitle}"/></f:expandedContent>
 				<f:actions>
 					<ObjectStatus text="{i18n>api.adminOnly}" icon="sap-icon://locked" state="Information" class="repoioApiAdminTag"/>

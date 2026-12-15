@@ -6,8 +6,9 @@ sap.ui.define([
 	"repoio/console/util/visualFilter",
 	"sap/m/MessageToast",
 	"sap/m/MessageBox",
-	"repoio/console/util/access"
-], function (BaseController, Tpl, JSONModel, Fragment, VF, MessageToast, MessageBox, Access) {
+	"repoio/console/util/access",
+	"repoio/console/util/views"
+], function (BaseController, Tpl, JSONModel, Fragment, VF, MessageToast, MessageBox, Access, Views) {
 	"use strict";
 
 	var DIMS = ["status", "types", "scopes", "systems", "domains", "owners"],
@@ -31,9 +32,12 @@ sap.ui.define([
 			// Charts follow the filter mode: drawn when the visual filters show
 			m.attachPropertyChange(function (e) { if (e.getParameter("path") === "/filterMode") { this._charts(); } }, this);
 			this.router().getRoute("templates").attachPatternMatched(this._onMatched, this);
+			// saved views and the reset on return (openspec/changes/saved-list-views)
+			this._vw = Views.create(this, { page: "templatesList", button: "tlViews", routes: ["templates", "template"], model: "tl", paths: ["/f", "/tab"], after: function () { this._apply(); } });
 		},
 		_T: function () { return this.getOwnerComponent().getModel("templates").getData(); },
 		_onMatched: function () {
+			this._vw.enter();
 			var that = this;
 			Promise.all([this.getOwnerComponent().getModel("templates").dataLoaded(), this.data().dataLoaded(), this.getOwnerComponent().getModel("users").dataLoaded(), this.getOwnerComponent().bundleReady]).then(function () {
 				that._apply();

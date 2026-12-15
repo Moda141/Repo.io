@@ -2,8 +2,9 @@ sap.ui.define([
 	"repoio/console/controller/BaseController",
 	"sap/m/MessageToast",
 	"sap/m/MessageBox",
-	"repoio/console/util/semantic"
-], function (BaseController, MessageToast, MessageBox, Sem) {
+	"repoio/console/util/semantic",
+	"repoio/console/util/views"
+], function (BaseController, MessageToast, MessageBox, Sem, Views) {
 	"use strict";
 
 	var FAV_KEY = "repoio-proto-wf-favs",
@@ -39,9 +40,12 @@ sap.ui.define([
 			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { ME = u; }); });
 			this.viewModel().setProperty("/wl", { q: "", coll: "all", fdom: "all", fst: "all", rows: [], suggested: [], selected: 0, page: 1, size: 25, me: {} });
 			this.router().getRoute("workflows").attachPatternMatched(this._onMatched, this);
+			// saved views and the reset on return (openspec/changes/saved-list-views)
+			this._vw = Views.create(this, { page: "workflowsList", routes: ["workflows", "workflow"], paths: ["/wl/q", "/wl/coll", "/wl/fdom", "/wl/fst"], after: function () { this._apply(true); } });
 		},
 
 		_onMatched: function () {
+			this._vw.enter();
 			var that = this, oM = this.getOwnerComponent().getModel("workflows"), oU = this.getOwnerComponent().getModel("users");
 			Promise.all([oM.dataLoaded(), this.data().dataLoaded(), oU.dataLoaded()]).then(function () {
 				that._me(oU.getData());

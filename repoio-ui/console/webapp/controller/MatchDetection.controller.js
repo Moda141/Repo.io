@@ -17,8 +17,9 @@ sap.ui.define([
 	"repoio/console/util/optimise",
 	"repoio/console/util/people",
 	"repoio/console/util/directory",
-	"repoio/console/util/gridFit"
-], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people, Directory, GridFit) {
+	"repoio/console/util/gridFit",
+	"repoio/console/util/views"
+], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people, Directory, GridFit, Views) {
 	"use strict";
 
 	var FIELDS = ["name", "mobile_1", "mobile_2", "whatsapp", "email", "account_type", "state_id", "main_territory_id", "territory_1_id", "final_subject",
@@ -37,12 +38,15 @@ sap.ui.define([
 			this.viewModel().setProperty("/md", { page: 1, size: 50, tab: "pairs", layout: "OneColumn", f: { q: "", seg: [], bands: [], age: [], assigned: "" }, filterMode: "compact", onlyDiff: false,
 				count: {}, it: {}, selCount: 0 });
 			this.router().getRoute("matches").attachPatternMatched(this._onMatched, this);
+			// saved views and the reset on return (openspec/changes/saved-list-views)
+			this._vw = Views.create(this, { page: "matchDetection", button: "mdViews", routes: ["matches"], paths: ["/md/f", "/md/tab"], after: function () { this.onFilter(); } });
 			this._key = this._onKey.bind(this);
 			document.addEventListener("keydown", this._key);
 		},
 		exit: function () { document.removeEventListener("keydown", this._key); },
 
 		_onMatched: function (oEvent) {
+			this._vw.enter();
 			var that = this, a = oEvent.getParameter("arguments") || {}, q = a["?query"] || {},
 				oS = this.getOwnerComponent().getModel("stewardship"), oR = this.getOwnerComponent().getModel("rules");
 			Promise.all([oS.dataLoaded(), oR.dataLoaded(), this.getOwnerComponent().getModel("optimise").dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null]).then(function () {

@@ -25,8 +25,9 @@ sap.ui.define([
 	"sap/ui/table/Column",
 	"sap/m/Label",
 	"repoio/console/util/modelAttrs",
-	"repoio/console/util/gridFit"
-], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens, Live, GridColumn, Label, MA, GridFit) {
+	"repoio/console/util/gridFit",
+	"repoio/console/util/views"
+], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens, Live, GridColumn, Label, MA, GridFit, Views) {
 	"use strict";
 
 	var FILTERS = ["status", "id", "name", "src", "quality"],
@@ -50,7 +51,7 @@ sap.ui.define([
 			GridFit.attach(this.byId("grTable"));
 			var show = Object.assign({}, DEFAULT_SHOW, this.store("repoio-gr-show2") || {}), cols = this.store("repoio-gr-cols2") || {};
 			COLS.forEach(function (k) { if (cols[k] === undefined) { cols[k] = true; } });
-			this.viewModel().setProperty("/gr", { repo: "customer-master", domain: "customers", variant: "standard", f: EMPTY(), applied: EMPTY(), show: show, cols: cols,
+			this.viewModel().setProperty("/gr", { repo: "customer-master", domain: "customers", f: EMPTY(), applied: EMPTY(), show: show, cols: cols,
 				page: 1, size: 25, sel: "", selIds: [], h: {}, kpis: [], state: "ok", filterMode: "compact", tab: "all", layout: "OneColumn" });
 			// Charts follow the filter mode: drawn when the visual filters show
 			this.viewModel().attachPropertyChange(function (e) { if (e.getParameter("path") === "/gr/filterMode" || e.getParameter("path") === "filterMode") { this._charts(); } }, this);
@@ -60,10 +61,28 @@ sap.ui.define([
 				if (this._g && d && (d.name === "golden" || d.name === "data") && this.getView().getDomRef()) { this._lists(); this._apply(); }
 			}, this);
 			this.router().getRoute("goldenEntity").attachPatternMatched(this._onMatched, this);
+			// saved views and the reset on return (openspec/changes/saved-list-views): the tab and the applied filters; the
+			// repository, the columns and the filter fields shown are layout and stay. A record opened from the list keeps it.
+			var that = this, vm = this.viewModel(), PRE = Object.keys(BASE_VARIANTS).filter(function (k) { return k !== "standard"; });
+			this._vw = Views.create(this, { page: "goldenRecords", button: "grViews", routes: ["goldenRecords", "goldenEntity", "goldenRecord", "goldenLineage"],
+				presets: PRE.map(function (k) { return { key: k, text: function () { return that.text("gr.v." + k); }, state: { f: BASE_VARIANTS[k] } }; }),
+				capture: function () { return { tab: vm.getProperty("/gr/tab"), f: vm.getProperty("/gr/applied") }; },
+				apply: function (v) {
+					var f = Object.assign(EMPTY(), JSON.parse(JSON.stringify(v.f || {})));
+					vm.setProperty("/gr/tab", v.tab || "all"); vm.setProperty("/gr/f", f); vm.setProperty("/gr/applied", JSON.parse(JSON.stringify(f))); vm.setProperty("/gr/page", 1);
+					// a view can only filter on fields the filter bar shows
+					Object.keys(f).forEach(function (x) { var y = f[x]; if (FILTERS.indexOf(x) > -1 && (Array.isArray(y) ? y.length : y)) { vm.setProperty("/gr/show/" + x, true); } });
+					if (that._g) { that._attrFilters(); that._apply(); }
+				},
+				reset: function () {
+					vm.setProperty("/gr/tab", "all"); vm.setProperty("/gr/f", EMPTY()); vm.setProperty("/gr/applied", EMPTY()); vm.setProperty("/gr/page", 1);
+					if (that._g) { that._attrFilters(); that._apply(); }
+				} });
 		},
 		_onMatched: function (oEvent) {
 			var that = this, a = oEvent.getParameter("arguments") || {}, q = a["?query"] || {}, C = this.getOwnerComponent(), oG = C.getModel("golden"),
 				oR = C.getModel("rules");
+			this._vw.enter();
 			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded(), C.getModel("templates").dataLoaded(), C.getModel("requests").dataLoaded(), C.getModel("users").dataLoaded(), C.bundleReady]).then(function () {
 				that._g = oG.getData();
 				var repos = that.data().getProperty("/repos") || {}, vm = that.viewModel(), sRepo = a.repo || q.repo,
@@ -75,7 +94,8 @@ sap.ui.define([
 				}
 				if (vm.getProperty("/gr/repo") !== sRepo || vm.getProperty("/gr/domain") !== domain) {
 					that._facets = null; that._sig = null;
-					vm.setProperty("/gr/variant", "standard"); vm.setProperty("/gr/tab", "all"); vm.setProperty("/gr/f", EMPTY()); vm.setProperty("/gr/applied", EMPTY()); vm.setProperty("/gr/page", 1); vm.setProperty("/gr/sel", ""); vm.setProperty("/gr/selIds", []);
+					vm.setProperty("/gr/tab", "all"); vm.setProperty("/gr/f", EMPTY()); vm.setProperty("/gr/applied", EMPTY()); vm.setProperty("/gr/page", 1); vm.setProperty("/gr/sel", ""); vm.setProperty("/gr/selIds", []);
+					that._vw.show("");
 				}
 				vm.setProperty("/gr/domain", domain);
 				vm.setProperty("/gr/repo", sRepo);
@@ -111,7 +131,6 @@ sap.ui.define([
 			return Sens.hasAccess(C.getModel("users").getData(), repo, C.getModel("templates").getProperty("/me"));
 		},
 		_maskFn: function (col, v) { return Sens.view(col, v, this._sens()).text; },
-		_variants: function () { return Object.assign({}, BASE_VARIANTS); },
 
 		/* ---------- the repository's own attributes (ADR-0028) ---------- */
 		/* The attributes of the repository's published model (the latest model when none is published yet); a repository
@@ -235,7 +254,6 @@ sap.ui.define([
 			return FILTERS.filter(function (k) { var v = f[k]; return Array.isArray(v) ? v.length : !!v; }).length + (f.q ? 1 : 0) + Object.keys(f.attr || {}).length;
 		},
 		_same: function (a, b) { return JSON.stringify(a) === JSON.stringify(b); },
-		_variantFilters: function (k) { var f = EMPTY(), v = this._variants()[k] || {}; Object.keys(v).forEach(function (x) { f[x] = JSON.parse(JSON.stringify(v[x])); }); return f; },
 
 		/* One page from the server with the applied filters (the console never holds the whole repository). The counts for
 		   the tabs and the visual filter cards are asked again only when the filters change, not on paging. */
@@ -381,10 +399,8 @@ sap.ui.define([
 			vm.setProperty("/gr/kpis", k);
 		},
 		_header: function () {
-			var that = this, vm = this.viewModel(), g = vm.getProperty("/gr"), n = this._active(g.f), stale = !this._same(g.f, g.applied),
-				changed = !this._same(g.applied, this._variantFilters(g.variant)), V = this._variants();
-			vm.setProperty("/gr/variants", Object.keys(V).map(function (k) { return { key: k, text: that.text("gr.v." + k), current: k === g.variant }; }));
-			vm.setProperty("/gr/variantText", this.text("gr.v." + g.variant) + (changed ? " *" : ""));
+			var vm = this.viewModel(), g = vm.getProperty("/gr"), n = this._active(g.f), stale = !this._same(g.f, g.applied);
+			this._vw.refresh();
 			vm.setProperty("/gr/adaptText", this.text(n ? "gr.adaptN" : "gr.adapt", [n]));
 			vm.setProperty("/gr/stale", stale);
 			vm.setProperty("/gr/staleText", this.text("gr.stale"));
@@ -406,17 +422,6 @@ sap.ui.define([
 			var vm = this.viewModel();
 			vm.setProperty("/gr/sel", ""); vm.setProperty("/gr/selIds", []);
 			this.router().navTo("goldenEntity", { domain: vm.getProperty("/gr/domain"), "?query": { repo: vm.getProperty("/gr/repo") } }, true);
-		},
-		onVariant: function (oEvent) {
-			var k = oEvent.getParameter("item").getKey(), vm = this.viewModel(), f = this._variantFilters(k), V = this._variants();
-			vm.setProperty("/gr/variant", k);
-			vm.setProperty("/gr/f", f);
-			vm.setProperty("/gr/applied", JSON.parse(JSON.stringify(f)));
-			vm.setProperty("/gr/page", 1);
-			this._attrFilters();
-			// a variant can only filter on fields the filter bar shows
-			Object.keys(V[k]).forEach(function (x) { if (FILTERS.indexOf(x) > -1) { vm.setProperty("/gr/show/" + x, true); } });
-			this._apply();
 		},
 		/* Adapt Filters: choose which fields the filter bar shows (SAP "Adapt Filters" dialog). */
 		onAdapt: function () {

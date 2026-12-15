@@ -5,8 +5,9 @@ sap.ui.define([
 	"sap/ui/model/json/JSONModel",
 	"sap/m/MessageToast", "sap/m/Dialog", "sap/m/Button", "sap/m/Select", "sap/ui/core/Item", "sap/m/TextArea", "sap/m/Label", "sap/m/Text", "sap/m/VBox", "sap/m/Input",
 	"sap/m/Menu", "sap/m/MenuItem",
-	"repoio/console/util/visualFilter"
-], function (BaseController, Tpl, Req, JSONModel, MessageToast, Dialog, Button, Select, Item, TextArea, Label, Text, VBox, Input, Menu, MenuItem, VF) {
+	"repoio/console/util/visualFilter",
+	"repoio/console/util/views"
+], function (BaseController, Tpl, Req, JSONModel, MessageToast, Dialog, Button, Select, Item, TextArea, Label, Text, VBox, Input, Menu, MenuItem, VF, Views) {
 	"use strict";
 
 	var DIMS = ["domains", "types", "status", "sla", "systems", "requesters"],
@@ -21,15 +22,23 @@ sap.ui.define([
 			this.getView().setModel(new JSONModel({ tab: "all", q: "", f: EMPTY(), sort: "sla", rows: [], opts: {}, active: 0, sel: [], view: "", filterMode: "compact" }), "or");
 			// Charts follow the filter mode: drawn when the visual filters show
 			this.getView().getModel("or").attachPropertyChange(function (e) { if (e.getParameter("path") === "/filterMode") { this._charts(); } }, this);
-			this._views();
+			var m = this.getView().getModel("or"), that = this;
+			// saved views and the reset on return (openspec/changes/saved-list-views); a request opened from the list keeps it
+			this._vw = Views.create(this, { page: "openRequests", button: "orViews", routes: ["openRequests", "request"], legacy: "repoio-or-views", watch: function () { return m; },
+				capture: function () { return { tab: m.getProperty("/tab"), q: m.getProperty("/q"), sort: m.getProperty("/sort"), f: m.getProperty("/f") }; },
+				apply: function (v) { m.setProperty("/tab", v.tab || "all"); m.setProperty("/q", v.q || ""); m.setProperty("/sort", v.sort || "sla"); m.setProperty("/f", Object.assign(EMPTY(), v.f)); if (that._ready) { that._apply(); } },
+				reset: function () { m.setProperty("/tab", "all"); m.setProperty("/q", ""); m.setProperty("/sort", "sla"); m.setProperty("/f", EMPTY()); if (that._ready) { that._apply(); } } });
 			this.router().getRoute("openRequests").attachPatternMatched(this._onMatched, this);
 		},
 		_T: function () { return this.getOwnerComponent().getModel("templates").getData(); },
 		_D: function () { return this.getOwnerComponent().getModel("requests").getData(); },
 		_onMatched: function (oEvent) {
 			var that = this, q = ((oEvent.getParameter("arguments") || {})["?query"]) || {}, C = this.getOwnerComponent();
+			this._vw.enter();
+			if (q.tab && TABS.indexOf(q.tab) >= 0) { this._vw.show(""); }
 			Promise.all([C.getModel("templates").dataLoaded(), C.getModel("workflows").dataLoaded(), C.getModel("requests").dataLoaded(), this.data().dataLoaded(), C.bundleReady]).then(function () {
 				if (q.tab && TABS.indexOf(q.tab) >= 0) { that.getView().getModel("or").setProperty("/tab", q.tab); }
+				that._ready = true;
 				that._apply();
 			});
 		},
@@ -178,46 +187,6 @@ sap.ui.define([
 		onClear: function () { this.getView().getModel("or").setProperty("/f", EMPTY()); this._apply(); },
 		onOpen: function (oEvent) { this.router().navTo("request", { id: oEvent.getSource().getBindingContext("or").getProperty("id") }); },
 		onNew: function () { this.router().navTo("catalog"); },
-
-		/* ---------- saved views: the tab, filters, search and sort, kept per viewer on this browser ---------- */
-		_views: function () {
-			var m = this.getView().getModel("or"), list = this.store("repoio-or-views") || [], cur = m.getProperty("/view");
-			m.setProperty("/views", list.map(function (x) { return { key: x.name, text: x.name, current: x.name === cur }; }));
-			m.setProperty("/viewText", cur || this.text("or.v.standard"));
-			// The views menu: Standard, the saved views, then save / delete
-			var that = this, mb = this.byId("orViews"), menu = new Menu({ itemSelected: this.onView.bind(this) }), ck = "sap-icon://accept";
-			menu.addItem(new MenuItem({ text: this.text("or.v.standard"), key: "__std", icon: cur ? "" : ck }));
-			list.forEach(function (x, i) { menu.addItem(new MenuItem({ text: x.name, key: x.name, icon: x.name === cur ? ck : "", startsSection: i === 0 })); });
-			menu.addItem(new MenuItem({ text: that.text("or.v.save"), key: "__save", icon: "sap-icon://save", startsSection: true }));
-			if (cur) { menu.addItem(new MenuItem({ text: that.text("or.v.delete", [cur]), key: "__del", icon: "sap-icon://delete" })); }
-			if (mb) { if (mb.getMenu()) { mb.getMenu().destroy(); } mb.setMenu(menu); }
-		},
-		onView: function (oEvent) {
-			var key = oEvent.getParameter("item").getKey(), m = this.getView().getModel("or");
-			if (key === "__save") { this._saveView(); return; }
-			if (key === "__std") { m.setProperty("/view", ""); m.setProperty("/tab", "all"); m.setProperty("/q", ""); m.setProperty("/sort", "sla"); m.setProperty("/f", EMPTY()); }
-			else if (key === "__del") { var cur = m.getProperty("/view"); this.store("repoio-or-views", (this.store("repoio-or-views") || []).filter(function (x) { return x.name !== cur; })); m.setProperty("/view", ""); }
-			else {
-				var v = (this.store("repoio-or-views") || []).filter(function (x) { return x.name === key; })[0];
-				if (v) { m.setProperty("/view", v.name); m.setProperty("/tab", v.tab); m.setProperty("/q", v.q || ""); m.setProperty("/sort", v.sort); m.setProperty("/f", Object.assign(EMPTY(), v.f)); }
-			}
-			this._views(); this._apply();
-		},
-		_saveView: function () {
-			var that = this, m = this.getView().getModel("or"), inp = new Input({ width: "100%", value: m.getProperty("/view") || "" }),
-				dlg = new Dialog({ title: this.text("or.v.save"), contentWidth: "22rem",
-					content: [new VBox({ renderType: "Bare", items: [new Label({ text: this.text("or.v.name"), required: true, labelFor: inp.getId() }), inp,
-						new Text({ text: this.text("or.v.hint") }).addStyleClass("sapUiTinyMarginTop repoioUmMuted")] }).addStyleClass("sapUiSmallMargin")],
-					beginButton: new Button({ text: this.text("common.save"), type: "Emphasized", press: function () {
-						var name = inp.getValue().trim(); if (!name) { inp.setValueState("Error"); return; }
-						var list = (that.store("repoio-or-views") || []).filter(function (x) { return x.name !== name; });
-						list.push({ name: name, tab: m.getProperty("/tab"), q: m.getProperty("/q"), sort: m.getProperty("/sort"), f: m.getProperty("/f") });
-						that.store("repoio-or-views", list); m.setProperty("/view", name); that._views(); dlg.close();
-						MessageToast.show(that.text("or.v.saved", [name]));
-					} }),
-					endButton: new Button({ text: this.text("common.cancel"), press: function () { dlg.close(); } }), afterClose: function () { dlg.destroy(); } });
-			this.getView().addDependent(dlg); dlg.open();
-		},
 
 		/* ---------- bulk delegation: only tasks the user holds; approving stays one request at a time ---------- */
 		onSelect: function () {

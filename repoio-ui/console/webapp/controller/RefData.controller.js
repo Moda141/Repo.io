@@ -4,9 +4,10 @@ sap.ui.define([
 	"repoio/console/util/visualFilter",
 	"sap/m/Dialog", "sap/m/Button", "sap/m/Input", "sap/m/Label", "sap/m/Select", "sap/m/MultiComboBox", "sap/m/CheckBox", "sap/m/VBox",
 	"sap/m/RadioButtonGroup", "sap/m/RadioButton", "sap/m/SegmentedButton", "sap/m/SegmentedButtonItem", "sap/m/MessageStrip", "sap/m/MessageToast",
-	"sap/ui/core/Item", "sap/ui/core/ListItem", "sap/m/MessageBox", "repoio/console/util/refSources", "sap/m/Text"
+	"sap/ui/core/Item", "sap/ui/core/ListItem", "sap/m/MessageBox", "repoio/console/util/refSources", "sap/m/Text",
+	"repoio/console/util/views"
 ], function (BaseController, JSONModel, VF, Dialog, Button, Input, Label, Select, MultiComboBox, CheckBox, VBox, RadioButtonGroup, RadioButton,
-	SegmentedButton, SegmentedButtonItem, MessageStrip, MessageToast, Item, ListItem, MessageBox, RS, Text) {
+	SegmentedButton, SegmentedButtonItem, MessageStrip, MessageToast, Item, ListItem, MessageBox, RS, Text, Views) {
 	"use strict";
 
 	var DIMS = ["kinds", "domains", "systems", "owners", "codes", "origins"],
@@ -21,9 +22,12 @@ sap.ui.define([
 			this.getView().setModel(m, "rd");
 			m.attachPropertyChange(function (e) { if (e.getParameter("path") === "/filterMode") { this._charts(); } }, this);
 			this.router().getRoute("refdata").attachPatternMatched(this._onMatched, this);
+			// saved views and the reset on return (openspec/changes/saved-list-views)
+			this._vw = Views.create(this, { page: "refData", button: "rdViews", routes: ["refdata", "refList"], model: "rd", paths: ["/f", "/tab"], after: function () { this._apply(); } });
 		},
 		_R: function () { return this.getOwnerComponent().getModel("refdata").getData(); },
 		_onMatched: function () {
+			this._vw.enter();
 			var that = this;
 			Promise.all([this.getOwnerComponent().getModel("refdata").dataLoaded(), this.data().dataLoaded(), this.getOwnerComponent().bundleReady]).then(function () { that._apply(); });
 		},

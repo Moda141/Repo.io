@@ -3,8 +3,9 @@ sap.ui.define([
 	"sap/m/MessageToast",
 	"sap/m/MessageBox",
 	"repoio/console/util/dq",
-	"repoio/console/util/visualFilter"
-], function (BaseController, MessageToast, MessageBox, DQ, VF) {
+	"repoio/console/util/visualFilter",
+	"repoio/console/util/views"
+], function (BaseController, MessageToast, MessageBox, DQ, VF, Views) {
 	"use strict";
 
 	var EMPTY = function () { return { q: "", where: [], dims: [], results: [], sevs: [], authors: [], status: [] }; };
@@ -16,8 +17,11 @@ sap.ui.define([
 		onInit: function () {
 			this.viewModel().setProperty("/dq", { tab: "all", f: EMPTY(), filterMode: "compact", page: 1, size: 25, rows: [], active: 0 });
 			this.router().getRoute("dqTests").attachPatternMatched(this._onMatched, this);
+			// saved views and the reset on return (openspec/changes/saved-list-views)
+			this._vw = Views.create(this, { page: "dqTests", button: "dqViews", routes: ["dqTests", "dqTest", "dqEdit"], paths: ["/dq/f", "/dq/tab"], after: function () { this._refresh(true); } });
 		},
 		_onMatched: function (oEvent) {
+			this._vw.enter();
 			var that = this, q = (oEvent.getParameter("arguments") || {})["?query"] || {};
 			DQ.load(this).then(function (m) {
 				that._m = m;

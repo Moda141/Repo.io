@@ -7,8 +7,9 @@ sap.ui.define([
 	"sap/m/MessageBox",
 	"sap/m/Menu",
 	"sap/m/MenuItem",
-	"repoio/console/util/semantic"
-], function (BaseController, People, Fragment, Filter, MessageToast, MessageBox, Menu, MenuItem, Sem) {
+	"repoio/console/util/semantic",
+	"repoio/console/util/views"
+], function (BaseController, People, Fragment, Filter, MessageToast, MessageBox, Menu, MenuItem, Sem, Views) {
 	"use strict";
 
 	var TODAY = "2026-11-12", ME = "", SOON_DAYS = 14,
@@ -27,9 +28,12 @@ sap.ui.define([
 			this.viewModel().setProperty("/api", { tab: this.store("repoio-api-tab") || "catalog", kind: "all", tq: "", tstate: "all", n: {}, mcp: {},
 				f: { cq: "", cdom: "", cst: "all", otype: "all", scope: "all", wq: "", wev: "", wst: "all", mq: "", mkind: "all", uk: "all", near: false, lq: "", lc: "", lk: "all", lr: "all" }, lpage: 1, lsize: 10 });
 			this.router().getRoute("apiManagement").attachPatternMatched(this._onMatched, this);
+			// saved views and the reset on return (openspec/changes/saved-list-views)
+			this._vw = Views.create(this, { page: "apiManagement", button: "apiViews", routes: ["apiManagement", "apiReference"], paths: ["/api/f", "/api/tq"], after: function () { this._catalog(); this._webhooks(); } });
 		},
 
 		_onMatched: function () {
+			this._vw.enter();
 			var that = this, oM = this.getOwnerComponent().getModel("api"), sTab = this.store("repoio-api-tab");
 			if (sTab) { this.viewModel().setProperty("/api/tab", sTab); }
 			Promise.all([oM.dataLoaded(), this.data().dataLoaded()]).then(function () {

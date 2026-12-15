@@ -5,9 +5,10 @@ sap.ui.define([
 	"sap/m/MessageBox",
 	"sap/m/Dialog", "sap/m/Button", "sap/m/Label",
 	"sap/m/VBox", "sap/m/HBox", "sap/m/Text", "sap/m/Link", "sap/m/ObjectStatus", "sap/m/MessageStrip", "sap/ui/core/Icon",
-	"sap/m/Table", "sap/m/Column", "sap/m/ColumnListItem", "sap/ui/unified/FileUploader", "repoio/console/util/tabular", "repoio/console/util/refdata", "repoio/console/util/refSources"
+	"sap/m/Table", "sap/m/Column", "sap/m/ColumnListItem", "sap/ui/unified/FileUploader", "repoio/console/util/tabular", "repoio/console/util/refdata", "repoio/console/util/refSources",
+	"repoio/console/util/views"
 ], function (BaseController, JSONModel, MessageToast, MessageBox, Dialog, Button, Label,
-	VBox, HBox, Text, Link, ObjectStatus, MessageStrip, Icon, Table, Column, ColumnListItem, FileUploader, tabular, RU, RS) {
+	VBox, HBox, Text, Link, ObjectStatus, MessageStrip, Icon, Table, Column, ColumnListItem, FileUploader, tabular, RU, RS, Views) {
 	"use strict";
 
 	var waits = function (v) { return v.status === "proposed" || !!v.pending; };
@@ -24,10 +25,13 @@ sap.ui.define([
 			this._m = new JSONModel({ show: "active", q: "", can: {}, tab: "values" });
 			this.getView().setModel(this._m, "rl");
 			this.router().getRoute("refList").attachPatternMatched(this._onMatched, this);
+			// saved views and the reset on return (openspec/changes/saved-list-views)
+			this._vw = Views.create(this, { page: "refList", routes: ["refList"], model: "rl", paths: ["/q", "/show", "/tab"], after: function () { this._tree(); } });
 		},
 		_R: function () { return this.getOwnerComponent().getModel("refdata").getData(); },
 		_list: function (code) { return this._R().lists.filter(function (x) { return x.code === code; })[0]; },
 		_onMatched: function (oEvent) {
+			this._vw.enter();
 			var that = this, id = oEvent.getParameter("arguments").id;
 			Promise.all([this.getOwnerComponent().getModel("refdata").dataLoaded(), this.getOwnerComponent().getModel("templates").dataLoaded(),
 				this.data().dataLoaded(), this.getOwnerComponent().bundleReady]).then(function () {

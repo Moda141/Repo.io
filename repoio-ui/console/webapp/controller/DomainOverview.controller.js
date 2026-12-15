@@ -2,8 +2,9 @@ sap.ui.define([
 	"repoio/console/controller/BaseController",
 	"repoio/console/util/semantic",
 	"sap/m/MessageToast",
-	"repoio/console/util/createFlows"
-], function (BaseController, Sem, MessageToast, Flows) {
+	"repoio/console/util/createFlows",
+	"repoio/console/util/views"
+], function (BaseController, Sem, MessageToast, Flows, Views) {
 	"use strict";
 
 	/* Domain overview (SAP Fiori Overview Page). Reads the domain, its repositories and the stewardship queues, and
@@ -18,9 +19,12 @@ sap.ui.define([
 			this.viewModel().setProperty("/do", { f: { repos: [], sources: [] }, c: {
 				golden: { by: "repo" }, quality: { by: "repo" }, match: { by: "repo" }, qa: { by: "rule" }, src: {} } });
 			this.router().getRoute("domain").attachPatternMatched(this._onMatched, this);
+			// saved views and the reset on return (openspec/changes/saved-list-views)
+			this._vw = Views.create(this, { page: "domainOverview", routes: ["domain"], paths: ["/do/f"], after: function () { this._apply(); } });
 		},
 
 		_onMatched: function (e) {
+			this._vw.enter();
 			var that = this, id = e.getParameter("arguments").domain, st = this.getOwnerComponent().getModel("stewardship");
 			Promise.all([this.data().dataLoaded(), st.dataLoaded()]).then(function () {
 				var d = (that.data().getProperty("/domains") || []).filter(function (x) { return x.id === id; })[0];

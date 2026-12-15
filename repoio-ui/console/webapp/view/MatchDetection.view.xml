@@ -9,7 +9,7 @@
 			<f:DynamicPage id="mdQueue" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioMdQueue">
 				<f:title>
 					<f:DynamicPageTitle>
-						<f:heading><Title text="{i18n>nav.matchDetection}" level="H1"/></f:heading>
+						<f:heading><HBox alignItems="Center" renderType="Bare"><Title text="{i18n>nav.matchDetection}" level="H1"/><MenuButton id="mdViews" type="Transparent" class="repoioGrVariant"/></HBox></f:heading>
 						<f:expandedContent><Text text="{view>/md/summary}" visible="{= ${view>/md/layout} === 'OneColumn' }"/></f:expandedContent>
 						<f:snappedContent><Text text="{view>/md/summary}" visible="{= ${view>/md/layout} === 'OneColumn' }"/></f:snappedContent>
 						<f:actions>

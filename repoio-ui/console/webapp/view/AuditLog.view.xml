@@ -6,7 +6,7 @@
 	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="false" class="repoioEdge repoioAuPage">
 		<f:title>
 			<f:DynamicPageTitle>
-				<f:heading><Title text="{i18n>nav.auditLog}" level="H1"/></f:heading>
+				<f:heading><HBox alignItems="Center" renderType="Bare"><Title text="{i18n>nav.auditLog}" level="H1"/><MenuButton id="auViews" type="Transparent" class="repoioGrVariant"/></HBox></f:heading>
 				<f:expandedContent><Text text="{i18n>au.subtitle}"/></f:expandedContent>
 				<f:actions>
 					<ObjectStatus text="{i18n>au.readOnly}" icon="sap-icon://locked" state="Information" class="repoioApiAdminTag"/>

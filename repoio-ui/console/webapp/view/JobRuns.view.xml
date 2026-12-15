@@ -9,13 +9,7 @@
 				<f:heading>
 					<HBox alignItems="Center">
 						<Title text="{i18n>jr.title}" level="H1" wrapping="false"/>
-						<MenuButton text="{view>/jr/variantText}" type="Transparent" class="repoioAlpVariant">
-							<menu>
-								<Menu items="{view>/jr/variants}" itemSelected=".onVariant">
-									<MenuItem text="{view>text}" key="{view>key}" icon="{= ${view>current} ? 'sap-icon://accept' : '' }"/>
-								</Menu>
-							</menu>
-						</MenuButton>
+<MenuButton id="jrViews" type="Transparent" class="repoioAlpVariant"/>
 					</HBox>
 				</f:heading>
 				<f:expandedContent><Text text="{i18n>jr.subtitle}"/></f:expandedContent>

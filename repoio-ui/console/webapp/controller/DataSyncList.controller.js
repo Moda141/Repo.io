@@ -3,8 +3,9 @@ sap.ui.define([
 	"repoio/console/util/sync",
 	"repoio/console/util/folders",
 	"sap/m/MessageToast",
-	"sap/m/MessageBox"
-], function (BaseController, S, Fld, MessageToast, MessageBox) {
+	"sap/m/MessageBox",
+	"repoio/console/util/views"
+], function (BaseController, S, Fld, MessageToast, MessageBox, Views) {
 	"use strict";
 
 	var COLL = [["all", "sap-icon://world"], ["mine", "sap-icon://employee"], ["attention", "sap-icon://alert"]];
@@ -15,9 +16,14 @@ sap.ui.define([
 			this.viewModel().setProperty("/ds", { q: "", coll: "all", folder: "", showFilters: false, rows: [], facets: [], active: 0, selected: 0, page: 1, size: 25 });
 			this._sel = { conn: {}, status: {} };
 			this.router().getRoute("dataSync").attachPatternMatched(this._onMatched, this);
+			// the search and the facets start again when the user comes back, unless pinned (openspec/changes/saved-list-views)
+			var that = this, vmq = this.viewModel(), setq = function (v) { vmq.setProperty("/ds/q", v.q || ""); that._sel = JSON.parse(JSON.stringify(v.sel || { conn: {}, status: {} })); try { that._apply(true); } catch (e) { /* not drawn yet */ } };
+			this._vw = Views.create(this, { page: "dataSyncList", routes: ["dataSync", "dataSyncFlow"],
+				capture: function () { return { q: vmq.getProperty("/ds/q") || "", sel: that._sel || { conn: {}, status: {} } }; }, apply: setq, reset: function () { setq({}); } });
 		},
 
 		_onMatched: function () {
+			this._vw.enter();
 			var that = this, oM = this.getOwnerComponent().getModel("sync");
 			Promise.all([oM.dataLoaded(), this.data().dataLoaded()]).then(function () {
 				that._all = oM.getProperty("/flows");

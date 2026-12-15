@@ -14,8 +14,9 @@ sap.ui.define([
 	"sap/m/Text",
 	"sap/m/VBox",
 	"sap/ui/core/BusyIndicator",
-	"repoio/console/util/tabular"
-], function (Live, BaseController, People, A, Fragment, MessageToast, MessageBox, Dialog, Button, Label, DatePicker, TextArea, Text, VBox, Busy, tabular) {
+	"repoio/console/util/tabular",
+	"repoio/console/util/views"
+], function (Live, BaseController, People, A, Fragment, MessageToast, MessageBox, Dialog, Button, Label, DatePicker, TextArea, Text, VBox, Busy, tabular, Views) {
 	"use strict";
 
 	var ME = "",
@@ -46,9 +47,12 @@ sap.ui.define([
 				u: { roles: [] }, emps: [], users: [], reviews: [], tree: [], sync: {}, c: { vs: {} }, imp: { rows: [] }, asg: { rows: [] }, bu: { items: [] },
 				ud: { roles: [], access: [], history: [], conflicts: [] }, pv: { items: [] }, rv: { items: [] }, rs: {}, selNoUser: 0, selUsers: 0 });
 			this.router().getRoute("users").attachPatternMatched(this._onMatched, this);
+			// saved views and the reset on return (openspec/changes/saved-list-views)
+			this._vw = Views.create(this, { page: "userManagement", button: "umViews", routes: ["users"], paths: ["/um/q", "/um/uq", "/um/roleF", "/um/src", "/um/st", "/um/tab"], after: function () { this._apply(); } });
 		},
 
 		_onMatched: function (oEvent) {
+			this._vw.enter();
 			var that = this, oM = this.getOwnerComponent().getModel("users"), sUser = oEvent.getParameter("arguments").user;
 			Promise.all([oM.dataLoaded(), this.data().dataLoaded()]).then(function () {
 				var pend0 = that.viewModel().getProperty("/umPending");

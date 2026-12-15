@@ -7,8 +7,9 @@ sap.ui.define([
 	"sap/m/MessageBox"
 ,
 	"repoio/console/util/audit",
-	"repoio/console/util/semantic"
-], function (BaseController, people, Fragment, Token, MessageToast, MessageBox, Audit, Sem) {
+	"repoio/console/util/semantic",
+	"repoio/console/util/views"
+], function (BaseController, people, Fragment, Token, MessageToast, MessageBox, Audit, Sem, Views) {
 	"use strict";
 
 	var ME = "",
@@ -33,9 +34,14 @@ sap.ui.define([
 			this.viewModel().setProperty("/bc", { q: "", coll: "all", showFilters: false, rows: [], facets: [], active: 0, selected: 0, page: 1, size: 25 });
 			this._sel = { objType: {}, schedule: {}, status: {} };
 			this.router().getRoute("broadcasts").attachPatternMatched(this._onMatched, this);
+			// the search and the facets start again when the user comes back, unless pinned (openspec/changes/saved-list-views)
+			var that = this, vmq = this.viewModel(), setq = function (v) { vmq.setProperty("/bc/q", v.q || ""); that._sel = JSON.parse(JSON.stringify(v.sel || { objType: {}, schedule: {}, status: {} })); try { that._apply(true); } catch (e) { /* not drawn yet */ } };
+			this._vw = Views.create(this, { page: "broadcasts", routes: ["broadcasts"],
+				capture: function () { return { q: vmq.getProperty("/bc/q") || "", sel: that._sel || { objType: {}, schedule: {}, status: {} } }; }, apply: setq, reset: function () { setq({}); } });
 		},
 
 		_onMatched: function (oEvent) {
+			this._vw.enter();
 			var that = this, q = oEvent.getParameter("arguments")["?query"] || {}, oM = this.getOwnerComponent().getModel("analytics");
 			Promise.all([oM.dataLoaded(), this.data().dataLoaded()]).then(function () {
 				that._reports = oM.getProperty("/reports");

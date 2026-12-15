@@ -4,8 +4,9 @@ sap.ui.define([
 	"repoio/console/util/requests",
 	"repoio/console/util/visualFilter",
 	"sap/ui/model/json/JSONModel",
-	"sap/m/MessageToast"
-], function (BaseController, Tpl, Req, VF, JSONModel, MessageToast) {
+	"sap/m/MessageToast",
+	"repoio/console/util/views"
+], function (BaseController, Tpl, Req, VF, JSONModel, MessageToast, Views) {
 	"use strict";
 
 	var FAV = "repoio-cat-favs", RECENT = "repoio-cat-recent",
@@ -21,9 +22,12 @@ sap.ui.define([
 			this.getView().setModel(m, "cat");
 			m.attachPropertyChange(function (e) { if (e.getParameter("path") === "/filterMode") { this._charts(); } }, this);
 			this.router().getRoute("catalog").attachPatternMatched(this._onMatched, this);
+			// saved views and the reset on return (openspec/changes/saved-list-views)
+			this._vw = Views.create(this, { page: "templatesCatalog", button: "catViews", routes: ["catalog", "newRequest"], model: "cat", paths: ["/f", "/q", "/tab"], after: function () { this._apply(); } });
 		},
 		_T: function () { return this.getOwnerComponent().getModel("templates").getData(); },
 		_onMatched: function (oEvent) {
+			this._vw.enter();
 			var that = this, q = ((oEvent.getParameter("arguments") || {})["?query"]) || {}, C = this.getOwnerComponent();
 			Promise.all([C.getModel("templates").dataLoaded(), C.getModel("workflows").dataLoaded(), C.getModel("requests").dataLoaded(), this.data().dataLoaded(), C.bundleReady]).then(function () {
 				var m = that.getView().getModel("cat");

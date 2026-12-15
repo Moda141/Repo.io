@@ -1,8 +1,9 @@
 sap.ui.define([
 	"repoio/console/controller/BaseController",
 	"repoio/console/util/people",
-	"sap/m/MessageToast"
-], function (BaseController, People, MessageToast) {
+	"sap/m/MessageToast",
+	"repoio/console/util/views"
+], function (BaseController, People, MessageToast, Views) {
 	"use strict";
 
 	var AREA = { analytics: "sap-icon://business-objects-experience", users: "sap-icon://employee", data: "sap-icon://database", workflow: "sap-icon://workflow-tasks", integration: "sap-icon://chain-link", system: "sap-icon://action-settings", auth: "sap-icon://shield" },
@@ -19,8 +20,11 @@ sap.ui.define([
 		onInit: function () {
 			this.viewModel().setProperty("/au", { q: "", area: "all", actor: "", from: null, to: null, rows: [], actors: [], d: { diff: [] } });
 			this.router().getRoute("audit").attachPatternMatched(this._onMatched, this);
+			// saved views and the reset on return (openspec/changes/saved-list-views)
+			this._vw = Views.create(this, { page: "auditLog", button: "auViews", routes: ["audit"], paths: ["/au/q", "/au/actor", "/au/area", "/au/from", "/au/to"], after: function () { this._apply(); } });
 		},
 		_onMatched: function (oEvent) {
+			this._vw.enter();
 			var that = this, oA = this.getOwnerComponent().getModel("admin"), oU = this.getOwnerComponent().getModel("users"), q = oEvent.getParameter("arguments")["?query"] || {};
 			Promise.all([oA.dataLoaded(), oU.dataLoaded()]).then(function () {
 				that._a = oA.getData(); that._u = oU.getData();

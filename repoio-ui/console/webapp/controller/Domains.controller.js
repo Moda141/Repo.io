@@ -11,8 +11,9 @@ sap.ui.define([
 	"repoio/console/control/PersonGroup",
 	"sap/m/Button",
 	"repoio/console/util/repoConnect",
-	"repoio/console/util/createFlows"
-], function (BaseController, MessageToast, ResponsivePopover, VBox, Text, ObjectAttribute, ObjectStatus, Label, HBox, PersonGroup, Button, RepoConnect, Flows) {
+	"repoio/console/util/createFlows",
+	"repoio/console/util/views"
+], function (BaseController, MessageToast, ResponsivePopover, VBox, Text, ObjectAttribute, ObjectStatus, Label, HBox, PersonGroup, Button, RepoConnect, Flows, Views) {
 	"use strict";
 
 	var FAV_KEY = "repoio-proto-catalog-favs",
@@ -28,9 +29,14 @@ sap.ui.define([
 			this.viewModel().setProperty("/cat", { tab: "all", q: "", mode: "cards", showFilters: false, items: [], facets: [], counts: {}, active: 0 });
 			this._sel = { domain: {}, status: {} };
 			this.router().getRoute("domains").attachPatternMatched(this._onMatched, this);
+			// the search and the facets start again when the user comes back, unless pinned (openspec/changes/saved-list-views)
+			var that = this, vmq = this.viewModel(), setq = function (v) { vmq.setProperty("/cat/q", v.q || ""); that._sel = JSON.parse(JSON.stringify(v.sel || { domain: {}, status: {} })); try { that._apply(); } catch (e) { /* not drawn yet */ } };
+			this._vw = Views.create(this, { page: "domains", routes: ["domains"],
+				capture: function () { return { q: vmq.getProperty("/cat/q") || "", sel: that._sel || { domain: {}, status: {} } }; }, apply: setq, reset: function () { setq({}); } });
 		},
 
 		_onMatched: function (oEvent) {
+			this._vw.enter();
 			var sItem = oEvent.getParameter("arguments").item, that = this;
 			// source tables join their data sources once ingest has stored records (live tables loader)
 			Promise.all([this.data().dataLoaded(), this.getOwnerComponent().getModel("tables").dataLoaded()]).then(function () {

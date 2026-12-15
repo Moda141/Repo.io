@@ -7,7 +7,7 @@
 	<f:DynamicPage id="dqPage" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq">
 		<f:title>
 			<f:DynamicPageTitle>
-				<f:heading><Title text="{i18n>nav.testCases}" level="H1"/></f:heading>
+				<f:heading><HBox alignItems="Center" renderType="Bare"><Title text="{i18n>nav.testCases}" level="H1"/><MenuButton id="dqViews" type="Transparent" class="repoioGrVariant"/></HBox></f:heading>
 				<f:expandedContent><Text text="{view>/dq/summary}"/></f:expandedContent>
 				<f:snappedContent><Text text="{view>/dq/summary}"/></f:snappedContent>
 				<f:actions>

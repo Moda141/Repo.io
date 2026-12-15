@@ -6,7 +6,7 @@
 	<f:DynamicPage id="tlPage" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq repoioTl">
 		<f:title>
 			<f:DynamicPageTitle>
-				<f:heading><Title text="{i18n>nav.templateAuthoring}" level="H1"/></f:heading>
+				<f:heading><HBox alignItems="Center" renderType="Bare"><Title text="{i18n>nav.templateAuthoring}" level="H1"/><MenuButton id="tlViews" type="Transparent" class="repoioGrVariant"/></HBox></f:heading>
 				<f:expandedContent><Text text="{tl>/summary}"/></f:expandedContent>
 				<f:snappedContent><Text text="{tl>/summary}"/></f:snappedContent>
 				<f:actions>

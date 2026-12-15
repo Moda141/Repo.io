@@ -15,13 +15,7 @@
 				<f:heading>
 					<HBox alignItems="Center" renderType="Bare">
 					<Title text="{view>/gr/domainName}" level="H1" class="repoioGrEntTitle" visible="{= ${view>/gr/state} !== 'ok' }"/>
-					<MenuButton text="{view>/gr/variantText}" type="Transparent" class="repoioGrVariant repoioGrVariantTitle" visible="{= ${view>/gr/state} === 'ok' }">
-						<menu>
-							<Menu items="{view>/gr/variants}" itemSelected=".onVariant">
-								<MenuItem text="{view>text}" key="{view>key}" icon="{= ${view>current} ? 'sap-icon://accept' : '' }"/>
-							</Menu>
-						</menu>
-					</MenuButton>
+					<MenuButton id="grViews" type="Transparent" class="repoioGrVariant repoioGrVariantTitle" visible="{= ${view>/gr/state} === 'ok' }"/>
 					</HBox>
 				</f:heading>
 				<f:expandedContent>

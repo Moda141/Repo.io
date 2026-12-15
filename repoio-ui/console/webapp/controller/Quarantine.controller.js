@@ -14,8 +14,9 @@ sap.ui.define([
 	"sap/m/Text",
 	"sap/ui/layout/form/SimpleForm",
 	"repoio/console/util/semantic",
-	"repoio/console/util/gridFit"
-], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Input, TextArea, CheckBox, Text, SimpleForm, Sem, GridFit) {
+	"repoio/console/util/gridFit",
+	"repoio/console/util/views"
+], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Input, TextArea, CheckBox, Text, SimpleForm, Sem, GridFit, Views) {
 	"use strict";
 
 	var LTR = ["mobile_1", "mobile_2", "whatsapp", "email", "account_type", "state_id", "main_territory_id", "territory_1_id", "national_id", "tax_number", "changed"],
@@ -38,8 +39,11 @@ sap.ui.define([
 			GridFit.attach(this.byId("qaTable"));
 			this.viewModel().setProperty("/qa", { layout: "OneColumn", f: { q: "", repo: "", src: [], status: [], severity: "", rules: [] }, filterMode: "compact", it: {}, selCount: 0, page: 1, size: 50 });
 			this.router().getRoute("quarantine").attachPatternMatched(this._onMatched, this);
+			// saved views and the reset on return (openspec/changes/saved-list-views)
+			this._vw = Views.create(this, { page: "quarantine", button: "qaViews", routes: ["quarantine"], paths: ["/qa/f"], after: function () { this._reload(); } });
 		},
 		_onMatched: function (oEvent) {
+			this._vw.enter();
 			var that = this, a = oEvent.getParameter("arguments") || {}, oS = this.getOwnerComponent().getModel("stewardship"), oR = this.getOwnerComponent().getModel("rules");
 			Promise.all([oS.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null]).then(function () {
 				var first = !that._cfg;

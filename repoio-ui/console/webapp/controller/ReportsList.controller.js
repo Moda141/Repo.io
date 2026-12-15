@@ -2,8 +2,9 @@ sap.ui.define([
 	"repoio/console/controller/BaseController",
 	"sap/m/MessageToast",
 	"sap/m/MessageBox",
-	"repoio/console/util/semantic"
-], function (BaseController, MessageToast, MessageBox, Sem) {
+	"repoio/console/util/semantic",
+	"repoio/console/util/views"
+], function (BaseController, MessageToast, MessageBox, Sem, Views) {
 	"use strict";
 
 	var FAV_KEY = "repoio-proto-rpt-favs",
@@ -20,9 +21,14 @@ sap.ui.define([
 			this.viewModel().setProperty("/rl", { q: "", coll: "all", showFilters: false, rows: [], facets: [], active: 0, selected: 0, page: 1, size: 25 });
 			this._sel = { type: {}, domain: {}, status: {} };
 			this.router().getRoute("reports").attachPatternMatched(this._onMatched, this);
+			// the search and the facets start again when the user comes back, unless pinned (openspec/changes/saved-list-views)
+			var that = this, vmq = this.viewModel(), setq = function (v) { vmq.setProperty("/rl/q", v.q || ""); that._sel = JSON.parse(JSON.stringify(v.sel || { type: {}, domain: {}, status: {} })); try { that._apply(true); } catch (e) { /* not drawn yet */ } };
+			this._vw = Views.create(this, { page: "reportsList", routes: ["reports", "report", "studio"],
+				capture: function () { return { q: vmq.getProperty("/rl/q") || "", sel: that._sel || { type: {}, domain: {}, status: {} } }; }, apply: setq, reset: function () { setq({}); } });
 		},
 
 		_onMatched: function () {
+			this._vw.enter();
 			var that = this, oM = this.getOwnerComponent().getModel("analytics");
 			Promise.all([oM.dataLoaded(), this.data().dataLoaded()]).then(function () {
 				var favs = that.store(FAV_KEY) || {};

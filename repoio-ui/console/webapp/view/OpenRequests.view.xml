@@ -9,7 +9,7 @@
 				<f:heading>
 					<HBox alignItems="Center" renderType="Bare">
 						<Title text="{i18n>nav.openChangeRequests}" level="H1"/>
-						<MenuButton id="orViews" text="{or>/viewText}" type="Transparent" class="repoioGrVariant"/>
+						<MenuButton id="orViews" type="Transparent" class="repoioGrVariant"/>
 					</HBox>
 				</f:heading>
 				<f:expandedContent><Text text="{or>/summary}"/></f:expandedContent>

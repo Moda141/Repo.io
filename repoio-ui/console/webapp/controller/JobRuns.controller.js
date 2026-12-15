@@ -7,8 +7,9 @@ sap.ui.define([
 	"sap/m/MenuItem",
 	"sap/m/Popover",
 	"sap/m/List",
-	"sap/m/StandardListItem"
-], function (BaseController, R, Fld, MessageToast, Menu, MenuItem, Popover, List, StandardListItem) {
+	"sap/m/StandardListItem",
+	"repoio/console/util/views"
+], function (BaseController, R, Fld, MessageToast, Menu, MenuItem, Popover, List, StandardListItem, Views) {
 	"use strict";
 
 	var STATUSES = ["succeeded", "succeededWithFailures", "failed", "timedOut", "running", "queued", "skipped", "canceled"],
@@ -34,8 +35,21 @@ sap.ui.define([
 				var oSaved = this.store("repoio-jr-cols");
 				if (oSaved) { Object.keys(oSaved).forEach(function (k) { oCols[k] = !!oSaved[k]; }); }
 				vm.setProperty("/jr", { f: this._emptyFilters(), cols: oCols, rows: [], count: 0, bucket: null, showFolders: this._foldersDefault(),
-					filterMode: "compact", mode: "hybrid", viewBy: "time", chartType: "column", variant: "standard", tokens: [] });
+					filterMode: "compact", mode: "hybrid", viewBy: "time", chartType: "column", tokens: [] });
 			}
+			// saved views and the reset on return (openspec/changes/saved-list-views); a run opened from the list keeps it
+			var that = this, set = function (f) {
+				vm.setProperty("/jr/f", Object.assign(that._emptyFilters(), JSON.parse(JSON.stringify(f || {}))));
+				vm.setProperty("/jr/bucket", null);
+				if (that._jobs) { that._tree(); that._apply(); }
+			};
+			this._vw = Views.create(this, { page: "jobRuns", button: "jrViews", routes: ["jobs", "jobRun", "streams"],
+				presets: Object.keys(VARIANTS).filter(function (k) { return k !== "standard"; }).map(function (k) {
+					return { key: k, text: function () { return that.text("jr.var." + k); }, state: { f: VARIANTS[k] } };
+				}),
+				capture: function () { return { f: that._norm(vm.getProperty("/jr/f")) }; },
+				apply: function (v) { set(v.f); },
+				reset: function () { set({}); } });
 			this.router().getRoute("jobs").attachPatternMatched(this._onMatched, this);
 			// runs read again in the background or after Run now / Stop: rebuild the list while the page is shown
 			sap.ui.getCore().getEventBus().subscribe("repoio", "loaded", function (ch, ev, d) {
@@ -48,6 +62,7 @@ sap.ui.define([
 
 		_onMatched: function () {
 			var oRuns = this.getOwnerComponent().getModel("runs");
+			this._vw.enter();
 			oRuns.dataLoaded().then(function () {
 				var that = this, vm = this.viewModel();
 				this._jobs = {};
@@ -67,7 +82,7 @@ sap.ui.define([
 				});
 				// Opened from another page (e.g. "Open in monitor" on a data sync): filter by that job.
 				var sPending = vm.getProperty("/jrPending");
-				if (sPending) { vm.setProperty("/jr/f", Object.assign(this._emptyFilters(), { name: sPending, range: "168" })); vm.setProperty("/jrPending", null); }
+				if (sPending) { vm.setProperty("/jr/f", Object.assign(this._emptyFilters(), { name: sPending, range: "168" })); vm.setProperty("/jrPending", null); this._vw.show(""); }
 				this._tree();
 				this._apply();
 			}.bind(this));
@@ -181,11 +196,7 @@ sap.ui.define([
 			if ((f.name || "").trim()) { t.push({ dim: "name", text: this.text("jr.f.name") + ": " + f.name.trim() }); }
 			if ((f.runId || "").trim()) { t.push({ dim: "runId", text: this.text("jr.f.runId") + ": " + f.runId.trim() }); }
 			vm.setProperty("/jr/tokens", t);
-			var v = vm.getProperty("/jr/variant"), dirty = JSON.stringify(this._norm(f)) !== JSON.stringify(this._norm(VARIANTS[v]));
-			vm.setProperty("/jr/variantText", this.text(v === "standard" ? "rp.var.standard" : "jr.var." + v) + (dirty ? "*" : ""));
-			vm.setProperty("/jr/variants", Object.keys(VARIANTS).map(function (k) {
-				return { key: k, text: that.text(k === "standard" ? "rp.var.standard" : "jr.var." + k), current: k === v };
-			}));
+			if (this._vw) { this._vw.refresh(); }
 		},
 		_norm: function (o) {
 			o = o || {};
@@ -379,16 +390,6 @@ sap.ui.define([
 		onChartType: function () { this._mainChart(); },
 		onMode: function () { var that = this; setTimeout(function () { that._mainChart(); }, 0); },
 		onAdapt: function () { this.viewModel().setProperty("/jr/filterMode", "compact"); },
-
-		_setVariant: function (k) {
-			var vm = this.viewModel();
-			vm.setProperty("/jr/variant", k);
-			vm.setProperty("/jr/f", Object.assign(this._emptyFilters(), JSON.parse(JSON.stringify(VARIANTS[k]))));
-			vm.setProperty("/jr/bucket", null);
-			this._tree();
-			this._apply();
-		},
-		onVariant: function (oEvent) { this._setVariant(oEvent.getParameter("item").getKey()); },
 
 		onFilter: function () { this._apply(); },
 		onRange: function () { this.viewModel().setProperty("/jr/bucket", null); this._apply(); },
