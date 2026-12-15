@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 def tables(name: str) -> list[str]:
     """The tables the stream writes for a domain (namespace.table)."""
     return [f"raw.{name}", f"raw.{name}_absent", f"staged.{name}", f"quarantine.{name}", f"matched.{name}_pairs",
-            f"golden.{name}", f"golden.{name}_xref", f"golden.{name}_change_log"]
+            f"golden.{name}", f"golden.{name}_xref", f"golden.{name}_change_log", f"golden.{name}_summary"]
 
 
 def retain_until(now: datetime, hours: float) -> str:
@@ -29,6 +29,8 @@ def layout(table: str) -> tuple[list[str], list[str]] | None:
     ns, _, t = table.partition(".")
     if ns == "golden" and t.endswith("_change_log"):
         return ["master_id", "changed_at"], ["master_id"]
+    if ns == "golden" and t.endswith("_summary"):
+        return None  # a few hundred rows, read whole
     if ns == "golden" and t.endswith("_xref"):
         return ["master_id"], ["master_id", "source_key"]
     if ns == "golden":

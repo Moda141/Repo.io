@@ -7,7 +7,7 @@ from repoio_stream.maintenance import calls, due, retain_until, tables
 def test_every_table_the_stream_writes():
     assert tables("customer") == ["raw.customer", "raw.customer_absent", "staged.customer", "quarantine.customer",
                                   "matched.customer_pairs", "golden.customer", "golden.customer_xref",
-                                  "golden.customer_change_log"]
+                                  "golden.customer_change_log", "golden.customer_summary"]
 
 
 def test_small_tables_only_expire_snapshots():

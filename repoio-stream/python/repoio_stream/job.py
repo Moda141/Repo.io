@@ -36,6 +36,7 @@ from .maintenance import layout_calls
 from .maintenance import due as maintenance_due
 from .maintenance import retain_until
 from .maintenance import tables as maintained_tables
+from .summary import counted as summary_counted, summary_sql
 from .presence import absent_keys, golden_status
 from .restage import filter_sql, stage_stamp
 from .rules_spark import golden_keys
@@ -111,6 +112,8 @@ USING iceberg TBLPROPERTIES ({props})""")
   changed_at TIMESTAMP) USING iceberg TBLPROPERTIES ({props})""")
     s.sql(f"""CREATE TABLE IF NOT EXISTS lake.golden.{n}_xref (
   source_key STRING, master_id STRING, method STRING, linked_at TIMESTAMP) USING iceberg TBLPROPERTIES ({props})""")
+    s.sql(f"""CREATE TABLE IF NOT EXISTS lake.golden.{n}_summary (
+  kind STRING, k STRING, n BIGINT, v DOUBLE, at TIMESTAMP, built_at TIMESTAMP) USING iceberg TBLPROPERTIES ({props})""")
     s.sql(f"""CREATE TABLE IF NOT EXISTS lake.golden.{n}_change_log (
   change_id STRING, master_id STRING, field STRING, old_value STRING, new_value STRING, source_key STRING,
   rule_version STRING, changed_at TIMESTAMP) USING iceberg PARTITIONED BY (days(changed_at)) TBLPROPERTIES ({props})""")
@@ -1121,6 +1124,43 @@ def training_run(s: SparkSession, name: str, run_id, model_id) -> None:
           f"{quality.get('pairs', 0)} decided pairs measured", flush=True)
 
 
+SUMMARY_SEEN: dict[str, tuple] = {}
+
+
+def _last_snapshot(s: SparkSession, table: str):
+    rows = s.sql(f"SELECT snapshot_id FROM lake.{table}.snapshots ORDER BY committed_at DESC LIMIT 1").collect()
+    return rows[0].snapshot_id if rows else None
+
+
+def summarize(s: SparkSession, name: str) -> bool:
+    """Rebuilds golden.<name>_summary when a table it counts has a new snapshot (openspec/changes/console-read-path §3).
+    Returns whether it rebuilt."""
+    seen = tuple(_last_snapshot(s, t) for t in summary_counted(name))
+    if SUMMARY_SEEN.get(name) == seen:
+        return False
+    t0 = time.monotonic()
+    golden = s.table(f"lake.golden.{name}").select("master_id", "status", "quality_score", "changed_at", "source_keys").cache()
+    try:
+        golden.createOrReplaceTempView(f"summary_golden_{name}")
+        rows = s.sql(summary_sql(name, f"summary_golden_{name}")).withColumn("built_at", F.current_timestamp())
+        rows.writeTo(f"lake.golden.{name}_summary").overwritePartitions()
+    finally:
+        golden.unpersist()
+    SUMMARY_SEEN[name] = seen
+    print(f"repoio: {name} summary rebuilt in {time.monotonic() - t0:.1f}s", flush=True)
+    return True
+
+
+def summary_tick(batch: DataFrame, _batch_id: int) -> None:
+    """Keeps every started domain's summary current; its own query, so a long re-match never holds it up."""
+    s = batch.sparkSession
+    for name in list(D):
+        try:
+            summarize(s, name)
+        except Exception as e:  # noqa: BLE001 - the service falls back to reading the tables; the next tick tries again
+            print(f"repoio: {name} summary not rebuilt: {str(e).splitlines()[0][:300] if str(e) else type(e).__name__}", flush=True)
+
+
 def rematch_tick(batch: DataFrame, _batch_id: int) -> None:
     """Runs one queued preview or apply at a time; expires previews after 7 days with their shadow tables."""
     if not DB_DSN:
@@ -1179,6 +1219,9 @@ def main() -> None:
     s.readStream.format("rate").option("rowsPerSecond", 1).load().writeStream.foreachBatch(rematch_tick) \
         .queryName("rematch").option("checkpointLocation", f"{CHECKPOINTS}/rematch") \
         .trigger(processingTime="30 seconds").start()
+    s.readStream.format("rate").option("rowsPerSecond", 1).load().writeStream.foreachBatch(summary_tick) \
+        .queryName("summary").option("checkpointLocation", f"{CHECKPOINTS}/summary") \
+        .trigger(processingTime=ENV("REPOIO_SUMMARY_TRIGGER", "20 seconds")).start()
     supervise(s, names, trigger)
 
 
