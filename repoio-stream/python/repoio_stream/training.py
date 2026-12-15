@@ -35,13 +35,6 @@ def _training_frame(records: pd.DataFrame, p: R.Plan, max_block: int) -> pd.Data
     return out
 
 
-def _deterministic(p: R.Plan) -> list[str]:
-    rules = [f"l.{a} = r.{a}" for a in p.identifiers]
-    if p.phones:
-        rules.append(f"l.{BK_PHONE} = r.{BK_PHONE}")
-    return rules
-
-
 def _weights(model: dict, prior: float) -> dict:
     """m and u of each comparison's non-null levels, in level order, from Splink's saved model."""
     out = {}
@@ -59,36 +52,108 @@ def _log2(m, u):
     return round(math.log2(m / u), 3)
 
 
+MIN_PRIOR_PAIRS = 20      # fewer pairs inside current golden records than this: the configured prior stays
+SUM_TOLERANCE = 0.1       # a comparison's learned m add up to 1 within this, or its starting m stay
+MIN_M = 0.01              # no level is impossible for one customer: a learned 0 would veto a match on its own (-100 bits)
+
+
+def cluster_prior(clusters, scale: float = 1.0) -> tuple[float | None, int]:
+    """The chance two records are the same customer, from the golden records they belong to now: pairs inside a golden
+    record over all pairs of the sample, scaled from the sample to the domain (records sharing a key are drawn
+    together, so a golden record's pairs stay inside the sample). Returns (prior or None, pairs inside)."""
+    c = pd.Series(clusters).dropna()
+    n = len(c)
+    if n < 2:
+        return None, 0
+    within = int(sum(k * (k - 1) // 2 for k in c.value_counts()))
+    if within < MIN_PRIOR_PAIRS:
+        return None, within
+    return within / (n * (n - 1) / 2) * scale, within
+
+
+def _levels(model: dict) -> dict[str, list[dict]]:
+    return {c["output_column_name"]: [lv for lv in c["comparison_levels"] if not lv.get("is_null_level")]
+            for c in model["comparisons"]}
+
+
+def _complete(ms: list) -> bool:
+    return all(m is not None for m in ms) and abs(sum(ms) - 1) <= SUM_TOLERANCE
+
+
 def train(records: pd.DataFrame, match: dict, types: dict[str, str], prior: float, con, max_block: int = 500,
-          max_pairs: float = 5e6) -> tuple[dict, list[str]]:
-    """Learns the weights of the model's roles on a sample of its records. Returns (weights, notes)."""
+          max_pairs: float = 5e6, clusters=None, scale: float = 1.0) -> tuple[dict, list[str]]:
+    """Learns the weights of the model's roles on a sample of its records. Returns (weights, notes).
+
+    u comes from random pairs. m comes from one EM session per blocking key, each in a linker of its own, so a
+    comparison's m are those of the sessions that learned it (not an average with the sessions that blocked on it or
+    never saw one of its levels); a comparison whose learned m are incomplete or do not add up to 1 keeps its starting
+    m. The prior comes from the golden records the sample belongs to now (cluster_prior), else the configured one."""
+    import copy
+
     from splink import DuckDBAPI, Linker
     p = R.plan(match, types)
     frame = _training_frame(records, p, max_block)
-    s = R.settings(p, prior, "dedupe_only")
-    linker = Linker(frame, s, db_api=DuckDBAPI(con), input_table_aliases=f"train_{uuid.uuid4().hex[:8]}")
     notes = []
-    det = _deterministic(p)
-    if det:
-        try:
-            linker.training.estimate_probability_two_random_records_match(det, recall=0.8)
-        except Exception as e:  # noqa: BLE001 - no deterministic match in the sample: the configured prior stays
-            notes.append(f"prior kept ({type(e).__name__})")
-    linker.training.estimate_u_using_random_sampling(max_pairs=max_pairs)
-    sessions = []
-    # each session fixes the comparison it blocks on (Splink reads the columns of the rule) and learns the others
+    est, within = cluster_prior(clusters, scale) if clusters is not None else (None, 0)
+    if est:
+        prior_used = est
+    else:
+        prior_used = prior
+        notes.append(f"prior kept at the configured {prior:.3g}: only {within} pairs inside current golden records in the sample")
+    sample_prior = min(0.5, prior_used / scale) if scale else prior_used
+    db = DuckDBAPI(con)
+    base = Linker(frame, R.settings(p, sample_prior, "dedupe_only"), db_api=db, input_table_aliases=f"train_{uuid.uuid4().hex[:8]}")
+    base.training.estimate_u_using_random_sampling(max_pairs=max_pairs)
+    start = base.misc.save_model_to_json()
+    sessions = []  # (blocking rule, the comparison it fixes)
     if p.phones and frame[BK_PHONE].notna().any():
-        sessions.append(f"l.{BK_PHONE} = r.{BK_PHONE} AND len(list_intersect(l.{R.PHONES}, r.{R.PHONES})) > 0")
+        sessions.append((f"l.{BK_PHONE} = r.{BK_PHONE} AND len(list_intersect(l.{R.PHONES}, r.{R.PHONES})) > 0", R.PHONES))
     if p.similar and frame[BK_NAME].notna().any():
         name = f"nm_{p.similar[0]}"
-        sessions.append(f"l.{BK_NAME} = r.{BK_NAME} AND l.{name} = r.{name}")
-    for rule in sessions:
+        sessions.append((f"l.{BK_NAME} = r.{BK_NAME} AND l.{name} = r.{name}", name))
+    learned: dict[str, list[list[float]]] = {}
+    for rule, fixed in sessions:
+        key = rule.split(" ")[0].split(".")[1]
+        lk = Linker(frame, copy.deepcopy(start), db_api=db, input_table_aliases=f"train_{uuid.uuid4().hex[:8]}")
         try:
-            linker.training.estimate_parameters_using_expectation_maximisation(rule, fix_probability_two_random_records_match=True)
-        except Exception as e:  # noqa: BLE001 - too few pairs in a block to learn from: the starting m stays
-            notes.append(f"EM on {rule.split(' ')[0]} skipped ({type(e).__name__})")
-    model = linker.misc.save_model_to_json()
-    return _weights(model, model.get("probability_two_random_records_match") or prior), notes
+            lk.training.estimate_parameters_using_expectation_maximisation(rule, fix_probability_two_random_records_match=True)
+        except Exception as e:  # noqa: BLE001 - too few pairs in a block to learn from
+            notes.append(f"EM blocked on {key} skipped ({type(e).__name__})")
+            continue
+        for col, lvs in _levels(lk.misc.save_model_to_json()).items():
+            if col == fixed:
+                continue
+            ms = [lv.get("m_probability") for lv in lvs]
+            if _complete(ms):
+                learned.setdefault(col, []).append(ms)
+    model = copy.deepcopy(start)
+    for c in model["comparisons"]:
+        col = c["output_column_name"]
+        runs = learned.get(col)
+        lvs = [lv for lv in c["comparison_levels"] if not lv.get("is_null_level")]
+        if not runs:
+            notes.append(f"{col}: starting m kept (no session learned all its levels)")
+            continue
+        avg = [max(MIN_M, sum(r[i] for r in runs) / len(runs)) for i in range(len(lvs))]
+        total = sum(avg)
+        for lv, m in zip(lvs, avg):
+            lv["m_probability"] = m / total
+    return _weights(model, prior_used), notes
+
+
+def typical_match(weights: dict, match: dict, types: dict[str, str]) -> float | None:
+    """The match probability the weights give two records with the same name and the same phone that agree on every
+    must-agree attribute: a check that the learned weights still merge the obvious duplicate."""
+    p = R.plan(match, types)
+    cmp = weights.get("comparisons") or {}
+    cols = ([f"nm_{p.similar[0]}"] if p.similar else []) + ([R.PHONES] if p.phones else []) + \
+        [f"ov_{a}" if c == "overlap" else a for a, c in p.agree]
+    ws = [cmp[c][0]["weight"] for c in cols if c in cmp and cmp[c] and cmp[c][0].get("weight") is not None]
+    prior = weights.get("prior")
+    if not ws or not prior or prior >= 1:
+        return None
+    score = math.log2(prior / (1 - prior)) + sum(ws)
+    return 1 / (1 + 2 ** (-score))
 
 
 def evaluate(labelled: list[tuple[dict, dict, bool]], match: dict, types: dict[str, str], weights: dict, prior: float,

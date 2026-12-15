@@ -1063,7 +1063,7 @@ def _labelled(s: SparkSession, name: str, cols: list[str], limit: int = 2000) ->
 
 
 def training_run(s: SparkSession, name: str, run_id, model_id) -> None:
-    from .training import evaluate, train
+    from .training import evaluate, train, typical_match
     t0 = time.monotonic()
     with _db() as c:
         c.execute("UPDATE model_training SET status = 'running', started_at = now() WHERE id = %s", (run_id,))
@@ -1083,24 +1083,41 @@ def training_run(s: SparkSession, name: str, run_id, model_id) -> None:
     first_phone = next((a for a in p.phones if a in staged.columns), None)
     key = F.coalesce(*([F.col(f"`{first_phone}`")] if first_phone else []), F.col("name_norm"), F.col("source_key"))
     pct = min(100, math.ceil(100 * TRAIN_RECORDS / total))
-    sample = staged.where(F.pmod(F.hash(key), F.lit(100)) < pct).select(*cols).toPandas()
+    # each sampled record with the golden record it belongs to now: the prior is learned from those (cluster_prior)
+    xref = s.table(f"lake.golden.{name}_xref").select("source_key", "master_id")
+    picked = staged.where(F.pmod(F.hash(key), F.lit(100)) < pct).select(*dict.fromkeys(cols + ["source_key"]))
+    sample = picked.join(xref, "source_key", "left").toPandas()
+    clusters = sample.pop("master_id")
+    if "source_key" not in cols:
+        sample = sample.drop(columns="source_key")
     prior, m = d.cfg["match"]["probability_two_random_records_match"], d.cfg["match"]
     con = duckdb_connection()
     try:
-        weights, notes = train(sample, rules, types, prior, con, MAX_BLOCK)
+        weights, notes = train(sample, rules, types, prior, con, MAX_BLOCK, clusters=clusters, scale=len(sample) / total)
         quality = evaluate(_labelled(s, name, cols), rules, types, weights, prior, con, m["auto_merge_threshold"], m["review_threshold"])
     finally:
         con.close()
-    result = {"weights": weights, "quality": quality, "notes": notes, "seconds": round(time.monotonic() - t0), "sampled": pct}
+    typical = typical_match(weights, rules, types)
+    result = {"weights": weights, "quality": quality, "notes": notes, "seconds": round(time.monotonic() - t0), "sampled": pct,
+              "prior": weights.get("prior"), "typicalMatch": typical}
     with _db() as c:
-        # saved only on the draft and only if its roles are still those it was trained on
-        saved = c.execute("UPDATE data_model SET match_weights = %s::jsonb WHERE id = %s AND status = 'draft' AND match_rules = %s::jsonb",
-                          (json.dumps(weights), model_id, json.dumps(model["match"]))).rowcount
-        if not saved:
-            result["notes"].append("not saved: the draft was published or its roles changed while training")
+        if typical is not None and typical < m["auto_merge_threshold"]:
+            # weights that would not merge two records with the same name and phone are not kept
+            saved = 0
+            result["notes"].append(f"not saved: two records with the same name and phone would score {typical:.3f}, under the "
+                                   f"auto-merge threshold {m['auto_merge_threshold']}")
+            result["saved"] = False
+        else:
+            # saved only on the draft and only if its roles are still those it was trained on
+            saved = c.execute("UPDATE data_model SET match_weights = %s::jsonb WHERE id = %s AND status = 'draft' AND match_rules = %s::jsonb",
+                              (json.dumps(weights), model_id, json.dumps(model["match"]))).rowcount
+            result["saved"] = bool(saved)
+            if not saved:
+                result["notes"].append("not saved: the draft was published or its roles changed while training")
         c.execute("UPDATE model_training SET status = 'done', finished_at = now(), records = %s, result = %s::jsonb WHERE id = %s",
                   (len(sample), json.dumps(result), run_id))
-    print(f"repoio: {name} match weights learned on {len(sample)} records in {result['seconds']}s; "
+    print(f"repoio: {name} match weights learned on {len(sample)} records in {result['seconds']}s; prior "
+          f"{weights.get('prior')}; saved {result['saved']}; notes {result['notes']}; "
           f"{quality.get('pairs', 0)} decided pairs measured", flush=True)
 
 
