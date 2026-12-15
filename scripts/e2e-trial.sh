@@ -417,14 +417,13 @@ OUT=$($COMPOSE exec -T trino trino --execute "INSERT INTO lake.golden.customer (
 [ "$(sql "SELECT count(*) FROM lake.golden.customer WHERE master_id LIKE 'GR-C-9%'" < /dev/null)" = "500000" ] \
   || { echo "FAILED: writing the 500,000 synthetic golden records"; exit 1; }
 wait_for "the summary to count the 500,000 records" 300 summary_current
-best() {  # the fastest of five reads, in ms: the target is the read path, not a runner's noisy moment
-  for _ in 1 2 3 4 5; do curl -sS --fail-with-body -b "$JAR/c" -o /dev/null -w '%{time_total}\n' "$1"; done \
-    | sort -n | head -1 | python3 -c 'import sys; print(round(float(sys.stdin.read()) * 1000))'
-}
-T_LIST=$(best "$BASE/api/v1/goldenRecords/customer?limit=50")
-T_STATS=$(best "$BASE/api/v1/goldenRecords/customer/stats")
-T_REC=$(best "$BASE/api/v1/goldenRecords/customer/GR-C-9250000")
-echo "   list ${T_LIST} ms, statistics ${T_STATS} ms, a record ${T_REC} ms"
+# the first read after the 500,000 records arrived: the service's read cache is empty for the new snapshot, so it is
+# the read path itself that is timed (a repeat would be a cache hit)
+first() { curl -sS --fail-with-body -b "$JAR/c" -o /dev/null -w '%{time_total}' "$1" | python3 -c 'import sys; print(round(float(sys.stdin.read()) * 1000))'; }
+T_LIST=$(first "$BASE/api/v1/goldenRecords/customer?limit=50")
+T_STATS=$(first "$BASE/api/v1/goldenRecords/customer/stats")
+T_REC=$(first "$BASE/api/v1/goldenRecords/customer/GR-C-9250000")
+echo "   first reads: list ${T_LIST} ms, statistics ${T_STATS} ms, a record ${T_REC} ms; again (cache): $(first "$BASE/api/v1/goldenRecords/customer?limit=50") ms"
 [ "$T_LIST" -le 500 ] || { echo "FAILED: the unfiltered list took ${T_LIST} ms (target 500)"; exit 1; }
 [ "$T_STATS" -le 500 ] || { echo "FAILED: the statistics took ${T_STATS} ms (target 500)"; exit 1; }
 [ "$T_REC" -le 300 ] || { echo "FAILED: a record took ${T_REC} ms (target 300)"; exit 1; }

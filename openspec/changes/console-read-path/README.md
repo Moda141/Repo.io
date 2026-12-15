@@ -66,5 +66,5 @@ search appears four times in the history; it is not sent twice.
 - **The console.** Golden records and the domain page show a loading indicator until their first data is in.
 - **Measured (step 4).** `scripts/e2e-trial.sh` step 24 checks the summary gives the same answers as the tables;
   step 25 writes 500,000 synthetic golden records and fails over 500 ms for the unfiltered list or the statistics, or
-  300 ms for a record (the fastest of five reads).
+  300 ms for a record, timed on the first read after the records arrive (a repeat would be a cache hit).
 
