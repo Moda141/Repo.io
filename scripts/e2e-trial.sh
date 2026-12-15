@@ -410,8 +410,8 @@ echo "   ok: statistics and the unfiltered list from the summary, the newest rec
 echo "25. Timed on 500,000 golden records: the unfiltered list and the statistics under 500 ms, a record under 300 ms (console-read-path §4)"
 # written as the stream's layout prescribes for golden tables (step 18 set it): sorted by master ID, which Trino follows,
 # with the table's bloom filter, in 32 MB files of 4 MB row groups (the stream's write.* properties; Trino takes its
-# own sizes from these session properties), so a lookup reads what it reads on the VM, not one unsorted file
-OUT=$($COMPOSE exec -T trino trino --session lake.target_max_file_size=32MB --session lake.parquet_writer_row_group_size=4MB \
+# row group size from its session; 500,000 rows fit one file), so a lookup reads what it reads on the VM, not one unsorted file
+OUT=$($COMPOSE exec -T trino trino --session lake.parquet_writer_row_group_size=4MB \
   --execute "INSERT INTO lake.golden.customer (master_id, status, quality_score, source_keys, created_at, changed_at)
      SELECT concat('GR-C-9', lpad(CAST(i AS varchar), 6, '0')), IF(i % 20 = 0, 'Deactivated', 'Active'), CAST(60 + i % 40 AS double),
             ARRAY[concat('syn:', CAST(i AS varchar))], TIMESTAMP '2026-01-01 00:00:00 UTC' + i * INTERVAL '1' SECOND,
