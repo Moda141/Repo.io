@@ -295,7 +295,9 @@
 							<columns>
 								<Column width="10rem"><Text text="{i18n>go.c.when}"/></Column>
 								<Column><Text text="{i18n>mr.cmp.field}"/></Column>
-								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>go.c.change}"/></Column>
+								<Column width="7rem"><Text text="{i18n>go.c.kind}"/></Column>
+								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>go.c.from}"/></Column>
+								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>go.c.to}"/></Column>
 								<Column minScreenWidth="800px" demandPopin="true"><Text text="{i18n>go.c.why}"/></Column>
 								<Column minScreenWidth="800px" demandPopin="true" width="9rem"><Text text="{i18n>go.c.cr}"/></Column>
 							</columns>
@@ -303,7 +305,9 @@
 								<ColumnListItem>
 									<Text text="{view>at}" textDirection="LTR" wrapping="false"/>
 									<Text text="{view>label}"/>
-									<Text text="{view>change}"/>
+									<ObjectStatus text="{view>kindText}" state="{view>kindState}"/>
+									<Text text="{view>from}" wrapping="true" class="repoioBreakAll"/>
+									<Text text="{view>to}" wrapping="true" class="repoioBreakAll"/>
 									<Text text="{view>why}"/>
 									<Text text="{view>cr}" class="repoioMono" textDirection="LTR"/>
 								</ColumnListItem>

@@ -110,6 +110,8 @@ sap.ui.define([
 			}
 			return v;
 		},
+		/* A model version as it is named: "v3" for a number, the name as it is when it already carries one. */
+		_ver: function (v) { return v === null || v === undefined || v === "" ? "\u2014" : /^\d+$/.test(String(v)) ? "v" + v : String(v); },
 		_ruleText: function (r) {
 			if (!r) { return ""; }
 			if (r.indexOf("group:") === 0) { return this.text("mr.grp." + r.slice(6)) + " · " + this.text("go.asGroup"); }
@@ -191,10 +193,16 @@ sap.ui.define([
 				provAll: dm.prov, provQ: "",
 				rel: d.relationships.map(function (r) { return { type: r.type, typeText: that.text("go.rel." + r.type), target: r.target, targetName: r.targetName, since: r.since }; }),
 				relTitle: this.text("go.relTitle", [d.relationships.length]),
+				// one row per change: what kind (added, changed, removed), the value before and after, and why
 				history: d.history.map(function (h) {
-					return { at: h.at, label: h.col === "*" ? that.text("go.wholeRecord") : that._col(h.col),
-						change: h.col === "*" ? that.text("go.created") : (h.old ? mv(h.col, h.old) + " → " : "") + mv(h.col, h.new) + (h.old ? "" : " · " + that.text("go.added")),
-						why: that.text("go.why", [that._srcName(h.source), that._ruleText(h.rule), h.version]), cr: h.cr || "—" };
+					var whole = h.col === "*", had = h.old !== null && h.old !== undefined && h.old !== "",
+						has = h.new !== null && h.new !== undefined && h.new !== "",
+						kind = whole ? "created" : !had ? "added" : !has ? "removed" : "changed";
+					return { at: h.at, label: whole ? that.text("go.wholeRecord") : that._col(h.col),
+						kind: kind, kindText: that.text("go.kind." + kind),
+						kindState: kind === "removed" ? "Error" : kind === "changed" ? "Warning" : kind === "added" ? "Success" : "Information",
+						from: whole || !had ? "\u2014" : mv(h.col, h.old), to: whole ? that.text("go.created") : has ? mv(h.col, h.new) : "\u2014",
+						why: that.text("go.why", [that._srcName(h.source), that._ruleText(h.rule), that._ver(h.version)]), cr: h.cr || "\u2014" };
 				}),
 				historyTitle: this.text("go.historyTitle", [d.history.length]),
 				requests: d.requests.map(function (r) {
@@ -251,7 +259,7 @@ sap.ui.define([
 			});
 			var oPop = new Popover({ title: this._col(k), placement: "Auto", contentWidth: "20rem",
 				content: [new VBox({ items: [
-					new Text({ text: this.text("go.provLong", [this._srcName(p.source), this._ruleText(p.rule), p.version, p.at]) }).addStyleClass("sapUiSmallMargin"),
+					new Text({ text: this.text("go.provLong", [this._srcName(p.source), this._ruleText(p.rule), this._ver(p.version), p.at]) }).addStyleClass("sapUiSmallMargin"),
 					new List({ items: items, showSeparators: "Inner" })] })],
 				afterClose: function () { oPop.destroy(); } });
 			this.getView().addDependent(oPop);

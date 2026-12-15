@@ -2351,3 +2351,5 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 [dir="rtl"] .repoioAttnList .repoioAttnRow { padding: 0.625rem 1rem 0.625rem 0.5rem; }
 .repoioAttnList .repoioAttnIcon { flex: none; width: 2.5rem; font-size: 1.375rem; text-align: center; color: var(--sapContent_IconColor); margin-inline-end: 0.75rem; }
 .repoioAttnList .repoioAttnNum .sapMObjectNumberText { font-size: 1.5rem; }
+/* Long values without spaces (codes, padded ids) wrap inside their cell instead of widening the table */
+.repoioBreakAll.sapMText { overflow-wrap: anywhere; }
