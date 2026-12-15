@@ -294,8 +294,15 @@ this._show();
 					{ label: this.text("mr.tr.atAuto", [q.autoMerge.threshold]), p: pct(q.autoMerge.precision), r: pct(q.autoMerge.recall) },
 					{ label: this.text("mr.tr.atReview", [q.review.threshold]), p: pct(q.review.precision), r: pct(q.review.recall) }] : [],
 				qualityNote: q.pairs ? this.text("mr.tr.measured", [this._int(q.pairs), this._int(q.confirmed)]) : "",
+				// what the stream learned and why: the prior, the obvious-duplicate check, and the notes (kept or skipped parts)
+				priorText: st === "done" && w.prior ? this.text("mr.tr.prior", [Number(w.prior).toExponential(2),
+					res.typicalMatch === null || res.typicalMatch === undefined ? "\u2014" : (100 * res.typicalMatch).toFixed(1) + "%"]) : "",
+				notSaved: st === "done" && res.saved === false ? (res.notes || []).filter(function (n) { return /^not saved/.test(n); }).join(" ") || this.text("mr.tr.notSaved") : "",
+				notesText: st === "done" && (res.notes || []).some(function (n) { return !/^not saved/.test(n); })
+					? this.text("mr.tr.notes", [(res.notes || []).filter(function (n) { return !/^not saved/.test(n); }).join(" · ")]) : "",
 				levels: levels
 			});
+			if (st === "done" && res.saved === false) { vm.setProperty("/mr/tr/statusText", this.text("mr.tr.st.notSaved", [this._int(t.records || 0), this._int(res.seconds || 0), t.requestedBy])); vm.setProperty("/mr/tr/statusType", "Warning"); }
 			if (st === "done" && !q.pairs) { vm.setProperty("/mr/tr/statusText", vm.getProperty("/mr/tr/statusText") + " " + this.text("mr.tr.noDecisions")); }
 			clearTimeout(this._trTimer);
 			if (busy) { this._trTimer = setTimeout(function () { that._trLoad(that._model()); }, 10000); }

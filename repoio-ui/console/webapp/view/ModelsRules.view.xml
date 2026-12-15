@@ -190,6 +190,9 @@
 									<Text text="{i18n>mr.tr.intro}" class="repoioUmMuted repoioMrFoot"/>
 									<MessageStrip text="{view>/mr/tr/statusText}" type="{view>/mr/tr/statusType}" showIcon="true" class="repoioMrStrip repoioRrStrip"/>
 									<MessageStrip text="{view>/mr/tr/error}" type="Error" visible="{= !!${view>/mr/tr/error} }" class="repoioMrStrip repoioRrStrip"/>
+									<MessageStrip text="{view>/mr/tr/notSaved}" type="Warning" showIcon="true" visible="{= !!${view>/mr/tr/notSaved} }" class="repoioMrStrip repoioRrStrip"/>
+									<Text text="{view>/mr/tr/priorText}" visible="{= !!${view>/mr/tr/priorText} }" class="sapUiTinyMarginTop"/>
+									<Text text="{view>/mr/tr/notesText}" visible="{= !!${view>/mr/tr/notesText} }" class="sapUiTinyMarginTop repoioMuted"/>
 									<Table items="{view>/mr/tr/quality}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= ${view>/mr/tr/quality}.length > 0 }">
 										<headerToolbar>
 											<OverflowToolbar style="Clear"><Title text="{i18n>mr.tr.quality}" level="H3"/><Text text="{view>/mr/tr/qualityNote}" class="repoioUmMuted"/></OverflowToolbar>
