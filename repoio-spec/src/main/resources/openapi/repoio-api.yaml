@@ -1185,6 +1185,11 @@ paths:
                   byQuality: {type: object, additionalProperties: {type: integer}}
                   openCount: {type: integer, description: Records of the open list the other filters keep.}
                   tabTotal: {type: integer, description: Records every filter but tab keeps.}
+                  summaryAt:
+                    type: string
+                    description: >-
+                      Without filters, the totals and the quality and source cards are the domain summary the stream built
+                      at this time (console-read-path); the records on the page are read live.
         '400': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
   /api/v1/goldenRecords/{domain}/stats:
@@ -1195,7 +1200,9 @@ paths:
         - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
       responses:
         '200':
-          description: Counts for Home and the domain overview.
+          description: >-
+            Counts for Home and the domain overview; from the domain summary the stream keeps when it has built one
+            (summaryAt, console-read-path), else read from the tables.
           content:
             application/json:
               schema: {type: object}
