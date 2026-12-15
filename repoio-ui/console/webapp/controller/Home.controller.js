@@ -253,6 +253,7 @@ sap.ui.define([
 		_cardTitle: function (oCard) {
 			var oHeader = oCard.getHeader();
 			if (oCard === this.byId("card_welcome")) { return this.text("home.wc.title"); }
+			if (oCard === this.byId("card_attention")) { return this.text("home.attn.title"); }
 			return oHeader && oHeader.getTitle ? oHeader.getTitle() : oCard.getId();
 		},
 
@@ -271,6 +272,10 @@ sap.ui.define([
 				if (!oCard) { return; }
 				oGrid.removeItem(oCard); oGrid.insertItem(oCard, i); oCard.setVisible(s.visible !== false);
 			});
+			// a card added after the layout was saved goes to its default place: the attention tiles beside the welcome
+			if (!aSaved.some(function (s) { return s.id === "card_attention"; })) {
+				var oAttn = this.byId("card_attention"); oGrid.removeItem(oAttn); oGrid.insertItem(oAttn, oGrid.indexOfItem(this.byId("card_welcome")) + 1);
+			}
 		},
 
 		onManageCards: function () {

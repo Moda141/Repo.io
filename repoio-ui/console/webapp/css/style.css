@@ -2342,3 +2342,7 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioWcText { line-height: 1.6; max-width: 52rem; }
 [dir="rtl"] .repoioWcBanner { background-position: left center; }
 @media (max-width: 900px) { .repoioWcBanner { height: 7rem; padding-inline: 1.25rem; } .repoioWcLogo, .repoioWcLogo img { height: 3.5rem; } }
+/* The "needs me now" tiles sit beside the welcome card, in a card of their own */
+.repoioAttnCard .sapFCardContent { padding: 0; }
+.repoioAttnCard .repoioAttention { margin: 0; gap: 1rem; }
+.repoioAttnCard.sapFCard { background: transparent; box-shadow: none; border: 0; }
