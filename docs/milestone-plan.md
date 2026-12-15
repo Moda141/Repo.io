@@ -58,7 +58,7 @@ onward.
 
 **Deferred until after the working order (decided 2026-12-14, Mohamed):** work started out of order stays where it
 is and resumes only after the last step above; new ideas that come up go to the end of this list, not into the order.
-- `console-read-path` steps 3–4 (summary table for the list and stats; CI check on 500k records).
+- ~~`console-read-path` steps 3–4~~ — brought forward and done 2026-12-15 (summary table, CI check on 500k records).
 - `opaque-console-links` §3 (personal data out of API query strings).
 - `scale-to-millions` (targets to confirm; block-key table, distributed bulk matching, per-domain benchmarks).
 - The CI screen-timing check measured three times, taking the fastest (it failed on runner noise on 2026-12-14).

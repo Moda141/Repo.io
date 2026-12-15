@@ -44,3 +44,27 @@ The point lookup is the open M2 item: sub-100 ms golden record reads.
 ## Acceptance
 - Trino's history on the VM after the change: the record page's reads under 300 ms, the default list under 500 ms.
 - Same answers as before (the e2e and contract tests unchanged).
+
+## As built — steps 3 and 4 (2026-12-15, brought forward by the product owner)
+
+On the trial VM, opening the console left Golden records and the domain page empty for several seconds: Trino's
+history showed the first reads at 3.3 – 6.4 s each (the list, its total and cards, the statistics), each reading the
+whole golden table. One list request runs four reads side by side (rows, total, cards, sources), which is why one
+search appears four times in the history; it is not sent twice.
+
+- **The summary.** `golden.<d>_summary` (kind, k, n, v, at, built_at), rebuilt by the stream's own `summary` query
+  (every 20 s, `REPOIO_SUMMARY_TRIGGER`) whenever golden, raw, quarantine or the matched pairs has a new snapshot:
+  totals by status, quality band and source, average quality and last change, raw / quarantined / pairs / open pairs,
+  and the 500 newest records with their change times. Counts only, never attribute values (the stream does not know
+  which attributes are sensitive, so attribute cards are not summarised). Maintained (snapshots expired), not laid out.
+- **The service.** The statistics come from the summary (`summaryAt` says when it was built), else from the tables.
+  The list without any filter takes its total, tab total and quality and source cards from the summary, and its page
+  from `changed_at >= <the 500th newest change>`: every record on a page within the newest 500 changed at or after that
+  time, since a later change only moves a record up, so the rows are live and exact. Attribute cards and the open
+  count still read the table; a page past the 500th, a search or any filter reads the table as before.
+- **Freshness.** Totals and cards lag a change by at most a summary round (about 20 s plus the rebuild); the rows do not.
+- **The console.** Golden records and the domain page show a loading indicator until their first data is in.
+- **Measured (step 4).** `scripts/e2e-trial.sh` step 24 checks the summary gives the same answers as the tables;
+  step 25 writes 500,000 synthetic golden records and fails over 500 ms for the unfiltered list or the statistics, or
+  300 ms for a record (the fastest of five reads).
+
