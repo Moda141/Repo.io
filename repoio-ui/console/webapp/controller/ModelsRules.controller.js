@@ -276,6 +276,7 @@ this._show();
 				var a = col.replace(/^(nm_|ov_)/, "");
 				return labels[a] || a;
 			};
+			this._trWeights = st === "done" && res.saved !== false ? w : null; // the Splink settings preview shows them
 			var levels = [];
 			Object.keys(w.comparisons || {}).forEach(function (col) {
 				(w.comparisons[col] || []).forEach(function (lv, i) {
@@ -1251,52 +1252,106 @@ survivorship: { priority: ((this._repo(repo) || {}).sourceIds || []).slice(), dq
 
 		/* ---------- the Splink settings the matching service builds from this model (read-only preview) ---------- */
 		_splinkText: function (m) {
-			// "Shared values in detail": one level per kind of overlap between two lists, learned like any other level
-			var overlap = function (col) {
-				var l = col + "_l", r = col + "_r";
-				return ["        cl.CustomComparison(output_column_name=\"" + col + "\", comparison_levels=[",
-					"            cll.NullLevel(\"" + col + "\"),",
-					"            cll.CustomLevel(\"array_sort(" + l + ") = array_sort(" + r + ")\", \"same values\"),",
-					"            cll.CustomLevel(\"size(array_intersect(" + l + ", " + r + ")) = least(size(" + l + "), size(" + r + "))\", \"one contains the other\"),",
-					"            cll.ArrayIntersectLevel(\"" + col + "\", min_intersection=1),",
-					"            cll.ElseLevel(),",
-					"        ]),"].join("\n");
+			/* The Splink settings the stream builds from this model's match rules (repoio-stream rules.py): the same blocking
+			   rules, comparisons and starting weights, or the weights learned by the draft's last training when it saved them. */
+			var that = this, mt = m.match || {}, types = {}, learned = (this._trWeights || {}).comparisons || {};
+			(m.attributes || []).forEach(function (a) { types[a.name] = a.type; });
+			var W = { id: [[0.9, 0.1], [0.0002, 0.9998]], similar: [[0.4, 0.3, 0.15, 0.1, 0.05], [0.0002, 0.0005, 0.002, 0.02, 0.9773]],
+				agree: [[0.95, 0.05], [0.1, 0.9]], evidence: [[0.8, 0.2], [0.2, 0.8]], evSimilar: [[0.6, 0.25, 0.15], [0.05, 0.15, 0.8]] };
+			var mu = function (col, w) {
+				var lv = learned[col];
+				if (lv && lv.length === w[0].length && lv.every(function (x) { return x.m !== null && x.m !== undefined && x.u !== null && x.u !== undefined; })) {
+					return [lv.map(function (x) { return +Number(x.m).toPrecision(4); }), lv.map(function (x) { return +Number(x.u).toPrecision(4); })];
+				}
+				return w;
 			};
-			var that = this, segBy = m.segmentBy ? this._field(m.segmentBy, m).col : "",
-				cmp = m.comparisons.filter(function (c) { return c.on; }).map(function (c) {
-					var f = that._field(c.field), mt = that._src.methods[c.method], args = "\"" + f.col + "\"";
-					if (c.method === "jw" || c.method === "lev") { args += ", [" + (c.levels || DEFAULT_LEVELS[c.method]).join(", ") + "]"; }
-					if (c.method === "array") { args += ", [1]"; }
-					if (c.method === "overlap") { return overlap(f.col); }
-					return "        cl." + mt.splink + "(" + args + "),";
-				}),
-				blk = m.blocking.map(function (b) { that._decorateBlk(b); return "        " + b.sql + ","; }),
-				segs = (m.segments || []).map(function (s) {
-					return "#   " + s.key + ": " + segBy + " in (" + s.values.join(", ") + ")" + (m.consolidation.auto ? " · auto-merge >= " + that._n(that._eff(m, s, "autoMerge")) : "") +
-						" · review >= " + that._n(that._eff(m, s, "review")) + " · request stop >= " + that._n(that._eff(m, s, "request")) +
-						(s.scope === "all" ? " · matches every segment" : " · matches its own segment") +
-						((s.exceptions || []).some(function (e) { return e.on; }) ? " · " + that.text("mr.exc.siblings.code") : "");
+			var cfg = function (w, i) { return ".configure(m_probability=" + w[0][i] + ", u_probability=" + w[1][i] + ")"; };
+			var plan = function (roles) {
+				var p = { ids: [], phones: [], similar: [], agree: [], evidence: [], sep: {} };
+				Object.keys(roles || {}).forEach(function (a) {
+					var r = roles[a] || {}, cmp = r.compare || "exact";
+					if (r.role === "identifier") { (types[a] === "phone" ? p.phones : p.ids).push(a); }
+					else if (r.role === "similar") { p.similar.push(a); }
+					else if (r.role === "agree") { p.agree.push([a, cmp]); }
+					else if (r.role === "evidence") { p.evidence.push([a, cmp]); }
+					if (cmp === "overlap") { p.sep[a] = r.separator || ","; }
 				});
-			return ["# " + this._t(m) + " · " + m.repo + " · " + this.text("mr.ver.short", [m.dirty && m.status === "active" ? Number(m.version) + 1 : m.version]),
-				"from splink import SettingsCreator, block_on",
-				"import splink.comparison_library as cl" + (m.comparisons.some(function (c) { return c.on && c.method === "overlap"; }) ?
-					"\nimport splink.comparison_level_library as cll" : ""),
-				"",
-				"# Shared by consolidation and the request check. A missing value adds no weight (Splink null level).",
-				"settings = SettingsCreator(",
-				"    link_type=\"dedupe_only\",  # consolidation: the repository's own records",
-				"    unique_id_column_name=\"record_id\",",
-				"    blocking_rules_to_generate_predictions=[",
-				blk.join("\n"),
-				"    ],",
-				"    comparisons=[",
-				cmp.join("\n"),
-				"    ],",
-				")",
-				"# Request check: the same settings with link_type=\"link_only\" (change request <-> golden records" + (m.requestCheck.staged ? " and staged records" : "") + ")",
-				"# Consolidation: " + (m.consolidation.auto ? "auto-merge >= " + this._n(m.consolidation.autoMerge) + " · " : "no auto-merge · ") + "review >= " + this._n(m.consolidation.review),
-				"# Request check: stop >= " + this._n(m.requestCheck.stop) + " · flag for the approver >= " + this._n(m.requestCheck.review)]
-				.concat(segs.length ? ["# Segments (" + segBy + "):"].concat(segs) : []).join("\n");
+				return p;
+			};
+			var agreeSql = function (p) {
+				return ["l.blk_seg = r.blk_seg"].concat(p.agree.map(function (x) {
+					var c = x[1] === "overlap" ? "ov_" + x[0] : x[0];
+					return x[1] === "overlap" ? "(l." + c + " IS NULL OR r." + c + " IS NULL OR len(list_intersect(l." + c + ", r." + c + ")) > 0)"
+						: "(l." + c + " IS NULL OR r." + c + " IS NULL OR l." + c + " = r." + c + ")";
+				})).join(" AND ");
+			};
+			var blocking = function (p, cross) {
+				var cond = cross ? "l.blk_seg <> r.blk_seg" : agreeSql(p), out = p.ids.map(function (a) { return "        CustomRule(\"l." + a + " = r." + a + " AND " + cond + "\"),"; });
+				if (p.phones.length) { out.push("        CustomRule(\"l.blk_phones = r.blk_phones AND " + cond + "\", arrays_to_explode=[\"blk_phones\"]),"); }
+				if (p.similar.length && !cross) { out.push("        CustomRule(\"l.blk_words = r.blk_words AND " + cond + "\", arrays_to_explode=[\"blk_words\"]),"); }
+				return out;
+			};
+			var exact = function (col, w) { w = mu(col, w); return ["        cl.CustomComparison(output_column_name=\"" + col + "\", comparison_levels=[",
+				"            cll.NullLevel(\"" + col + "\"),", "            cll.ExactMatchLevel(\"" + col + "\")" + cfg(w, 0) + ",",
+				"            cll.ElseLevel()" + cfg(w, 1) + ",", "        ]),"].join("\n"); };
+			var overlap = function (col, w, sep) { w = mu(col, w); return ["        cl.CustomComparison(output_column_name=\"" + col + "\", comparison_levels=[  # " +
+				(sep ? "values split on \"" + sep + "\"" : "the phone set"),
+				"            cll.CustomLevel(\"" + col + "_l IS NULL OR " + col + "_r IS NULL OR len(" + col + "_l) = 0 OR len(" + col + "_r) = 0\").configure(is_null_level=True),",
+				"            cll.CustomLevel(\"len(list_intersect(" + col + "_l, " + col + "_r)) > 0\", \"share a value\")" + cfg(w, 0) + ",",
+				"            cll.ElseLevel()" + cfg(w, 1) + ",", "        ]),"].join("\n"); };
+			var text = function (a) { var c = "nm_" + a, w = mu(c, W.similar), stop = (mt.stopwords || {})[a] || [];
+				return ["        cl.CustomComparison(output_column_name=\"" + c + "\", comparison_levels=[  # the normalised name" +
+					(stop.length ? "; common words left out of the blocking keys: " + stop.join(", ") : ""),
+					"            cll.NullLevel(\"" + c + "\"),", "            cll.ExactMatchLevel(\"" + c + "\")" + cfg(w, 0) + ",",
+					"            cll.CustomLevel(\"contains(' ' || " + c + "_l || ' ', ' ' || " + c + "_r || ' ') OR contains(' ' || " + c + "_r || ' ', ' ' || " + c + "_l || ' ')\", \"one contains the other\")" + cfg(w, 1) + ",",
+					"            cll.JaroWinklerLevel(\"" + c + "\", 0.92)" + cfg(w, 2) + ",", "            cll.JaroWinklerLevel(\"" + c + "\", 0.8)" + cfg(w, 3) + ",",
+					"            cll.ElseLevel()" + cfg(w, 4) + ",", "        ]),"].join("\n"); };
+			var comparisons = function (p) {
+				var out = p.ids.map(function (a) { return exact(a, W.id); });
+				if (p.phones.length) { out.push(overlap("blk_phones", W.id)); }
+				out = out.concat(p.similar.map(text));
+				[[p.agree, W.agree], [p.evidence, W.evidence]].forEach(function (g) {
+					g[0].forEach(function (x) {
+						if (x[1] === "overlap") { out.push(overlap("ov_" + x[0], g[1], p.sep[x[0]])); }
+						else if (x[1] === "similar") { var w = mu(x[0], W.evSimilar); out.push("        cl.JaroWinklerAtThresholds(\"" + x[0] + "\", [0.9]).configure(m_probabilities=" + JSON.stringify(w[0]) + ", u_probabilities=" + JSON.stringify(w[1]) + "),"); }
+						else { out.push(exact(x[0], g[1])); }
+					});
+				});
+				return out;
+			};
+			var roleLine = function (p) {
+				return "#   identifiers: " + (p.ids.concat(p.phones).join(", ") || "—") + " · similar: " + (p.similar.join(", ") || "—") +
+					" · must agree: " + (p.agree.map(function (x) { return x[0]; }).join(", ") || "—") + " · evidence: " + (p.evidence.map(function (x) { return x[0]; }).join(", ") || "—");
+			};
+			var base = plan(mt.roles), segs = mt.segments || {}, segKeys = Object.keys(segs),
+				prior = (this._trWeights && this._trWeights.prior) || null,
+				out = ["# " + this._t(m) + " · " + m.repo + " · " + this.text("mr.ver.short", [m.dirty && m.status === "active" ? Number(m.version) + 1 : m.version]),
+					"# Built from the model's match rules, as the stream builds it (repoio-stream rules.py). Weights: " +
+						(Object.keys(learned).length ? "learned by training." : "the starting weights (not trained yet)."),
+					"from splink import SettingsCreator",
+					"from splink.blocking_rule_library import CustomRule",
+					"import splink.comparison_library as cl",
+					"import splink.comparison_level_library as cll",
+					"",
+					roleLine(base),
+					"settings = SettingsCreator(",
+					"    link_type=\"dedupe_only\",  # consolidation: the repository's own records (the request check: link_only)",
+					"    unique_id_column_name=\"uid\",",
+					"    probability_two_random_records_match=" + (prior ? Number(prior).toPrecision(3) : "PRIOR") + ",  # " + (prior ? "learned" : "the model's configured prior"),
+					"    blocking_rules_to_generate_predictions=["].concat(blocking(base, false), ["    ],", "    comparisons=["], comparisons(base),
+					["    ],", "    retain_intermediate_calculation_columns=False,", ")"]);
+			if (mt.segmentBy) {
+				out.push("", "# Segments by " + mt.segmentBy + ": records are compared within their segment (blk_seg); " +
+					(base.ids.length || base.phones.length ? "identifiers and phones are also compared across segments:" : "nothing is compared across segments."));
+				if (base.ids.length || base.phones.length) { out = out.concat(blocking(base, true).map(function (l) { return "#" + l.slice(1); })); }
+				segKeys.forEach(function (v) {
+					var r = (segs[v] || {}).roles;
+					out.push("#   " + v + ": " + (r && Object.keys(r).length ? "its own roles" : "the model's roles") + (r && Object.keys(r).length ? "\n" + roleLine(plan(r)) : ""));
+				});
+			}
+			out.push("", "# Consolidation: " + (m.consolidation.auto ? "auto-merge >= " + this._n(m.consolidation.autoMerge) + " · " : "no auto-merge · ") + "review >= " + this._n(m.consolidation.review),
+				"# Request check: stop >= " + this._n(m.requestCheck.stop) + " · flag for the approver >= " + this._n(m.requestCheck.review));
+			return out.join("\n");
 		},
 		onSplink: function () {
 			var that = this, m = this._model(), s = this._splinkText(m);
