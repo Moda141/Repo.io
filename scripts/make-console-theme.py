@@ -125,13 +125,14 @@ def main():
                     if nv != v.strip():
                         params[k] = nv
     # 2. elements whose colour the theme sets with a literal blue
-    touched = set()
+    touched = {}  # element class -> colour properties the theme sets with a literal blue
     for rs in per_lib:
         for prelude, sel, decls in rs:
             if sel.startswith(":root") or prelude.startswith(("@keyframes", "@font-face")):
                 continue
-            if any(swap(v) != v for p_, v in color_decls(decls) if "var(" not in v):
-                touched |= subjects(sel)
+            props = {k.lower() for k, v in color_decls(decls) if "var(" not in v and swap(v) != v}
+            for c in (subjects(sel) if props else ()):
+                touched.setdefault(c, set()).update(props)
     # 3. every colour rule of those elements again, in the theme's own order, so a later state rule (selected, hover)
     #    still wins over an earlier base rule exactly as in the theme
     restated, count = [], 0
@@ -139,9 +140,10 @@ def main():
         for prelude, sel, decls in rs:
             if sel.startswith(":root") or prelude.startswith(("@keyframes", "@font-face")):
                 continue
-            if not (subjects(sel) & touched):
+            props = set().union(*[touched.get(c, set()) for c in subjects(sel)]) if subjects(sel) else set()
+            if not props:
                 continue
-            cd = color_decls(decls)
+            cd = [(k, v) for k, v in color_decls(decls) if k.lower() in props]
             if not cd:
                 continue
             restated.append((prelude, sel, ";".join("%s:%s" % (k, swap(v)) for k, v in cd)))
