@@ -24,6 +24,10 @@ jobs:
       - run: npm ci && npm run build
       - run: npm ci && npm run build
         working-directory: repoio-ui/console
+      # The Repo.io brand layer is generated from the pinned theme (ADR-0033) and must match it
+      - name: console brand layer is current
+        working-directory: .
+        run: python3 scripts/make-console-theme.py && git diff --exit-code repoio-ui/console/webapp/css/theme-repoio.css
   ingestion:
     runs-on: ubuntu-latest
     steps:

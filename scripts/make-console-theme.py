@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Writes repoio-ui/console/webapp/css/theme-repoio.css: the Repo.io brand layer over sap_fiori_3 (ADR-0033).
+
+Reads the compiled sap_fiori_3 CSS of the libraries the console loads (from the console build, dist/resources) and
+1. maps the theme parameters (CSS custom properties) of the Fiori blue family to the brand violets, the shell to Ink;
+2. restates, with brand values, the rules that colour states with those blues as literal values.
+Semantic, chart, avatar, accent, legend and illustration colours keep their values, so status keeps its meaning.
+
+Run after `npm run build` in repoio-ui/console:  python3 scripts/make-console-theme.py
+CI re-runs it and fails if the committed file differs.
+"""
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DIST = os.path.join(ROOT, "repoio-ui", "console", "dist", "resources")
+OUT = os.path.join(ROOT, "repoio-ui", "console", "webapp", "css", "theme-repoio.css")
+LIBS = ["sap/ui/core", "sap/m", "sap/tnt", "sap/f", "sap/uxap", "sap/ui/layout", "sap/ui/table", "sap/ui/unified"]
+
+# The brand mapping: Fiori value -> Repo.io value (docs/brand/README.md, Colour).
+MAP = {
+    "#0a6ed1": "#7c3aed",  # brand / links / emphasized buttons         -> Violet
+    "#085caf": "#6d28d9",  # hover of the above                          -> Violet, darker
+    "#0854a0": "#5b21b6",  # highlight, selected, button text, icons     -> Violet, deep (8:1 on white)
+    "#074888": "#4c1d95",  # subtle links
+    "#0961b9": "#6d28d9",
+    "#ebf5fe": "#f3effe",  # light hover backgrounds                     -> Lavender Mist family
+    "#e5f0fa": "#efeafd",  # list selection
+    "#d8e8f7": "#e4dbfb",  # list selection, hover
+    "#d3e8fd": "#e2d7fc",  # inverted link
+    "#dcedfc": "#ebe4fd",
+    "#91c8f6": "#c4b5fd",
+    # shell (tool header, side navigation on dark)
+    "#354a5f": "#061235",  # shell                                       -> Ink
+    "#283848": "#13204a",  # shell hover
+    "#23303e": "#1b2a5c",  # shell selected / active
+    "#7996b4": "#6b74a8",
+    "#d1e8ff": "#e2d7fc",
+    "#b1d6fb": "#c4b5fd",
+    "#f7f7f7": "#f6f5fa",  # page background, lightly tinted
+}
+# Parameters whose value stays even when it is in MAP: status, charts, avatars, accents, illustrations.
+KEEP = re.compile(r"Informative|Information|Indication|Chart|Legend|Accent|Avatar|Illustrative|Shell_Category|"
+                  r"Positive|Negative|Critical|Neutral|Success|Error|Warning|Assistant|Tile_IconColor", re.I)
+HEX = re.compile(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b")
+
+
+def norm(h):
+    h = h.lower()
+    return "#" + "".join(c * 2 for c in h[1:]) if len(h) == 4 else h
+
+
+def swap(text):
+    return HEX.sub(lambda m: MAP.get(norm(m.group(0)), m.group(0)), text)
+
+
+def rules(css):
+    """Top-level and @media rules as (prelude, selectors, declarations); comments dropped."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    out, i, n, stack = [], 0, len(css), []
+    buf = ""
+    while i < n:
+        c = css[i]
+        if c == "{":
+            head = buf.strip(); buf = ""
+            if head.startswith("@"):
+                stack.append(head)
+            else:
+                j = css.index("}", i)
+                out.append((stack[-1] if stack else "", head, css[i + 1:j]))
+                i = j
+        elif c == "}":
+            if stack:
+                stack.pop()
+            buf = ""
+        else:
+            buf += c
+        i += 1
+    return out
+
+
+def main():
+    params, seen = {}, set()
+    restated = []
+    for lib in LIBS:
+        path = os.path.join(DIST, lib, "themes", "sap_fiori_3", "library.css")
+        if not os.path.exists(path):
+            sys.exit("missing %s — run `npm run build` in repoio-ui/console first" % path)
+        for prelude, sel, decls in rules(open(path, encoding="utf-8").read()):
+            if sel.startswith(":root"):
+                for k, v in re.findall(r"(--sap[A-Za-z0-9_]+)\s*:\s*([^;]+)", decls):
+                    if k in params or KEEP.search(k):
+                        continue
+                    nv = swap(v.strip())
+                    if nv != v.strip():
+                        params[k] = nv
+                continue
+            if prelude.startswith("@keyframes") or prelude.startswith("@font-face") or "@font-face" in sel:
+                continue
+            keep = []
+            for d in decls.split(";"):
+                if ":" not in d or "var(" in d:
+                    continue
+                prop, val = d.split(":", 1)
+                if not HEX.search(val):
+                    continue
+                nv = swap(val)
+                if nv != val:
+                    keep.append("%s:%s" % (prop.strip(), nv.strip()))
+            if keep:
+                key = (prelude, sel, ";".join(keep))
+                if key not in seen:
+                    seen.add(key)
+                    restated.append(key)
+    lines = ["/* Repo.io brand layer over sap_fiori_3 (ADR-0033). GENERATED by scripts/make-console-theme.py — do not edit. */",
+             "/* Theme parameters: the Fiori blue family becomes the brand violets; the shell becomes Ink. */",
+             ":root:root {"]
+    lines += ["\t%s: %s;" % (k, params[k]) for k in sorted(params)]
+    lines += ["}", "/* Rules that colour states with literal values, restated with the brand values. */"]
+    by_prelude = {}
+    for prelude, sel, decl in restated:
+        by_prelude.setdefault(prelude, []).append((sel, decl))
+    for prelude in sorted(by_prelude):
+        # same selectors, same specificity: the layer loads after the theme (manifest CSS), so it wins without beating
+        # the theme's own state rules (hover, active) that come with a stronger selector
+        body = ["%s{%s}" % (sel, decl) for sel, decl in by_prelude[prelude]]
+        if prelude:
+            lines.append(prelude + "{")
+            lines += ["\t" + b for b in body]
+            lines.append("}")
+        else:
+            lines += body
+    open(OUT, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    print("wrote %s: %d parameters, %d rules" % (os.path.relpath(OUT, ROOT), len(params), len(restated)))
+
+
+if __name__ == "__main__":
+    main()
