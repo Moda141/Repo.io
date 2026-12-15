@@ -113,7 +113,7 @@
 					</f:Card>
 					<!-- J1: golden-record counts per domain -->
 					<f:Card id="card_golden" class="repoioCard">
-						<f:layoutData><f:GridContainerItemLayoutData columns="15" minRows="4"/></f:layoutData>
+						<f:layoutData><f:GridContainerItemLayoutData columns="4" minRows="5"/></f:layoutData>
 						<f:header><card:Header title="{i18n>home.card.golden}" subtitle="{i18n>home.card.goldenSub}" iconSrc="sap-icon://database"
 							press=".onNavKey" app:key="domains" xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"/></f:header>
 						<f:content>
