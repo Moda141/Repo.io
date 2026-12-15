@@ -284,7 +284,10 @@
 			<uxap:ObjectPageSection id="secHistory" title="{i18n>go.s.history}" titleUppercase="false">
 				<uxap:subSections>
 					<uxap:ObjectPageSubSection id="ssChanges" title="{i18n>go.ss.changes}" titleUppercase="false">
-						<Table contextualWidth="Auto" items="{view>/go/history}" class="repoioDenseTable" fixedLayout="false" popinLayout="GridSmall">
+						<!-- a long history scrolls inside the section, the column headers staying in view -->
+						<ScrollContainer vertical="true" horizontal="false" width="100%" height="{= ${view>/go/history}.length > 10 ? '30rem' : 'auto' }">
+						<Table contextualWidth="Auto" items="{view>/go/history}" class="repoioDenseTable" fixedLayout="false" popinLayout="GridSmall"
+							sticky="HeaderToolbar,ColumnHeaders" noDataText="{i18n>go.noChanges}">
 							<headerToolbar>
 								<OverflowToolbar style="Clear">
 									<Title text="{view>/go/historyTitle}" level="H4"/>
@@ -298,6 +301,7 @@
 								<Column width="7rem"><Text text="{i18n>go.c.kind}"/></Column>
 								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>go.c.from}"/></Column>
 								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>go.c.to}"/></Column>
+								<Column minScreenWidth="800px" demandPopin="true"><Text text="{i18n>go.c.src}"/></Column>
 								<Column minScreenWidth="800px" demandPopin="true"><Text text="{i18n>go.c.why}"/></Column>
 								<Column minScreenWidth="800px" demandPopin="true" width="9rem"><Text text="{i18n>go.c.cr}"/></Column>
 							</columns>
@@ -308,11 +312,13 @@
 									<ObjectStatus text="{view>kindText}" state="{view>kindState}"/>
 									<Text text="{view>from}" wrapping="true" class="repoioBreakAll"/>
 									<Text text="{view>to}" wrapping="true" class="repoioBreakAll"/>
+									<Text text="{view>src}"/>
 									<Text text="{view>why}"/>
 									<Text text="{view>cr}" class="repoioMono" textDirection="LTR"/>
 								</ColumnListItem>
 							</items>
 						</Table>
+						</ScrollContainer>
 					</uxap:ObjectPageSubSection>
 					<uxap:ObjectPageSubSection id="ssRequests" title="{i18n>go.ss.requests}" titleUppercase="false">
 						<Table contextualWidth="Auto" items="{view>/go/requests}" class="repoioDenseTable" fixedLayout="false" noDataText="{i18n>go.noRequests}">

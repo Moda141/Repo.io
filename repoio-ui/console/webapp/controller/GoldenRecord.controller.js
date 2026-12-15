@@ -193,18 +193,19 @@ sap.ui.define([
 				provAll: dm.prov, provQ: "",
 				rel: d.relationships.map(function (r) { return { type: r.type, typeText: that.text("go.rel." + r.type), target: r.target, targetName: r.targetName, since: r.since }; }),
 				relTitle: this.text("go.relTitle", [d.relationships.length]),
-				// one row per change: what kind (added, changed, removed), the value before and after, and why
-				history: d.history.map(function (h) {
-					var whole = h.col === "*", had = h.old !== null && h.old !== undefined && h.old !== "",
+				// one row per change to a field (the record's creation is not a change): what kind (added, changed, removed), the
+				// value before and after, where it came from (the source system, or a change request and its number) and why
+				history: d.history.filter(function (h) { return h.col !== "*"; }).map(function (h) {
+					var had = h.old !== null && h.old !== undefined && h.old !== "",
 						has = h.new !== null && h.new !== undefined && h.new !== "",
-						kind = whole ? "created" : !had ? "added" : !has ? "removed" : "changed";
-					return { at: h.at, label: whole ? that.text("go.wholeRecord") : that._col(h.col),
+						kind = !had ? "added" : !has ? "removed" : "changed";
+					return { at: h.at, label: that._col(h.col),
 						kind: kind, kindText: that.text("go.kind." + kind),
-						kindState: kind === "removed" ? "Error" : kind === "changed" ? "Warning" : kind === "added" ? "Success" : "Information",
-						from: whole || !had ? "\u2014" : mv(h.col, h.old), to: whole ? that.text("go.created") : has ? mv(h.col, h.new) : "\u2014",
-						why: that.text("go.why", [that._srcName(h.source), that._ruleText(h.rule), that._ver(h.version)]), cr: h.cr || "\u2014" };
+						kindState: kind === "removed" ? "Error" : kind === "changed" ? "Warning" : "Success",
+						from: had ? mv(h.col, h.old) : "\u2014", to: has ? mv(h.col, h.new) : "\u2014",
+						src: h.cr ? that.text("go.src.request") : h.source ? that._srcName(h.source) : "\u2014",
+						why: that.text("go.whyRule", [that._ruleText(h.rule), that._ver(h.version)]), cr: h.cr || "\u2014" };
 				}),
-				historyTitle: this.text("go.historyTitle", [d.history.length]),
 				requests: d.requests.map(function (r) {
 					var st = String(r.status || "").replace(/\s+/g, "").toLowerCase();
 					return { id: r.id, whatText: r.what ? that.text("go.changeOf", [that._col(r.what)]) : that.label("go.crType.", r.type), by: r.by, at: r.at,
