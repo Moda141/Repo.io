@@ -98,7 +98,8 @@ in a dark navy, and the master logo's wordmark is `#061235`. The logo files use
   - Latin body text: Outfit Regular.
   - Arabic text: Noto Sans Arabic, already bundled with the console.
   - Code and identifiers: a monospace font.
-- **Console:** keeps the theme's fonts, per ADR-0031.
+- **Console:** keeps the theme's 72 font (ADR-0031); its colours are the brand's, as theme parameters over Quartz
+  Light (ADR-0033, `scripts/make-console-theme.py`).
 
 ## Presentations and documents
 

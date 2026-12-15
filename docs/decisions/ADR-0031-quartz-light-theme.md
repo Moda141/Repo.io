@@ -1,6 +1,6 @@
 # ADR-0031 — Console theme: Quartz Light (sap_fiori_3)
 
-- Status: **accepted** (2026-12-08, Mohamed: "هنخلي style quartz light")
+- Status: **accepted** (2026-12-08, Mohamed: "هنخلي style quartz light"); amended by ADR-0033 (Repo.io brand layer).
 - Supersedes: ADR-0010 (Morning Horizon, `sap_horizon`).
 - Amends: CLAUDE.md §4 and §8, `docs/ui-pages.md`, `docs/user-journey.md` J1, `docs/milestone-plan.md` M4,
   `docs/brand/README.md`, `repoio-ui/UI_AGENT_GUIDE.md`, `repoio-ui/console/README.md`.
