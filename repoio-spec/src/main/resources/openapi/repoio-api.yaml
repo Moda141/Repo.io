@@ -791,6 +791,51 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/AppState'}
         '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/ui-views:
+    get:
+      tags: [console]
+      operationId: listViews
+      description: >-
+        The caller's saved views for a console list page (openspec/changes/saved-list-views), by name. Views are private
+        to their owner.
+      parameters:
+        - {name: page, in: query, required: true, schema: {type: string, pattern: '^[a-z][a-zA-Z0-9.-]{0,63}$'}}
+      responses:
+        '200':
+          description: The caller's views.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/UiView'}}
+        '400': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [console]
+      operationId: saveView
+      description: >-
+        Saves a view of a list page for the caller; the same name on the same page replaces it. At most 50 views per user
+        and page. UI parameters only, never record values.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UiViewIn'}
+      responses:
+        '200':
+          description: The saved view.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UiView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/ui-views/{id}:
+    delete:
+      tags: [console]
+      operationId: deleteView
+      description: Deletes one of the caller's views; another user's view is 404.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Deleted.}
+        '404': {$ref: '#/components/responses/Problem'}
   /api/v1/models/{id}/rematch:
     post:
       tags: [modeling]
@@ -1521,6 +1566,22 @@ components:
       properties:
         key: {type: string, pattern: '^[A-Z2-7]{26}$'}
         hash: {type: string, maxLength: 2048, description: The console's internal route (page and parameters).}
+    UiView:
+      type: object
+      required: [id, page, name, state]
+      properties:
+        id: {type: string, format: uuid}
+        page: {type: string}
+        name: {type: string, minLength: 1, maxLength: 60}
+        state: {type: object, description: The page's UI parameters (tab, search, filters, sort).}
+        updatedAt: {type: string, format: date-time}
+    UiViewIn:
+      type: object
+      required: [page, name, state]
+      properties:
+        page: {type: string, pattern: '^[a-z][a-zA-Z0-9.-]{0,63}$'}
+        name: {type: string, minLength: 1, maxLength: 60}
+        state: {type: object}
     RematchRun:
       type: object
       description: A re-match preview and its apply (openspec/changes/rematch-with-model).
