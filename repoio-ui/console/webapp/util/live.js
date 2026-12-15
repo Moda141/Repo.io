@@ -138,7 +138,16 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 						modelApi: m || null, draftModel: draft || null, desc: x.description || "", descAr: x.description || "",
 						golden: s.total || 0, quality: q, qualityState: qState(q), deployed: m ? day(m.publishedAt) : "",
 						sourceIds: fl.map(function (f) { return f.sourceSystem; }), flows: fl,
-						cap: 0, pipes: fl.length, flow: [], goldenRecords: [], sourceRows: [], idPrefix: x.idPrefix, lastChange: minute(s.lastChange), stats: s, created: day(x.createdAt) };
+						cap: 0, pipes: fl.length, flow: [], goldenRecords: [], idPrefix: x.idPrefix,
+						// one row per sync flow: its priority in the model and its last ingest batch (quality and the golden
+						// records it feeds are not counted per source yet: shown as unknown, not invented)
+						sourceRows: fl.map(function (f, i) {
+							var sys = f.sourceSystem, b = lastRun[x.domain + ":" + sys], prio = ((m || draft || {}).sourcePriority || []).indexOf(sys),
+								st = !b ? "None" : b.status === "failed" ? "Error" : b.status === "published" ? (b.rejected_rows ? "Warning" : "Success") : "Information";
+							return { id: sys, name: SOURCE_NAMES[sys] || sys, host: f.name || "", type: SOURCE_TYPES[sys] || sys, priority: prio > -1 ? prio + 1 : i + 1,
+								tables: 1, rows: b ? b.accepted_rows || 0 : null, quality: null, qualityState: "None", contributes: null, goldenCount: s.total || 0,
+								pending: f.status !== "deployed" || !b, sync: b ? minute(b.finished_at || b.submitted_at) : "", state: st };
+						}), lastChange: minute(s.lastChange), stats: s, created: day(x.createdAt) };
 				});
 				var domains = DOMAINS.map(function (d, i) {
 					var s = r[1][i] || {}, q = pct(s.avgQuality), names = byDomain[d] || [], live = names.filter(function (n) { return repos[n].modelId; });

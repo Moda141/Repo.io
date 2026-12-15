@@ -13,7 +13,7 @@ sap.ui.define([
 	"use strict";
 
 	var HEALTH_ICON = { healthy: "sap-icon://sys-enter-2", attention: "sap-icon://alert", draft: "sap-icon://edit", archived: "sap-icon://locked" },
-		STATE_ICON = { Success: "sap-icon://sys-enter-2", Warning: "sap-icon://alert", Error: "sap-icon://error", None: "" },
+		STATE_ICON = { Success: "sap-icon://sys-enter-2", Warning: "sap-icon://alert", Error: "sap-icon://error", Information: "sap-icon://synchronize", None: "" },
 		GOLDEN = { pos: "golden.pos", crit: "golden.crit", neg: "golden.neg" };
 
 	/* Repository page (Domain management). Read only; model from Models & rules (model/rules.json), the rest sample data. */
@@ -164,9 +164,9 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 				goldenEmpty: deployed ? T("repo.goldenEmpty") : T("repo.goldenEmptyDraft"),
 				goldenFooter: T("repo.goldenFooter", [Math.min(50, gr.length), n(r.golden)]),
 				sources: r.sourceRows.slice().sort(function (a, b) { return a.priority - b.priority; }).map(function (s) {
-					return { name: s.name, host: s.host, type: s.type, priority: String(s.priority), tables: String(s.tables), rowsText: n(s.rows),
+					return { name: s.name, host: s.host, type: s.type, priority: String(s.priority), tables: String(s.tables), rowsText: s.rows === null || s.rows === undefined ? "\u2014" : n(s.rows),
 						qualityText: that.fmt.pct(s.quality), qNum: s.quality === null ? "—" : s.quality.toFixed(1), qualityState: s.qualityState,
-						contribText: s.pending ? "—" : T("rp.contrib", [s.contributes, s.goldenCount]),
+						contribText: s.pending || s.contributes === null || s.contributes === undefined ? "\u2014" : T("rp.contrib", [s.contributes, s.goldenCount]),
 						sync: s.sync, stateText: s.pending ? T("cds.pending") : T("rp.sync." + s.state), state: s.state === "None" ? "None" : s.state,
 						stateIcon: s.pending ? "sap-icon://pending" : STATE_ICON[s.state] || "" };
 				}),
