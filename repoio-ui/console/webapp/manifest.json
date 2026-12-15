@@ -109,6 +109,9 @@
 		"resources": {
 			"css": [
 				{
+					"uri": "css/theme-repoio.css"
+				},
+				{
 					"uri": "css/style.css"
 				}
 			]

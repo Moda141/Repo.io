@@ -279,7 +279,7 @@ sap.ui.define([
 			var that = this, c = this.colors, rtl = this.isRtl(), type = vm.getProperty("/jr/chartType"), lbl = { fontSize: 11, color: c.label },
 				cnt = this._count(d, this._inRange()), ks = cnt.keys.filter(function (k) { return cnt.m[k] > 0; }),
 				names = ks.map(function (k) { return that._nameOf(d, k); }), measure = this.text("jr.measure"),
-				color = function (k) { return d === "status" ? R.COLOR[k] : DIMS.indexOf(d) > -1 ? that._col(d, k) : "#5899da"; }, o;
+				color = function (k) { return d === "status" ? R.COLOR[k] : DIMS.indexOf(d) > -1 ? that._col(d, k) : "#7c3aed"; }, o;
 			if (type === "donut") {
 				o = { animation: false, tooltip: { trigger: "item" }, legend: { orient: "vertical", [rtl ? "left" : "right"]: 16, top: "middle", textStyle: lbl },
 					series: [{ type: "pie", radius: ["45%", "75%"], label: { show: true, formatter: "{c}", fontSize: 11 },
@@ -293,7 +293,7 @@ sap.ui.define([
 					legend: { bottom: 0, [rtl ? "right" : "left"]: 8, textStyle: lbl, data: [measure] },
 					xAxis: bar ? Object.assign(val, { inverse: rtl }) : Object.assign(cat, { inverse: rtl }),
 					yAxis: bar ? Object.assign(cat, { inverse: true, position: rtl ? "right" : "left" }) : Object.assign(val, { position: rtl ? "right" : "left" }),
-					series: [{ name: measure, type: "bar", barMaxWidth: 64, itemStyle: { color: "#5899da" },
+					series: [{ name: measure, type: "bar", barMaxWidth: 64, itemStyle: { color: "#7c3aed" },
 						label: { show: true, position: bar ? (rtl ? "left" : "right") : "top", fontSize: 11, color: c.text },
 						data: ks.map(function (k) { return { value: cnt.m[k], key: k, itemStyle: { color: color(k) } }; }) }] };
 			}

@@ -11,7 +11,7 @@ sap.ui.define([
 	   only aggregates the sample rows it is given and never changes data. */
 	var HEALTH_ICON = { healthy: "sap-icon://sys-enter-2", attention: "sap-icon://alert", failed: "sap-icon://error",
 		draft: "sap-icon://edit", archived: "sap-icon://locked" };
-	var SEM_COLOR = { Success: "#5fae7c", Warning: "#e3a256", Error: "#df7a7a", None: "#5899da" };
+	var SEM_COLOR = { Success: "#5fae7c", Warning: "#e3a256", Error: "#df7a7a", None: "#7c3aed" };
 
 	return BaseController.extend("repoio.console.controller.DomainOverview", {
 		onInit: function () {
@@ -163,7 +163,7 @@ sap.ui.define([
 					.filter(function (x) { return !srcFilter.length || srcFilter.indexOf(x[0]) > -1; }),
 				total = rows.reduce(function (a, x) { return a + x[1]; }, 0), s = this._scaled(total), c = this.colors;
 			m.setProperty("/do/c/src", { num: s.num, scale: s.scale, option: {
-				color: ["#5899da", "#e8743b", "#19a979", "#945ecf", "#13a4b4"],
+				color: ["#7c3aed", "#e8743b", "#19a979", "#945ecf", "#13a4b4"],
 				tooltip: { trigger: "item", formatter: function (p) { return p.name + ": " + that.fmt.num(p.value) + " (" + p.percent + "%)"; } },
 				legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: c.label, fontSize: 11 } },
 				series: [{ type: "pie", radius: ["42%", "68%"], center: ["50%", "44%"], avoidLabelOverlap: true,

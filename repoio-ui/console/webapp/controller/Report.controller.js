@@ -173,7 +173,7 @@ sap.ui.define([
 					legend: { bottom: 0, [rtl ? "right" : "left"]: 8, textStyle: lbl, data: [measure] },
 					xAxis: bar ? Object.assign(val, { inverse: rtl }) : Object.assign(cat, { inverse: rtl }),
 					yAxis: bar ? Object.assign(cat, { inverse: true, position: rtl ? "right" : "left" }) : Object.assign(val, { position: rtl ? "right" : "left" }),
-					series: [{ name: measure, type: "bar", barMaxWidth: 64, itemStyle: { color: "#5899da" },
+					series: [{ name: measure, type: "bar", barMaxWidth: 64, itemStyle: { color: "#7c3aed" },
 						label: { show: true, position: bar ? (rtl ? "left" : "right") : "top", fontSize: 11, color: c.text },
 						data: ks.map(function (k) { return { value: m[k], key: k }; }) }] };
 			}
