@@ -168,12 +168,11 @@ sap.ui.define([
 		stageText: function (k) { return k ? this.text("home.stage." + k) : ""; },
 		runText: function (k) { return k ? this.text("home.run." + k) : ""; },
 
-		/* Getting started: done steps are ticked; the card hides itself once every step is done. */
+		/* Getting started: done steps are ticked; the steps hide once every step is done (the welcome itself stays). */
 		_steps: function () {
 			var a = this.getOwnerComponent().getModel("home").getProperty("/steps") || [], done = a.filter(function (x) { return x.done; }).length;
 			this.viewModel().setProperty("/home/stepsLeft", a.length - done);
 			this.viewModel().setProperty("/home/stepsText", this.text("home.wc.progress", [done, a.length]));
-			if (a.length && done === a.length) { this.byId("card_welcome").setVisible(false); }
 		},
 		onHideWelcome: function () {
 			this.byId("card_welcome").setVisible(false);

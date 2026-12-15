@@ -2331,3 +2331,14 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioExHead .sapMTitle { font-size: var(--sapFontHeader3Size); }
 /* The org tree scrolls under its title (selecting a unit scrolls it into view): the title stays on top */
 .repoioUmTree > .repoioFacetGroup.sapMTitle { flex: none; position: sticky; top: 0; z-index: 1; background: var(--sapGroup_ContentBackground, #fff); }
+
+/* Home welcome card (Datasphere layout): banner on top, the logo on the violet pattern, then title, brief and Learn more */
+.repoioWcCard .sapFCardContent, .repoioWcCard .repoioWelcomeCard { padding: 0; }
+.repoioWcCard .sapFCardContent { overflow: hidden; border-radius: inherit; }
+.repoioWcBanner { height: 11rem; background: #fff url("../img/pattern.webp") right center / cover no-repeat; padding-inline: 2rem;
+	border-start-start-radius: inherit; border-start-end-radius: inherit; }
+.repoioWcLogo, .repoioWcLogo img { height: 5.5rem; width: auto; display: block; }
+.repoioWcBody { padding: 1.25rem 1.5rem 1.25rem; }
+.repoioWcText { line-height: 1.6; max-width: 52rem; }
+[dir="rtl"] .repoioWcBanner { background-position: left center; }
+@media (max-width: 900px) { .repoioWcBanner { height: 7rem; padding-inline: 1.25rem; } .repoioWcLogo, .repoioWcLogo img { height: 3.5rem; } }

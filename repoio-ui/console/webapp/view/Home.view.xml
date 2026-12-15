@@ -13,17 +13,6 @@
 		</f:title>
 		<f:content>
 			<VBox>
-			<!-- Datasphere Home: a compact banner with a short brief about the tool (smaller, so the work below is in view) -->
-			<VBox class="repoioHero repoioHeroCompact">
-				<Image src="img/pattern.webp" width="100%" class="repoioHeroImg" decorative="true"/>
-				<FlexBox direction="Column" justifyContent="Center" alignItems="Start" class="repoioHeroBody">
-					<VBox class="repoioHeroText">
-						<Title text="{i18n>home.hero.title}" level="H2" titleStyle="H4" wrapping="true"/>
-						<Text text="{i18n>home.hero.text}" maxLines="2" class="sapUiTinyMarginTop"/>
-					</VBox>
-					<Button text="{i18n>home.hero.more}" type="Emphasized" press=".onLearnMore" class="sapUiTinyMarginTop"/>
-				</FlexBox>
-			</VBox>
 			<MessageStrip text="{= ${view>/lang} === 'ar' ? ${home>/announcement/text_ar} : ${home>/announcement/text_en} }"
 				type="Information" showIcon="true" customIcon="sap-icon://marketing-campaign" showCloseButton="true" class="repoioHeroStrip" visible="{= !!${home>/announcement} }">
 				<link><Link text="{i18n>home.allAnnouncements}" press=".onNavKey" app:key="feeds" xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"/></link>
@@ -46,16 +35,23 @@
 				</f:dragDropConfig>
 				<f:items>
 					<!-- Datasphere Home: welcome and getting started -->
-					<f:Card id="card_welcome" class="repoioCard">
-						<f:layoutData><f:GridContainerItemLayoutData columns="8" minRows="4"/></f:layoutData>
+					<f:Card id="card_welcome" class="repoioCard repoioWcCard">
+						<f:layoutData><f:GridContainerItemLayoutData columns="8" minRows="6"/></f:layoutData>
 						<f:content>
 							<VBox class="repoioWelcomeCard" width="100%">
-								<HBox justifyContent="SpaceBetween" alignItems="Center">
-									<Title text="{i18n>home.wc.title}" level="H2" titleStyle="H3" wrapping="true"/>
-									<Button text="{i18n>home.wc.hide}" icon="sap-icon://hide" type="Transparent" press=".onHideWelcome"/>
+								<!-- Datasphere Home: the welcome banner — the violet pattern with the repo.io logo on it (no photos of people, brand rule) -->
+								<HBox class="repoioWcBanner" renderType="Bare" alignItems="Center">
+									<Image src="img/logo-tagline-on-image.svg" alt="{i18n>home.wc.logoAlt}" class="repoioWcLogo"/>
 								</HBox>
-								<Text text="{i18n>home.wc.text}" class="sapUiSmallMarginTop sapUiMediumMarginBottom"/>
-								<HBox alignItems="Center" class="sapUiSmallMarginBottom repoioStepHead">
+								<VBox class="repoioWcBody">
+									<HBox justifyContent="SpaceBetween" alignItems="Start">
+										<Title text="{i18n>home.wc.title}" level="H2" titleStyle="H3" wrapping="true"/>
+										<Button text="{i18n>home.wc.hide}" icon="sap-icon://hide" type="Transparent" press=".onHideWelcome"/>
+									</HBox>
+									<Text text="{i18n>home.hero.text}" class="sapUiSmallMarginTop repoioWcText"/>
+									<Button text="{i18n>home.hero.more}" type="Emphasized" press=".onLearnMore" class="sapUiSmallMarginTop sapUiMediumMarginBottom"/>
+									<VBox visible="{= ${view>/home/stepsLeft} > 0 }">
+<HBox alignItems="Center" class="sapUiSmallMarginBottom repoioStepHead">
 									<Label text="{i18n>home.wc.start}" design="Bold"/>
 									<ObjectStatus text="{view>/home/stepsText}" state="{= ${view>/home/stepsLeft} ? 'Information' : 'Success' }" class="sapUiSmallMarginBegin"/>
 								</HBox>
@@ -71,6 +67,8 @@
 									</HBox>
 								</VBox>
 							</VBox>
+									</VBox>
+								</VBox>
 						</f:content>
 					</f:Card>
 
@@ -108,7 +106,7 @@
 									<HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiSmallMarginBeginEnd sapUiTinyMarginTopBottom">
 										<VBox>
 											<Text text="{= ${view>/lang} === 'ar' ? ${data>name} : ${data>nameEn} }" class="sapUiTinyMarginBottom"/>
-											<Label text="{= ${data>repoCount} > 0 ? ${data>repoCount} + ' ' + ${i18n>home.repos} : ${i18n>home.noRepos} }"/>
+											<Label text="{= ${data>repoCount} > 0 ? ${i18n>home.repos} + ': ' + ${data>repoCount} : ${i18n>home.noRepos} }"/>
 										</VBox>
 										<ObjectNumber number="{path: 'data>golden', formatter: '.fmt.num'}" emphasized="false"/>
 									</HBox>
