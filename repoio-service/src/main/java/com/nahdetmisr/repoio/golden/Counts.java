@@ -150,14 +150,14 @@ public final class Counts {
   }
 
   /** Runs the read (cached like any lake read) and splits its answer per count. */
-  public Answer read(GoldenStore store) {
+  public Answer read(Lake store) {
     StringBuilder q = new StringBuilder();
     Object[] params = sql(q);
     return answer(store.query(q.toString(), params));
   }
 
   /** Starts the read on the store's pool; {@link Answer#of} waits for it. */
-  public java.util.concurrent.CompletableFuture<Answer> async(GoldenStore store) {
+  public java.util.concurrent.CompletableFuture<Answer> async(Lake store) {
     StringBuilder q = new StringBuilder();
     Object[] params = sql(q);
     return store.async(q.toString(), params).thenApply(this::answer);

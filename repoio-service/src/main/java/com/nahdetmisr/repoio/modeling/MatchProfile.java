@@ -3,6 +3,7 @@ package com.nahdetmisr.repoio.modeling;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.nahdetmisr.repoio.golden.GoldenStore;
+import com.nahdetmisr.repoio.golden.Lake;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -65,7 +66,7 @@ public final class MatchProfile {
   }
 
   /** Reads the profile; reads run side by side. share: the part of the records a word is held by to be suggested. */
-  public static Profile read(GoldenStore lake, String domain, List<Catalogue.AttributeDef> defs, MatchRules rules, double share) {
+  public static Profile read(Lake lake, String domain, List<Catalogue.AttributeDef> defs, MatchRules rules, double share) {
     Map<String, Catalogue.AttributeDef> byName = new LinkedHashMap<>();
     defs.forEach(a -> byName.put(a.name(), a));
     String nameAttr = Catalogue.nameAttribute(defs);

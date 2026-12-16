@@ -38,10 +38,10 @@ public class GoldenRecordResource {
       + "status, rule_version, model_version, version, CAST(created_at AS varchar) AS created_at, "
       + "CAST(changed_at AS varchar) AS changed_at";
 
-  private final GoldenStore store;
+  private final Lake store;
   private final com.nahdetmisr.repoio.modeling.ModelAttributes attributes;
 
-  public GoldenRecordResource(GoldenStore store, com.nahdetmisr.repoio.modeling.ModelAttributes attributes) {
+  public GoldenRecordResource(Lake store, com.nahdetmisr.repoio.modeling.ModelAttributes attributes) {
     this.store = store;
     this.attributes = attributes;
   }
@@ -64,8 +64,8 @@ public class GoldenRecordResource {
     Domains.Domain d = attributes.golden(domain);
     int lim = Math.max(1, Math.min(limit, 500));
     int off = Math.max(0, offset);
-    Query query = new Query(d, q, status, clean(source), quality, clean(eq), clean(like), tab, clean(open));
-    Where all = query.where(null);
+    GoldenListQuery query = new GoldenListQuery(d, q, status, clean(source), quality, clean(eq), clean(like), tab, clean(open));
+    GoldenListQuery.Where all = query.where(null);
     // without filters, the totals and cards come from the stream's summary and the page from the newest records
     // (console-read-path §3), not from reading every record; a page past the newest it lists reads the table
     Summary sum = query.parts().isEmpty() ? summary(d) : null;
@@ -86,8 +86,8 @@ public class GoldenRecordResource {
     }
     // the page, its total and the filter cards are independent reads: run side by side (performance-baseline, step 3)
     var rowsF = store.async(json(d), "SELECT " + cols(d, "") + ", " + SYSTEM_COLS + " FROM golden." + d.name()
-        + all.sql + " ORDER BY changed_at DESC, master_id OFFSET " + off + " LIMIT " + lim, all.params.toArray());
-    var totalF = store.async("SELECT count(*) AS n FROM golden." + d.name() + all.sql, all.params.toArray());
+        + all.sql() + " ORDER BY changed_at DESC, master_id OFFSET " + off + " LIMIT " + lim, all.params().toArray());
+    var totalF = store.async("SELECT count(*) AS n FROM golden." + d.name() + all.sql(), all.params().toArray());
     java.util.function.Consumer<ObjectNode> facets = clean(facet).isEmpty() ? o -> { } : facets(d, query, clean(facet), null);
     ObjectNode out = M.createObjectNode();
     out.put("domain", d.name());
@@ -105,7 +105,7 @@ public class GoldenRecordResource {
    * leaves out its own filter, as a visual filter card does), and the per-source card from a second (it unnests the
    * record's sources). The returned step waits for them and writes them into the answer.
    */
-  private java.util.function.Consumer<ObjectNode> facets(Domains.Domain d, Query query, List<String> facet, Summary sum) {
+  private java.util.function.Consumer<ObjectNode> facets(Domains.Domain d, GoldenListQuery query, List<String> facet, Summary sum) {
     Counts c = query.counts("golden." + d.name());
     if (!query.open.isEmpty()) {
       c.flag("isOpen", "master_id IN (" + marks(query.open.size()) + ")", query.open.toArray());
@@ -158,10 +158,10 @@ public class GoldenRecordResource {
     };
   }
 
-  private java.util.concurrent.CompletableFuture<ArrayNode> sourceCard(Domains.Domain d, Query query) {
-    Where ws = query.where("source");
+  private java.util.concurrent.CompletableFuture<ArrayNode> sourceCard(Domains.Domain d, GoldenListQuery query) {
+    GoldenListQuery.Where ws = query.where("source");
     return store.async("SELECT split_part(k, ':', 1) AS s, count(DISTINCT master_id) AS n FROM golden." + d.name()
-        + " CROSS JOIN UNNEST(source_keys) AS u(k)" + ws.sql + " GROUP BY 1", ws.params.toArray());
+        + " CROSS JOIN UNNEST(source_keys) AS u(k)" + ws.sql() + " GROUP BY 1", ws.params().toArray());
   }
 
   /** The stream's summary of the domain (console-read-path §3), or null when it is not built yet or not readable. */
@@ -171,156 +171,6 @@ public class GoldenRecordResource {
           + "FROM golden." + d.name() + "_summary"));
     } catch (RuntimeException e) {
       return null;  // an older stream without the summary: the tables are read as before
-    }
-  }
-
-  private static List<String> clean(List<String> l) {
-    return l == null ? List.of() : l.stream().filter(x -> x != null && !x.isBlank()).map(String::trim).toList();
-  }
-
-  private static String marks(int n) {
-    return String.join(", ", java.util.Collections.nCopies(n, "?"));
-  }
-
-  private record Where(String sql, List<Object> params) {
-  }
-
-  /** The list's filters; where(skip) leaves one dimension out ("source", "quality", "tab" or "eq:field"). */
-  private static final class Query {
-    final Domains.Domain d;
-    final String q;
-    final String status;
-    final List<String> source;
-    final String quality;
-    final List<String> eq;
-    final List<String> like;
-    final String tab;
-    final List<String> open;
-
-    Query(Domains.Domain d, String q, String status, List<String> source, String quality, List<String> eq, List<String> like,
-        String tab, List<String> open) {
-      this.d = d;
-      this.q = q;
-      this.status = status;
-      this.source = source;
-      this.quality = quality;
-      this.eq = eq;
-      this.like = like;
-      this.tab = tab;
-      this.open = open;
-      eq.forEach(e -> field(e.substring(0, Math.max(0, e.indexOf('=')))));
-    }
-
-    /** A field a filter or a facet may use: by its JSON name or column, not an array, not sensitive. */
-    Domains.Field fieldOrNull(String name) {
-      Domains.Field f = d.fields().stream().filter(x -> x.json().equals(name) || x.column().equals(name)).findFirst().orElse(null);
-      String c = f == null ? null : f.classification();
-      return f == null || f.array() || !(c == null || "none".equals(c) || "public".equals(c) || "internal".equals(c)) ? null : f;
-    }
-
-    Domains.Field field(String name) {
-      Domains.Field f = fieldOrNull(name);
-      if (f == null) {
-        throw ProblemException.badRequest("unknown_filter", "Filter on a field of the model that is not sensitive: " + name);
-      }
-      return f;
-    }
-
-    /** A named filter: the names a card may leave out are "source", "quality", "eq:<field>" and "tab". */
-    private record Part(String name, String sql, List<Object> params) {
-    }
-
-    List<Part> parts() {
-      List<Part> out = new ArrayList<>();
-      if (status != null && !status.isBlank()) {
-        out.add(new Part("status", "status = ?", List.of(status.trim())));
-      }
-      if (q != null && !q.isBlank()) {
-        List<Object> p = new ArrayList<>();
-        String term = q.trim();
-        String lk = "%" + term.toLowerCase() + "%";
-        StringBuilder c = new StringBuilder("(lower(" + d.nameColumn() + ") LIKE ? OR master_id = ?");
-        p.add(lk);
-        p.add(term);
-        if (d.byColumn(d.nameColumn() + "_en") != null) {
-          c.append(" OR lower(coalesce(").append(d.nameColumn()).append("_en, '')) LIKE ?");
-          p.add(lk);
-        }
-        String digits = term.replaceAll("[^0-9]", "");
-        if (!digits.isEmpty()) {
-          c.append(" OR phone_key LIKE ?");
-          p.add("%" + (digits.startsWith("0") ? digits.substring(1) : digits));
-        }
-        out.add(new Part("q", c.append(")").toString(), p));
-      }
-      if (!source.isEmpty()) {
-        out.add(new Part("source", "any_match(source_keys, k -> split_part(k, ':', 1) IN (" + marks(source.size()) + "))",
-            List.copyOf(source)));
-      }
-      if (quality != null && !quality.isBlank()) {
-        out.add(new Part("quality", "high".equals(quality) ? "quality_score >= 90" : "mid".equals(quality)
-            ? "quality_score >= 80 AND quality_score < 90" : "quality_score < 80", List.of()));
-      }
-      for (String e : eq) {
-        int i = e.indexOf('=');
-        String name = e.substring(0, i);
-        out.add(new Part("eq:" + name, "CAST(" + field(name).column() + " AS varchar) = ?", List.of(e.substring(i + 1))));
-      }
-      for (String l : like) {
-        int i = l.indexOf('~');
-        String name = i < 0 ? "" : l.substring(0, i);
-        String col = "masterId".equals(name) ? "master_id" : "name".equals(name) ? d.nameColumn() : null;
-        if (col == null) {
-          throw ProblemException.badRequest("unknown_filter", "like takes masterId~text or name~text.");
-        }
-        out.add(new Part("like", "lower(coalesce(" + col + ", '')) LIKE ?", List.of("%" + l.substring(i + 1).toLowerCase() + "%")));
-      }
-      if (!open.isEmpty() && ("openCr".equals(tab) || "unchanged".equals(tab))) {
-        out.add(new Part("tab", "master_id " + ("openCr".equals(tab) ? "" : "NOT ") + "IN (" + marks(open.size()) + ")", List.copyOf(open)));
-      } else if ("openCr".equals(tab)) {
-        out.add(new Part("tab", "1 = 0", List.of()));
-      }
-      return out;
-    }
-
-    private static boolean skippable(String name) {
-      return name.equals("source") || name.equals("quality") || name.equals("tab") || name.startsWith("eq:");
-    }
-
-    Where where(String skip) {
-      StringBuilder w = new StringBuilder();
-      List<Object> p = new ArrayList<>();
-      for (Part x : parts()) {
-        if (x.name().equals(skip)) {
-          continue;
-        }
-        w.append(w.length() == 0 ? " WHERE " : " AND ").append(x.sql());
-        p.addAll(x.params());
-      }
-      return new Where(w.toString(), p);
-    }
-
-    /** The filters every card applies go in the read's WHERE; those a card leaves out become its flags. */
-    Counts counts(String table) {
-      StringBuilder w = new StringBuilder();
-      List<Object> p = new ArrayList<>();
-      List<Part> flags = new ArrayList<>();
-      for (Part x : parts()) {
-        if (skippable(x.name())) {
-          flags.add(x);
-        } else {
-          w.append(w.length() == 0 ? " WHERE " : " AND ").append(x.sql());
-          p.addAll(x.params());
-        }
-      }
-      Counts c = new Counts(table, w.toString(), p);
-      flags.forEach(x -> c.flag(x.name(), x.sql(), x.params().toArray()));
-      return c;
-    }
-
-    /** The flag names a count applies when it leaves out skip (null: none left out). */
-    List<String> applied(Counts c, String skip) {
-      return parts().stream().map(Part::name).filter(Query::skippable).filter(n -> !n.equals(skip)).filter(c::has).toList();
     }
   }
 
@@ -433,83 +283,36 @@ public class GoldenRecordResource {
     return (UserPrincipal) sc.getUserPrincipal();
   }
 
+  private static List<String> clean(List<String> l) {
+    return GoldenListQuery.clean(l);
+  }
+
+  private static String marks(int n) {
+    return GoldenListQuery.marks(n);
+  }
+
+  // masking lives in GoldenMasking (CLAUDE.md rule 18); these keep its earlier callers and tests working
   static ObjectNode record(Domains.Domain d, ObjectNode row, UserPrincipal me) {
-    boolean privileged = me.has(Role.STEWARD) || me.has(Role.ADMIN);
-    ObjectNode c = M.createObjectNode();
-    List<String> names = new ArrayList<>();
-    row.fieldNames().forEachRemaining(names::add);
-    for (String n : names) {
-      Domains.Field f = d.byColumn(n);
-      JsonNode v = f == null ? row.get(n) : mask(row.get(n), f.classification(), f.mask(), privileged);
-      if (f != null && f.parent() != null) {
-        c.withObjectProperty(f.parent()).set(f.json(), v);
-      } else {
-        c.set(f == null ? Domains.camel(n) : f.json(), v);
-      }
-    }
-    c.put("masked", !privileged);
-    return c;
+    return GoldenMasking.record(d, row, me);
   }
 
   static JsonNode mask(JsonNode v, String classification, boolean privileged) {
-    return mask(v, classification, null, privileged);
+    return GoldenMasking.mask(v, classification, privileged);
   }
 
-  /** rule: full, phone, email or last4; null is the classification's default (restricted: last4, otherwise phone). */
   static JsonNode mask(JsonNode v, String classification, String rule, boolean privileged) {
-    if (v == null || v.isNull() || classification == null || "none".equals(classification)) {
-      return v;
-    }
-    boolean restricted = "restricted".equals(classification);
-    if (!restricted && privileged) {
-      return v;
-    }
-    if (v.isTextual()) {
-      return M.getNodeFactory().textNode(maskText(v.asText(), rule != null ? rule : restricted ? "last4" : "phone"));
-    }
-    if (v.isArray()) {
-      ArrayNode out = M.createArrayNode();
-      v.forEach(e -> out.add(mask(e, classification, rule, privileged)));
-      return out;
-    }
-    if (v.isObject()) {
-      ObjectNode out = M.createObjectNode();
-      v.fields().forEachRemaining(e -> out.set(e.getKey(), mask(e.getValue(), classification, rule, privileged)));
-      return out;
-    }
-    return M.getNodeFactory().textNode("••••");
+    return GoldenMasking.mask(v, classification, rule, privileged);
   }
 
   public static String maskText(String s, String rule) {
-    switch (rule) {
-      case "last4":
-        return "•".repeat(Math.max(0, s.length() - 4)) + s.substring(Math.max(0, s.length() - 4));
-      case "phone":
-        return s.length() <= 6 ? "••••" : s.substring(0, 3) + "•".repeat(s.length() - 6) + s.substring(s.length() - 3);
-      case "email":
-        int at = s.indexOf('@');
-        return at > 0 ? s.charAt(0) + "•••" + s.substring(at) : "••••••";
-      default:
-        return "••••••••";
-    }
+    return GoldenMasking.maskText(s, rule);
   }
 
   private static ObjectNode camel(ObjectNode row) {
-    ObjectNode c = M.createObjectNode();
-    row.fields().forEachRemaining(e -> c.set(Domains.camel(e.getKey()), e.getValue()));
-    return c;
+    return GoldenMasking.camel(row);
   }
 
   private static ObjectNode maskChange(Domains.Domain d, ObjectNode change, UserPrincipal me) {
-    String column = change.path("field").asText();
-    Domains.Field f = d.byColumn(column);
-    String cls = f == null ? null : f.classification();
-    boolean privileged = me.has(Role.STEWARD) || me.has(Role.ADMIN);
-    if ("restricted".equals(cls) || (cls != null && !privileged)) {
-      change.put("oldValue", change.path("oldValue").isNull() ? null : "••••");
-      change.put("newValue", change.path("newValue").isNull() ? null : "••••");
-    }
-    change.put("field", f == null ? Domains.camel(column) : f.json());
-    return change;
+    return GoldenMasking.maskChange(d, change, me);
   }
 }

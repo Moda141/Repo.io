@@ -10,6 +10,7 @@ import com.nahdetmisr.repoio.auth.UserPrincipal;
 import com.nahdetmisr.repoio.entities.Domains;
 import com.nahdetmisr.repoio.golden.Counts;
 import com.nahdetmisr.repoio.golden.GoldenStore;
+import com.nahdetmisr.repoio.golden.Lake;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
@@ -47,12 +48,12 @@ public class StewardshipResource {
 
   public record Decision(String action, String comment) {}
 
-  private final GoldenStore store;
+  private final Lake store;
   private final Domains domains;
   private final Jdbi jdbi;
   private final com.nahdetmisr.repoio.modeling.ModelAttributes attributes;
 
-  public StewardshipResource(GoldenStore store, Domains domains, Jdbi jdbi, com.nahdetmisr.repoio.modeling.ModelAttributes attributes) {
+  public StewardshipResource(Lake store, Domains domains, Jdbi jdbi, com.nahdetmisr.repoio.modeling.ModelAttributes attributes) {
     this.store = store;
     this.domains = domains;
     this.jdbi = jdbi;

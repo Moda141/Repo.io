@@ -78,7 +78,10 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     com.nahdetmisr.repoio.modeling.Catalogue catalogue = new com.nahdetmisr.repoio.modeling.Catalogue();
     com.nahdetmisr.repoio.modeling.ModelAttributes attributes = new com.nahdetmisr.repoio.modeling.ModelAttributes(jdbi, catalogue, domains, golden);
     env.jersey().register(new RepositoryResource(repositories, domains, attributes));
-    env.jersey().register(new com.nahdetmisr.repoio.modeling.ModelingResource(jdbi, repositories, catalogue, golden));
+    // modeling, split by responsibility (CLAUDE.md rule 18): source tables, models, flows
+    env.jersey().register(new com.nahdetmisr.repoio.modeling.SourceTableResource(jdbi, catalogue, golden));
+    env.jersey().register(new com.nahdetmisr.repoio.modeling.ModelResource(jdbi, repositories, catalogue, golden));
+    env.jersey().register(new com.nahdetmisr.repoio.modeling.FlowResource(jdbi, repositories, catalogue));
     env.jersey().register(new com.nahdetmisr.repoio.modeling.RematchResource(jdbi));
     env.jersey().register(new com.nahdetmisr.repoio.modeling.TrainingResource(jdbi));
     env.jersey().register(new com.nahdetmisr.repoio.ui.AppStateResource(jdbi));

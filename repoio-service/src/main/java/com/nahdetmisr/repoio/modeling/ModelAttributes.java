@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.nahdetmisr.repoio.entities.Domains;
-import com.nahdetmisr.repoio.golden.GoldenStore;
+import com.nahdetmisr.repoio.golden.Lake;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -27,10 +27,10 @@ public class ModelAttributes {
   private final Jdbi jdbi;
   private final Catalogue catalogue;
   private final Domains domains;
-  private final GoldenStore store;
+  private final Lake store;
   private final Map<String, Map.Entry<Long, Set<String>>> columns = new ConcurrentHashMap<>();
 
-  public ModelAttributes(Jdbi jdbi, Catalogue catalogue, Domains domains, GoldenStore store) {
+  public ModelAttributes(Jdbi jdbi, Catalogue catalogue, Domains domains, Lake store) {
     this.jdbi = jdbi;
     this.catalogue = catalogue;
     this.domains = domains;

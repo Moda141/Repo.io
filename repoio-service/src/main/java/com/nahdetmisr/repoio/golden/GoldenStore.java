@@ -19,7 +19,7 @@ import java.util.Properties;
  * Reads golden records of every domain from Apache Iceberg through Trino (data plane, CLAUDE.md §2). Read-only: only the mastering
  * job writes golden tables (ADR-0020).
  */
-public class GoldenStore {
+public class GoldenStore implements Lake {
   private static final ObjectMapper M = new ObjectMapper();
   /**
    * Threads for the queries one request runs side by side (performance-baseline, step 3): a screen's page, its total and
@@ -53,6 +53,7 @@ public class GoldenStore {
     }
   }
 
+  @Override
   public boolean configured() {
     return !url.isBlank();
   }
@@ -76,10 +77,12 @@ public class GoldenStore {
   }
 
   /** Starts a read-only query on the shared pool; {@link #get} waits for it. Counted to the calling request's Server-Timing. */
+  @Override
   public java.util.concurrent.CompletableFuture<ArrayNode> async(String sql, Object... params) {
     return async(java.util.Set.of("source_keys", "dq_failures"), sql, params);
   }
 
+  @Override
   public java.util.concurrent.CompletableFuture<ArrayNode> async(java.util.Set<String> json, String sql, Object... params) {
     com.nahdetmisr.repoio.api.Timing t = com.nahdetmisr.repoio.api.Timing.current();
     return java.util.concurrent.CompletableFuture.supplyAsync(
@@ -98,6 +101,7 @@ public class GoldenStore {
     }
   }
 
+  @Override
   public ArrayNode query(String sql, Object... params) {
     return query(java.util.Set.of("source_keys", "dq_failures"), sql, params);
   }
@@ -106,6 +110,7 @@ public class GoldenStore {
    * Runs a read-only query; the columns named in json hold JSON text (arrays) and come back parsed. The answer comes from
    * the lake read cache while every table the query reads is at the same snapshot (openspec/changes/lake-read-cache).
    */
+  @Override
   public ArrayNode query(java.util.Set<String> json, String sql, Object... params) {
     java.util.Set<String> tables = cache.enabled() && configured() ? LakeCache.tables(sql) : java.util.Set.of();
     if (tables.isEmpty()) {
