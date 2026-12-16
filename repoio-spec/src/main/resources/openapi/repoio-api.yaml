@@ -623,9 +623,13 @@ paths:
       description: >-
         A domain's source tables as ingest stored them (raw.<domain>), one per source system: records (source keys) and
         rows (versions) in the lake, ingest runs and their read and rejected rows, and a profile of the latest records
-        (how full each field is, where it is mapped, a sample; restricted values masked). Stewards and admins.
+        (how full each field is, where it is mapped, a sample; restricted values masked). Stewards and admins. Without
+        profile, the counts come from the domain summary the stream keeps (console-read-path) and no profile is read; with
+        profile (a table's own page), the counts and the profile are read from the raw table.
       parameters:
         - {name: domain, in: path, required: true, schema: {$ref: '#/components/schemas/Domain'}}
+        - {name: system, in: query, required: false, schema: {type: string}, description: Only this source system's table.}
+        - {name: profile, in: query, required: false, schema: {type: boolean, default: false}, description: Profile the latest records.}
       responses:
         '200':
           description: The source tables.
