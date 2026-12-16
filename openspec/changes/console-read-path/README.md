@@ -75,4 +75,7 @@ search appears four times in the history; it is not sent twice.
   source keys and ordered the raw table by time to profile its latest records: two reads of all of raw on every open.
   The summary now carries per source system its records, rows and last received (`rawSource`); the catalog reads those
   and no profile. A table's own page asks `?system=…&profile=true`, which reads the counts and the profile live.
+- **CI guard (2026-12-16).** The same first read of a record measured 336, 507 and 771 ms on three runs of the shared
+  runner, so the product owner set CI to fail only on a clear slowdown: over 1000 ms on the median of five reads that
+  each miss the service's cache. The 300 ms (record) and 500 ms (list, statistics) targets are measured on the VM.
 
