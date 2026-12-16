@@ -75,7 +75,7 @@
 
 					<VBox width="100%" class="repoioCatResults">
 						<layoutData><FlexItemData growFactor="1" shrinkFactor="1" minWidth="0"/></layoutData>
-						<IllustratedMessage visible="{= ${view>/cat/items}.length === 0 }" illustrationType="sapIllus-NoSearchResults" illustrationSize="Dialog"
+						<IllustratedMessage visible="{= !!${view>/cat/ready} &amp;&amp; ${view>/cat/items}.length === 0 }" illustrationType="sapIllus-NoSearchResults" illustrationSize="Dialog"
 							title="{i18n>cat.noResults}" description="{i18n>cat.noResultsHint}"/>
 
 						<f:GridContainer items="{view>/cat/items}" visible="{= ${view>/cat/mode} === 'cards' &amp;&amp; ${view>/cat/items}.length > 0 }" containerQuery="true">

@@ -39,7 +39,9 @@ sap.ui.define([
 			this._vw.enter();
 			var sItem = oEvent.getParameter("arguments").item, that = this;
 			// source tables join their data sources once ingest has stored records (live tables loader)
-			Promise.all([this.data().dataLoaded(), this.getOwnerComponent().getModel("tables").dataLoaded()]).then(function () {
+			// a loading indicator, not "No results", until the catalog's data is in
+			this.loading(Promise.all([this.data().dataLoaded(), this.getOwnerComponent().getModel("tables").dataLoaded()])).then(function () {
+				that.viewModel().setProperty("/cat/ready", true);
 				that._build();
 				if (sItem) { that.viewModel().setProperty("/cat/tab", "all"); that.viewModel().setProperty("/cat/q", sItem); }
 				that._apply();
