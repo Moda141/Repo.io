@@ -18,7 +18,14 @@ applied as steward source records and moved to `Deployed`. It is the only writer
 
 | Entry point | What it is |
 |-------------|------------|
-| `python/repoio_stream/job.py` | the streaming queries (ingest, master, approved-requests timer) |
+| `python/run.py` | starts the mastering job; `run.py runs` starts the heavy-runs worker (container `repoio-runs`) |
+| `python/repoio_stream/job.py` | the mastering job: starts each domain's queries, the timers, and applies re-match previews |
+| `python/repoio_stream/ingest_stage.py` | stage 1: raw topic → raw, standardise + DQ → staged or quarantine; re-merge after a publish |
+| `python/repoio_stream/master_stage.py` | stage 2: staged topic → match → survivorship → golden, xref, change log, pairs |
+| `python/repoio_stream/requests_stage.py` | approved change requests and steward decisions (highest priority) |
+| `python/repoio_stream/upkeep.py` | table maintenance and the domain summary |
+| `python/repoio_stream/runs.py` | the heavy-runs worker: training (`train_job.py`) and re-match previews (`preview.py`); never writes golden tables |
+| `python/repoio_stream/settings.py`, `state.py`, `tables.py`, `control.py` | settings, shared state and locks, table DDL, the control plane |
 | `python/repoio_stream/standardise.py` | Arabic name normalisation, Egyptian phones → E.164, blocking keys |
 | `python/repoio_stream/dq.py` | the customer gate suite on Great Expectations (hold / flag) |
 | `python/repoio_stream/match.py` | Splink settings, incremental scoring, clustering (golden records never auto-merged) |
@@ -29,7 +36,7 @@ applied as steward source records and moved to `Deployed`. It is the only writer
 
 ```bash
 docker build -f docker/stream.Dockerfile .          # image (jars resolved at build time, never at runtime)
-make dev                                            # the whole stack; this job runs in repoio-stream
+make dev                                            # the whole stack; this job runs in repoio-stream, training and previews in repoio-runs
 cd repoio-stream && PYTHONPATH=python pytest -q python/tests   # unit tests (needs requirements.lock)
 ./scripts/e2e-trial.sh                              # end to end against the running stack
 ```

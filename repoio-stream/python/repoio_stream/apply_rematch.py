@@ -1,0 +1,74 @@
+"""Re-match apply: moves records to the preview's clusters. Writes golden tables, so only the mastering job runs it
+(one writer per golden table, ADR-0020)."""
+from __future__ import annotations
+
+import json
+import uuid
+
+from pyspark.sql import SparkSession
+
+from . import rematch as rm
+from .control import _db
+from .master_stage import _next_master, survive_masters
+from .preview import _drop_shadow
+from .settings import now
+from .state import D, GOLDEN_LOCK, model_domain, setup
+
+def rematch_apply(s: SparkSession, name: str, run_id, model_id) -> None:
+    with _db() as c:
+        published = c.execute("SELECT 1 FROM repository WHERE model_id = %s AND status = 'active'", (model_id,)).fetchone()
+        if not published or not setup(name):
+            raise ValueError("the previewed model version is not the published one")
+        c.execute("UPDATE rematch_run SET status = 'applying' WHERE id = %s", (run_id,))
+    d = model_domain(D[name], setup(name))
+    shadow = {r.source_key: r.cluster_id for r in s.table(f"lake.rematch.{name}_xref").collect()}
+    segment = {r.source_key: r.segment for r in s.table(f"lake.rematch.{name}_xref").select("source_key", "segment").collect()}
+    with GOLDEN_LOCK:
+        live = {r.source_key: r.master_id for r in s.table(f"lake.golden.{name}_xref").collect()}
+        order = {r.master_id: str(r.created_at) for r in s.table(f"lake.golden.{name}").select("master_id", "created_at").collect()}
+        target, summary = rm.plan(shadow, live, order, segment)
+        mx, fresh, t = _next_master(s, d), {}, now()
+        for sk, m in list(target.items()):
+            if m.startswith(rm.NEW):
+                if m not in fresh:
+                    mx += 1
+                    fresh[m] = f"{d.prefix}-{mx:06d}"
+                target[sk] = fresh[m]
+        links = [(sk, m, "rematch", t) for sk, m in target.items() if live.get(sk) != m]
+        if links:
+            s.createDataFrame(links, "source_key STRING, master_id STRING, method STRING, linked_at TIMESTAMP") \
+                .createOrReplaceTempView(f"xref_rm_{name}")
+            s.sql(f"MERGE INTO lake.golden.{name}_xref t USING xref_rm_{name} s ON t.source_key = s.source_key "
+                  "WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *")
+        before = {live[sk] for sk in shadow if sk in live}
+        retire = before - set(target.values())
+        touched = sorted({live[sk] for sk, _, _, _ in links if sk in live} | {m for _, m, _, _ in links})
+        for i in range(0, len(touched), 2000):
+            chunk = touched[i:i + 2000]
+            survive_masters(s, d, chunk, deactivate=retire & set(chunk))
+        # a retired golden record names where its records went
+        went: dict[str, set] = {}
+        for sk, m, _, _ in links:
+            if live.get(sk) in retire:
+                went.setdefault(live[sk], set()).add(m)
+        if went:
+            s.createDataFrame([(str(uuid.uuid4()), m, "records_moved_to", None, ", ".join(sorted(to)), None, d.cfg["version"], t)
+                               for m, to in went.items()], s.table(f"lake.golden.{name}_change_log").schema) \
+                .writeTo(f"lake.golden.{name}_change_log").append()
+        # the old configuration's open review pairs give way to the preview's, in live identifiers
+        s.sql(f"UPDATE lake.matched.{name}_pairs SET status = 'superseded', decided_at = current_timestamp() WHERE status = 'open'")
+        to_master = {c: target[sk] for sk, c in shadow.items()}
+        live_uid = lambda u: "g:" + to_master[u[2:]] if u.startswith("g:") and u[2:] in to_master else u  # noqa: E731
+        review = [(str(uuid.uuid4()), live_uid(r.left_uid), live_uid(r.right_uid), r.match_probability, r.match_weight, "review",
+                   d.cfg["match"]["model_version"], "open", t, None, None)
+                  for r in s.table(f"lake.rematch.{name}_pairs").where("decision = 'review'").collect()]
+        review = [r for r in review if r[1] != r[2]]
+        if review:
+            s.createDataFrame(review, s.table(f"lake.matched.{name}_pairs").schema).writeTo(f"lake.matched.{name}_pairs").append()
+    _drop_shadow(s, name)
+    applied = dict(summary["total"], applied=len(links))
+    with _db() as c:
+        c.execute("UPDATE rematch_run SET status = 'applied', applied_at = now(), "
+                  "summary = jsonb_set(coalesce(summary, '{}'::jsonb), '{applied}', %s::jsonb) WHERE id = %s",
+                  (json.dumps(applied), run_id))
+    print(f"repoio: {name} re-match applied: {len(links)} records moved, {len(retire)} golden records retired", flush=True)
