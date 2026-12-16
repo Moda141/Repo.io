@@ -83,7 +83,8 @@ sap.ui.define([
 			var that = this, a = oEvent.getParameter("arguments") || {}, q = a["?query"] || {}, C = this.getOwnerComponent(), oG = C.getModel("golden"),
 				oR = C.getModel("rules");
 			this._vw.enter();
-			this.loading(Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded(), C.getModel("templates").dataLoaded(), C.getModel("requests").dataLoaded(), C.getModel("users").dataLoaded(), C.bundleReady])).then(function () {
+			// loading covers the first page of records too: the filter bar and its counts are drawn before the page shows
+			this.loading(Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded(), C.getModel("templates").dataLoaded(), C.getModel("requests").dataLoaded(), C.getModel("users").dataLoaded(), C.bundleReady]).then(function () {
 				that._g = oG.getData();
 				var repos = that.data().getProperty("/repos") || {}, vm = that.viewModel(), sRepo = a.repo || q.repo,
 					domain = a.domain || (sRepo && repos[sRepo] ? repos[sRepo].domainId : "customers");
@@ -100,10 +101,11 @@ sap.ui.define([
 				vm.setProperty("/gr/domain", domain);
 				vm.setProperty("/gr/repo", sRepo);
 				that._lists();
-				that._apply();
+				var shown = that._apply();
 				// ?record=: the record opens beside the list (second column)
 				if (q.record) { that._openRecord(sRepo, q.record); } else { that._recId = null; vm.setProperty("/gr/layout", "OneColumn"); that._buildColumns(); }
-			});
+				return shown;
+			}));
 		},
 		_ar: function () { return this.lang() === "ar"; },
 		_t: function (o) { return o ? (this._ar() ? o.ar || o.en : o.en || o.ar) : ""; },
@@ -283,7 +285,7 @@ sap.ui.define([
 			this._inflight = key;
 			seq = this._seqG = (this._seqG || 0) + 1;  // counted only for a request that goes out
 			vm.setProperty("/gr/busy", true);
-			Live.goldenPage(domain, params).then(function (res) {
+			return Live.goldenPage(domain, params).then(function (res) {
 				if (that._inflight === key) { that._inflight = null; }
 				if (seq !== that._seqG) { return; }  // a newer page or filter was asked for meanwhile
 				vm.setProperty("/gr/busy", false);

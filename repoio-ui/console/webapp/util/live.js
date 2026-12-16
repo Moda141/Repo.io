@@ -1,8 +1,9 @@
 sap.ui.define([
 	"sap/ui/model/json/JSONModel",
 	"repoio/console/util/api",
-	"repoio/console/util/sensitive"
-], function (JSONModel, api, Sens) {
+	"repoio/console/util/sensitive",
+	"repoio/console/util/settle"
+], function (JSONModel, api, Sens, Settle) {
 	"use strict";
 	/* The console's data layer (M4). The approved prototype's pages read shared models (data, golden, requests, users, …);
 	   here those models are filled from the platform's APIs, in the shapes the pages expect, and nothing else: no sample
@@ -829,7 +830,7 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 			waits = Math.max(0, waits - 1);
 			if (waits) { return; }
 			box.setBusy(false);
-			setTimeout(function () { if (!waits) { box.removeStyleClass("repoioFirstLoad"); } }, 80);
+			Settle(box.getDomRef(), function () { if (!waits) { box.removeStyleClass("repoioFirstLoad"); } });
 		};
 		p.then(done, done);
 	}

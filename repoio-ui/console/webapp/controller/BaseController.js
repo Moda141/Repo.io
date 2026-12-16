@@ -2,8 +2,9 @@ sap.ui.define([
 	"sap/ui/core/mvc/Controller",
 	"sap/ui/core/UIComponent",
 	"repoio/console/util/formatter",
-	"repoio/console/control/PersonLink"
-], function (Controller, UIComponent, formatter, PersonLink) {
+	"repoio/console/control/PersonLink",
+	"repoio/console/util/settle"
+], function (Controller, UIComponent, formatter, PersonLink, Settle) {
 	"use strict";
 
 	return Controller.extend("repoio.console.controller.BaseController", {
@@ -15,8 +16,14 @@ sap.ui.define([
 		   code itself (a check named by its author), never the bare key or "undefined". */
 		/* The page shows it is loading until p settles, instead of an empty page while its first data comes in. */
 		loading: function (p) {
-			var v = this.getView(), t = setTimeout(function () { v.setBusyIndicatorDelay(0); v.setBusy(true); }, 150);
-			var done = function () { clearTimeout(t); v.setBusy(false); };
+			var v = this.getView(), t = setTimeout(function () { v.setBusyIndicatorDelay(0); v.setBusy(true); }, 150), first = !this.__drawn, that = this;
+			// the first time the page opens it stays hidden under the indicator until it has drawn, so it appears once in its
+			// final layout (filters, strips, tables in place) instead of moving while it fills
+			if (first) { v.addStyleClass("repoioFirstLoad"); }
+			var done = function () {
+				clearTimeout(t); v.setBusy(false);
+				if (first) { that.__drawn = true; Settle(v.getDomRef(), function () { v.removeStyleClass("repoioFirstLoad"); }); }
+			};
 			p.then(done, done);
 			return p;
 		},
