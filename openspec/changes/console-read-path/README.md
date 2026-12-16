@@ -71,4 +71,8 @@ search appears four times in the history; it is not sent twice.
   writes golden records (Trino could not follow the table's file and row-group sizes): unfiltered list 328 ms,
   statistics 8 ms, a record 336 ms, first reads. The product owner set the CI target for a record at 400 ms on the
   shared two-core runner (it caught the 911 ms of an unsorted file); the 300 ms target is measured on the VM.
+- **Source tables (2026-12-16).** Domain management waited on `source-tables` for every domain, which counted distinct
+  source keys and ordered the raw table by time to profile its latest records: two reads of all of raw on every open.
+  The summary now carries per source system its records, rows and last received (`rawSource`); the catalog reads those
+  and no profile. A table's own page asks `?system=…&profile=true`, which reads the counts and the profile live.
 
