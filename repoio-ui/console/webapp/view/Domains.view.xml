@@ -41,7 +41,7 @@
 				<OverflowToolbar style="Clear" class="repoioCatBar">
 					<ToggleButton icon="sap-icon://filter" type="Transparent" pressed="{view>/cat/showFilters}" tooltip="{i18n>cat.filters}"/>
 					<Title text="{view>/cat/resultText}" level="H2" titleStyle="H6"/>
-					<Link text="{i18n>cat.clearAll}" visible="{= ${view>/cat/active} > 0 }" press=".onClearFacets"/>
+					<Link text="{i18n>cat.clearAll}" visible="{= !!(${view>/cat/active} > 0) }" press=".onClearFacets"/>
 					<ToolbarSpacer/>
 					<Button text="{i18n>cdom.button}" icon="sap-icon://add" type="Transparent" press=".onCreateDomain"/>
 					<Button icon="sap-icon://refresh" type="Transparent" tooltip="{i18n>cat.refresh}" press=".onRefresh"/>
@@ -56,7 +56,7 @@
 				<FlexBox alignItems="Stretch" class="repoioCatBody">
 					<customData><core:CustomData key="mode" value="{view>/cat/mode}" writeToDom="true"/></customData>
 					<!-- Filter panel (Datasphere Repository Explorer: "Filter by" with facet groups and counts) -->
-					<VBox visible="{view>/cat/showFilters}" width="15rem" class="repoioFacetPanel" renderType="Bare">
+					<VBox visible="{= !!${view>/cat/showFilters} }" width="15rem" class="repoioFacetPanel" renderType="Bare">
 						<HBox alignItems="Center" justifyContent="SpaceBetween" class="repoioFacetHead">
 							<Title text="{i18n>wl.filterBy}" level="H3" titleStyle="H5"/>
 							<Button icon="sap-icon://clear-filter" type="Transparent" tooltip="{i18n>cat.clearAll}" enabled="{= ${view>/cat/active} > 0 }" press=".onClearFacets"/>
@@ -78,7 +78,7 @@
 						<IllustratedMessage visible="{= !!${view>/cat/ready} &amp;&amp; ${view>/cat/items}.length === 0 }" illustrationType="sapIllus-NoSearchResults" illustrationSize="Dialog"
 							title="{i18n>cat.noResults}" description="{i18n>cat.noResultsHint}"/>
 
-						<f:GridContainer items="{view>/cat/items}" visible="{= ${view>/cat/mode} === 'cards' &amp;&amp; ${view>/cat/items}.length > 0 }" containerQuery="true">
+						<f:GridContainer items="{view>/cat/items}" visible="{= !!(${view>/cat/mode} === 'cards' &amp;&amp; ${view>/cat/items}.length > 0) }" containerQuery="true">
 							<f:layout><f:GridContainerSettings rowSize="13rem" columnSize="3.5rem" gap="0.75rem"/></f:layout>
 							<f:layoutS><f:GridContainerSettings rowSize="13rem" columnSize="3.5rem" gap="0.5rem"/></f:layoutS>
 							<f:items>
@@ -111,7 +111,7 @@
 							</f:items>
 						</f:GridContainer>
 
-						<Table items="{view>/cat/items}" visible="{= ${view>/cat/mode} === 'list' &amp;&amp; ${view>/cat/items}.length > 0 }" popinLayout="GridSmall"
+						<Table items="{view>/cat/items}" visible="{= !!(${view>/cat/mode} === 'list' &amp;&amp; ${view>/cat/items}.length > 0) }" popinLayout="GridSmall"
 							sticky="ColumnHeaders" class="repoioDenseTable">
 							<columns>
 								<Column width="30%"><Text text="{i18n>dsp.businessName}"/></Column>

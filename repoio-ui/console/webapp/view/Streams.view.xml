@@ -54,7 +54,7 @@
 								</HBox>
 								<HBox items="{path: 'view>stages', templateShareable: false}" alignItems="Center" class="repoioStStages">
 									<HBox alignItems="Center" class="repoioStStageWrap">
-										<core:Icon src="sap-icon://navigation-right-arrow" class="repoioStArrow" visible="{= !${view>first} }" decorative="true"/>
+										<core:Icon src="sap-icon://navigation-right-arrow" class="repoioStArrow" visible="{= !!(!${view>first}) }" decorative="true"/>
 										<Text text="{view>text}" tooltip="{view>tip}" class="repoioStStage" wrapping="false">
 											<customData><core:CustomData key="st" value="{view>state}" writeToDom="true"/></customData>
 										</Text>
@@ -80,7 +80,7 @@
 						<t:Column hAlign="End" width="8.5rem"><Label text="{i18n>st.col.dlq}" wrapping="false"/>
 							<t:template><VBox alignItems="End">
 								<Link text="{view>dlqText}" press=".onOpenDlq" enabled="{= ${view>dlq} > 0 }"><customData><core:CustomData key="rc" value="{= ${view>dlqAlert} ? 'dlqHot' : 'none' }" writeToDom="true"/></customData></Link>
-								<Text text="{view>dlqHourText}" class="repoioStSub" visible="{= ${view>dlqHour} > 0 }"/>
+								<Text text="{view>dlqHourText}" class="repoioStSub" visible="{= !!(${view>dlqHour} > 0) }"/>
 							</VBox></t:template>
 						</t:Column>
 						<t:Column hAlign="Center" width="4rem"><Label text="{i18n>domain.owner}" wrapping="false"/>

@@ -67,7 +67,7 @@
 									<t:template><HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
 										<Text text="{view>byLbl}" visible="{= !!${view>by} }"/>
 										<rc:PersonLink name="{view>by}" showName="true" visible="{= !!${view>by} }"/>
-										<Text text="—" visible="{= !${view>by} }"/>
+										<Text text="—" visible="{= !!(!${view>by}) }"/>
 									</HBox></t:template>
 								</t:Column>
 							</rc:columns>

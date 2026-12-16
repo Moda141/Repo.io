@@ -37,7 +37,7 @@
 		<f:header>
 			<f:DynamicPageHeader pinnable="false">
 				<VBox renderType="Bare">
-					<HBox class="repoioAlpVisual" visible="{= ${view>/rp/filterMode} === 'visual' }" renderType="Bare">
+					<HBox class="repoioAlpVisual" visible="{= !!(${view>/rp/filterMode} === 'visual') }" renderType="Bare">
 						<VBox class="repoioAlpVf" renderType="Bare">
 							<HBox justifyContent="SpaceBetween" alignItems="Center">
 								<Title text="{view>/rp/vf/line}" level="H4" titleStyle="H6" wrapping="false"/>
@@ -72,7 +72,7 @@
 							</rc:EChart>
 						</VBox>
 					</HBox>
-					<FlexBox wrap="Wrap" alignItems="End" class="repoioJrFilters" visible="{= ${view>/rp/filterMode} === 'compact' }">
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioJrFilters" visible="{= !!(${view>/rp/filterMode} === 'compact') }">
 						<VBox>
 							<Label text="{i18n>common.search}"/>
 							<SearchField width="14rem" value="{view>/rp/q}" liveChange=".onSearch" search=".onSearch"/>
@@ -102,7 +102,7 @@
 							</MultiComboBox>
 						</VBox>
 					</FlexBox>
-					<HBox alignItems="Center" wrap="Wrap" class="repoioAlpTokens" visible="{= ${view>/rp/tokens}.length > 0 }">
+					<HBox alignItems="Center" wrap="Wrap" class="repoioAlpTokens" visible="{= !!(${view>/rp/tokens}.length > 0) }">
 						<Label text="{i18n>rp.filteredBy}" class="sapUiTinyMarginEnd"/>
 						<HBox items="{view>/rp/tokens}" wrap="Wrap" renderType="Bare">
 							<Token text="{view>text}" delete=".onTokenDelete"/>
@@ -116,20 +116,20 @@
 			<VBox renderType="Bare" class="repoioAlpContent">
 				<MessageStrip text="{view>/rp/sampleNote}" type="Information" showIcon="true" visible="{= !!${view>/rp/sampleNote} }" class="repoioAlpNote"/>
 				<OverflowToolbar class="repoioAlpBar" style="Clear">
-					<Title text="{view>/rp/chartTitle}" level="H3" titleStyle="H5" visible="{= ${view>/rp/mode} !== 'table' }"/>
+					<Title text="{view>/rp/chartTitle}" level="H3" titleStyle="H5" visible="{= !!(${view>/rp/mode} !== 'table') }"/>
 					<ToolbarSpacer/>
-					<Label text="{i18n>rp.viewBy}" visible="{= ${view>/rp/mode} !== 'table' }"/>
-					<Select selectedKey="{view>/rp/viewBy}" change=".onViewBy" width="10rem" items="{view>/rp/dims}" visible="{= ${view>/rp/mode} !== 'table' }">
+					<Label text="{i18n>rp.viewBy}" visible="{= !!(${view>/rp/mode} !== 'table') }"/>
+					<Select selectedKey="{view>/rp/viewBy}" change=".onViewBy" width="10rem" items="{view>/rp/dims}" visible="{= !!(${view>/rp/mode} !== 'table') }">
 						<core:Item key="{view>key}" text="{view>text}"/>
 					</Select>
-					<SegmentedButton selectedKey="{view>/rp/chartType}" selectionChange=".onChartType" visible="{= ${view>/rp/mode} !== 'table' }">
+					<SegmentedButton selectedKey="{view>/rp/chartType}" selectionChange=".onChartType" visible="{= !!(${view>/rp/mode} !== 'table') }">
 						<items>
 							<SegmentedButtonItem key="column" icon="sap-icon://vertical-bar-chart" tooltip="{i18n>st.ct.column}"/>
 							<SegmentedButtonItem key="bar" icon="sap-icon://horizontal-bar-chart" tooltip="{i18n>st.ct.bar}"/>
 							<SegmentedButtonItem key="donut" icon="sap-icon://donut-chart" tooltip="{i18n>st.ct.donut}"/>
 						</items>
 					</SegmentedButton>
-					<ToolbarSeparator visible="{= ${view>/rp/mode} !== 'table' }"/>
+					<ToolbarSeparator visible="{= !!(${view>/rp/mode} !== 'table') }"/>
 					<SegmentedButton selectedKey="{view>/rp/mode}" selectionChange=".onMode">
 						<items>
 							<SegmentedButtonItem key="chart" icon="sap-icon://business-objects-experience" tooltip="{i18n>rp.mode.chart}"/>
@@ -138,13 +138,13 @@
 						</items>
 					</SegmentedButton>
 				</OverflowToolbar>
-				<rc:EChart id="mainChart" height="{= ${view>/rp/mode} === 'chart' ? '26rem' : '13rem' }" visible="{= ${view>/rp/mode} !== 'table' }" select=".onMainSelect"/>
+				<rc:EChart id="mainChart" height="{= ${view>/rp/mode} === 'chart' ? '26rem' : '13rem' }" visible="{= !!(${view>/rp/mode} !== 'table') }" select=".onMainSelect"/>
 
-				<VBox renderType="Bare" visible="{= ${view>/rp/mode} !== 'chart' }">
+				<VBox renderType="Bare" visible="{= !!(${view>/rp/mode} !== 'chart') }">
 					<OverflowToolbar class="repoioAlpBar repoioAlpTblBar" style="Clear">
 						<Title text="{view>/rp/tableTitle}" level="H3" titleStyle="H5"/>
 						<ToolbarSpacer/>
-						<SearchField width="14rem" value="{view>/rp/q}" liveChange=".onSearch" search=".onSearch" visible="{= ${view>/rp/filterMode} === 'visual' }"/>
+						<SearchField width="14rem" value="{view>/rp/q}" liveChange=".onSearch" search=".onSearch" visible="{= !!(${view>/rp/filterMode} === 'visual') }"/>
 						<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>rp.exportXlsx}" press=".onExport"/>
 					</OverflowToolbar>
 					<Table id="rpTable" items="{view>/rp/rows}" sticky="ColumnHeaders" class="repoioDenseTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>rp.noData}">

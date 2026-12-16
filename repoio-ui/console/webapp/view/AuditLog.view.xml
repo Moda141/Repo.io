@@ -49,8 +49,8 @@
 						</t:Column>
 						<t:Column width="4.5rem" hAlign="Center"><Label text="{i18n>au.col.actor}" wrapping="false"/>
 							<t:template><HBox justifyContent="Center">
-								<rc:PersonLink name="{view>actor}" visible="{view>person}"/>
-								<core:Icon src="{view>actorIcon}" tooltip="{view>actorText}" visible="{= !${view>person} }"/>
+								<rc:PersonLink name="{view>actor}" visible="{= !!${view>person} }"/>
+								<core:Icon src="{view>actorIcon}" tooltip="{view>actorText}" visible="{= !!(!${view>person}) }"/>
 							</HBox></t:template>
 						</t:Column>
 						<t:Column width="9rem"><Label text="{i18n>au.col.area}" wrapping="false"/>
@@ -83,7 +83,7 @@
 							<Label text="{i18n>au.col.time}"/><Text text="{view>/au/d/atText}" textDirection="LTR"/>
 							<Label text="{i18n>au.col.actor}"/>
 							<HBox alignItems="Center" renderType="Bare" class="repoioUmWho">
-								<rc:PersonLink name="{view>/au/d/actor}" visible="{view>/au/d/person}"/>
+								<rc:PersonLink name="{view>/au/d/actor}" visible="{= !!${view>/au/d/person} }"/>
 								<Text text="{view>/au/d/actorText}"/>
 							</HBox>
 							<Label text="{i18n>au.col.area}"/><Text text="{view>/au/d/areaText}"/>
@@ -98,7 +98,7 @@
 							<Label text="{i18n>au.col.ip}" visible="{= !!${view>/au/d/ip} }"/><Text text="{view>/au/d/ip}" class="repoioMono" textDirection="LTR" visible="{= !!${view>/au/d/ip} }"/>
 							<Label text="{i18n>au.col.what}"/><Text text="{view>/au/d/text}"/>
 						</form:SimpleForm>
-						<Table items="{view>/au/d/diff}" class="repoioDenseTable sapUiSmallMarginTop" visible="{= ${view>/au/d/diff}.length > 0 }">
+						<Table items="{view>/au/d/diff}" class="repoioDenseTable sapUiSmallMarginTop" visible="{= !!(${view>/au/d/diff}.length > 0) }">
 							<headerToolbar><OverflowToolbar><Title text="{i18n>au.changes}" level="H4"/></OverflowToolbar></headerToolbar>
 							<columns>
 								<Column width="30%"><Text text="{i18n>au.field}"/></Column>

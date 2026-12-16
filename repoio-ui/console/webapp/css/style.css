@@ -2358,3 +2358,6 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioAttnList .repoioAttnNum .sapMObjectNumberText { font-size: 1.5rem; }
 /* Long values without spaces (codes, padded ids) wrap inside their cell instead of widening the table */
 .repoioBreakAll.sapMText { overflow-wrap: anywhere; }
+
+/* A page waiting for its first data is hidden under the loading indicator (util/live.js waiting) */
+.repoioFirstLoad .sapFDynamicPage, .repoioFirstLoad .sapMPage, .repoioFirstLoad .sapUxAPObjectPageLayout { visibility: hidden; }

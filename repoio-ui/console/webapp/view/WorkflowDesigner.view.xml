@@ -11,7 +11,7 @@
 				<Text text="/" class="repoioWfSlash"/>
 				<Link text="{view>/wf/name}" press=".onShowWorkflow" class="repoioWfTitleLink"/>
 				<ObjectStatus text="{view>/wf/statusText}" state="{= ${view>/wf/state} === 'published' ? 'Success' : ${view>/wf/state} === 'review' ? 'Warning' : 'Information' }" inverted="true"/>
-				<ObjectStatus visible="{view>/wf/dirty}" text="{i18n>wf.unsaved}" icon="sap-icon://edit" state="Warning"/>
+				<ObjectStatus visible="{= !!${view>/wf/dirty} }" text="{i18n>wf.unsaved}" icon="sap-icon://edit" state="Warning"/>
 				<ToolbarSpacer/>
 				<SegmentedButton id="wfMode" selectedKey="{path: 'view>/wf/mode', mode: 'OneWay'}" selectionChange=".onMode" class="repoioWfMode">
 					<items>
@@ -22,7 +22,7 @@
 				<ToolbarSeparator/>
 				<Button icon="sap-icon://undo" type="Transparent" tooltip="{i18n>wf.undo}" press=".onUndo" enabled="{= ${view>/wf/canUndo} &amp;&amp; !${view>/wf/readOnly} }"/>
 				<Button icon="sap-icon://redo" type="Transparent" tooltip="{i18n>wf.redo}" press=".onRedo" enabled="{= ${view>/wf/canRedo} &amp;&amp; !${view>/wf/readOnly} }"/>
-				<MenuButton text="{i18n>fd.new}" icon="sap-icon://add-document" type="Transparent" visible="{= ${view>/wf/mode} === 'design' }">
+				<MenuButton text="{i18n>fd.new}" icon="sap-icon://add-document" type="Transparent" visible="{= !!(${view>/wf/mode} === 'design') }">
 					<menu>
 						<Menu itemSelected=".onCopyFrom">
 							<MenuItem text="{i18n>fd.blank}" icon="sap-icon://document" press=".onNewBlank"/>
@@ -36,23 +36,23 @@
 				<Button text="{i18n>wf.save}" icon="sap-icon://save" type="Transparent" press=".onSave" enabled="{= !${view>/wf/readOnly} }"/>
 				<Button id="validateBtn" text="{= ${view>/wf/issueCount} ? ${i18n>onto.validate} + ' (' + ${view>/wf/issueCount} + ')' : ${i18n>onto.validate} }" icon="sap-icon://validate"
 					type="{= ${view>/wf/issueCount} ? 'Negative' : 'Transparent' }" press=".onValidate"/>
-				<Button id="wfTest" text="{i18n>fd.test.btn}" icon="sap-icon://media-play" type="Transparent" press=".onTestRun" visible="{= ${view>/wf/mode} === 'design' }"/>
-				<Button text="{i18n>fd.cmp.btn}" icon="sap-icon://compare" type="Transparent" press=".onCompare" visible="{= ${view>/wf/mode} === 'design' }"/>
+				<Button id="wfTest" text="{i18n>fd.test.btn}" icon="sap-icon://media-play" type="Transparent" press=".onTestRun" visible="{= !!(${view>/wf/mode} === 'design') }"/>
+				<Button text="{i18n>fd.cmp.btn}" icon="sap-icon://compare" type="Transparent" press=".onCompare" visible="{= !!(${view>/wf/mode} === 'design') }"/>
 				<Button text="{i18n>wf.exportBpmn}" icon="sap-icon://download" type="Transparent" press=".onExport"/>
-				<Button id="wfPublish" text="{i18n>fd.submit}" type="Emphasized" press=".onPublish" enabled="{= !${view>/wf/readOnly} }" visible="{= ${view>/wf/mode} === 'design' }"/>
+				<Button id="wfPublish" text="{i18n>fd.submit}" type="Emphasized" press=".onPublish" enabled="{= !${view>/wf/readOnly} }" visible="{= !!(${view>/wf/mode} === 'design') }"/>
 				<ToggleButton id="wfDetails" icon="sap-icon://detail-view" tooltip="{i18n>wf.details}" pressed="{view>/wf/showProps}" type="Transparent"/>
 			</OverflowToolbar>
-			<MessageStrip visible="{= ${view>/wf/mode} === 'design' &amp;&amp; (${view>/wf/state} === 'published' || ${view>/wf/state} === 'retired') }" type="Information" showIcon="true"
+			<MessageStrip visible="{= !!(${view>/wf/mode} === 'design' &amp;&amp; (${view>/wf/state} === 'published' || ${view>/wf/state} === 'retired')) }" type="Information" showIcon="true"
 				class="repoioOntoStrip" text="{view>/wf/roText}">
 				<link><Link text="{i18n>wf.newVersion}" press=".onNewVersion"/></link>
 			</MessageStrip>
-			<HBox visible="{= ${view>/wf/mode} === 'design' &amp;&amp; ${view>/wf/state} === 'review' }" renderType="Bare" alignItems="Center" class="repoioOntoStrip repoioWfReview">
+			<HBox visible="{= !!(${view>/wf/mode} === 'design' &amp;&amp; ${view>/wf/state} === 'review') }" renderType="Bare" alignItems="Center" class="repoioOntoStrip repoioWfReview">
 				<MessageStrip type="Warning" showIcon="true" text="{view>/wf/roText}" class="repoioWfReviewText"/>
 				<Button text="{i18n>fd.approveAs}" icon="sap-icon://accept" type="Accept" press=".onApprovePublish" class="sapUiTinyMarginBegin"/>
 				<Button text="{i18n>fd.rejectAs}" icon="sap-icon://decline" type="Reject" press=".onRejectPublish" class="sapUiTinyMarginBegin"/>
 			</HBox>
-			<MessageStrip visible="{= ${view>/wf/mode} === 'runs' }" type="Information" showIcon="true" class="repoioOntoStrip" text="{i18n>fd.runs.strip}"/>
-			<MessageStrip visible="{= ${view>/wf/test/active} || ${view>/wf/compare/active} }" type="{= ${view>/wf/test/active} ? 'Success' : 'Warning' }" showIcon="true"
+			<MessageStrip visible="{= !!(${view>/wf/mode} === 'runs') }" type="Information" showIcon="true" class="repoioOntoStrip" text="{i18n>fd.runs.strip}"/>
+			<MessageStrip visible="{= !!(${view>/wf/test/active} || ${view>/wf/compare/active}) }" type="{= ${view>/wf/test/active} ? 'Success' : 'Warning' }" showIcon="true"
 				class="repoioOntoStrip" text="{= ${view>/wf/test/active} ? ${i18n>fd.test.strip} : ${i18n>fd.cmp.strip} }">
 				<link><Link text="{i18n>fd.clear}" press=".onClearOverlay"/></link>
 			</MessageStrip>
@@ -64,7 +64,7 @@
 					select=".onCanvasSelect" insert=".onInsert" remove=".onRemove"/>
 
 				<!-- Properties -->
-				<VBox class="repoioOntoDetail repoioWfProps" renderType="Bare" visible="{view>/wf/showProps}">
+				<VBox class="repoioOntoDetail repoioWfProps" renderType="Bare" visible="{= !!${view>/wf/showProps} }">
 					<customData><core:CustomData key="wide" value="{= ${view>/wf/sel/type} === 'writeBack' || ${view>/wf/sel/type} === 'test' ? 'yes' : 'no' }" writeToDom="true"/></customData>
 					<HBox class="repoioOntoDetailHead" renderType="Bare" alignItems="Center">
 						<core:Icon src="sap-icon://action-settings" decorative="true"/>
@@ -83,7 +83,7 @@
 							<MessageStrip visible="{= !!${view>/wf/sel/issues} }" text="{view>/wf/sel/issues}" type="Error" showIcon="true" class="sapUiSmallMarginBeginEnd sapUiSmallMarginTop"/>
 
 							<!-- Workflow (nothing selected) -->
-							<VBox renderType="Bare" visible="{= ${view>/wf/sel/type} === 'process' }">
+							<VBox renderType="Bare" visible="{= !!(${view>/wf/sel/type} === 'process') }">
 								<Panel headerText="{i18n>wf.general}" expandable="true" expanded="true" class="repoioWfPanel">
 									<Label text="{i18n>wf.name}" required="true"/>
 									<Input value="{view>/wf/name}" change=".onNodeName" editable="{= !${view>/wf/readOnly} }"/>
@@ -112,7 +112,7 @@
 
 							<!-- Name (every step) -->
 							<Panel headerText="{i18n>wf.general}" expandable="true" expanded="true" class="repoioWfPanel"
-								visible="{= ${view>/wf/sel/type} !== 'process' &amp;&amp; ${view>/wf/sel/type} !== 'begin' &amp;&amp; ${view>/wf/sel/type} !== 'test' &amp;&amp; ${view>/wf/sel/type} !== 'compare' &amp;&amp; ${view>/wf/sel/type} !== 'runs' }">
+								visible="{= !!(${view>/wf/sel/type} !== 'process' &amp;&amp; ${view>/wf/sel/type} !== 'begin' &amp;&amp; ${view>/wf/sel/type} !== 'test' &amp;&amp; ${view>/wf/sel/type} !== 'compare' &amp;&amp; ${view>/wf/sel/type} !== 'runs') }">
 								<Label text="{i18n>wf.name}"/>
 								<Input value="{view>/wf/sel/name}" placeholder="{view>/wf/sel/title}" change=".onNodeName" editable="{= !${view>/wf/readOnly} }"/>
 								<Label text="{i18n>dsp.technicalName}" class="sapUiSmallMarginTop"/>
@@ -120,7 +120,7 @@
 							</Panel>
 
 							<!-- Begin -->
-							<Panel headerText="{i18n>fd.trig.settings}" visible="{= ${view>/wf/sel/type} === 'begin' }" class="repoioWfPanel">
+							<Panel headerText="{i18n>fd.trig.settings}" visible="{= !!(${view>/wf/sel/type} === 'begin') }" class="repoioWfPanel">
 								<Text text="{i18n>fd.beginHint}" class="repoioHint"/>
 								<Label text="{i18n>fd.trig.event}" class="sapUiSmallMarginTop" required="true"/>
 								<VBox renderType="Bare">
@@ -142,7 +142,7 @@
 							</Panel>
 
 							<!-- Template -->
-							<Panel headerText="{i18n>fd.n.template}" visible="{= ${view>/wf/sel/type} === 'template' }" class="repoioWfPanel">
+							<Panel headerText="{i18n>fd.n.template}" visible="{= !!(${view>/wf/sel/type} === 'template') }" class="repoioWfPanel">
 								<Label text="{i18n>fd.template}" required="true"/>
 								<Select selectedKey="{view>/wf/sel/template}" items="{path: 'view>/wf/templates', sorter: {path: 'domainText', group: true}}" width="100%"
 									forceSelection="false" change=".onTemplate" enabled="{= !${view>/wf/readOnly} }" showSecondaryValues="true"
@@ -167,7 +167,7 @@
 							</Panel>
 
 							<!-- Approval -->
-							<Panel headerText="{i18n>wf.approval}" visible="{= ${view>/wf/sel/type} === 'approval' }" class="repoioWfPanel">
+							<Panel headerText="{i18n>wf.approval}" visible="{= !!(${view>/wf/sel/type} === 'approval') }" class="repoioWfPanel">
 								<Label text="{i18n>fd.ap.mode}"/>
 								<SegmentedButton selectedKey="{path: 'view>/wf/sel/mode', mode: 'OneWay'}" selectionChange=".onApprovalMode" width="100%" enabled="{= !${view>/wf/readOnly} }"
 									class="sapUiTinyMarginBottom">
@@ -177,7 +177,7 @@
 									</items>
 								</SegmentedButton>
 								<!-- Parallel groups: every group decides; the step is approved when all groups approve. -->
-								<VBox renderType="Bare" visible="{= ${view>/wf/sel/mode} === 'parallel' }">
+								<VBox renderType="Bare" visible="{= !!(${view>/wf/sel/mode} === 'parallel') }">
 									<Text text="{i18n>fd.ap.parallelHint}" class="repoioHint"/>
 									<VBox items="{view>/wf/sel/groups}" renderType="Bare">
 										<HBox renderType="Bare" alignItems="Center" class="repoioWfGroup">
@@ -195,7 +195,7 @@
 									</VBox>
 									<Button text="{i18n>fd.ap.addGroup}" icon="sap-icon://add" type="Transparent" press=".onAddGroup" enabled="{= !${view>/wf/readOnly} }"/>
 								</VBox>
-								<VBox renderType="Bare" visible="{= ${view>/wf/sel/mode} !== 'parallel' }">
+								<VBox renderType="Bare" visible="{= !!(${view>/wf/sel/mode} !== 'parallel') }">
 								<Label text="{i18n>wf.approvers}" required="true"/>
 								<SegmentedButton selectedKey="{path: 'view>/wf/sel/approverType', mode: 'OneWay'}" selectionChange=".onApproverType" width="100%" enabled="{= !${view>/wf/readOnly} }">
 									<items>
@@ -204,12 +204,12 @@
 									</items>
 								</SegmentedButton>
 								<MultiComboBox selectedKeys="{path: 'view>/wf/sel/approvers', mode: 'OneWay'}" items="{view>/wf/people}" width="100%" class="sapUiTinyMarginTop"
-									visible="{= ${view>/wf/sel/approverType} !== 'team' }" selectionFinish=".onApprovers" showSecondaryValues="true"
+									visible="{= !!(${view>/wf/sel/approverType} !== 'team') }" selectionFinish=".onApprovers" showSecondaryValues="true"
 									editable="{= !${view>/wf/readOnly} }" placeholder="{i18n>wf.ap.usersPh}"
 									valueState="{= ${view>/wf/sel/hasApprovers} ? 'None' : 'Warning' }">
 									<core:ListItem key="{view>key}" text="{view>text}" additionalText="{view>role}"/>
 								</MultiComboBox>
-								<VBox renderType="Bare" visible="{= ${view>/wf/sel/approverType} === 'team' }" class="sapUiTinyMarginTop">
+								<VBox renderType="Bare" visible="{= !!(${view>/wf/sel/approverType} === 'team') }" class="sapUiTinyMarginTop">
 									<Select selectedKey="{view>/wf/sel/approverTeam}" items="{view>/wf/teams}" width="100%" forceSelection="false" showSecondaryValues="true"
 										change=".onProp" app:prop="approverTeam" enabled="{= !${view>/wf/readOnly} }"
 										valueState="{= ${view>/wf/sel/approverTeam} ? 'None' : 'Warning' }">
@@ -241,14 +241,14 @@
 								<Text text="{i18n>fd.slaHint}" class="repoioHint"/>
 								<Text text="{i18n>fd.slaOwnerHint}" class="repoioHint"/>
 							</Panel>
-							<Panel headerText="{i18n>fd.ap.controls}" visible="{= ${view>/wf/sel/type} === 'approval' }" class="repoioWfPanel">
+							<Panel headerText="{i18n>fd.ap.controls}" visible="{= !!(${view>/wf/sel/type} === 'approval') }" class="repoioWfPanel">
 								<CheckBox text="{i18n>fd.ap.allowReturn}" selected="{path: 'view>/wf/sel/allowReturn', mode: 'OneWay'}" select=".onProp" app:prop="allowReturn"
 									enabled="{= !${view>/wf/readOnly} }"/>
-								<HBox renderType="Bare" alignItems="Center" visible="{view>/wf/sel/allowReturn}" class="repoioWfIndent">
+								<HBox renderType="Bare" alignItems="Center" visible="{= !!${view>/wf/sel/allowReturn} }" class="repoioWfIndent">
 									<Label text="{i18n>fd.ap.maxReturns}" class="sapUiTinyMarginEnd"/>
 									<StepInput value="{view>/wf/sel/maxReturns}" min="1" max="5" width="7rem" change=".onPropNum" app:prop="maxReturns" editable="{= !${view>/wf/readOnly} }"/>
 								</HBox>
-								<Text text="{i18n>fd.ap.returnHint}" class="repoioHint repoioWfIndent" visible="{view>/wf/sel/allowReturn}"/>
+								<Text text="{i18n>fd.ap.returnHint}" class="repoioHint repoioWfIndent" visible="{= !!${view>/wf/sel/allowReturn} }"/>
 								<CheckBox text="{i18n>fd.ap.sod}" selected="{path: 'view>/wf/sel/sod', mode: 'OneWay'}" select=".onProp" app:prop="sod" enabled="{= !${view>/wf/readOnly} }"
 									class="sapUiTinyMarginTop"/>
 								<Text text="{i18n>fd.ap.sodHint}" class="repoioHint repoioWfIndent"/>
@@ -260,7 +260,7 @@
 							</Panel>
 
 							<!-- Notification -->
-							<Panel headerText="{i18n>fd.n.notification}" visible="{= ${view>/wf/sel/type} === 'notification' }" class="repoioWfPanel">
+							<Panel headerText="{i18n>fd.n.notification}" visible="{= !!(${view>/wf/sel/type} === 'notification') }" class="repoioWfPanel">
 								<Label text="{i18n>fd.channels}" required="true"/>
 								<HBox renderType="Bare" class="repoioWfPair">
 									<CheckBox text="{i18n>fd.ch.inApp}" selected="{view>/wf/sel/inApp}" select=".onChannel" enabled="{= !${view>/wf/readOnly} }"/>
@@ -278,7 +278,7 @@
 										<SegmentedButtonItem key="en" text="{i18n>fd.msg.en}"/>
 									</items>
 								</SegmentedButton>
-								<VBox renderType="Bare" visible="{= ${view>/wf/msgLang} === 'ar' }" class="repoioWfMsgAr">
+								<VBox renderType="Bare" visible="{= !!(${view>/wf/msgLang} === 'ar') }" class="repoioWfMsgAr">
 									<Label text="{i18n>fd.subject}" class="sapUiSmallMarginTop" visible="{= !!${view>/wf/sel/email} }"/>
 									<Input value="{view>/wf/sel/subjectAr}" change=".onProp" app:prop="subjectAr" visible="{= !!${view>/wf/sel/email} }" editable="{= !${view>/wf/readOnly} }"
 										textDirection="RTL"/>
@@ -286,7 +286,7 @@
 									<TextArea value="{view>/wf/sel/messageAr}" rows="4" width="100%" growing="true" change=".onProp" app:prop="messageAr" editable="{= !${view>/wf/readOnly} }"
 										textDirection="RTL" valueState="{= ${view>/wf/sel/messageAr} ? 'None' : 'Warning' }"/>
 								</VBox>
-								<VBox renderType="Bare" visible="{= ${view>/wf/msgLang} === 'en' }" class="repoioWfMsgEn">
+								<VBox renderType="Bare" visible="{= !!(${view>/wf/msgLang} === 'en') }" class="repoioWfMsgEn">
 									<Label text="{i18n>fd.subject}" class="sapUiSmallMarginTop" visible="{= !!${view>/wf/sel/email} }"/>
 									<Input value="{view>/wf/sel/subjectEn}" change=".onProp" app:prop="subjectEn" visible="{= !!${view>/wf/sel/email} }" editable="{= !${view>/wf/readOnly} }"
 										textDirection="LTR"/>
@@ -303,7 +303,7 @@
 							</Panel>
 
 							<!-- Script -->
-							<Panel headerText="{i18n>fd.n.script}" visible="{= ${view>/wf/sel/type} === 'script' }" class="repoioWfPanel">
+							<Panel headerText="{i18n>fd.n.script}" visible="{= !!(${view>/wf/sel/type} === 'script') }" class="repoioWfPanel">
 								<Label text="{i18n>fd.language}"/>
 								<SegmentedButton selectedKey="{path: 'view>/wf/sel/language', mode: 'OneWay'}" selectionChange=".onLanguage" width="100%" enabled="{= !${view>/wf/readOnly} }">
 									<items>
@@ -323,18 +323,18 @@
 							</Panel>
 
 							<!-- Validation -->
-							<Panel headerText="{i18n>fd.n.validation}" visible="{= ${view>/wf/sel/type} === 'validation' }" class="repoioWfPanel">
+							<Panel headerText="{i18n>fd.n.validation}" visible="{= !!(${view>/wf/sel/type} === 'validation') }" class="repoioWfPanel">
 								<Label text="{i18n>fd.rule}" required="true"/>
 								<Select selectedKey="{view>/wf/sel/rule}" items="{path: 'view>/wf/rules', sorter: {path: 'engine', group: true}}" width="100%" forceSelection="false"
 									change=".onValidationRule" enabled="{= !${view>/wf/readOnly} }" valueState="{= ${view>/wf/sel/rule} ? 'None' : 'Warning' }">
 									<core:Item key="{view>key}" text="{view>text}"/>
 								</Select>
 								<Text text="{view>/wf/sel/ruleDesc}" class="repoioHint" visible="{= !!${view>/wf/sel/ruleDesc} }"/>
-								<VBox renderType="Bare" visible="{= ${view>/wf/sel/ruleKind} === 'dq' }">
+								<VBox renderType="Bare" visible="{= !!(${view>/wf/sel/ruleKind} === 'dq') }">
 									<Label text="{i18n>fd.appliesTo}" class="sapUiSmallMarginTop"/>
 									<Text text="{view>/wf/sel/fixedFields}" class="repoioMono" visible="{= !!${view>/wf/sel/fixedFields} }"/>
 									<MultiComboBox selectedKeys="{path: 'view>/wf/sel/fields', mode: 'OneWay'}" items="{view>/wf/fields}" width="100%"
-										visible="{= !${view>/wf/sel/fixedFields} }" selectionFinish=".onValidationFields" editable="{= !${view>/wf/readOnly} }" showSecondaryValues="true">
+										visible="{= !!(!${view>/wf/sel/fixedFields}) }" selectionFinish=".onValidationFields" editable="{= !${view>/wf/readOnly} }" showSecondaryValues="true">
 										<core:ListItem key="{view>name}" text="{view>label}" additionalText="{view>name}"/>
 									</MultiComboBox>
 									<Label text="{i18n>fd.onFail}" class="sapUiSmallMarginTop"/>
@@ -343,7 +343,7 @@
 										<core:Item key="warn" text="{i18n>fd.sev.warn}"/>
 									</Select>
 								</VBox>
-								<VBox renderType="Bare" visible="{= ${view>/wf/sel/ruleKind} === 'match' }">
+								<VBox renderType="Bare" visible="{= !!(${view>/wf/sel/ruleKind} === 'match') }">
 									<Label text="{i18n>fd.matchModel}" required="true" class="sapUiSmallMarginTop"/>
 									<Select selectedKey="{view>/wf/sel/model}" items="{path: 'view>/wf/sel/models', templateShareable: false}" width="100%" forceSelection="false"
 										showSecondaryValues="true" change=".onMatchModel" enabled="{= !${view>/wf/readOnly} }" valueState="{= ${view>/wf/sel/model} ? 'None' : 'Warning' }">
@@ -361,7 +361,7 @@
 							</Panel>
 
 							<!-- Write-back -->
-							<Panel headerText="{i18n>fd.n.writeBack}" visible="{= ${view>/wf/sel/type} === 'writeBack' }" class="repoioWfPanel">
+							<Panel headerText="{i18n>fd.n.writeBack}" visible="{= !!(${view>/wf/sel/type} === 'writeBack') }" class="repoioWfPanel">
 								<Label text="{i18n>fd.sourceSystem}" required="true"/>
 								<Select selectedKey="{view>/wf/sel/connection}" items="{view>/wf/connections}" width="100%" forceSelection="false" change=".onConnection"
 									enabled="{= !${view>/wf/readOnly} }" valueState="{= ${view>/wf/sel/connection} ? 'None' : 'Warning' }">
@@ -382,16 +382,16 @@
 
 							<!-- Write-back: Mapping (Datasphere-style, in the side panel) -->
 							<Panel headerText="{i18n>wf.mapping} ({view>/wf/sel/mappedCount} / {view>/wf/sel/targetCount})" expandable="true" expanded="true"
-								visible="{= ${view>/wf/sel/type} === 'writeBack' }" class="repoioWfPanel repoioWfMapPanel">
-								<Text text="{i18n>fd.pickConnection}" class="repoioHint" visible="{= !${view>/wf/sel/connection} }"/>
-								<rc:FieldMapper id="mapper" visible="{= ${view>/wf/sel/targetCount} > 0 }"
+								visible="{= !!(${view>/wf/sel/type} === 'writeBack') }" class="repoioWfPanel repoioWfMapPanel">
+								<Text text="{i18n>fd.pickConnection}" class="repoioHint" visible="{= !!(!${view>/wf/sel/connection}) }"/>
+								<rc:FieldMapper id="mapper" visible="{= !!(${view>/wf/sel/targetCount} > 0) }"
 									source="{view>/wf/fields}" target="{view>/wf/sel/targetFields}" mapping="{path: 'view>/wf/sel/mapping', mode: 'OneWay'}"
 									texts="{view>/wf/sel/mapTexts}" editable="{= !${view>/wf/readOnly} }" change=".onMapping" transform=".onTransform"/>
-								<Text text="{i18n>fd.map.strip}" class="repoioHint sapUiTinyMarginTop" visible="{= ${view>/wf/sel/targetCount} > 0 }"/>
+								<Text text="{i18n>fd.map.strip}" class="repoioHint sapUiTinyMarginTop" visible="{= !!(${view>/wf/sel/targetCount} > 0) }"/>
 							</Panel>
 
 							<!-- Condition -->
-							<Panel headerText="{i18n>fd.n.condition}" visible="{= ${view>/wf/sel/type} === 'condition' }" class="repoioWfPanel">
+							<Panel headerText="{i18n>fd.n.condition}" visible="{= !!(${view>/wf/sel/type} === 'condition') }" class="repoioWfPanel">
 								<Label text="{i18n>fd.cond.field}" required="true"/>
 								<Select selectedKey="{view>/wf/sel/field}" items="{path: 'view>/wf/sel/condFields', sorter: {path: 'group', group: true}}" width="100%" forceSelection="false"
 									change=".onCondField" enabled="{= !${view>/wf/readOnly} }" showSecondaryValues="true">
@@ -407,15 +407,15 @@
 									<core:Item key="notEmpty" text="{i18n>fd.op.notEmpty}"/>
 								</Select>
 								<Label text="{i18n>fd.cond.value}" class="sapUiSmallMarginTop"
-									visible="{= ${view>/wf/sel/op} !== 'empty' &amp;&amp; ${view>/wf/sel/op} !== 'notEmpty' }"/>
+									visible="{= !!(${view>/wf/sel/op} !== 'empty' &amp;&amp; ${view>/wf/sel/op} !== 'notEmpty') }"/>
 								<Input value="{view>/wf/sel/value}" change=".onProp" app:prop="value" editable="{= !${view>/wf/readOnly} }"
-									visible="{= ${view>/wf/sel/op} !== 'empty' &amp;&amp; ${view>/wf/sel/op} !== 'notEmpty' }"/>
+									visible="{= !!(${view>/wf/sel/op} !== 'empty' &amp;&amp; ${view>/wf/sel/op} !== 'notEmpty') }"/>
 								<Text text="{view>/wf/sel/valueHint}" class="repoioHint" visible="{= !!${view>/wf/sel/valueHint} }"/>
 								<Text text="{i18n>fd.condHint}" class="repoioHint"/>
 							</Panel>
 
 							<!-- End -->
-							<Panel headerText="{i18n>fd.n.end}" visible="{= ${view>/wf/sel/type} === 'end' }" class="repoioWfPanel">
+							<Panel headerText="{i18n>fd.n.end}" visible="{= !!(${view>/wf/sel/type} === 'end') }" class="repoioWfPanel">
 								<Label text="{i18n>wf.outcome}"/>
 								<Select selectedKey="{view>/wf/sel/outcome}" width="100%" change=".onProp" app:prop="outcome" enabled="{= !${view>/wf/readOnly} }">
 									<core:Item key="completed" text="{i18n>fd.out.completed}"/>
@@ -425,7 +425,7 @@
 							</Panel>
 
 							<!-- Test run results -->
-							<VBox renderType="Bare" visible="{= ${view>/wf/sel/type} === 'test' }">
+							<VBox renderType="Bare" visible="{= !!(${view>/wf/sel/type} === 'test') }">
 								<Panel headerText="{i18n>fd.test.path}" class="repoioWfPanel">
 									<Text text="{i18n>fd.rcp.requester}: {view>/wf/test/requester}" class="repoioHint"/>
 									<List items="{view>/wf/test/rows}" showSeparators="Inner" itemPress=".onTestRowPress" class="repoioWfRunList">
@@ -443,7 +443,7 @@
 										</CustomListItem>
 									</List>
 								</Panel>
-								<Panel headerText="{i18n>fd.test.payloadTitle}" visible="{view>/wf/test/hasPayload}" class="repoioWfPanel">
+								<Panel headerText="{i18n>fd.test.payloadTitle}" visible="{= !!${view>/wf/test/hasPayload} }" class="repoioWfPanel">
 									<Table items="{view>/wf/test/payload}" class="repoioWfPayload">
 										<columns>
 											<Column><Text text="{i18n>fd.test.target}"/></Column>
@@ -469,7 +469,7 @@
 							</VBox>
 
 							<!-- Compare -->
-							<VBox renderType="Bare" visible="{= ${view>/wf/sel/type} === 'compare' }">
+							<VBox renderType="Bare" visible="{= !!(${view>/wf/sel/type} === 'compare') }">
 								<Panel headerText="{i18n>fd.cmp.changes}" class="repoioWfPanel">
 									<List items="{view>/wf/compare/rows}" showSeparators="Inner" itemPress=".onCompareRowPress" noDataText="{i18n>fd.cmp.noChanges}">
 										<CustomListItem type="Active" app:id="{view>id}" highlight="{view>state}">
@@ -490,15 +490,15 @@
 							</VBox>
 
 							<!-- Runs of the published version -->
-							<VBox renderType="Bare" visible="{= ${view>/wf/sel/type} === 'runs' }">
+							<VBox renderType="Bare" visible="{= !!(${view>/wf/sel/type} === 'runs') }">
 								<Panel headerText="{i18n>fd.runs.last30}" class="repoioWfPanel">
 									<List items="{view>/wf/runs/rows}" showSeparators="Inner">
 										<StandardListItem title="{view>title}" description="{view>text}" icon="{view>icon}" wrapping="true"/>
 									</List>
 								</Panel>
 								<!-- ADR-0019: each waiting task shows its owner (accountable for the SLA) and who handles it. -->
-								<Panel headerText="{view>/wf/runs/waitingTitle}" visible="{view>/wf/runs/hasWaiting}" class="repoioWfPanel">
-									<HBox renderType="Bare" wrap="Wrap" visible="{view>/wf/runs/canOpt}" class="repoioWfOptBtns">
+								<Panel headerText="{view>/wf/runs/waitingTitle}" visible="{= !!${view>/wf/runs/hasWaiting} }" class="repoioWfPanel">
+									<HBox renderType="Bare" wrap="Wrap" visible="{= !!${view>/wf/runs/canOpt} }" class="repoioWfOptBtns">
 										<Button id="wfApAssign" text="{i18n>fd.as.btn}" icon="sap-icon://add-employee" press=".onApprAssign"/>
 										<Button id="wfSlaSuggest" text="{i18n>fd.slaS.btn}" icon="sap-icon://time-entry-request" press=".onApprSla"/>
 									</HBox>

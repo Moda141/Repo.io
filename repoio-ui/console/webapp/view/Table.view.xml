@@ -71,10 +71,10 @@
 								<VBox renderType="Bare" class="repoioTbForm" items="{path: 'view>/tb/general', templateShareable: false}">
 									<VBox class="repoioTbFormField" renderType="Bare">
 										<Label text="{view>label}"/>
-										<Input value="{view>value}" editable="false" textDirection="{view>dir}" visible="{= ${view>type} === 'text' }"
+										<Input value="{view>value}" editable="false" textDirection="{view>dir}" visible="{= !!(${view>type} === 'text') }"
 											><customData><core:CustomData key="rc" value="{= ${view>mono} ? 'mono' : 'none' }" writeToDom="true"/></customData></Input>
-										<Switch state="{view>on}" enabled="false" customTextOn=" " customTextOff=" " visible="{= ${view>type} === 'switch' }"/>
-										<rc:PersonLink name="{view>value}" visible="{= ${view>type} === 'person' }"/>
+										<Switch state="{view>on}" enabled="false" customTextOn=" " customTextOff=" " visible="{= !!(${view>type} === 'switch') }"/>
+										<rc:PersonLink name="{view>value}" visible="{= !!(${view>type} === 'person') }"/>
 									</VBox>
 								</VBox>
 								<MessageStrip text="{i18n>tb.readOnly}" type="Information" showIcon="true" class="repoioTbFormNote"/>
@@ -98,13 +98,13 @@
 									<t:columns>
 										<t:Column width="2.75rem" hAlign="Center">
 											<t:label><core:Icon src="sap-icon://key" tooltip="{i18n>tb.key}" class="repoioTbKeyHead"/></t:label>
-											<t:template><core:Icon src="sap-icon://key" visible="{view>key}" tooltip="{i18n>tb.key}" class="repoioTbKey"/></t:template>
+											<t:template><core:Icon src="sap-icon://key" visible="{= !!${view>key} }" tooltip="{i18n>tb.key}" class="repoioTbKey"/></t:template>
 										</t:Column>
 										<t:Column minWidth="150" width="13rem">
 											<t:label><Label text="{i18n>dsp.businessName}"/></t:label>
 											<t:template><HBox alignItems="Center" renderType="Bare">
 												<Text text="{view>label}" wrapping="false"/>
-												<ObjectStatus text="{i18n>tb.pii}" icon="sap-icon://private" state="Information" visible="{view>pii}" class="repoioClassTag"/>
+												<ObjectStatus text="{i18n>tb.pii}" icon="sap-icon://private" state="Information" visible="{= !!${view>pii} }" class="repoioClassTag"/>
 											</HBox></t:template>
 										</t:Column>
 										<t:Column minWidth="130" width="11rem">
@@ -134,8 +134,8 @@
 										<t:Column minWidth="100" width="8rem" hAlign="End">
 											<t:label><Label text="{i18n>tbl.empty}"/></t:label>
 											<t:template><HBox renderType="Bare" justifyContent="End">
-												<GenericTag text="{i18n>tag.empty}" status="{view>nullState}" design="StatusIconHidden" visible="{view>nullKpi}" class="repoioKpiTag"><value><ObjectNumber number="{view>nullNum}" unit="%" state="{view>nullState}" emphasized="false"/></value></GenericTag>
-												<Text text="{view>nullText}" visible="{= !${view>nullKpi} }" textDirection="LTR"/>
+												<GenericTag text="{i18n>tag.empty}" status="{view>nullState}" design="StatusIconHidden" visible="{= !!${view>nullKpi} }" class="repoioKpiTag"><value><ObjectNumber number="{view>nullNum}" unit="%" state="{view>nullState}" emphasized="false"/></value></GenericTag>
+												<Text text="{view>nullText}" visible="{= !!(!${view>nullKpi}) }" textDirection="LTR"/>
 											</HBox></t:template>
 										</t:Column>
 										<t:Column minWidth="140">
@@ -190,7 +190,7 @@
 									<HBox wrap="Wrap" renderType="Bare" class="repoioTbChips" items="{path: 'view>/tb/terms', templateShareable: false}">
 										<rc:TokenCell values="{view>text}" class="repoioTermTok"/>
 									</HBox>
-									<Text text="{i18n>tbl.notLinked}" visible="{= ${view>/tb/terms}.length === 0 }" class="repoioUmMuted"/>
+									<Text text="{i18n>tbl.notLinked}" visible="{= !!(${view>/tb/terms}.length === 0) }" class="repoioUmMuted"/>
 								</VBox>
 								<VBox class="repoioTbField" renderType="Bare">
 									<Label text="{i18n>tbl.sensitivity}"/>
@@ -203,12 +203,12 @@
 								<VBox class="repoioTbField" renderType="Bare">
 									<Label text="{i18n>domain.owner}"/>
 									<rc:PersonLink name="{view>/tb/owner}" visible="{= !!${view>/tb/owner} }"/>
-									<Text text="—" visible="{= !${view>/tb/owner} }"/>
+									<Text text="—" visible="{= !!(!${view>/tb/owner}) }"/>
 								</VBox>
 								<VBox class="repoioTbField" renderType="Bare">
 									<Label text="{i18n>tbl.steward}"/>
 									<rc:PersonLink name="{view>/tb/steward}" visible="{= !!${view>/tb/steward} }"/>
-									<Text text="—" visible="{= !${view>/tb/steward} }"/>
+									<Text text="—" visible="{= !!(!${view>/tb/steward}) }"/>
 								</VBox>
 							</FlexBox>
 							<MessageStrip text="{i18n>tb.purposeNote}" type="Information" showIcon="true" class="sapUiSmallMarginTop"/>
@@ -276,8 +276,8 @@
 									<t:Column minWidth="120">
 										<t:label><Label text="{i18n>tb.result}"/></t:label>
 										<t:template><HBox renderType="Bare">
-											<GenericTag text="{view>resultText}" status="{view>state}" design="Full" visible="{= ${view>result} !== 'pass' }" class="repoioSitTag"/>
-											<ObjectStatus text="{view>resultText}" state="Success" icon="sap-icon://sys-enter-2" visible="{= ${view>result} === 'pass' }"/>
+											<GenericTag text="{view>resultText}" status="{view>state}" design="Full" visible="{= !!(${view>result} !== 'pass') }" class="repoioSitTag"/>
+											<ObjectStatus text="{view>resultText}" state="Success" icon="sap-icon://sys-enter-2" visible="{= !!(${view>result} === 'pass') }"/>
 										</HBox></t:template>
 									</t:Column>
 									<t:Column minWidth="120" hAlign="End">
@@ -287,9 +287,9 @@
 									<t:Column minWidth="120" hAlign="End">
 										<t:label><Label text="{i18n>tbl.failedPct}"/></t:label>
 										<t:template><HBox renderType="Bare" justifyContent="End">
-											<GenericTag text="{i18n>tag.share}" status="{view>state}" design="StatusIconHidden" visible="{view>shareKpi}" class="repoioKpiTag"><value><ObjectNumber number="{view>pctNum}" unit="%" state="{view>state}" emphasized="false"/></value></GenericTag>
-											<GenericTag text="{i18n>tb.notMeasured}" status="Warning" design="StatusIconHidden" valueState="Error" visible="{view>shareErr}" class="repoioKpiTag"/>
-											<Text text="—" visible="{= !${view>shareKpi} &amp;&amp; !${view>shareErr} }" class="repoioUmMuted"/>
+											<GenericTag text="{i18n>tag.share}" status="{view>state}" design="StatusIconHidden" visible="{= !!${view>shareKpi} }" class="repoioKpiTag"><value><ObjectNumber number="{view>pctNum}" unit="%" state="{view>state}" emphasized="false"/></value></GenericTag>
+											<GenericTag text="{i18n>tb.notMeasured}" status="Warning" design="StatusIconHidden" valueState="Error" visible="{= !!${view>shareErr} }" class="repoioKpiTag"/>
+											<Text text="—" visible="{= !!(!${view>shareKpi} &amp;&amp; !${view>shareErr}) }" class="repoioUmMuted"/>
 										</HBox></t:template>
 									</t:Column>
 									<t:Column minWidth="120">
@@ -334,8 +334,8 @@
 									<t:Column minWidth="120">
 										<t:label><Label text="{i18n>domains.col.status}"/></t:label>
 										<t:template><HBox renderType="Bare">
-											<GenericTag text="{view>statusText}" status="{view>state}" design="Full" visible="{= ${view>state} === 'Warning' || ${view>state} === 'Error' }" class="repoioSitTag"/>
-											<ObjectStatus text="{view>statusText}" state="{view>state}" visible="{= ${view>state} !== 'Warning' &amp;&amp; ${view>state} !== 'Error' }"/>
+											<GenericTag text="{view>statusText}" status="{view>state}" design="Full" visible="{= !!(${view>state} === 'Warning' || ${view>state} === 'Error') }" class="repoioSitTag"/>
+											<ObjectStatus text="{view>statusText}" state="{view>state}" visible="{= !!(${view>state} !== 'Warning' &amp;&amp; ${view>state} !== 'Error') }"/>
 										</HBox></t:template>
 									</t:Column>
 								</t:columns>
@@ -348,7 +348,7 @@
 		</uxap:ObjectPageLayout>
 
 		<!-- Data preview docked at the bottom -->
-		<VBox visible="{view>/tb/preview}" renderType="Bare" class="repoioTbPrev">
+		<VBox visible="{= !!${view>/tb/preview} }" renderType="Bare" class="repoioTbPrev">
 			<customData><core:CustomData key="max" value="{= ${view>/tb/max} ? 'on' : 'off' }" writeToDom="true"/></customData>
 			<HBox alignItems="Center" class="repoioTbPrevBar" renderType="Bare">
 				<IconTabHeader selectedKey="{view>/tb/pv}" mode="Inline" backgroundDesign="Transparent" class="repoioTbPrevTabs">
@@ -365,8 +365,8 @@
 				</HBox>
 			</HBox>
 			<VBox renderType="Bare" class="repoioTbPrevBody">
-				<VBox id="tbDataBox" renderType="Bare" height="100%" visible="{= ${view>/tb/pv} === 'data' }" class="repoioTbGridBox"/>
-				<VBox id="tbErrBox" renderType="Bare" height="100%" visible="{= ${view>/tb/pv} === 'errors' }" class="repoioTbGridBox"/>
+				<VBox id="tbDataBox" renderType="Bare" height="100%" visible="{= !!(${view>/tb/pv} === 'data') }" class="repoioTbGridBox"/>
+				<VBox id="tbErrBox" renderType="Bare" height="100%" visible="{= !!(${view>/tb/pv} === 'errors') }" class="repoioTbGridBox"/>
 			</VBox>
 		</VBox>
 	</VBox>

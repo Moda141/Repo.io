@@ -9,7 +9,7 @@
 				<f:expandedContent><Text text="{rd>/summary}"/></f:expandedContent>
 				<f:snappedContent><Text text="{rd>/summary}"/></f:snappedContent>
 				<f:actions>
-					<Button text="{rd>/clearText}" type="Transparent" visible="{= ${rd>/active} > 0 }" press=".onClear"/>
+					<Button text="{rd>/clearText}" type="Transparent" visible="{= !!(${rd>/active} > 0) }" press=".onClear"/>
 					<SegmentedButton selectedKey="{rd>/filterMode}">
 						<items>
 							<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
@@ -24,7 +24,7 @@
 		<f:header>
 			<f:DynamicPageHeader pinnable="true">
 				<VBox renderType="Bare">
-					<HBox class="repoioAlpVisual" visible="{= ${rd>/filterMode} === 'visual' }" renderType="Bare">
+					<HBox class="repoioAlpVisual" visible="{= !!(${rd>/filterMode} === 'visual') }" renderType="Bare">
 						<VBox class="repoioAlpVf" renderType="Bare">
 							<Title text="{i18n>rd.vf.kind}" level="H4" titleStyle="H6" wrapping="false"/>
 							<rc:EChart id="vfRdKind" height="7.5rem" select=".onVfSelect">
@@ -50,7 +50,7 @@
 							</rc:EChart>
 						</VBox>
 					</HBox>
-					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= ${rd>/filterMode} === 'compact' }">
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= !!(${rd>/filterMode} === 'compact') }">
 						<VBox class="repoioGrFilter">
 							<Label text="{i18n>tl.vf.domain}" labelFor="rdfDomain"/>
 							<MultiComboBox id="rdfDomain" selectedKeys="{rd>/f/domains}" items="{rd>/opts/domains}" width="100%" selectionFinish=".onFilter">
@@ -138,7 +138,7 @@
 						<t:Column hAlign="End" minWidth="120"><Label text="{i18n>rd.c.values}" wrapping="false"/>
 							<t:template><VBox renderType="Bare" alignItems="End">
 								<Text text="{rd>approved}"/>
-								<ObjectStatus text="{rd>waitingText}" state="Warning" icon="sap-icon://pending" visible="{= ${rd>waiting} > 0 }"/>
+								<ObjectStatus text="{rd>waitingText}" state="Warning" icon="sap-icon://pending" visible="{= !!(${rd>waiting} > 0) }"/>
 							</VBox></t:template>
 						</t:Column>
 						<t:Column minWidth="120"><Label text="{i18n>rd.c.origin}" wrapping="false"/>

@@ -10,7 +10,7 @@
 				<f:expandedContent><Text text="{tl>/summary}"/></f:expandedContent>
 				<f:snappedContent><Text text="{tl>/summary}"/></f:snappedContent>
 				<f:actions>
-					<Button text="{tl>/clearText}" type="Transparent" visible="{= ${tl>/active} > 0 }" press=".onClear"/>
+					<Button text="{tl>/clearText}" type="Transparent" visible="{= !!(${tl>/active} > 0) }" press=".onClear"/>
 					<SegmentedButton selectedKey="{tl>/filterMode}">
 						<items>
 							<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
@@ -26,7 +26,7 @@
 			<f:DynamicPageHeader pinnable="true">
 				<VBox renderType="Bare">
 					<!-- Visual filters: each chart counts the templates the other filters leave; a click toggles a filter -->
-					<HBox class="repoioAlpVisual" visible="{= ${tl>/filterMode} === 'visual' }" renderType="Bare">
+					<HBox class="repoioAlpVisual" visible="{= !!(${tl>/filterMode} === 'visual') }" renderType="Bare">
 						<VBox class="repoioAlpVf" renderType="Bare">
 							<Title text="{i18n>tl.c.status}" level="H4" titleStyle="H6" wrapping="false"/>
 							<rc:EChart id="vfTlStatus" height="7.5rem" select=".onVfSelect">
@@ -52,7 +52,7 @@
 							</rc:EChart>
 						</VBox>
 					</HBox>
-					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= ${tl>/filterMode} === 'compact' }">
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= !!(${tl>/filterMode} === 'compact') }">
 						<VBox class="repoioGrFilter">
 							<Label text="{i18n>tl.vf.domain}" labelFor="tlfDomain"/>
 							<MultiComboBox id="tlfDomain" selectedKeys="{tl>/f/domains}" items="{tl>/opts/domains}" width="100%" selectionFinish=".onFilter">
@@ -127,7 +127,7 @@
 								<FlexBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioDqIdLine">
 									<Text text="{tl>id}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
 									<ObjectStatus text="{tl>versionText}" state="Information" class="repoioDqPyTag"/>
-									<ObjectStatus text="{tl>originText}" icon="sap-icon://add-product" state="Indication05" visible="{tl>isCustom}" class="repoioDqPyTag"/>
+									<ObjectStatus text="{tl>originText}" icon="sap-icon://add-product" state="Indication05" visible="{= !!${tl>isCustom} }" class="repoioDqPyTag"/>
 								</FlexBox>
 							</VBox></t:template>
 						</t:Column>

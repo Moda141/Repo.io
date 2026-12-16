@@ -36,7 +36,7 @@
 							<HBox renderType="Bare">
 								<Button text="{i18n>mr.editDetails}" icon="sap-icon://edit" type="Transparent" press=".onEditModel"/>
 								<Button text="{i18n>mr.splink}" icon="sap-icon://source-code" type="Transparent" press=".onSplink"/>
-								<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>mr.delete}" visible="{view>/mr/m/canDelete}" press=".onDeleteModel"/>
+								<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>mr.delete}" visible="{= !!${view>/mr/m/canDelete} }" press=".onDeleteModel"/>
 							</HBox>
 						</HBox>
 						<Text text="{view>/mr/m/desc}"/>
@@ -135,13 +135,13 @@
 													items="{path: 'view>/mr/rr/compareItems', templateShareable: false}">
 													<core:Item key="{view>key}" text="{view>text}"/>
 												</Select>
-												<Input value="{view>separator}" width="100%" change=".onRrSep" visible="{= ${view>compare} === 'overlap' }" maxLength="3"
+												<Input value="{view>separator}" width="100%" change=".onRrSep" visible="{= !!(${view>compare} === 'overlap') }" maxLength="3"
 													placeholder="/" textAlign="Center" valueState="{= ${view>compare} === 'overlap' &amp;&amp; !${view>separator} ? 'Error' : 'None' }"/>
 											</ColumnListItem>
 										</items>
 									</Table>
 									<Text text="{i18n>mr.rr.foot}" class="repoioUmMuted repoioMrFoot"/>
-									<Table items="{view>/mr/rr/stop}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= ${view>/mr/rr/stop}.length > 0 }">
+									<Table items="{view>/mr/rr/stop}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= !!(${view>/mr/rr/stop}.length > 0) }">
 										<headerToolbar>
 											<OverflowToolbar style="Clear"><Title text="{i18n>mr.rr.stopTitle}" level="H3"/></OverflowToolbar>
 										</headerToolbar>
@@ -158,7 +158,7 @@
 											</ColumnListItem>
 										</items>
 									</Table>
-									<Table items="{view>/mr/rr/blocks}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= ${view>/mr/rr/blocks}.length > 0 }">
+									<Table items="{view>/mr/rr/blocks}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= !!(${view>/mr/rr/blocks}.length > 0) }">
 										<headerToolbar>
 											<OverflowToolbar style="Clear"><Title text="{view>/mr/rr/costTitle}" level="H3"/></OverflowToolbar>
 										</headerToolbar>
@@ -185,7 +185,7 @@
 									<OverflowToolbar style="Clear" class="repoioMrSec repoioRmBar">
 										<Title text="{i18n>mr.tr.title}" level="H3"/>
 										<Button text="{i18n>mr.tr.start}" icon="sap-icon://learning-assistant" press=".onTrStart" enabled="{view>/mr/tr/canStart}" tooltip="{i18n>mr.tr.startTip}"/>
-										<Button icon="sap-icon://refresh" type="Transparent" press=".onTrRefresh" tooltip="{i18n>p.refresh}" visible="{view>/mr/tr/has}"/>
+										<Button icon="sap-icon://refresh" type="Transparent" press=".onTrRefresh" tooltip="{i18n>p.refresh}" visible="{= !!${view>/mr/tr/has} }"/>
 									</OverflowToolbar>
 									<Text text="{i18n>mr.tr.intro}" class="repoioUmMuted repoioMrFoot"/>
 									<MessageStrip text="{view>/mr/tr/statusText}" type="{view>/mr/tr/statusType}" showIcon="true" class="repoioMrStrip repoioRrStrip"/>
@@ -193,7 +193,7 @@
 									<MessageStrip text="{view>/mr/tr/notSaved}" type="Warning" showIcon="true" visible="{= !!${view>/mr/tr/notSaved} }" class="repoioMrStrip repoioRrStrip"/>
 									<Text text="{view>/mr/tr/priorText}" visible="{= !!${view>/mr/tr/priorText} }" class="sapUiTinyMarginTop"/>
 									<Text text="{view>/mr/tr/notesText}" visible="{= !!${view>/mr/tr/notesText} }" class="sapUiTinyMarginTop repoioMuted"/>
-									<Table items="{view>/mr/tr/quality}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= ${view>/mr/tr/quality}.length > 0 }">
+									<Table items="{view>/mr/tr/quality}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= !!(${view>/mr/tr/quality}.length > 0) }">
 										<headerToolbar>
 											<OverflowToolbar style="Clear"><Title text="{i18n>mr.tr.quality}" level="H3"/><Text text="{view>/mr/tr/qualityNote}" class="repoioUmMuted"/></OverflowToolbar>
 										</headerToolbar>
@@ -210,7 +210,7 @@
 											</ColumnListItem>
 										</items>
 									</Table>
-									<Table items="{view>/mr/tr/levels}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= ${view>/mr/tr/levels}.length > 0 }">
+									<Table items="{view>/mr/tr/levels}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= !!(${view>/mr/tr/levels}.length > 0) }">
 										<headerToolbar>
 											<OverflowToolbar style="Clear"><Title text="{i18n>mr.tr.weights}" level="H3"/></OverflowToolbar>
 										</headerToolbar>
@@ -236,17 +236,17 @@
 									<OverflowToolbar style="Clear" class="repoioMrSec repoioRmBar">
 										<Title text="{i18n>mr.rm.title}" level="H3"/>
 										<Button text="{i18n>mr.rm.start}" icon="sap-icon://synchronize" press=".onRmStart" enabled="{view>/mr/rm/canStart}" tooltip="{i18n>mr.rm.startTip}"/>
-										<Button icon="sap-icon://refresh" type="Transparent" press=".onRmRefresh" tooltip="{i18n>p.refresh}" visible="{view>/mr/rm/has}"/>
-										<Button text="{i18n>common.cancel}" type="Transparent" press=".onRmCancel" visible="{view>/mr/rm/canCancel}"/>
-										<Button text="{i18n>mr.rm.apply}" type="Emphasized" icon="sap-icon://accept" press=".onRmApply" visible="{view>/mr/rm/canApply}"/>
+										<Button icon="sap-icon://refresh" type="Transparent" press=".onRmRefresh" tooltip="{i18n>p.refresh}" visible="{= !!${view>/mr/rm/has} }"/>
+										<Button text="{i18n>common.cancel}" type="Transparent" press=".onRmCancel" visible="{= !!${view>/mr/rm/canCancel} }"/>
+										<Button text="{i18n>mr.rm.apply}" type="Emphasized" icon="sap-icon://accept" press=".onRmApply" visible="{= !!${view>/mr/rm/canApply} }"/>
 									</OverflowToolbar>
 									<Text text="{i18n>mr.rm.intro}" class="repoioUmMuted repoioMrFoot"/>
 									<MessageStrip text="{view>/mr/rm/statusText}" type="{view>/mr/rm/statusType}" showIcon="true" class="repoioMrStrip repoioRrStrip"/>
-									<ProgressIndicator percentValue="{view>/mr/rm/percent}" displayValue="{view>/mr/rm/progressText}" showValue="true" visible="{view>/mr/rm/showProgress}"
+									<ProgressIndicator percentValue="{view>/mr/rm/percent}" displayValue="{view>/mr/rm/progressText}" showValue="true" visible="{= !!${view>/mr/rm/showProgress} }"
 										class="repoioRmProgress" state="Information"/>
 									<MessageStrip text="{view>/mr/rm/error}" type="Error" visible="{= !!${view>/mr/rm/error} }" class="repoioMrStrip repoioRrStrip"/>
 									<MessageStrip text="{view>/mr/rm/applyNote}" type="Warning" showIcon="true" visible="{= !!${view>/mr/rm/applyNote} }" class="repoioMrStrip repoioRrStrip"/>
-									<Table items="{view>/mr/rm/rows}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= ${view>/mr/rm/rows}.length > 0 }">
+									<Table items="{view>/mr/rm/rows}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= !!(${view>/mr/rm/rows}.length > 0) }">
 										<headerToolbar>
 											<OverflowToolbar style="Clear"><Title text="{i18n>mr.rm.result}" level="H3"/><Text text="{view>/mr/rm/when}" class="repoioUmMuted"/></OverflowToolbar>
 										</headerToolbar>
@@ -273,7 +273,7 @@
 											</ColumnListItem>
 										</items>
 									</Table>
-									<Table items="{view>/mr/rm/moves}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= ${view>/mr/rm/moves}.length > 0 }">
+									<Table items="{view>/mr/rm/moves}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= !!(${view>/mr/rm/moves}.length > 0) }">
 										<headerToolbar>
 											<OverflowToolbar style="Clear"><Title text="{i18n>mr.rm.samples}" level="H3"/></OverflowToolbar>
 										</headerToolbar>
@@ -505,11 +505,11 @@
 												</VBox>
 												<Text text="{view>againstText}"/>
 												<VBox renderType="Bare">
-													<Select selectedKey="{view>outcome}" visible="{= ${view>kind} === 'exact' }" enabled="{view>on}" width="100%" change=".onEdit">
+													<Select selectedKey="{view>outcome}" visible="{= !!(${view>kind} === 'exact') }" enabled="{view>on}" width="100%" change=".onEdit">
 														<core:Item key="stop" text="{i18n>mr.gate.stop}"/>
 														<core:Item key="review" text="{i18n>mr.gate.review}"/>
 													</Select>
-													<Text text="{view>bandText}" visible="{= ${view>kind} === 'score' }"/>
+													<Text text="{view>bandText}" visible="{= !!(${view>kind} === 'score') }"/>
 												</VBox>
 												<Switch state="{view>on}" enabled="{view>available}" tooltip="{view>unavailable}" change=".onEdit" customTextOn=" " customTextOff=" "/>
 											</ColumnListItem>
@@ -628,7 +628,7 @@
 									<Text text="{i18n>mr.sv.notListed}" class="repoioUmMuted repoioMrFoot"/>
 
 									<Table items="{view>/mr/m/preview}" class="repoioDenseTable repoioMrTable" fixedLayout="false" popinLayout="GridSmall"
-										visible="{= ${view>/mr/m/preview}.length > 0 }">
+										visible="{= !!(${view>/mr/m/preview}.length > 0) }">
 										<headerToolbar>
 											<OverflowToolbar style="Clear">
 												<Title text="{view>/mr/m/previewTitle}" level="H3"/>

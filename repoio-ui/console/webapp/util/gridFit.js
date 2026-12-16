@@ -41,7 +41,9 @@ sap.ui.define([], function () {
 		var mode = t.getRowMode && t.getRowMode();
 		if (!mode || !mode.setRowCount) { return; }
 		var b = t.getBinding("rows"), n = b ? b.getLength() : 0, r = room(t, mode),
-			max = r === null ? (t.__fitMax || 15) : r, want = n ? Math.min(n, max) : (t.__fitEmpty || 7);
+			// no rows yet (loading, or nothing found): the table keeps the page's full height, so the rows arriving fill it
+			// in place instead of growing it, and the page below does not move
+			max = r === null ? (t.__fitMax || 15) : r, want = n ? Math.min(n, max) : Math.max(max, t.__fitEmpty || 7);
 		if (r !== null) { t.__fitMax = r; }
 		var cur = mode.getRowCount();
 		if (cur === want) { return; }
@@ -82,6 +84,23 @@ sap.ui.define([], function () {
 						due = setTimeout(function () { if (!t.bIsDestroyed) { fit(t); } }, 60);
 					});
 					t.__fitRo.observe(sc);  // its own size only: the table's rows change its content, never its size
+					// and whenever something above the table comes or goes (a strip, a header loading): its top moves, so the room
+					// it has does too. Rows below the table never move its top, so this cannot swing.
+					if (sc.firstElementChild) {
+						var topDue = null, topOf = function () { var d = t.getDomRef(); return d ? Math.round(d.getBoundingClientRect().top + sc.scrollTop) : null; };
+						t.__fitTop = topOf();
+						t.__fitTopRo = new ResizeObserver(function () {
+							clearTimeout(topDue);
+							topDue = setTimeout(function () {
+								var top = topOf();
+								if (t.bIsDestroyed || top === null || top === t.__fitTop) { return; }
+								t.__fitTop = top;
+								t.__fitFrom = null;  // a new room, not a swing back
+								fit(t);
+							}, 60);
+						});
+						t.__fitTopRo.observe(sc.firstElementChild);
+					}
 				}
 			} });
 

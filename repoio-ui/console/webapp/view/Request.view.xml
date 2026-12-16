@@ -29,12 +29,12 @@
 					<ObjectStatus text="{rq>/statusText}" state="{rq>/statusState}" icon="{rq>/statusIcon}"/>
 				</uxap:snappedContent>
 				<uxap:actions>
-					<Button text="{i18n>rq.approve}" type="Emphasized" icon="sap-icon://accept" visible="{rq>/can/approve}" enabled="{= !${rq>/sod} }" press=".onApprove"/>
-					<Button text="{i18n>rq.sendBack}" icon="sap-icon://undo" visible="{rq>/can/approve}" enabled="{= !${rq>/sod} }" press=".onSendBack"/>
-					<Button text="{i18n>rq.delegate}" icon="sap-icon://forward" visible="{rq>/can/delegate}" press=".onDelegate"/>
-					<Button text="{i18n>rq.reject}" type="Reject" icon="sap-icon://decline" visible="{rq>/can/approve}" enabled="{= !${rq>/sod} }" press=".onReject"/>
-					<Button text="{i18n>rq.resubmit}" type="Emphasized" icon="sap-icon://redo" visible="{rq>/can/resubmit}" press=".onResubmit"/>
-					<Button text="{i18n>rq.withdraw}" type="Transparent" visible="{rq>/can/withdraw}" press=".onWithdraw"/>
+					<Button text="{i18n>rq.approve}" type="Emphasized" icon="sap-icon://accept" visible="{= !!${rq>/can/approve} }" enabled="{= !${rq>/sod} }" press=".onApprove"/>
+					<Button text="{i18n>rq.sendBack}" icon="sap-icon://undo" visible="{= !!${rq>/can/approve} }" enabled="{= !${rq>/sod} }" press=".onSendBack"/>
+					<Button text="{i18n>rq.delegate}" icon="sap-icon://forward" visible="{= !!${rq>/can/delegate} }" press=".onDelegate"/>
+					<Button text="{i18n>rq.reject}" type="Reject" icon="sap-icon://decline" visible="{= !!${rq>/can/approve} }" enabled="{= !${rq>/sod} }" press=".onReject"/>
+					<Button text="{i18n>rq.resubmit}" type="Emphasized" icon="sap-icon://redo" visible="{= !!${rq>/can/resubmit} }" press=".onResubmit"/>
+					<Button text="{i18n>rq.withdraw}" type="Transparent" visible="{= !!${rq>/can/withdraw} }" press=".onWithdraw"/>
 					<Button text="{i18n>rq.openRecord}" type="Transparent" icon="sap-icon://badge" visible="{= !!${rq>/record} }" press=".onRecord"/>
 				</uxap:actions>
 				<uxap:navigationActions>
@@ -45,7 +45,7 @@
 
 		<uxap:headerContent>
 			<VBox renderType="Bare">
-				<MessageStrip visible="{rq>/sod}" text="{i18n>rq.sod}" type="Warning" showIcon="true" customIcon="sap-icon://locked" class="repoioRqStrip"/>
+				<MessageStrip visible="{= !!${rq>/sod} }" text="{i18n>rq.sod}" type="Warning" showIcon="true" customIcon="sap-icon://locked" class="repoioRqStrip"/>
 				<MessageStrip visible="{= !!${rq>/banner} }" text="{rq>/banner}" type="{rq>/bannerType}" showIcon="true" class="repoioRqStrip"/>
 				<FlexBox wrap="Wrap" alignItems="Start" renderType="Bare" class="repoioRqFacets">
 					<VBox renderType="Bare" class="repoioRqFacet">
@@ -53,7 +53,7 @@
 						<HBox alignItems="Center" renderType="Bare" visible="{= !!${rq>/holder} }" class="repoioPersonLine">
 							<rc:PersonLink name="{rq>/holder}" showName="true"/>
 						</HBox>
-						<Text text="{rq>/holderText}" visible="{= !${rq>/holder} }"/>
+						<Text text="{rq>/holderText}" visible="{= !!(!${rq>/holder}) }"/>
 						<Text text="{rq>/holderSub}" class="repoioUmMuted" visible="{= !!${rq>/holderSub} }"/>
 					</VBox>
 					<VBox renderType="Bare" class="repoioRqFacet">
@@ -92,7 +92,7 @@
 								<rc:ProcessFlow lanes="{rq>/pfLanes}" nodes="{rq>/pfNodes}"/>
 							</ScrollContainer>
 							<!-- What the approver decides on, without leaving the progress -->
-							<VBox renderType="Bare" class="repoioRqSum" visible="{= ${rq>/summary}.length > 0 }">
+							<VBox renderType="Bare" class="repoioRqSum" visible="{= !!(${rq>/summary}.length > 0) }">
 								<Title text="{rq>/summaryTitle}" level="H4"/>
 								<FlexBox wrap="Wrap" renderType="Bare" items="{rq>/summary}" class="repoioRqSumList">
 									<VBox renderType="Bare" class="repoioRqSumItem">
@@ -101,7 +101,7 @@
 											<Text text="{rq>from}" visible="{= !!${rq>from} }" class="repoioRqSumFrom"/>
 											<core:Icon src="sap-icon://arrow-right" visible="{= !!${rq>from} }" class="repoioRqSumArrow"/>
 											<Text text="{rq>to}" class="repoioRqSumTo"/>
-											<ObjectStatus text="{i18n>rq.sum.added}" state="Information" visible="{rq>added}" class="sapUiTinyMarginBegin"/>
+											<ObjectStatus text="{i18n>rq.sum.added}" state="Information" visible="{= !!${rq>added} }" class="sapUiTinyMarginBegin"/>
 										</HBox>
 									</VBox>
 								</FlexBox>
@@ -120,7 +120,7 @@
 							<Table items="{rq>/values}" fixedLayout="false" class="repoioDenseTable repoioRqValues" popinLayout="GridSmall">
 								<columns>
 									<Column width="30%"><Text text="{i18n>rq.c.field}"/></Column>
-									<Column visible="{rq>/isChange}" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>rq.c.current}"/></Column>
+									<Column visible="{= !!${rq>/isChange} }" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>rq.c.current}"/></Column>
 									<Column><Text text="{rq>/newCol}"/></Column>
 								</columns>
 								<items>
@@ -139,13 +139,13 @@
 				</uxap:subSections>
 			</uxap:ObjectPageSection>
 
-			<uxap:ObjectPageSection title="{i18n>rf.dup.title}" titleUppercase="false" visible="{rq>/dupOn}">
+			<uxap:ObjectPageSection title="{i18n>rf.dup.title}" titleUppercase="false" visible="{= !!${rq>/dupOn} }">
 				<uxap:subSections>
 					<uxap:ObjectPageSubSection title="{i18n>rf.dup.title}" titleUppercase="false">
 						<VBox renderType="Bare" class="repoioRqDup">
 							<ObjectStatus text="{rq>/dupText}" state="{rq>/dupState}" icon="{rq>/dupIcon}"/>
 							<Text text="{rq>/dupNote}" visible="{= !!${rq>/dupNote} }" class="repoioRqQuote"/>
-							<List items="{rq>/dupItems}" showSeparators="Inner" visible="{= ${rq>/dupItems}.length > 0 }" class="sapUiTinyMarginTop">
+							<List items="{rq>/dupItems}" showSeparators="Inner" visible="{= !!(${rq>/dupItems}.length > 0) }" class="sapUiTinyMarginTop">
 								<StandardListItem title="{rq>name}" description="{rq>id}" info="{rq>why}" infoState="Warning" icon="sap-icon://duplicate"/>
 							</List>
 						</VBox>
@@ -153,20 +153,20 @@
 				</uxap:subSections>
 			</uxap:ObjectPageSection>
 
-			<uxap:ObjectPageSection title="{i18n>rq.s.wb}" titleUppercase="false" visible="{rq>/wbOn}">
+			<uxap:ObjectPageSection title="{i18n>rq.s.wb}" titleUppercase="false" visible="{= !!${rq>/wbOn} }">
 				<uxap:subSections>
 					<uxap:ObjectPageSubSection title="{rq>/wbTitle}" titleUppercase="false">
 						<VBox renderType="Bare" class="repoioRqWb">
 							<ObjectStatus text="{rq>/wbText}" state="{rq>/wbState}" icon="{rq>/wbIcon}"/>
 							<Text text="{rq>/wbSub}" class="repoioUmMuted" visible="{= !!${rq>/wbSub} }"/>
 							<!-- Business error from the target system: not retried (ADR-0021 §3) -->
-							<MessageStrip visible="{= ${rq>/status} === 'failed' }" text="{rq>/wbMessage}" type="Error" showIcon="true" class="repoioRqStrip"/>
+							<MessageStrip visible="{= !!(${rq>/status} === 'failed') }" text="{rq>/wbMessage}" type="Error" showIcon="true" class="repoioRqStrip"/>
 							<!-- Temporary outage: waits and resumes on a green health check -->
-							<MessageStrip visible="{= ${rq>/status} === 'waiting' }" text="{rq>/wbMessage}" type="Warning" showIcon="true" class="repoioRqStrip">
+							<MessageStrip visible="{= !!(${rq>/status} === 'waiting') }" text="{rq>/wbMessage}" type="Warning" showIcon="true" class="repoioRqStrip">
 								<link><Link text="{i18n>rq.wb.connection}" press=".onConnections"/></link>
 							</MessageStrip>
 							<!-- Conflict: three values per field, nothing written until someone decides (ADR-0021 §4) -->
-							<VBox renderType="Bare" visible="{= ${rq>/status} === 'conflict' }">
+							<VBox renderType="Bare" visible="{= !!(${rq>/status} === 'conflict') }">
 								<MessageStrip text="{rq>/wbMessage}" type="Error" showIcon="true" class="repoioRqStrip"/>
 								<Table items="{rq>/conflict}" fixedLayout="false" class="repoioDenseTable repoioRqConflict" popinLayout="GridSmall">
 									<columns>
@@ -185,12 +185,12 @@
 									</items>
 								</Table>
 							</VBox>
-							<HBox renderType="Bare" wrap="Wrap" visible="{rq>/can/conflict}" class="repoioRqWbActions">
+							<HBox renderType="Bare" wrap="Wrap" visible="{= !!${rq>/can/conflict} }" class="repoioRqWbActions">
 								<Button text="{i18n>rq.wb.write}" type="Emphasized" press=".onConflict"><customData><core:CustomData key="choice" value="write"/></customData></Button>
 								<Button text="{rq>/keepText}" press=".onConflict"><customData><core:CustomData key="choice" value="keep"/></customData></Button>
 								<Button text="{i18n>rq.sendBack}" type="Transparent" press=".onConflict"><customData><core:CustomData key="choice" value="back"/></customData></Button>
 							</HBox>
-							<HBox renderType="Bare" wrap="Wrap" visible="{rq>/can/failed}" class="repoioRqWbActions">
+							<HBox renderType="Bare" wrap="Wrap" visible="{= !!${rq>/can/failed} }" class="repoioRqWbActions">
 								<Button text="{i18n>rq.wb.retry}" type="Emphasized" press=".onFailed"><customData><core:CustomData key="choice" value="retry"/></customData></Button>
 								<Button text="{i18n>rq.wb.cancel}" press=".onFailed"><customData><core:CustomData key="choice" value="cancel"/></customData></Button>
 							</HBox>
@@ -233,8 +233,8 @@
 										<core:Icon src="{rq>icon}" class="repoioRqEvIcon"/>
 										<VBox renderType="Bare" class="repoioRqEvBody">
 											<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
-												<rc:PersonLink name="{rq>who}" showName="true" visible="{= ${rq>who} !== 'system' }"/>
-												<Text text="{i18n>rq.system}" visible="{= ${rq>who} === 'system' }" class="repoioRqSys"/>
+												<rc:PersonLink name="{rq>who}" showName="true" visible="{= !!(${rq>who} !== 'system') }"/>
+												<Text text="{i18n>rq.system}" visible="{= !!(${rq>who} === 'system') }" class="repoioRqSys"/>
 												<Text text="{rq>text}" class="sapUiTinyMarginBegin"/>
 											</HBox>
 											<Text text="{rq>note}" visible="{= !!${rq>note} }" class="repoioRqQuote"/>

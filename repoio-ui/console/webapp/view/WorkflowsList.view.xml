@@ -42,7 +42,7 @@
 		</VBox>
 
 		<!-- Suggested -->
-		<VBox renderType="Bare" class="repoioHubSection" visible="{= ${view>/wl/suggested}.length > 0 }">
+		<VBox renderType="Bare" class="repoioHubSection" visible="{= !!(${view>/wl/suggested}.length > 0) }">
 			<Title text="{i18n>hub.suggested}" level="H2" titleStyle="H5" class="repoioHubSecTitle"/>
 			<HBox renderType="Bare" class="repoioHubCards" items="{path: 'view>/wl/suggested', templateShareable: false}">
 				<VBox renderType="Bare" class="repoioHubTile">

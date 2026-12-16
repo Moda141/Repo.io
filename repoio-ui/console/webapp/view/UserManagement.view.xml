@@ -38,8 +38,8 @@
 							</VBox>
 						</HBox>
 						<!-- Fixed explanation: a hint line, not a MessageStrip (strips are for messages that change) -->
-				<HBox alignItems="Center" renderType="Bare" class="repoioHintLine" visible="{= !${view>/um/u/assignable} }"><core:Icon src="sap-icon://hint" decorative="true"/><Text text="{i18n>um.unit.noRoles}"/></HBox>
-						<VBox visible="{view>/um/u/assignable}" renderType="Bare">
+				<HBox alignItems="Center" renderType="Bare" class="repoioHintLine" visible="{= !!(!${view>/um/u/assignable}) }"><core:Icon src="sap-icon://hint" decorative="true"/><Text text="{i18n>um.unit.noRoles}"/></HBox>
+						<VBox visible="{= !!${view>/um/u/assignable} }" renderType="Bare">
 							<HBox alignItems="Center" renderType="Bare" class="repoioUmRolesHead">
 								<Text text="{view>/um/u/rolesTitle}" class="repoioUmLabel"/>
 								<Button text="{i18n>um.unit.addRole}" icon="sap-icon://add" type="Transparent" press=".onUnitAddRole"/>
@@ -49,15 +49,15 @@
 									<customData><core:CustomData key="inh" value="{= ${view>own} ? 'no' : 'yes' }" writeToDom="true"/></customData>
 									<core:Icon src="{view>icon}" class="repoioUmChipIcon"/>
 									<Link text="{view>text}" press=".onRoleLink" tooltip="{view>tip}"/>
-									<Text text="{view>fromText}" visible="{= !${view>own} }" class="repoioUmChipFrom"/>
-									<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>um.unit.removeRole}" press=".onUnitRemoveRole" visible="{view>own}" class="repoioUmChipX"/>
+									<Text text="{view>fromText}" visible="{= !!(!${view>own}) }" class="repoioUmChipFrom"/>
+									<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>um.unit.removeRole}" press=".onUnitRemoveRole" visible="{= !!${view>own} }" class="repoioUmChipX"/>
 								</HBox>
 							</HBox>
-							<Text text="{i18n>um.unit.none}" visible="{= ${view>/um/u/roles}.length === 0 }" class="repoioUmMuted"/>
+							<Text text="{i18n>um.unit.none}" visible="{= !!(${view>/um/u/roles}.length === 0) }" class="repoioUmMuted"/>
 						</VBox>
 					</VBox>
 
-					<MessageStrip text="{view>/um/flagText}" type="Warning" showIcon="true" visible="{= ${view>/um/flagged} > 0 }" class="repoioUmStrip">
+					<MessageStrip text="{view>/um/flagText}" type="Warning" showIcon="true" visible="{= !!(${view>/um/flagged} > 0) }" class="repoioUmStrip">
 						<link><Link text="{i18n>um.flag.show}" press=".onShowFlagged"/></link>
 					</MessageStrip>
 
@@ -117,13 +117,13 @@
 										</t:Column>
 										<t:Column width="6.5rem" hAlign="Center"><Label text="{i18n>um.col.user}" wrapping="false"/>
 											<t:template><HBox justifyContent="Center">
-												<Link text="{i18n>um.user.open}" press=".onOpenEmpUser" visible="{view>hasUser}"/>
-												<Text text="—" visible="{= !${view>hasUser} }" class="repoioUmMuted"/>
+												<Link text="{i18n>um.user.open}" press=".onOpenEmpUser" visible="{= !!${view>hasUser} }"/>
+												<Text text="—" visible="{= !!(!${view>hasUser}) }" class="repoioUmMuted"/>
 											</HBox></t:template>
 										</t:Column>
 										<t:Column width="5.5rem" hAlign="End"><Label text="{i18n>api.col.actions}" wrapping="false" class="sapUiInvisibleText"/>
 											<t:template><HBox justifyContent="End">
-												<Button icon="sap-icon://merge" type="Transparent" tooltip="{i18n>um.rs.btn}" press=".onResolve" visible="{view>flagged}"/>
+												<Button icon="sap-icon://merge" type="Transparent" tooltip="{i18n>um.rs.btn}" press=".onResolve" visible="{= !!${view>flagged} }"/>
 												<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>um.edit.btn}" press=".onEditEmp" visible="false"/>
 											</HBox></t:template>
 										</t:Column>
@@ -179,7 +179,7 @@
 										<t:Column width="8rem"><Label text="{i18n>um.col.roles}" wrapping="false"/>
 											<t:template><HBox alignItems="Center" renderType="Bare">
 												<Text text="{view>rolesText}" tooltip="{view>rolesTip}"/>
-												<core:Icon src="sap-icon://warning2" visible="{view>conflict}" tooltip="{view>conflictTip}" color="#e9730c" class="repoioUmSodIcon"/>
+												<core:Icon src="sap-icon://warning2" visible="{= !!${view>conflict} }" tooltip="{view>conflictTip}" color="#e9730c" class="repoioUmSodIcon"/>
 											</HBox></t:template>
 										</t:Column>
 										<t:Column width="8rem"><Label text="{i18n>um.col.valid}" wrapping="false"/>

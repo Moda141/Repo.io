@@ -10,10 +10,10 @@
 				<f:title>
 					<f:DynamicPageTitle>
 						<f:heading><HBox alignItems="Center" renderType="Bare"><Title text="{i18n>nav.matchDetection}" level="H1"/><MenuButton id="mdViews" type="Transparent" class="repoioGrVariant"/></HBox></f:heading>
-						<f:expandedContent><Text text="{view>/md/summary}" visible="{= ${view>/md/layout} === 'OneColumn' }"/></f:expandedContent>
-						<f:snappedContent><Text text="{view>/md/summary}" visible="{= ${view>/md/layout} === 'OneColumn' }"/></f:snappedContent>
+						<f:expandedContent><Text text="{view>/md/summary}" visible="{= !!(${view>/md/layout} === 'OneColumn') }"/></f:expandedContent>
+						<f:snappedContent><Text text="{view>/md/summary}" visible="{= !!(${view>/md/layout} === 'OneColumn') }"/></f:snappedContent>
 						<f:actions>
-							<Button text="{view>/md/clearText}" type="Transparent" visible="{= ${view>/md/active} > 0 }" press=".onClear"/>
+							<Button text="{view>/md/clearText}" type="Transparent" visible="{= !!(${view>/md/active} > 0) }" press=".onClear"/>
 							<SegmentedButton selectedKey="{view>/md/filterMode}">
 								<items>
 									<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
@@ -27,7 +27,7 @@
 				<f:header>
 					<f:DynamicPageHeader pinnable="true">
 						<VBox renderType="Bare">
-							<HBox class="repoioAlpVisual" visible="{= ${view>/md/filterMode} === 'visual' &amp;&amp; ${view>/md/layout} === 'OneColumn' }" renderType="Bare">
+							<HBox class="repoioAlpVisual" visible="{= !!(${view>/md/filterMode} === 'visual' &amp;&amp; ${view>/md/layout} === 'OneColumn') }" renderType="Bare">
 								<VBox class="repoioAlpVf" renderType="Bare">
 									<Title text="{view>/md/vf/seg}" level="H4" titleStyle="H6" wrapping="false"/>
 									<rc:EChart id="vfMdSeg" height="7.5rem" select=".onVfSelect">
@@ -47,7 +47,7 @@
 									</rc:EChart>
 								</VBox>
 							</HBox>
-							<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters repoioMdFilters" visible="{= ${view>/md/filterMode} === 'compact' || ${view>/md/layout} !== 'OneColumn' }">
+							<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters repoioMdFilters" visible="{= !!(${view>/md/filterMode} === 'compact' || ${view>/md/layout} !== 'OneColumn') }">
 								<VBox class="repoioGrFilter">
 									<Label text="{i18n>gr.f.seg}" labelFor="mdSeg"/>
 									<MultiComboBox id="mdSeg" selectedKeys="{view>/md/f/seg}" items="{view>/md/segs}" width="100%" selectionFinish=".onFilter">
@@ -94,7 +94,7 @@
 							</items>
 						</IconTabHeader>
 						<!-- Clusters (ADR-0013 §4): conflicting components of the pair graph, where simple joining would chain records -->
-						<VBox renderType="Bare" visible="{= ${view>/md/tab} === 'clusters' }" class="repoioClList">
+						<VBox renderType="Bare" visible="{= !!(${view>/md/tab} === 'clusters') }" class="repoioClList">
 							<MessageStrip text="{i18n>opt.cl.intro}" type="Information" showIcon="true"/>
 							<List items="{path: 'view>/md/cl', templateShareable: false}" noDataText="{i18n>opt.cl.none}" class="repoioClItems">
 								<CustomListItem type="Navigation" press=".onCluster" highlight="{= ${view>done} ? 'Success' : 'Warning' }">
@@ -114,22 +114,22 @@
 							</List>
 						</VBox>
 						<!-- A grid table (sap.ui.table): only the rows on screen are drawn, whatever the page size -->
-						<t:Table id="mdTable" rows="{view>/md/rows}" visible="{= ${view>/md/tab} !== 'clusters' }"
+						<t:Table id="mdTable" rows="{view>/md/rows}" visible="{= !!(${view>/md/tab} !== 'clusters') }"
 							selectionMode="{= ${view>/md/tab} === 'pairs' ? 'MultiToggle' : 'None' }" rowSelectionChange=".onSelectRows" cellClick=".onCellClick"
 							enableColumnReordering="false" rowActionCount="1" class="repoioGrid" ariaLabelledBy="mdTitle">
 							<t:noData><IllustratedMessage illustrationType="sapIllus-NoEntries" illustrationSize="Spot" enableDefaultTitleAndDescription="false" title="{view>/md/noData}"/></t:noData>
 							<t:extension>
 								<OverflowToolbar style="Clear">
-									<Title id="mdTitle" text="{view>/md/listTitle}" level="H2" visible="{= ${view>/md/layout} === 'OneColumn' }"/>
+									<Title id="mdTitle" text="{view>/md/listTitle}" level="H2" visible="{= !!(${view>/md/layout} === 'OneColumn') }"/>
 									<ToolbarSpacer/>
 									<SearchField value="{view>/md/f/q}" liveChange=".onSearch" search=".onSearch" placeholder="{i18n>md.search}" width="14rem">
 										<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
 									</SearchField>
-									<Button text="{i18n>md.a.selectEligible}" type="Transparent" visible="{= ${view>/md/tab} === 'pairs' }" press=".onSelectEligible"/>
-									<Button text="{view>/md/batchText}" type="Emphasized" visible="{= ${view>/md/tab} === 'pairs' }" enabled="{view>/md/batchOk}"
+									<Button text="{i18n>md.a.selectEligible}" type="Transparent" visible="{= !!(${view>/md/tab} === 'pairs') }" press=".onSelectEligible"/>
+									<Button text="{view>/md/batchText}" type="Emphasized" visible="{= !!(${view>/md/tab} === 'pairs') }" enabled="{view>/md/batchOk}"
 										tooltip="{view>/md/batchWhy}" press=".onBatch"/>
-									<Button text="{i18n>md.a.assignMe}" type="Transparent" visible="{= ${view>/md/tab} === 'pairs' }" enabled="{= ${view>/md/selCount} > 0 }" press=".onAssignMe"/>
-									<Button text="{i18n>opt.as.btn}" icon="sap-icon://simulate" type="Transparent" visible="{= ${view>/md/tab} === 'pairs' || ${view>/md/tab} === 'requests' }"
+									<Button text="{i18n>md.a.assignMe}" type="Transparent" visible="{= !!(${view>/md/tab} === 'pairs') }" enabled="{= ${view>/md/selCount} > 0 }" press=".onAssignMe"/>
+									<Button text="{i18n>opt.as.btn}" icon="sap-icon://simulate" type="Transparent" visible="{= !!(${view>/md/tab} === 'pairs' || ${view>/md/tab} === 'requests') }"
 										tooltip="{i18n>opt.as.btnTip}" press=".onAutoAssign"/>
 								</OverflowToolbar>
 							</t:extension>
@@ -140,11 +140,11 @@
 								<t:Column minWidth="160"><Label text="{i18n>md.c.records}" wrapping="false"/>
 									<t:template><VBox renderType="Bare">
 										<Text text="{view>title}" class="repoioGrName" wrapping="false"/>
-										<Text text="{view>sub}" class="repoioUmMuted repoioMono" textDirection="LTR" wrapping="false" visible="{= ${view>/md/layout} === 'OneColumn' }"/>
-										<Text text="{view>short}" class="repoioUmMuted" wrapping="false" visible="{= ${view>/md/layout} !== 'OneColumn' }"/>
+										<Text text="{view>sub}" class="repoioUmMuted repoioMono" textDirection="LTR" wrapping="false" visible="{= !!(${view>/md/layout} === 'OneColumn') }"/>
+										<Text text="{view>short}" class="repoioUmMuted" wrapping="false" visible="{= !!(${view>/md/layout} !== 'OneColumn') }"/>
 									</VBox></t:template>
 								</t:Column>
-								<t:Column width="14rem" visible="{= ${view>/md/layout} === 'OneColumn' }"><Label text="{view>/md/col2}" wrapping="false"/>
+								<t:Column width="14rem" visible="{= !!(${view>/md/layout} === 'OneColumn') }"><Label text="{view>/md/col2}" wrapping="false"/>
 									<t:template><VBox renderType="Bare">
 										<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine">
 											<Text text="{view>c2}" wrapping="false"/>
@@ -160,7 +160,7 @@
 								<t:Column width="6rem" hAlign="End"><Label text="{i18n>md.c.prob}" wrapping="false"/>
 									<t:template><ObjectNumber number="{view>probText}" state="{view>probState}" textDirection="LTR"/></t:template>
 								</t:Column>
-								<t:Column width="14rem" visible="{= ${view>/md/layout} === 'OneColumn' }"><Label text="{view>/md/col4}" wrapping="false"/>
+								<t:Column width="14rem" visible="{= !!(${view>/md/layout} === 'OneColumn') }"><Label text="{view>/md/col4}" wrapping="false"/>
 									<t:template><VBox renderType="Bare">
 										<Text text="{view>c4}" wrapping="false"/>
 										<HBox items="{path: 'view>flags', templateShareable: false}" renderType="Bare" class="repoioMdFlags">
@@ -168,7 +168,7 @@
 										</HBox>
 									</VBox></t:template>
 								</t:Column>
-								<t:Column width="11rem" visible="{= ${view>/md/layout} === 'OneColumn' }"><Label text="{view>/md/col5}" wrapping="false"/>
+								<t:Column width="11rem" visible="{= !!(${view>/md/layout} === 'OneColumn') }"><Label text="{view>/md/col5}" wrapping="false"/>
 									<t:template><VBox renderType="Bare">
 										<ObjectStatus text="{view>c5}" state="{view>c5State}" icon="{view>c5Icon}"/>
 										<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine">
@@ -179,8 +179,8 @@
 								</t:Column>
 							</t:columns>
 						</t:Table>
-						<rc:Pager visible="{= ${view>/md/tab} === 'pairs' }" total="{view>/md/pcount}" page="{view>/md/page}" pageSize="{view>/md/size}" change=".onPage"/>
-						<Text text="{i18n>md.keys}" class="repoioUmMuted repoioMrFoot" visible="{= ${view>/md/tab} !== 'clusters' }"/>
+						<rc:Pager visible="{= !!(${view>/md/tab} === 'pairs') }" total="{view>/md/pcount}" page="{view>/md/page}" pageSize="{view>/md/size}" change=".onPage"/>
+						<Text text="{i18n>md.keys}" class="repoioUmMuted repoioMrFoot" visible="{= !!(${view>/md/tab} !== 'clusters') }"/>
 					</VBox>
 				</f:content>
 			</f:DynamicPage>
@@ -253,7 +253,7 @@
 						</Table>
 
 						<!-- the members of a group (three or more records that match each other) -->
-						<Table items="{view>/md/it/members}" visible="{= ${view>/md/it/members}.length > 0 }" fixedLayout="false" class="repoioDenseTable repoioMdCmp">
+						<Table items="{view>/md/it/members}" visible="{= !!(${view>/md/it/members}.length > 0) }" fixedLayout="false" class="repoioDenseTable repoioMdCmp">
 							<headerToolbar>
 								<OverflowToolbar style="Clear">
 									<Title text="{i18n>md.s.cluster}" level="H3"/>
@@ -286,7 +286,7 @@
 						</VBox>
 
 						<!-- the golden record after the merge, by the survivorship rules -->
-						<Table items="{view>/md/it/merged}" visible="{= ${view>/md/it/canMerge} === true }" fixedLayout="false" popinLayout="GridSmall" class="repoioDenseTable repoioMdCmp">
+						<Table items="{view>/md/it/merged}" visible="{= !!(${view>/md/it/canMerge} === true) }" fixedLayout="false" popinLayout="GridSmall" class="repoioDenseTable repoioMdCmp">
 							<headerToolbar>
 								<OverflowToolbar style="Clear">
 									<Title text="{i18n>md.s.merged}" level="H3"/>
@@ -327,20 +327,20 @@
 				</f:content>
 				<f:footer>
 					<OverflowToolbar>
-						<Text text="{view>/md/it/footNote}" class="repoioUmMuted" wrapping="false" visible="{= ${view>/md/layout} === 'MidColumnFullScreen' }">
+						<Text text="{view>/md/it/footNote}" class="repoioUmMuted" wrapping="false" visible="{= !!(${view>/md/layout} === 'MidColumnFullScreen') }">
 							<layoutData><OverflowToolbarLayoutData shrinkable="true" priority="Low"/></layoutData>
 						</Text>
 						<ToolbarSpacer/>
-						<Button text="{i18n>md.a.defer}" press=".onDefer" visible="{= ${view>/md/it/actions} === 'pair' }"/>
-						<Button text="{i18n>md.a.distinct}" press=".onDistinct" visible="{= ${view>/md/it/actions} === 'pair' }"/>
-						<Button text="{view>/md/it/mergeText}" type="Emphasized" press=".onMerge" visible="{= ${view>/md/it/actions} === 'pair' }"/>
-						<Button text="{i18n>md.a.reject}" press=".onRejectRequest" visible="{= ${view>/md/it/actions} === 'request' }"/>
-						<Button text="{view>/md/it/releaseText}" type="Emphasized" press=".onRelease" visible="{= ${view>/md/it/actions} === 'request' }"
+						<Button text="{i18n>md.a.defer}" press=".onDefer" visible="{= !!(${view>/md/it/actions} === 'pair') }"/>
+						<Button text="{i18n>md.a.distinct}" press=".onDistinct" visible="{= !!(${view>/md/it/actions} === 'pair') }"/>
+						<Button text="{view>/md/it/mergeText}" type="Emphasized" press=".onMerge" visible="{= !!(${view>/md/it/actions} === 'pair') }"/>
+						<Button text="{i18n>md.a.reject}" press=".onRejectRequest" visible="{= !!(${view>/md/it/actions} === 'request') }"/>
+						<Button text="{view>/md/it/releaseText}" type="Emphasized" press=".onRelease" visible="{= !!(${view>/md/it/actions} === 'request') }"
 							enabled="{view>/md/it/canRelease}" tooltip="{view>/md/it/releaseWhy}"/>
-						<Button text="{i18n>md.a.sendBack}" press=".onSendBack" visible="{= ${view>/md/it/actions} === 'second' }" enabled="{view>/md/it/canSecond}"/>
-						<Button text="{i18n>md.a.approve}" type="Emphasized" press=".onApproveSecond" visible="{= ${view>/md/it/actions} === 'second' }"
+						<Button text="{i18n>md.a.sendBack}" press=".onSendBack" visible="{= !!(${view>/md/it/actions} === 'second') }" enabled="{view>/md/it/canSecond}"/>
+						<Button text="{i18n>md.a.approve}" type="Emphasized" press=".onApproveSecond" visible="{= !!(${view>/md/it/actions} === 'second') }"
 							enabled="{view>/md/it/canSecond}" tooltip="{view>/md/it/secondWhy}"/>
-						<Button text="{i18n>md.a.unmerge}" press=".onUnmerge" visible="{= ${view>/md/it/actions} === 'decidedMerge' }"/>
+						<Button text="{i18n>md.a.unmerge}" press=".onUnmerge" visible="{= !!(${view>/md/it/actions} === 'decidedMerge') }"/>
 					</OverflowToolbar>
 				</f:footer>
 			</f:DynamicPage>

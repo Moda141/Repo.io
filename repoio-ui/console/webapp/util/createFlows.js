@@ -202,8 +202,8 @@ var v = m.getData(), ok = [vs(m, "name", !!v.name.trim()), vs(m, "code", /^[A-Z]
 						new Select({ selectedKey: "{d>/load}", width: "100%", items: [
 							new Item({ key: "initialDelta", text: T("cds.load.initialDelta") }), new Item({ key: "initial", text: T("cds.load.initial") })] })
 					] }),
-					new MessageStrip({ text: T("cds.paused"), type: "Warning", showIcon: true, visible: "{d>/paused}" }).addStyleClass("sapUiSmallMarginBeginEnd sapUiTinyMarginBottom"),
-					new MessageStrip({ text: T("cds.noCatalog"), type: "Information", showIcon: true, visible: "{d>/noCatalog}" }).addStyleClass("sapUiSmallMarginBeginEnd sapUiTinyMarginBottom"),
+					new MessageStrip({ text: T("cds.paused"), type: "Warning", showIcon: true, visible: "{= !!${d>/paused} }" }).addStyleClass("sapUiSmallMarginBeginEnd sapUiTinyMarginBottom"),
+					new MessageStrip({ text: T("cds.noCatalog"), type: "Information", showIcon: true, visible: "{= !!${d>/noCatalog} }" }).addStyleClass("sapUiSmallMarginBeginEnd sapUiTinyMarginBottom"),
 					new Label({ text: T("cds.objects"), required: true, visible: "{= !${d>/noCatalog} }" }).addStyleClass("sapUiSmallMarginBeginEnd"),
 					oList,
 					new MessageStrip({ text: T("cds.note"), type: "Information", showIcon: true }).addStyleClass("sapUiSmallMargin")

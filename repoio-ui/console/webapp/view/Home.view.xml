@@ -44,7 +44,7 @@
 									</HBox>
 									<Text text="{i18n>home.hero.text}" class="sapUiSmallMarginTop repoioWcText"/>
 									<Button text="{i18n>home.hero.more}" type="Emphasized" press=".onLearnMore" class="sapUiSmallMarginTop sapUiMediumMarginBottom"/>
-									<VBox visible="{= ${view>/home/stepsLeft} > 0 }">
+									<VBox visible="{= !!(${view>/home/stepsLeft} > 0) }">
 <HBox alignItems="Center" class="sapUiSmallMarginBottom repoioStepHead">
 									<Label text="{i18n>home.wc.start}" design="Bold"/>
 									<ObjectStatus text="{view>/home/stepsText}" state="{= ${view>/home/stepsLeft} ? 'Information' : 'Success' }" class="sapUiSmallMarginBegin"/>
@@ -52,7 +52,7 @@
 								<VBox items="{home>/steps}">
 									<HBox alignItems="Center" class="repoioStep">
 										<customData><core:CustomData key="done" value="{= ${home>done} ? 'yes' : 'no' }" writeToDom="true"/></customData>
-										<Text text="{home>n}" class="repoioStepNo" visible="{= !${home>done} }"/>
+										<Text text="{home>n}" class="repoioStepNo" visible="{= !!(!${home>done}) }"/>
 										<core:Icon src="sap-icon://accept" class="repoioStepCheck" visible="{= !!${home>done} }" tooltip="{i18n>home.wc.done}"/>
 										<VBox>
 											<Link text="{path: 'home>key', formatter: '.stepText'}" press=".onNavKey" app:key="{home>nav}" xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"/>

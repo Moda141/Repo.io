@@ -25,8 +25,8 @@
 				<uxap:snappedContent><GenericTag text="{view>/rp/healthText}" status="{view>/rp/healthState}" design="Full" class="repoioSitTag"/></uxap:snappedContent>
 				<uxap:actions>
 					<Button text="{i18n>rc.open}" type="Transparent" press=".onConnect" enabled="{view>/rp/deployed}"/>
-					<Button text="{i18n>rp.openGolden}" type="Transparent" visible="{view>/rp/hasGoldenList}" press=".onOpenGolden"/>
-					<Button text="{i18n>rp.openModel}" type="Transparent" visible="{view>/rp/hasModel}" press=".onOpenModel"/>
+					<Button text="{i18n>rp.openGolden}" type="Transparent" visible="{= !!${view>/rp/hasGoldenList} }" press=".onOpenGolden"/>
+					<Button text="{i18n>rp.openModel}" type="Transparent" visible="{= !!${view>/rp/hasModel} }" press=".onOpenModel"/>
 					<Button icon="sap-icon://action" type="Transparent" tooltip="{i18n>cat.copyLink}" press=".onCopyLink"/>
 				</uxap:actions>
 				<uxap:navigationActions>
@@ -85,17 +85,17 @@
 								<VBox items="{path: 'view>/rp/modelFacts', templateShareable: false}" renderType="Bare" class="repoioRpKv">
 									<HBox class="repoioRpKvRow" renderType="Bare">
 										<Label text="{view>label}" class="repoioRpKvLbl"/>
-										<Text text="{view>value}" textDirection="{view>dir}" visible="{= !${view>person} }"/>
+										<Text text="{view>value}" textDirection="{view>dir}" visible="{= !!(!${view>person}) }"/>
 										<rc:PersonLink name="{view>person}" showName="true" visible="{= !!${view>person} }"/>
 									</HBox>
 								</VBox>
 							</VBox>
 							<VBox class="repoioRpBlock" renderType="Bare">
 								<Title text="{i18n>repo.sub.matching}" level="H4" class="repoioGoSubTitle"/>
-								<MessageStrip text="{i18n>rp.noModel}" type="Information" showIcon="true" visible="{= !${view>/rp/hasModel} }">
+								<MessageStrip text="{i18n>rp.noModel}" type="Information" showIcon="true" visible="{= !!(!${view>/rp/hasModel}) }">
 									<link><Link text="{i18n>rp.createModel}" press=".onOpenModel"/></link>
 								</MessageStrip>
-								<VBox visible="{view>/rp/hasModel}" items="{path: 'view>/rp/matchFacts', templateShareable: false}" renderType="Bare" class="repoioRpKv">
+								<VBox visible="{= !!${view>/rp/hasModel} }" items="{path: 'view>/rp/matchFacts', templateShareable: false}" renderType="Bare" class="repoioRpKv">
 									<HBox class="repoioRpKvRow" renderType="Bare">
 										<Label text="{view>label}" class="repoioRpKvLbl"/>
 										<Text text="{view>value}" textDirection="{view>dir}"/>
@@ -127,7 +127,7 @@
 									<t:template><VBox renderType="Bare">
 																			<HBox alignItems="Center" renderType="Bare">
 																				<Text text="{view>label}" class="repoioGrName"/>
-																				<ObjectStatus text="{i18n>rp.derived}" state="Information" inverted="true" visible="{view>derived}" class="repoioTbChip"/>
+																				<ObjectStatus text="{i18n>rp.derived}" state="Information" inverted="true" visible="{= !!${view>derived} }" class="repoioTbChip"/>
 																			</HBox>
 																			<Text text="{view>col}" class="repoioMono repoioUmMuted" textDirection="LTR"/>
 																		</VBox></t:template>
@@ -179,9 +179,9 @@
 								</columns>
 								<ColumnListItem>
 									<HBox alignItems="Center" renderType="Bare">
-										<core:Icon src="{view>icon}" visible="{= ${view>kind} === 'team' }" class="sapUiTinyMarginEnd"/>
-										<rc:PersonLink name="{view>person}" showName="true" visible="{= ${view>kind} === 'user' }"/>
-										<VBox renderType="Bare" visible="{= ${view>kind} === 'team' }">
+										<core:Icon src="{view>icon}" visible="{= !!(${view>kind} === 'team') }" class="sapUiTinyMarginEnd"/>
+										<rc:PersonLink name="{view>person}" showName="true" visible="{= !!(${view>kind} === 'user') }"/>
+										<VBox renderType="Bare" visible="{= !!(${view>kind} === 'team') }">
 											<Text text="{view>name}" class="repoioGrName"/>
 											<Text text="{view>sub}" class="repoioUmMuted"/>
 										</VBox>
@@ -201,7 +201,7 @@
 					<uxap:ObjectPageSubSection title="{i18n>repo.sec.golden}" titleUppercase="false">
 						<VBox renderType="Bare">
 							<MessageStrip text="{i18n>rp.ratingNote}" type="Information" showIcon="true" showCloseButton="true" class="sapUiSmallMarginBottom"
-								visible="{view>/rp/deployed}"/>
+								visible="{= !!${view>/rp/deployed} }"/>
 							<t:Table rows="{view>/rp/golden}" selectionMode="MultiToggle" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{view>/rp/goldenEmpty}">
 								<t:rowMode><trm:Fixed rowCount="{= ${view>/rp/golden}.length ? Math.min(${view>/rp/golden}.length, 15) : 7 }" rowContentHeight="46"/></t:rowMode>
 								<t:extension>
@@ -255,8 +255,8 @@
 									<t:Column width="9rem">
 										<t:label><Label text="{i18n>domains.col.status}"/></t:label>
 										<t:template><HBox renderType="Bare">
-																					<GenericTag text="{view>stateText}" status="{view>state}" design="Full" visible="{= ${view>state} === 'Warning' || ${view>state} === 'Error' }" class="repoioSitTag"/>
-																					<ObjectStatus text="{view>stateText}" state="{view>state}" icon="{view>stateIcon}" visible="{= ${view>state} !== 'Warning' &amp;&amp; ${view>state} !== 'Error' }"/>
+																					<GenericTag text="{view>stateText}" status="{view>state}" design="Full" visible="{= !!(${view>state} === 'Warning' || ${view>state} === 'Error') }" class="repoioSitTag"/>
+																					<ObjectStatus text="{view>stateText}" state="{view>state}" icon="{view>stateIcon}" visible="{= !!(${view>state} !== 'Warning' &amp;&amp; ${view>state} !== 'Error') }"/>
 																				</HBox></t:template>
 									</t:Column>
 									<t:Column width="14rem" hAlign="End">
@@ -315,7 +315,7 @@
 								</t:Column>
 								<t:Column minWidth="120" hAlign="Center">
 									<t:label><Label text="{i18n>domains.col.quality}"/></t:label>
-									<t:template><HBox renderType="Bare"><Text text="—" visible="{= ${view>qNum} === '—' }"/><GenericTag visible="{= ${view>qNum} !== '—' }" text="{i18n>tag.dq}" status="{view>qualityState}" design="StatusIconHidden" class="repoioKpiTag"><value><ObjectNumber number="{view>qNum}" unit="%" state="{view>qualityState}" emphasized="false"/></value></GenericTag></HBox></t:template>
+									<t:template><HBox renderType="Bare"><Text text="—" visible="{= !!(${view>qNum} === '—') }"/><GenericTag visible="{= !!(${view>qNum} !== '—') }" text="{i18n>tag.dq}" status="{view>qualityState}" design="StatusIconHidden" class="repoioKpiTag"><value><ObjectNumber number="{view>qNum}" unit="%" state="{view>qualityState}" emphasized="false"/></value></GenericTag></HBox></t:template>
 								</t:Column>
 								<t:Column minWidth="120">
 									<t:label><Label text="{i18n>repo.contributes}"/></t:label>

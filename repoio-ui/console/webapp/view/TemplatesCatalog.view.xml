@@ -11,7 +11,7 @@
 				<f:expandedContent><Text text="{cat>/summary}"/></f:expandedContent>
 				<f:snappedContent><Text text="{cat>/summary}"/></f:snappedContent>
 				<f:actions>
-					<Button text="{cat>/clearText}" type="Transparent" visible="{= ${cat>/active} > 0 }" press=".onClear"/>
+					<Button text="{cat>/clearText}" type="Transparent" visible="{= !!(${cat>/active} > 0) }" press=".onClear"/>
 					<SegmentedButton selectedKey="{cat>/filterMode}">
 						<items>
 							<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
@@ -27,7 +27,7 @@
 			<f:DynamicPageHeader pinnable="true">
 				<VBox renderType="Bare">
 					<!-- Visual filters: each chart counts the templates the other filters leave; a click toggles a filter -->
-					<HBox class="repoioAlpVisual" visible="{= ${cat>/filterMode} === 'visual' }" renderType="Bare">
+					<HBox class="repoioAlpVisual" visible="{= !!(${cat>/filterMode} === 'visual') }" renderType="Bare">
 						<VBox class="repoioAlpVf" renderType="Bare">
 							<Title text="{i18n>tl.vf.domain}" level="H4" titleStyle="H6" wrapping="false"/>
 							<rc:EChart id="vfCatDomain" height="7.5rem" select=".onVfSelect">
@@ -53,7 +53,7 @@
 							</rc:EChart>
 						</VBox>
 					</HBox>
-					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= ${cat>/filterMode} === 'compact' }">
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= !!(${cat>/filterMode} === 'compact') }">
 						<VBox class="repoioGrFilter">
 							<Label text="{i18n>tl.vf.domain}" labelFor="catfDomain"/>
 							<MultiComboBox id="catfDomain" selectedKeys="{cat>/f/domains}" items="{cat>/opts/domains}" width="100%" selectionFinish=".onFilter">
@@ -140,9 +140,9 @@
 								<ObjectStatus text="{cat>text}" icon="{cat>icon}" state="{cat>state}" class="repoioTcChip"/>
 							</FlexBox>
 							<VBox renderType="Bare">
-								<Text text="{cat>flowText}" visible="{cat>ok}" class="repoioTcFlowText"/>
-								<ObjectStatus text="{i18n>cat.noWorkflow}" icon="sap-icon://message-warning" state="Warning" visible="{= !${cat>ok} }"/>
-								<Text text="{cat>gapText}" visible="{= !${cat>ok} }" class="repoioUmMuted repoioDqTh"/>
+								<Text text="{cat>flowText}" visible="{= !!${cat>ok} }" class="repoioTcFlowText"/>
+								<ObjectStatus text="{i18n>cat.noWorkflow}" icon="sap-icon://message-warning" state="Warning" visible="{= !!(!${cat>ok}) }"/>
+								<Text text="{cat>gapText}" visible="{= !!(!${cat>ok}) }" class="repoioUmMuted repoioDqTh"/>
 							</VBox>
 							<VBox renderType="Bare" alignItems="End">
 								<Text text="{cat>usedText}" textDirection="LTR"/>

@@ -25,7 +25,7 @@
 				<Text text="{i18n>ds.tb.tools}" class="repoioDsTbLbl"/>
 				<HBox>
 					<Button icon="sap-icon://validate" type="Transparent" tooltip="{i18n>ds.validate}" press=".onValidate"/>
-					<Button id="sfMsgBtn" icon="sap-icon://message-popup" text="{view>/sf/msgCount}" type="{view>/sf/msgType}" press=".onMessages" visible="{= ${view>/sf/msgs}.length > 0 }"/>
+					<Button id="sfMsgBtn" icon="sap-icon://message-popup" text="{view>/sf/msgCount}" type="{view>/sf/msgType}" press=".onMessages" visible="{= !!(${view>/sf/msgs}.length > 0) }"/>
 					<Button icon="sap-icon://inspection" type="Transparent" tooltip="{i18n>ds.monitor}" press=".onMonitor" enabled="{= !!${view>/sf/lastRun} }"/>
 				</HBox>
 			</VBox>
@@ -42,12 +42,12 @@
 					<VBox class="repoioDsCell" renderType="Bare">
 						<HBox alignItems="Center" class="repoioDsHeadRow">
 							<Link text="{view>/sf/connLine}" press=".onConn" visible="{= !!${view>/sf/f/conn} }" wrapping="false" class="repoioDsHeadTxt"/>
-							<Text text="{i18n>ds.noConn}" visible="{= !${view>/sf/f/conn} }" class="repoioDsMuted repoioDsHeadTxt"/>
+							<Text text="{i18n>ds.noConn}" visible="{= !!(!${view>/sf/f/conn}) }" class="repoioDsMuted repoioDsHeadTxt"/>
 							<Button icon="sap-icon://connected" type="Transparent" tooltip="{i18n>ds.pickConn}" press=".onPickConn" enabled="{= ${view>/sf/f/objects}.length === 0 }"/>
 						</HBox>
 						<HBox alignItems="Center" class="repoioDsHeadRow">
 							<Text text="{view>/sf/f/container}" class="repoioMono repoioDsHeadTxt" wrapping="false" visible="{= !!${view>/sf/f/container} }"/>
-							<Text text="{i18n>ds.noContainer}" class="repoioDsMuted repoioDsHeadTxt" visible="{= !${view>/sf/f/container} }"/>
+							<Text text="{i18n>ds.noContainer}" class="repoioDsMuted repoioDsHeadTxt" visible="{= !!(!${view>/sf/f/container}) }"/>
 							<Button icon="sap-icon://folder-blank" type="Transparent" tooltip="{i18n>ds.pickContainer}" press=".onPickContainer" enabled="{= !!${view>/sf/f/conn} &amp;&amp; ${view>/sf/f/objects}.length === 0 }"/>
 						</HBox>
 					</VBox>
@@ -62,7 +62,7 @@
 					<VBox class="repoioDsCell" renderType="Bare">
 						<HBox alignItems="Center" class="repoioDsHeadRow">
 							<Text text="{view>/sf/repoText}" class="repoioDsHeadTxt" wrapping="false" visible="{= !!${view>/sf/repoText} }"/>
-							<Text text="{i18n>ds.noTarget}" class="repoioDsMuted repoioDsHeadTxt" visible="{= !${view>/sf/repoText} }"/>
+							<Text text="{i18n>ds.noTarget}" class="repoioDsMuted repoioDsHeadTxt" visible="{= !!(!${view>/sf/repoText}) }"/>
 							<Button icon="sap-icon://database" type="Transparent" tooltip="{i18n>ds.pickTarget}" press=".onPickTarget" enabled="{= ${view>/sf/f/objects}.length === 0 }"/>
 							<Button icon="sap-icon://action-settings" type="Transparent" tooltip="{i18n>ds.targetSettings}" press=".onTargetSettings" enabled="{= !!${view>/sf/f/repo} }"/>
 						</HBox>
@@ -85,7 +85,7 @@
 							</HBox>
 						</Column>
 						<Column width="38%" hAlign="Center">
-							<HBox justifyContent="SpaceAround" alignItems="Center" class="repoioDsColHead" visible="{= ${view>/sf/mid} === 'settings' }">
+							<HBox justifyContent="SpaceAround" alignItems="Center" class="repoioDsColHead" visible="{= !!(${view>/sf/mid} === 'settings') }">
 								<Text text="{i18n>ds.col.load}"/>
 								<Text text="{i18n>ds.truncateLbl}"/>
 							</HBox>
@@ -102,12 +102,12 @@
 							<HBox alignItems="Center" class="repoioDsObj">
 								<core:Icon src="sap-icon://table-view" class="repoioDsObjIcon"/>
 								<Text text="{view>srcLabel}" wrapping="false" class="repoioDsObjTxt"/>
-								<core:Icon src="sap-icon://hint" tooltip="{view>srcInfo}" visible="{view>sel}" class="repoioDsRowAct"/>
-								<Button icon="sap-icon://sys-cancel" type="Transparent" tooltip="{i18n>ds.removeObject}" press=".onRemoveRow" visible="{view>sel}" class="repoioDsRowBtn"/>
+								<core:Icon src="sap-icon://hint" tooltip="{view>srcInfo}" visible="{= !!${view>sel} }" class="repoioDsRowAct"/>
+								<Button icon="sap-icon://sys-cancel" type="Transparent" tooltip="{i18n>ds.removeObject}" press=".onRemoveRow" visible="{= !!${view>sel} }" class="repoioDsRowBtn"/>
 							</HBox>
 							<HBox justifyContent="Center" alignItems="Center">
 								<!-- Projections -->
-								<HBox alignItems="Center" class="repoioDsChip" visible="{= ${view>/sf/mid} === 'projections' &amp;&amp; ${view>projection} }">
+								<HBox alignItems="Center" class="repoioDsChip" visible="{= !!(${view>/sf/mid} === 'projections' &amp;&amp; ${view>projection}) }">
 									<Text text="{view>pjName}" wrapping="false" class="repoioDsChipName"/>
 									<Text text="{view>nFilters}" class="repoioDsChipNum"/>
 									<core:Icon src="sap-icon://filter" class="repoioDsChipIcon"/>
@@ -116,9 +116,9 @@
 									<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>common.edit}" press=".onRowProjection"/>
 									<Button icon="sap-icon://sys-cancel" type="Transparent" tooltip="{i18n>common.delete}" press=".onRowRemoveProjection"/>
 								</HBox>
-								<Link text="{i18n>ds.addProjection}" press=".onRowProjection" visible="{= ${view>/sf/mid} === 'projections' &amp;&amp; !${view>projection} &amp;&amp; ${view>sel} }"/>
+								<Link text="{i18n>ds.addProjection}" press=".onRowProjection" visible="{= !!(${view>/sf/mid} === 'projections' &amp;&amp; !${view>projection} &amp;&amp; ${view>sel}) }"/>
 								<!-- Settings -->
-								<HBox justifyContent="SpaceAround" alignItems="Center" width="100%" visible="{= ${view>/sf/mid} === 'settings' }">
+								<HBox justifyContent="SpaceAround" alignItems="Center" width="100%" visible="{= !!(${view>/sf/mid} === 'settings') }">
 									<Select selectedKey="{view>load}" change=".onRowSetting" width="11rem">
 										<core:Item key="initial" text="{i18n>ds.load.initial}"/>
 										<core:Item key="delta" text="{i18n>ds.load.delta}" enabled="{= ${view>/sf/delta} !== 'upload' }"/>
@@ -129,7 +129,7 @@
 							<HBox alignItems="Center" class="repoioDsObj">
 								<core:Icon src="sap-icon://dimension" class="repoioDsObjIcon"/>
 								<Text text="{view>tgtLabel}" wrapping="false" class="repoioDsObjTxt"><customData><core:CustomData key="rc" value="{= ${view>isNewTarget} ? 'dsNew' : 'none' }" writeToDom="true"/></customData></Text>
-								<core:Icon src="sap-icon://error" color="#bb0000" tooltip="{view>mapTip}" visible="{view>missing}" class="repoioDsRowAct"/>
+								<core:Icon src="sap-icon://error" color="#bb0000" tooltip="{view>mapTip}" visible="{= !!${view>missing} }" class="repoioDsRowAct"/>
 								<Button icon="sap-icon://overflow" type="Transparent" tooltip="{i18n>ds.moreOptions}" press=".onTargetOptions" class="repoioDsRowBtn repoioDsMore"/>
 							</HBox>
 						</ColumnListItem>
@@ -138,7 +138,7 @@
 			</ScrollContainer>
 
 			<!-- Properties (Details) -->
-			<ScrollContainer vertical="true" height="100%" width="22rem" visible="{view>/sf/details}" class="repoioDsProps">
+			<ScrollContainer vertical="true" height="100%" width="22rem" visible="{= !!${view>/sf/details} }" class="repoioDsProps">
 				<HBox alignItems="Center" class="repoioDsPropsHead">
 					<Text text="{= ${view>/sf/selIdx} > -1 ? ${i18n>ds.objPropsT} : ${i18n>ds.flowPropsT} }"/>
 					<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>common.close}" press=".onCloseDetails" class="repoioRfEndBtn"/>
@@ -148,7 +148,7 @@
 					<Button icon="sap-icon://validate" type="Transparent" tooltip="{i18n>ds.validate}" press=".onValidate" class="repoioRfEndBtn"/>
 				</HBox>
 				<!-- Flow -->
-				<VBox renderType="Bare" visible="{= ${view>/sf/selIdx} === -1 }">
+				<VBox renderType="Bare" visible="{= !!(${view>/sf/selIdx} === -1) }">
 					<Panel headerText="{i18n>ds.sec.general}" expandable="true" expanded="true" class="repoioDsPanel">
 						<Label text="{i18n>dsp.businessName}" showColon="true"/>
 						<Input value="{view>/sf/name}" liveChange=".onName" valueLiveUpdate="true"/>
@@ -165,8 +165,8 @@
 					</Panel>
 					<Panel headerText="{i18n>ds.sec.run}" expandable="true" expanded="true" class="repoioDsPanel">
 						<Label text="{i18n>ds.loadFrequency}" showColon="true"/>
-						<Text text="{i18n>ds.iv.upload}" visible="{= ${view>/sf/delta} === 'upload' }"/>
-						<HBox alignItems="Center" visible="{= ${view>/sf/delta} !== 'upload' }">
+						<Text text="{i18n>ds.iv.upload}" visible="{= !!(${view>/sf/delta} === 'upload') }"/>
+						<HBox alignItems="Center" visible="{= !!(${view>/sf/delta} !== 'upload') }">
 							<StepInput value="{view>/sf/hours}" min="0" max="24" width="6rem" change=".onInterval"/>
 							<Text text="{i18n>ds.hours}" class="sapUiTinyMarginBegin sapUiSmallMarginEnd"/>
 							<StepInput value="{view>/sf/minutes}" min="0" max="59" step="15" width="6rem" change=".onInterval"/>
@@ -179,7 +179,7 @@
 					</Panel>
 				</VBox>
 				<!-- Object -->
-				<VBox renderType="Bare" visible="{= ${view>/sf/selIdx} > -1 }">
+				<VBox renderType="Bare" visible="{= !!(${view>/sf/selIdx} > -1) }">
 					<Panel headerText="{i18n>ds.sec.general}" expandable="true" expanded="true" class="repoioDsPanel">
 						<Label text="{i18n>ds.col.srcObj}" showColon="true"/>
 						<Text text="{view>/sf/o/source}" class="repoioMono"/>

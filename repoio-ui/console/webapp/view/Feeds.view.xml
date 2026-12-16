@@ -26,7 +26,7 @@
 						<HBox alignItems="Center" renderType="Bare" class="repoioFdChan">
 							<customData><core:CustomData key="sel" value="{= ${view>selected} ? 'on' : 'off' }" writeToDom="true"/></customData>
 							<Link text="# {view>text}" press=".onChannel" class="repoioFdChanName" tooltip="{view>count}"/>
-							<core:Icon src="sap-icon://circle-task-2" visible="{view>unread}" class="repoioFdDot" tooltip="{i18n>feed.unread}"/>
+							<core:Icon src="sap-icon://circle-task-2" visible="{= !!${view>unread} }" class="repoioFdDot" tooltip="{i18n>feed.unread}"/>
 							<ToggleButton icon="sap-icon://bell" pressed="{view>following}" press=".onFollowDomain" type="Transparent"
 								tooltip="{= ${view>following} ? ${i18n>feed.following} : ${i18n>feed.follow} }" class="repoioFdToggle"/>
 						</HBox>
@@ -83,7 +83,7 @@
 						<Title text="{view>/fd/heading}" level="H1" titleStyle="H3" wrapping="true"/>
 						<Text text="{view>/fd/sub}" class="repoioFdSub"/>
 					</VBox>
-					<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="repoioFdTabsRow" visible="{= ${view>/fd/view} === 'activity' }">
+					<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="repoioFdTabsRow" visible="{= !!(${view>/fd/view} === 'activity') }">
 						<IconTabHeader selectedKey="{view>/fd/tab}" select=".onTab" mode="Inline" backgroundDesign="Transparent" class="repoioFdTabs">
 							<items>
 								<IconTabFilter key="latest" text="{view>/fd/tabs/latest}"/>
@@ -97,7 +97,7 @@
 				</VBox>
 
 				<!-- ACTIVITY -->
-				<VBox renderType="Bare" visible="{= ${view>/fd/view} === 'activity' }" class="repoioFdStream">
+				<VBox renderType="Bare" visible="{= !!(${view>/fd/view} === 'activity') }" class="repoioFdStream">
 					<!-- Composer: a post to one domain channel (ADR-0012 — conversation only; text with @mentions, no files) -->
 					<VBox renderType="Bare" class="repoioFdCard repoioFdComposer">
 						<HBox alignItems="Start" renderType="Bare" class="repoioFdComposeRow">
@@ -157,13 +157,13 @@
 								<core:CustomData key="post" value="{= ${view>isPost} ? 'yes' : 'no' }" writeToDom="true"/>
 							</customData>
 							<HBox alignItems="Center" renderType="Bare" class="repoioFdHead">
-								<rc:PersonLink name="{view>actor}" visible="{= !${view>sys} }"/>
-								<Avatar src="sap-icon://synchronize" displaySize="XS" backgroundColor="Accent10" visible="{view>sys}" class="repoioFdSysAv" tooltip="{view>actorText}"/>
+								<rc:PersonLink name="{view>actor}" visible="{= !!(!${view>sys}) }"/>
+								<Avatar src="sap-icon://synchronize" displaySize="XS" backgroundColor="Accent10" visible="{= !!${view>sys} }" class="repoioFdSysAv" tooltip="{view>actorText}"/>
 								<VBox renderType="Bare" class="repoioFdWho">
 									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
 										<Text text="{view>actorText}" class="repoioFdName"/>
 										<Text text="· {view>ago}" class="repoioUmMuted"/>
-										<GenericTag text="{i18n>feed.new}" status="Information" design="StatusIconHidden" visible="{view>isNew}" class="repoioFdTag"/>
+										<GenericTag text="{i18n>feed.new}" status="Information" design="StatusIconHidden" visible="{= !!${view>isNew} }" class="repoioFdTag"/>
 									</HBox>
 									<Link text="{view>where}" press=".onDomainChip" class="repoioFdWhere"/>
 								</VBox>
@@ -173,14 +173,14 @@
 							</HBox>
 							<FormattedText htmlText="{view>html}" class="repoioFdBody"/>
 							<!-- What it is about: opens the object -->
-							<HBox alignItems="Center" renderType="Bare" class="repoioFdObj" visible="{= ${view>hasObj} &amp;&amp; !${view>deleted} }">
+							<HBox alignItems="Center" renderType="Bare" class="repoioFdObj" visible="{= !!(${view>hasObj} &amp;&amp; !${view>deleted}) }">
 								<core:Icon src="{view>objIcon}" class="repoioFdObjIcon" decorative="true"/>
 								<VBox renderType="Bare" class="repoioFdObjMain">
 									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
 										<Link text="{view>objTitle}" press=".onOpen" class="repoioFdObjTitle"/>
 										<Text text="{view>objSub}" visible="{= !!${view>objSub} }" class="repoioUmMuted"/>
 									</HBox>
-									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioFdDiff" visible="{view>diff}">
+									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioFdDiff" visible="{= !!${view>diff} }">
 										<Text text="{view>field}" class="repoioMono repoioFdField" textDirection="LTR"/>
 										<Text text="{view>old}" class="repoioFdOld" textDirection="LTR"/>
 										<core:Icon src="{= ${view>/lang} === 'ar' ? 'sap-icon://arrow-left' : 'sap-icon://arrow-right' }" class="repoioFdDiffArrow" decorative="true"/>
@@ -192,22 +192,22 @@
 								<ObjectStatus text="{view>status}" state="{view>statusState}" visible="{= !!${view>status} }" inverted="true"/>
 							</HBox>
 							<!-- Footer: like, comment, open the object; who liked it -->
-							<HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" renderType="Bare" class="repoioFdFoot" visible="{= !${view>deleted} }">
+							<HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" renderType="Bare" class="repoioFdFoot" visible="{= !!(!${view>deleted}) }">
 								<HBox alignItems="Center" wrap="Wrap" renderType="Bare">
 									<ToggleButton icon="{= ${view>liked} ? 'sap-icon://heart' : 'sap-icon://heart-2' }" text="{i18n>feed.like}" pressed="{view>liked}" press=".onLike"
 										type="Transparent" class="repoioFdLike" tooltip="{= ${view>liked} ? ${i18n>feed.unlike} : ${i18n>feed.like} }"/>
 									<ToggleButton icon="sap-icon://comment" text="{view>commentsText}" pressed="{view>thread}" press=".onThread" type="Transparent" class="repoioFdCmtBtn"/>
-									<Button text="{view>openText}" icon="sap-icon://action" type="Transparent" press=".onOpen" visible="{view>hasObj}"/>
+									<Button text="{view>openText}" icon="sap-icon://action" type="Transparent" press=".onOpen" visible="{= !!${view>hasObj} }"/>
 									<ToggleButton text="{= ${view>followRec} ? ${i18n>feed.followingRec} : ${i18n>feed.followRec} }" icon="sap-icon://add-favorite"
-										pressed="{view>followRec}" press=".onFollowRecord" type="Transparent" visible="{view>canFollowRec}"/>
+										pressed="{view>followRec}" press=".onFollowRecord" type="Transparent" visible="{= !!${view>canFollowRec} }"/>
 								</HBox>
-								<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine" visible="{= ${view>likers}.length > 0 }">
+								<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine" visible="{= !!(${view>likers}.length > 0) }">
 									<rc:PersonGroup names="{view>likers}" title="{i18n>feed.likersTitle}"/>
 									<Text text="{view>likesText}" class="repoioUmMuted" wrapping="false"/>
 								</HBox>
 							</HBox>
 							<!-- Thread: comments (each with like, reply, delete own) and the reply box -->
-							<VBox renderType="Bare" class="repoioFdThread" visible="{= ${view>thread} &amp;&amp; !${view>deleted} }">
+							<VBox renderType="Bare" class="repoioFdThread" visible="{= !!(${view>thread} &amp;&amp; !${view>deleted}) }">
 								<VBox renderType="Bare" class="repoioFdList" items="{path: 'view>comments', templateShareable: false}">
 									<HBox alignItems="Start" renderType="Bare" class="repoioFdCmt">
 										<customData><core:CustomData key="cmt" value="{view>id}" writeToDom="true"/></customData>
@@ -217,13 +217,13 @@
 												<Text text="{view>byText}" class="repoioFdName"/>
 												<FormattedText htmlText="{view>html}"/>
 											</VBox>
-											<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioFdCmtActs" visible="{= !${view>deleted} }">
+											<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioFdCmtActs" visible="{= !!(!${view>deleted}) }">
 												<Text text="{view>ago}" class="repoioUmMuted"/>
 												<Link text="{view>likeText}" press=".onLikeComment" class="repoioFdCmtLike">
 													<customData><core:CustomData key="liked" value="{= ${view>liked} ? 'yes' : 'no' }" writeToDom="true"/></customData>
 												</Link>
 												<Link text="{i18n>feed.reply}" press=".onReply"/>
-												<Link text="{i18n>feed.delete}" press=".onDeleteComment" visible="{view>mine}"/>
+												<Link text="{i18n>feed.delete}" press=".onDeleteComment" visible="{= !!${view>mine} }"/>
 											</HBox>
 										</VBox>
 									</HBox>
@@ -237,16 +237,16 @@
 						</VBox>
 					</VBox>
 
-					<IllustratedMessage illustrationType="sapIllus-NoActivities" illustrationSize="Spot" visible="{view>/fd/empty}"
+					<IllustratedMessage illustrationType="sapIllus-NoActivities" illustrationSize="Spot" visible="{= !!${view>/fd/empty} }"
 						title="{view>/fd/emptyTitle}" description="{view>/fd/emptyText}" class="repoioFdCard"/>
-					<Button text="{view>/fd/moreText}" visible="{view>/fd/more}" press=".onMore" width="100%" class="repoioFdMore"/>
-					<HBox alignItems="Center" justifyContent="Center" renderType="Bare" visible="{view>/fd/end}" class="repoioFdEnd">
+					<Button text="{view>/fd/moreText}" visible="{= !!${view>/fd/more} }" press=".onMore" width="100%" class="repoioFdMore"/>
+					<HBox alignItems="Center" justifyContent="Center" renderType="Bare" visible="{= !!${view>/fd/end} }" class="repoioFdEnd">
 						<core:Icon src="sap-icon://sys-enter-2" decorative="true"/><Text text="{i18n>feed.end}" class="repoioUmMuted"/>
 					</HBox>
 				</VBox>
 
 				<!-- ANNOUNCEMENTS: the same published announcements as Administration → Announcements and the Home strip -->
-				<VBox renderType="Bare" visible="{= ${view>/fd/view} === 'announcements' }" class="repoioFdStream">
+				<VBox renderType="Bare" visible="{= !!(${view>/fd/view} === 'announcements') }" class="repoioFdStream">
 					<VBox renderType="Bare" class="repoioFdList" items="{path: 'view>/fd/anns', templateShareable: false}">
 						<VBox renderType="Bare" class="repoioFdCard repoioFdAnn">
 							<customData><core:CustomData key="active" value="{= ${view>active} ? 'yes' : 'no' }" writeToDom="true"/></customData>
@@ -260,8 +260,8 @@
 									<Text text="{view>windowText}" class="repoioUmMuted"/>
 								</VBox>
 								<GenericTag text="{view>typeText}" status="{view>typeState}" design="StatusIconHidden" class="repoioFdTag"/>
-								<GenericTag text="{i18n>feed.pinned}" status="Information" design="StatusIconHidden" visible="{view>pinned}" class="repoioFdTag"/>
-								<GenericTag text="{i18n>feed.ended}" status="None" design="StatusIconHidden" visible="{= !${view>active} }" class="repoioFdTag"/>
+								<GenericTag text="{i18n>feed.pinned}" status="Information" design="StatusIconHidden" visible="{= !!${view>pinned} }" class="repoioFdTag"/>
+								<GenericTag text="{i18n>feed.ended}" status="None" design="StatusIconHidden" visible="{= !!(!${view>active}) }" class="repoioFdTag"/>
 							</HBox>
 							<HBox alignItems="Start" renderType="Bare" class="repoioFdAnnBody">
 								<core:Icon src="{view>icon}" class="repoioFdObjIcon" decorative="true"/>

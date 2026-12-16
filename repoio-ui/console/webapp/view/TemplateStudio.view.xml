@@ -65,7 +65,7 @@
 		<f:content>
 			<HBox id="tsBody" renderType="Bare" class="repoioTsBody">
 				<!-- Fields from the schema -->
-				<VBox id="tsLeft" renderType="Bare" class="repoioTsPane repoioTsLeft" visible="{= ${ts>/mode} === 'design' }">
+				<VBox id="tsLeft" renderType="Bare" class="repoioTsPane repoioTsLeft" visible="{= !!(${ts>/mode} === 'design') }">
 					<Title text="{i18n>ts.fields}" level="H3" class="repoioTsPaneTitle"/>
 					<Text text="{i18n>ts.fieldsHint}" class="repoioMuted repoioTsHint"/>
 					<SearchField id="tsFieldSearch" value="{ts>/fq}" liveChange=".onFieldSearch" placeholder="{i18n>ts.fieldSearch}" class="repoioTsSearch"/>
@@ -76,18 +76,18 @@
 					<OverflowToolbar class="repoioTsBar" style="Clear">
 						<Title text="{= ${ts>/mode} === 'design' ? ${i18n>ts.form} : ${i18n>ts.previewTitle} }" level="H3"/>
 						<ToolbarSpacer/>
-						<Button id="tsAddSection" text="{i18n>ts.addSection}" icon="sap-icon://add" press=".onAddSection" visible="{= ${ts>/mode} === 'design' &amp;&amp; ${ts>/editable} }"/>
-						<Label text="{i18n>ts.pLang}" visible="{= ${ts>/mode} === 'preview' }"/>
-						<SegmentedButton id="tsPLang" selectedKey="{ts>/pLang}" selectionChange=".onPreviewOpt" visible="{= ${ts>/mode} === 'preview' }">
+						<Button id="tsAddSection" text="{i18n>ts.addSection}" icon="sap-icon://add" press=".onAddSection" visible="{= !!(${ts>/mode} === 'design' &amp;&amp; ${ts>/editable}) }"/>
+						<Label text="{i18n>ts.pLang}" visible="{= !!(${ts>/mode} === 'preview') }"/>
+						<SegmentedButton id="tsPLang" selectedKey="{ts>/pLang}" selectionChange=".onPreviewOpt" visible="{= !!(${ts>/mode} === 'preview') }">
 							<items><SegmentedButtonItem key="ar" text="العربية"/><SegmentedButtonItem key="en" text="English"/></items>
 						</SegmentedButton>
-						<Button text="{i18n>ts.pReset}" icon="sap-icon://refresh" press=".onPreviewReset" visible="{= ${ts>/mode} === 'preview' }"/>
-						<Button id="tsTest" text="{i18n>ts.test}" icon="sap-icon://step" type="Emphasized" press=".onTestSubmit" visible="{= ${ts>/mode} === 'preview' }"/>
+						<Button text="{i18n>ts.pReset}" icon="sap-icon://refresh" press=".onPreviewReset" visible="{= !!(${ts>/mode} === 'preview') }"/>
+						<Button id="tsTest" text="{i18n>ts.test}" icon="sap-icon://step" type="Emphasized" press=".onTestSubmit" visible="{= !!(${ts>/mode} === 'preview') }"/>
 					</OverflowToolbar>
 					<VBox id="tsCanvas" renderType="Bare" class="repoioTsCanvas"/>
 				</VBox>
 				<!-- Properties / settings -->
-				<VBox id="tsRight" renderType="Bare" class="repoioTsPane repoioTsRight" visible="{= ${ts>/mode} === 'design' }">
+				<VBox id="tsRight" renderType="Bare" class="repoioTsPane repoioTsRight" visible="{= !!(${ts>/mode} === 'design') }">
 					<VBox id="tsProps" renderType="Bare"/>
 				</VBox>
 			</HBox>
@@ -96,14 +96,14 @@
 			<OverflowToolbar>
 				<Button id="tsChecks" text="{ts>/checksText}" icon="{ts>/checksIcon}" type="{ts>/checksType}" press=".onChecks"/>
 				<ToolbarSpacer/>
-				<Button text="{i18n>ts.archive}" icon="sap-icon://inbox" press=".onArchive" visible="{ts>/can/archive}"/>
-				<Button text="{i18n>ts.newVersion}" icon="sap-icon://write-new-document" press=".onNewVersion" visible="{ts>/can/newVersion}"/>
-				<Button text="{i18n>ts.discard}" press=".onDiscard" visible="{ts>/can/discard}"/>
-				<Button id="tsSave" text="{i18n>ts.save}" press=".onSave" visible="{ts>/editable}" enabled="{ts>/dirty}"/>
-				<Button id="tsSubmit" text="{i18n>ts.submit}" type="Emphasized" press=".onSubmit" visible="{ts>/editable}"/>
-				<Button text="{i18n>ts.reject}" type="Reject" press=".onReject" visible="{ts>/can/approve}"/>
-				<Button id="tsApprove" text="{i18n>ts.approve}" type="Accept" press=".onApprove" visible="{ts>/can/approve}" enabled="{ts>/can/approveEnabled}" tooltip="{ts>/can/approveTip}"/>
-				<Button id="tsPublish" text="{i18n>ts.publish}" type="Emphasized" press=".onPublish" visible="{ts>/can/publish}"/>
+				<Button text="{i18n>ts.archive}" icon="sap-icon://inbox" press=".onArchive" visible="{= !!${ts>/can/archive} }"/>
+				<Button text="{i18n>ts.newVersion}" icon="sap-icon://write-new-document" press=".onNewVersion" visible="{= !!${ts>/can/newVersion} }"/>
+				<Button text="{i18n>ts.discard}" press=".onDiscard" visible="{= !!${ts>/can/discard} }"/>
+				<Button id="tsSave" text="{i18n>ts.save}" press=".onSave" visible="{= !!${ts>/editable} }" enabled="{ts>/dirty}"/>
+				<Button id="tsSubmit" text="{i18n>ts.submit}" type="Emphasized" press=".onSubmit" visible="{= !!${ts>/editable} }"/>
+				<Button text="{i18n>ts.reject}" type="Reject" press=".onReject" visible="{= !!${ts>/can/approve} }"/>
+				<Button id="tsApprove" text="{i18n>ts.approve}" type="Accept" press=".onApprove" visible="{= !!${ts>/can/approve} }" enabled="{ts>/can/approveEnabled}" tooltip="{ts>/can/approveTip}"/>
+				<Button id="tsPublish" text="{i18n>ts.publish}" type="Emphasized" press=".onPublish" visible="{= !!${ts>/can/publish} }"/>
 			</OverflowToolbar>
 		</f:footer>
 	</f:DynamicPage>

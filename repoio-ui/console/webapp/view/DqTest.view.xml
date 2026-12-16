@@ -31,7 +31,7 @@
 					<Button text="{i18n>common.edit}" icon="sap-icon://edit" type="Emphasized" press=".onEdit"/>
 					<Button text="{i18n>dq.a.run}" icon="sap-icon://media-play" type="Transparent" enabled="{= ${view>/dqt/status} === 'active' }" press=".onRun"/>
 					<Button text="{= ${view>/dqt/status} === 'disabled' ? ${i18n>dq.a.enable} : ${i18n>dq.a.disable} }" type="Transparent"
-						visible="{= ${view>/dqt/status} === 'active' || ${view>/dqt/status} === 'disabled' }" press=".onToggle"/>
+						visible="{= !!(${view>/dqt/status} === 'active' || ${view>/dqt/status} === 'disabled') }" press=".onToggle"/>
 					<Button text="{i18n>dq.a.copy}" icon="sap-icon://copy" type="Transparent" press=".onCopy"/>
 				</uxap:actions>
 			</uxap:ObjectPageDynamicHeaderTitle>
@@ -49,7 +49,7 @@
 					<Text text="{view>/dqt/failedNum}" class="repoioDqKpiBig"/>
 					<Text text="{view>/dqt/checkedText}" class="repoioUmMuted"/>
 				</VBox>
-				<VBox renderType="Bare" class="repoioDqKpi" visible="{= ${view>/dqt/level} === 'repository' }">
+				<VBox renderType="Bare" class="repoioDqKpi" visible="{= !!(${view>/dqt/level} === 'repository') }">
 					<Label text="{i18n>dq.k.held}"/>
 					<Link text="{view>/dqt/heldText}" press=".onQuarantine" enabled="{= ${view>/dqt/held} > 0 }" class="repoioDqKpiLink"/>
 					<Text text="{view>/dqt/heldSub}" class="repoioUmMuted"/>
@@ -76,15 +76,15 @@
 								<Label text="{view>label}"/>
 								<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioDqVal repoioPersonLine">
 									<core:Icon src="{view>icon}" visible="{= !!${view>icon} }" class="repoioExRowIcon" decorative="true"/>
-									<Text text="{view>value}" textDirection="{view>dir}"  wrapping="true" visible="{= !${view>nav} }"><customData><core:CustomData key="rc" value="{= ${view>mono} ? 'mono' : 'none' }" writeToDom="true"/></customData></Text>
-									<Link text="{view>value}" press=".onWhere" wrapping="true" visible="{view>nav}"/>
+									<Text text="{view>value}" textDirection="{view>dir}"  wrapping="true" visible="{= !!(!${view>nav}) }"><customData><core:CustomData key="rc" value="{= ${view>mono} ? 'mono' : 'none' }" writeToDom="true"/></customData></Text>
+									<Link text="{view>value}" press=".onWhere" wrapping="true" visible="{= !!${view>nav} }"/>
 									<Text text="{view>personLbl}" visible="{= !!${view>person} }"/>
 									<rc:PersonLink name="{view>person}" showName="true" visible="{= !!${view>person} }"/>
 								</HBox>
 							</VBox>
 						</VBox>
 						<!-- Python: the reviewed source, read only -->
-						<VBox renderType="Bare" visible="{= ${view>/dqt/author} === 'python' }" class="repoioDqCodeBox">
+						<VBox renderType="Bare" visible="{= !!(${view>/dqt/author} === 'python') }" class="repoioDqCodeBox">
 							<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
 								<Title text="{i18n>dq.s.code}" level="H4" titleStyle="H6"/>
 								<Text text="{view>/dqt/pkgText}" class="repoioUmMuted"/>
@@ -101,8 +101,8 @@
 				<uxap:subSections><uxap:ObjectPageSubSection>
 					<VBox renderType="Bare">
 						<IllustratedMessage illustrationType="sapIllus-NoActivities" illustrationSize="Spot" title="{i18n>dq.noRuns}" description="{i18n>dq.noRunsDesc}"
-							visible="{= !${view>/dqt/hasRuns} }"/>
-						<VBox renderType="Bare" visible="{view>/dqt/hasRuns}">
+							visible="{= !!(!${view>/dqt/hasRuns}) }"/>
+						<VBox renderType="Bare" visible="{= !!${view>/dqt/hasRuns} }">
 							<rc:EChart id="dqtChart" height="15rem" ariaLabel="{i18n>dq.s.results}"/>
 							<Table items="{view>/dqt/runs}" class="repoioDenseTable sapUiSmallMarginTop" fixedLayout="false" growing="true" growingThreshold="7">
 								<columns>

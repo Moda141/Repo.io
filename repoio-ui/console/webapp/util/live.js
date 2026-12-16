@@ -812,14 +812,25 @@ function jobId(b) { return b.domain + "_" + b.source_system + "_" + (b.channel =
 
 function refresh(names) { return Promise.all(names.map(function (n) { return load(n, true); })); }
 
-	var waits = 0;
+	var waits = 0, navAt = 0, navHooked = false;
 	function waiting(p) {
 		var root = C && C.getRootControl && C.getRootControl(), box = root && root.byId && root.byId("pageContainer");
 		if (!box) { return; }
+		if (!navHooked && C.getRouter) { navHooked = true; C.getRouter().attachRouteMatched(function () { navAt = Date.now(); }); navAt = Date.now(); }
+		// only a page being opened waits under the indicator; a read a page starts later (a dialog, a refresh) does not hide it
+		if (Date.now() - navAt > 1500) { return; }
 		waits++;
 		box.setBusyIndicatorDelay(200);
 		box.setBusy(true);
-		var done = function () { waits = Math.max(0, waits - 1); if (!waits) { box.setBusy(false); } };
+		// the page under it stays hidden until its data is in and it has drawn: it appears once, in its final layout,
+		// instead of strips, filters and tables moving while it fills (a hidden page keeps its size, so nothing jumps)
+		box.addStyleClass("repoioFirstLoad");
+		var done = function () {
+			waits = Math.max(0, waits - 1);
+			if (waits) { return; }
+			box.setBusy(false);
+			setTimeout(function () { if (!waits) { box.removeStyleClass("repoioFirstLoad"); } }, 80);
+		};
 		p.then(done, done);
 	}
 

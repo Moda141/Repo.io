@@ -34,7 +34,7 @@
 		<f:header>
 			<f:DynamicPageHeader pinnable="false">
 				<VBox renderType="Bare">
-					<HBox class="repoioAlpVisual" visible="{= ${view>/jr/filterMode} === 'visual' }" renderType="Bare">
+					<HBox class="repoioAlpVisual" visible="{= !!(${view>/jr/filterMode} === 'visual') }" renderType="Bare">
 						<VBox class="repoioAlpVf" renderType="Bare">
 							<HBox justifyContent="SpaceBetween" alignItems="Center">
 								<Title text="{view>/jr/vf/kind}" level="H4" titleStyle="H6" wrapping="false"/>
@@ -69,7 +69,7 @@
 							</rc:EChart>
 						</VBox>
 					</HBox>
-					<FlexBox wrap="Wrap" alignItems="End" class="repoioJrFilters" visible="{= ${view>/jr/filterMode} === 'compact' }">
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioJrFilters" visible="{= !!(${view>/jr/filterMode} === 'compact') }">
 						<VBox>
 							<Label text="{i18n>jr.f.name}" labelFor="jrName"/>
 							<SearchField id="jrName" width="14rem" value="{view>/jr/f/name}" liveChange=".onFilter" search=".onFilter"/>
@@ -114,7 +114,7 @@
 					</FlexBox>
 					<!-- Time range stays one click away in visual mode; active filters show as tokens in both modes. -->
 					<HBox alignItems="Center" wrap="Wrap" class="repoioAlpTokens">
-						<HBox alignItems="Center" visible="{= ${view>/jr/filterMode} === 'visual' }" class="sapUiSmallMarginEnd">
+						<HBox alignItems="Center" visible="{= !!(${view>/jr/filterMode} === 'visual') }" class="sapUiSmallMarginEnd">
 							<Label text="{i18n>jr.f.time}" class="sapUiTinyMarginEnd"/>
 							<Select selectedKey="{view>/jr/f/range}" change=".onRange" width="9.5rem">
 								<core:Item key="24" text="{i18n>jr.f.h24}"/>
@@ -122,7 +122,7 @@
 								<core:Item key="168" text="{i18n>jr.f.d7}"/>
 							</Select>
 						</HBox>
-						<HBox alignItems="Center" visible="{= ${view>/jr/tokens}.length > 0 }">
+						<HBox alignItems="Center" visible="{= !!(${view>/jr/tokens}.length > 0) }">
 							<Label text="{i18n>rp.filteredBy}" class="sapUiTinyMarginEnd"/>
 							<HBox items="{view>/jr/tokens}" wrap="Wrap" renderType="Bare">
 								<Token text="{view>text}" delete=".onTokenDelete"/>
@@ -136,7 +136,7 @@
 		<f:content>
 			<HBox renderType="Bare" class="repoioJrBody">
 			<!-- Folders (ADR-0005): the same domain / repository / kind tree as the Airflow Folders panel. -->
-			<VBox renderType="Bare" width="15rem" visible="{view>/jr/showFolders}" class="repoioJrFolders">
+			<VBox renderType="Bare" width="15rem" visible="{= !!${view>/jr/showFolders} }" class="repoioJrFolders">
 				<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="repoioJrFoldHead">
 					<Title text="{i18n>fld.title}" level="H3" class="repoioFacetGroup"/>
 					<Button icon="sap-icon://close-command-field" type="Transparent" tooltip="{i18n>fld.hide}" press=".onToggleFolders"/>
@@ -148,24 +148,24 @@
 			</VBox>
 			<VBox renderType="Bare" class="repoioJrMain repoioAlpContent">
 				<OverflowToolbar class="repoioAlpBar" style="Clear">
-					<Button text="{i18n>fld.title}" icon="sap-icon://open-folder" tooltip="{i18n>fld.show}" visible="{= !${view>/jr/showFolders} }" press=".onToggleFolders"/>
-					<Title text="{view>/jr/chartTitle}" level="H3" titleStyle="H5" visible="{= ${view>/jr/mode} !== 'table' }"/>
-					<Text text="{i18n>jr.chart.hint}" class="repoioJrHint" visible="{= ${view>/jr/mode} !== 'table' &amp;&amp; ${view>/jr/viewBy} === 'time' }">
+					<Button text="{i18n>fld.title}" icon="sap-icon://open-folder" tooltip="{i18n>fld.show}" visible="{= !!(!${view>/jr/showFolders}) }" press=".onToggleFolders"/>
+					<Title text="{view>/jr/chartTitle}" level="H3" titleStyle="H5" visible="{= !!(${view>/jr/mode} !== 'table') }"/>
+					<Text text="{i18n>jr.chart.hint}" class="repoioJrHint" visible="{= !!(${view>/jr/mode} !== 'table' &amp;&amp; ${view>/jr/viewBy} === 'time') }">
 						<layoutData><OverflowToolbarLayoutData priority="Low"/></layoutData>
 					</Text>
 					<ToolbarSpacer/>
-					<Label text="{i18n>rp.viewBy}" visible="{= ${view>/jr/mode} !== 'table' }"/>
-					<Select selectedKey="{view>/jr/viewBy}" change=".onViewBy" width="10rem" items="{view>/jr/dims}" visible="{= ${view>/jr/mode} !== 'table' }">
+					<Label text="{i18n>rp.viewBy}" visible="{= !!(${view>/jr/mode} !== 'table') }"/>
+					<Select selectedKey="{view>/jr/viewBy}" change=".onViewBy" width="10rem" items="{view>/jr/dims}" visible="{= !!(${view>/jr/mode} !== 'table') }">
 						<core:Item key="{view>key}" text="{view>text}"/>
 					</Select>
-					<SegmentedButton selectedKey="{view>/jr/chartType}" selectionChange=".onChartType" visible="{= ${view>/jr/mode} !== 'table' }">
+					<SegmentedButton selectedKey="{view>/jr/chartType}" selectionChange=".onChartType" visible="{= !!(${view>/jr/mode} !== 'table') }">
 						<items>
 							<SegmentedButtonItem key="column" icon="sap-icon://vertical-bar-chart" tooltip="{i18n>st.ct.column}"/>
 							<SegmentedButtonItem key="bar" icon="sap-icon://horizontal-bar-chart" tooltip="{i18n>st.ct.bar}" enabled="{= ${view>/jr/viewBy} !== 'time' }"/>
 							<SegmentedButtonItem key="donut" icon="sap-icon://donut-chart" tooltip="{i18n>st.ct.donut}" enabled="{= ${view>/jr/viewBy} !== 'time' }"/>
 						</items>
 					</SegmentedButton>
-					<ToolbarSeparator visible="{= ${view>/jr/mode} !== 'table' }"/>
+					<ToolbarSeparator visible="{= !!(${view>/jr/mode} !== 'table') }"/>
 					<SegmentedButton selectedKey="{view>/jr/mode}" selectionChange=".onMode">
 						<items>
 							<SegmentedButtonItem key="chart" icon="sap-icon://business-objects-experience" tooltip="{i18n>rp.mode.chart}"/>
@@ -174,10 +174,10 @@
 						</items>
 					</SegmentedButton>
 				</OverflowToolbar>
-				<rc:EChart id="jrChart" height="{= ${view>/jr/mode} === 'chart' ? '26rem' : '13rem' }" visible="{= ${view>/jr/mode} !== 'table' }"
+				<rc:EChart id="jrChart" height="{= ${view>/jr/mode} === 'chart' ? '26rem' : '13rem' }" visible="{= !!(${view>/jr/mode} !== 'table') }"
 					ariaLabel="{view>/jr/chartTitle}" select=".onChartSelect"/>
 
-				<VBox renderType="Bare" visible="{= ${view>/jr/mode} !== 'chart' }">
+				<VBox renderType="Bare" visible="{= !!(${view>/jr/mode} !== 'chart') }">
 					<OverflowToolbar class="repoioAlpBar repoioAlpTblBar" style="Clear">
 						<Title text="{path: 'view>/jr/count', formatter: '.listTitle'}" level="H3" titleStyle="H5"/>
 						<Breadcrumbs links="{view>/jr/crumbs/links}" currentLocationText="{view>/jr/crumbs/current}" visible="{= !!${view>/jr/f/folder} }"
@@ -186,7 +186,7 @@
 						</Breadcrumbs>
 						<Button text="{view>/jr/bucketText}" icon="sap-icon://decline" iconFirst="false" visible="{= !!${view>/jr/bucket} }" press=".onClearBucket" class="repoioJrBucket"/>
 						<ToolbarSpacer/>
-						<SearchField width="14rem" value="{view>/jr/f/name}" placeholder="{i18n>jr.f.name}" liveChange=".onFilter" search=".onFilter" visible="{= ${view>/jr/filterMode} === 'visual' }"/>
+						<SearchField width="14rem" value="{view>/jr/f/name}" placeholder="{i18n>jr.f.name}" liveChange=".onFilter" search=".onFilter" visible="{= !!(${view>/jr/filterMode} === 'visual') }"/>
 						<Button icon="sap-icon://table-column" type="Transparent" tooltip="{i18n>jr.columns}" press=".onColumns"/>
 						<Button icon="sap-icon://download" type="Transparent" tooltip="{i18n>jr.a.exportCsv}" press=".onExport"/>
 					</OverflowToolbar>
@@ -199,36 +199,36 @@
 							<t:Column width="15rem"><Label text="{i18n>jr.col.job}" wrapping="false"/>
 								<t:template><Link text="{view>title}" tooltip="{view>job}" press=".onOpenRun" wrapping="false"/></t:template>
 							</t:Column>
-							<t:Column visible="{view>/jr/cols/type}" width="7.5rem"><Label text="{i18n>jr.col.type}" wrapping="false"/>
+							<t:Column visible="{= !!${view>/jr/cols/type} }" width="7.5rem"><Label text="{i18n>jr.col.type}" wrapping="false"/>
 								<t:template><HBox alignItems="Center">
 									<core:Icon src="{view>kindIcon}" class="repoioJrKindIcon" decorative="true"/>
 									<Text text="{view>kindText}"/>
 								</HBox></t:template>
 							</t:Column>
-							<t:Column visible="{view>/jr/cols/runAs}" hAlign="Begin" width="8rem"><Label text="{i18n>jr.col.runAs}" wrapping="false"/>
+							<t:Column visible="{= !!${view>/jr/cols/runAs} }" hAlign="Begin" width="8rem"><Label text="{i18n>jr.col.runAs}" wrapping="false"/>
 								<t:template><rc:PersonLink name="{view>runAs}"/></t:template>
 							</t:Column>
-							<t:Column visible="{view>/jr/cols/launched}" width="6.5rem"><Label text="{i18n>jr.col.launched}" wrapping="false"/>
+							<t:Column visible="{= !!${view>/jr/cols/launched} }" width="6.5rem"><Label text="{i18n>jr.col.launched}" wrapping="false"/>
 								<t:template><Text text="{view>launchedText}"/></t:template>
 							</t:Column>
-							<t:Column visible="{view>/jr/cols/duration}" width="5.75rem"><Label text="{i18n>jr.col.duration}" wrapping="false"/>
+							<t:Column visible="{= !!${view>/jr/cols/duration} }" width="5.75rem"><Label text="{i18n>jr.col.duration}" wrapping="false"/>
 								<t:template><HBox alignItems="Center">
 									<Text text="{view>durText}" wrapping="false"/>
-									<core:Icon src="sap-icon://alert" color="Critical" visible="{view>overdue}" tooltip="{view>overdueText}" class="repoioJrOverdue"/>
+									<core:Icon src="sap-icon://alert" color="Critical" visible="{= !!${view>overdue} }" tooltip="{view>overdueText}" class="repoioJrOverdue"/>
 								</HBox></t:template>
 							</t:Column>
 							<t:Column width="11.5rem"><Label text="{i18n>jr.col.status}" wrapping="false"/>
 								<t:template><ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/></t:template>
 							</t:Column>
-							<t:Column visible="{view>/jr/cols/error}" width="10.5rem"><Label text="{i18n>jr.col.error}" wrapping="false"/>
+							<t:Column visible="{= !!${view>/jr/cols/error} }" width="10.5rem"><Label text="{i18n>jr.col.error}" wrapping="false"/>
 								<t:template><Text text="{view>error}" class="repoioMono" wrapping="false"/></t:template>
 							</t:Column>
-							<t:Column visible="{view>/jr/cols/params}" minWidth="120"><Label text="{i18n>jr.col.params}" wrapping="false"/>
+							<t:Column visible="{= !!${view>/jr/cols/params} }" minWidth="120"><Label text="{i18n>jr.col.params}" wrapping="false"/>
 								<t:template><Text text="{view>paramText}" class="repoioJrParams" maxLines="2" tooltip="{view>paramText}"/></t:template>
 							</t:Column>
 							<t:Column hAlign="End" width="4.5rem"><Label text="{i18n>jr.col.actions}" wrapping="false" class="sapUiInvisibleText"/>
 								<t:template><HBox justifyContent="End" alignItems="Center">
-									<Button icon="sap-icon://stop" type="Transparent" visible="{view>active}" tooltip="{i18n>jr.a.stop}" press=".onStop"/>
+									<Button icon="sap-icon://stop" type="Transparent" visible="{= !!${view>active} }" tooltip="{i18n>jr.a.stop}" press=".onStop"/>
 									<Button icon="sap-icon://overflow" type="Transparent" tooltip="{i18n>jr.col.actions}" press=".onRowMenu"/>
 								</HBox></t:template>
 							</t:Column>

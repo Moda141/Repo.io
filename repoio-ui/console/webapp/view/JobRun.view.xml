@@ -24,7 +24,7 @@
 					icon="{= ${view>/jd/job/paused} ? 'sap-icon://media-play' : 'sap-icon://pause' }" type="Transparent"
 					visible="{= !!${view>/jd/job/dagId} }" press=".onPauseSchedule"/>
 				<Button icon="sap-icon://refresh" type="Transparent" tooltip="{i18n>jr.a.refresh}" press=".onRefresh"/>
-				<Button icon="sap-icon://popup-window" type="Transparent" tooltip="{i18n>jr.a.airflow}" visible="{view>/jd/job/airflow}" press=".onAirflow"/>
+				<Button icon="sap-icon://popup-window" type="Transparent" tooltip="{i18n>jr.a.airflow}" visible="{= !!${view>/jd/job/airflow} }" press=".onAirflow"/>
 			</OverflowToolbar>
 			<ScrollContainer vertical="true" height="100%" class="repoioJdLeftScroll">
 				<VBox class="repoioJdFacts">
@@ -118,10 +118,10 @@
 					<VBox class="repoioJdFact"><Label text="{i18n>jr.d.runType}"/><Text text="{view>/jd/run/runTypeText}"/></VBox>
 					<VBox class="repoioJdFact"><Label text="{i18n>jr.d.launched}"/><Text text="{view>/jd/run/launchedText}"/></VBox>
 					<VBox class="repoioJdFact"><Label text="{i18n>jr.d.runId}"/><Text text="{view>/jd/run/id}" class="repoioMono"/></VBox>
-					<VBox class="repoioJdFact" visible="{view>/jd/job/airflow}"><Label text="{i18n>jr.d.airflowRun}"/>
+					<VBox class="repoioJdFact" visible="{= !!${view>/jd/job/airflow} }"><Label text="{i18n>jr.d.airflowRun}"/>
 						<Link text="{view>/jd/run/dagRunId}" press=".onAirflow" wrapping="true" class="repoioMonoLink"/>
 					</VBox>
-					<VBox class="repoioJdFact" visible="{= ${view>/jd/run/runType} === 'permanent' }"><Label text="{i18n>jr.d.progress}"/>
+					<VBox class="repoioJdFact" visible="{= !!(${view>/jd/run/runType} === 'permanent') }"><Label text="{i18n>jr.d.progress}"/>
 						<Text text="100.00 (1/1)"/>
 					</VBox>
 				</FlexBox>
@@ -132,11 +132,11 @@
 				<VBox class="repoioJdSection">
 					<HBox alignItems="Center" justifyContent="SpaceBetween">
 						<Title text="{i18n>jr.d.tasks}" level="H3"/>
-						<Text text="{i18n>jr.d.tasksHint}" class="repoioJrHint" visible="{view>/jd/job/airflow}"/>
+						<Text text="{i18n>jr.d.tasksHint}" class="repoioJrHint" visible="{= !!${view>/jd/job/airflow} }"/>
 					</HBox>
 					<HBox items="{view>/jd/run/tasks}" wrap="Wrap" alignItems="Center" class="repoioJdTasks">
 						<HBox alignItems="Center" class="repoioJdTaskWrap">
-							<core:Icon src="sap-icon://navigation-right-arrow" class="repoioJdArrow" visible="{= !${view>first} }" decorative="true"/>
+							<core:Icon src="sap-icon://navigation-right-arrow" class="repoioJdArrow" visible="{= !!(!${view>first}) }" decorative="true"/>
 							<Button text="{view>id}" icon="{view>icon}" tooltip="{view>tip}" press=".onTask" class="repoioJdTask">
 								<customData><core:CustomData key="st" value="{view>status}" writeToDom="true"/></customData>
 							</Button>
@@ -229,7 +229,7 @@
 										<Label text="{i18n>jr.m.partsN}"/><Text text="{view>/jd/m/parts}"/>
 										<Label text="{i18n>jr.m.partsDone}"/><Text text="{view>/jd/m/partsDone}"/>
 										<Label text="{i18n>jr.m.partsErr}"/><ObjectStatus text="{view>/jd/m/partsErr}" state="{= ${view>/jd/m/partsErr} > 0 ? 'Error' : 'None' }"/>
-										<VBox visible="{view>/jd/m/isStream}" class="sapUiSmallMarginTop">
+										<VBox visible="{= !!${view>/jd/m/isStream} }" class="sapUiSmallMarginTop">
 											<Title text="{i18n>jr.m.stream}" level="H4"/>
 											<Label text="{i18n>jr.mt.lag}"/><Text text="{view>/jd/m/lag}"/>
 											<Label text="{i18n>jr.mt.checkpoint}"/><Text text="{view>/jd/m/checkpoint}"/>
@@ -238,9 +238,9 @@
 								</l:Grid>
 							</VBox>
 						</IconTabFilter>
-						<IconTabFilter key="dq" text="{path: 'view>/jd/run/dq', formatter: '.dqTitle'}" visible="{view>/jd/run/hasDq}">
+						<IconTabFilter key="dq" text="{path: 'view>/jd/run/dq', formatter: '.dqTitle'}" visible="{= !!${view>/jd/run/hasDq} }">
 							<VBox class="repoioJdMetrics">
-								<MessageStrip text="{view>/jd/run/qText}" type="Warning" showIcon="true" visible="{= ${view>/jd/run/quarantined} > 0 }" class="sapUiSmallMarginBottom">
+								<MessageStrip text="{view>/jd/run/qText}" type="Warning" showIcon="true" visible="{= !!(${view>/jd/run/quarantined} > 0) }" class="sapUiSmallMarginBottom">
 									<link><Link text="{i18n>jr.dq.openQuarantine}" press=".onQuarantine"/></link>
 								</MessageStrip>
 								<Table items="{view>/jd/run/dq}" class="repoioDenseTable" noDataText="{i18n>jr.dq.none}">

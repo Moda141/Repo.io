@@ -127,9 +127,9 @@
 								</t:Column>
 								<t:Column width="12rem"><Label text="{i18n>api.col.owner}" wrapping="false"/>
 									<t:template><HBox alignItems="Center" renderType="Bare" class="repoioApiOwner">
-										<rc:PersonLink name="{view>owner}" visible="{= ${view>ownerType} === 'user' }"/>
+										<rc:PersonLink name="{view>owner}" visible="{= !!(${view>ownerType} === 'user') }"/>
 										<Avatar src="sap-icon://it-system" displaySize="Custom" customDisplaySize="1.5rem" customFontSize="0.75rem" displayShape="Square"
-											backgroundColor="Accent6" visible="{= ${view>ownerType} === 'app' }" tooltip="{view>ownerText}" press=".onOwnerApp"/>
+											backgroundColor="Accent6" visible="{= !!(${view>ownerType} === 'app') }" tooltip="{view>ownerText}" press=".onOwnerApp"/>
 									</HBox></t:template>
 								</t:Column>
 								<t:Column width="8rem"><Label text="{i18n>api.col.scopes}" wrapping="false"/>
@@ -265,7 +265,7 @@
 								<t:Column width="14rem"><Label text="{i18n>api.col.tool}" wrapping="false"/>
 									<t:template><HBox alignItems="Center">
 										<Text text="{view>id}" class="repoioMono" textDirection="LTR" wrapping="false"/>
-										<core:Icon src="sap-icon://edit" color="Critical" visible="{view>write}" tooltip="{i18n>api.mcp.write}" class="repoioApiWriteTag"/>
+										<core:Icon src="sap-icon://edit" color="Critical" visible="{= !!${view>write} }" tooltip="{i18n>api.mcp.write}" class="repoioApiWriteTag"/>
 									</HBox></t:template>
 								</t:Column>
 								<t:Column minWidth="120"><Label text="{i18n>api.col.summary}" wrapping="false"/>
@@ -351,9 +351,9 @@
 							<items>
 								<ColumnListItem highlight="{view>highlight}" type="Active" press=".onClientLog">
 									<HBox alignItems="Center">
-										<rc:PersonLink name="{view>id}" visible="{= !${view>isApp} }"/>
+										<rc:PersonLink name="{view>id}" visible="{= !!(!${view>isApp}) }"/>
 										<Avatar src="sap-icon://it-system" displaySize="Custom" customDisplaySize="1.5rem" customFontSize="0.75rem" displayShape="Square"
-											backgroundColor="Accent6" visible="{view>isApp}" tooltip="{view>clientText}" press=".onOwnerApp"/>
+											backgroundColor="Accent6" visible="{= !!${view>isApp} }" tooltip="{view>clientText}" press=".onOwnerApp"/>
 									</HBox>
 									<Text text="{view>totalText}" textDirection="LTR"/>
 									<ObjectStatus text="{view>errText}" state="{view>errState}" textDirection="LTR"/>

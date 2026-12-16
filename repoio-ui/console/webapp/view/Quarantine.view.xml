@@ -9,10 +9,10 @@
 				<f:title>
 					<f:DynamicPageTitle>
 						<f:heading><HBox alignItems="Center" renderType="Bare"><Title text="{i18n>nav.quarantine}" level="H1"/><MenuButton id="qaViews" type="Transparent" class="repoioGrVariant"/></HBox></f:heading>
-						<f:expandedContent><Text text="{view>/qa/summary}" visible="{= ${view>/qa/layout} === 'OneColumn' }"/></f:expandedContent>
-						<f:snappedContent><Text text="{view>/qa/summary}" visible="{= ${view>/qa/layout} === 'OneColumn' }"/></f:snappedContent>
+						<f:expandedContent><Text text="{view>/qa/summary}" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"/></f:expandedContent>
+						<f:snappedContent><Text text="{view>/qa/summary}" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"/></f:snappedContent>
 						<f:actions>
-							<Button text="{view>/qa/clearText}" type="Transparent" visible="{= ${view>/qa/active} > 0 }" press=".onClear"/>
+							<Button text="{view>/qa/clearText}" type="Transparent" visible="{= !!(${view>/qa/active} > 0) }" press=".onClear"/>
 							<SegmentedButton selectedKey="{view>/qa/filterMode}">
 								<items>
 									<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
@@ -26,7 +26,7 @@
 				<f:header>
 					<f:DynamicPageHeader pinnable="true">
 						<VBox renderType="Bare">
-							<HBox class="repoioAlpVisual" visible="{= ${view>/qa/filterMode} === 'visual' &amp;&amp; ${view>/qa/layout} === 'OneColumn' }" renderType="Bare">
+							<HBox class="repoioAlpVisual" visible="{= !!(${view>/qa/filterMode} === 'visual' &amp;&amp; ${view>/qa/layout} === 'OneColumn') }" renderType="Bare">
 								<VBox class="repoioAlpVf" renderType="Bare">
 									<Title text="{i18n>qa.vf.rule}" level="H4" titleStyle="H6" wrapping="false"/>
 									<rc:EChart id="vfQaRule" height="7.5rem" select=".onVfSelect">
@@ -46,7 +46,7 @@
 									</rc:EChart>
 								</VBox>
 							</HBox>
-							<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters repoioMdFilters" visible="{= ${view>/qa/filterMode} === 'compact' || ${view>/qa/layout} !== 'OneColumn' }">
+							<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters repoioMdFilters" visible="{= !!(${view>/qa/filterMode} === 'compact' || ${view>/qa/layout} !== 'OneColumn') }">
 								<VBox class="repoioGrFilter">
 									<Label text="{i18n>qa.byRule}" labelFor="qaRules"/>
 									<MultiComboBox id="qaRules" selectedKeys="{view>/qa/f/rules}" items="{view>/qa/ruleList}" width="100%" selectionFinish=".onFilter">
@@ -93,7 +93,7 @@
 						<t:noData><IllustratedMessage illustrationType="sapIllus-NoEntries" illustrationSize="Spot" enableDefaultTitleAndDescription="false" title="{i18n>qa.none}"/></t:noData>
 						<t:extension>
 							<OverflowToolbar style="Clear">
-								<Title id="qaTitle" text="{view>/qa/listTitle}" level="H2" visible="{= ${view>/qa/layout} === 'OneColumn' }"/>
+								<Title id="qaTitle" text="{view>/qa/listTitle}" level="H2" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"/>
 								<ToolbarSpacer/>
 								<SearchField value="{view>/qa/f/q}" liveChange=".onSearch" search=".onSearch" placeholder="{i18n>qa.search}" width="14rem">
 									<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
@@ -109,29 +109,29 @@
 							<t:Column minWidth="160"><Label text="{i18n>qa.c.record}" wrapping="false"/>
 								<t:template><VBox renderType="Bare">
 									<Text text="{view>name}" class="repoioGrName" wrapping="false"/>
-									<Text text="{view>src}" class="repoioUmMuted" wrapping="false" visible="{= ${view>/qa/layout} === 'OneColumn' }"/>
-									<Text text="{view>short}" class="repoioUmMuted" wrapping="false" visible="{= ${view>/qa/layout} !== 'OneColumn' }"/>
+									<Text text="{view>src}" class="repoioUmMuted" wrapping="false" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"/>
+									<Text text="{view>short}" class="repoioUmMuted" wrapping="false" visible="{= !!(${view>/qa/layout} !== 'OneColumn') }"/>
 								</VBox></t:template>
 							</t:Column>
-							<t:Column width="12rem" visible="{= ${view>/qa/layout} === 'OneColumn' }"><Label text="{i18n>qa.c.rule}" wrapping="false"/>
+							<t:Column width="12rem" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"><Label text="{i18n>qa.c.rule}" wrapping="false"/>
 								<t:template><VBox renderType="Bare">
 									<Text text="{view>ruleText}" wrapping="false"/>
 									<Text text="{view>more}" class="repoioUmMuted" wrapping="false" visible="{= !!${view>more} }"/>
 								</VBox></t:template>
 							</t:Column>
-							<t:Column width="12rem" visible="{= ${view>/qa/layout} === 'OneColumn' }"><Label text="{i18n>qa.c.value}" wrapping="false"/>
+							<t:Column width="12rem" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"><Label text="{i18n>qa.c.value}" wrapping="false"/>
 								<t:template><VBox renderType="Bare">
 									<Text text="{view>col}" class="repoioJrTech" textDirection="LTR" wrapping="false"/>
 									<Text text="{view>value}" class="repoioMono repoioMdDiff" textDirection="LTR" wrapping="false"/>
 								</VBox></t:template>
 							</t:Column>
-							<t:Column width="8rem" visible="{= ${view>/qa/layout} === 'OneColumn' }"><Label text="{i18n>qa.c.run}" wrapping="false"/>
+							<t:Column width="8rem" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"><Label text="{i18n>qa.c.run}" wrapping="false"/>
 								<t:template><Link text="{view>run}" press=".onRun"/></t:template>
 							</t:Column>
 							<t:Column width="9rem"><Label text="{i18n>qa.c.status}" wrapping="false"/>
 								<t:template><VBox renderType="Bare">
 									<ObjectStatus text="{view>statusShort}" tooltip="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/>
-									<Text text="{view>held}" class="repoioUmMuted" textDirection="LTR" wrapping="false" visible="{= ${view>/qa/layout} === 'OneColumn' }"/>
+									<Text text="{view>held}" class="repoioUmMuted" textDirection="LTR" wrapping="false" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"/>
 								</VBox></t:template>
 							</t:Column>
 						</t:columns>
@@ -254,16 +254,16 @@
 				</f:content>
 				<f:footer>
 					<OverflowToolbar>
-						<Text text="{view>/qa/it/footNote}" class="repoioUmMuted" wrapping="false" visible="{= ${view>/qa/layout} === 'MidColumnFullScreen' }">
+						<Text text="{view>/qa/it/footNote}" class="repoioUmMuted" wrapping="false" visible="{= !!(${view>/qa/layout} === 'MidColumnFullScreen') }">
 							<layoutData><OverflowToolbarLayoutData shrinkable="true" priority="Low"/></layoutData>
 						</Text>
 						<ToolbarSpacer/>
-						<Button text="{i18n>qa.a.discard}" press=".onDiscard" visible="{= ${view>/qa/it/actions} === 'held' }"/>
-						<Button text="{i18n>qa.a.waive}" press=".onWaive" visible="{= ${view>/qa/it/actions} === 'held' }"/>
-						<Button text="{i18n>qa.a.correct}" press=".onCorrect" visible="{= ${view>/qa/it/actions} === 'held' }"/>
-						<Button text="{i18n>qa.a.reprocess}" type="Emphasized" press=".onReprocess" visible="{= ${view>/qa/it/actions} === 'held' }"/>
-						<Button text="{i18n>md.a.sendBack}" press=".onSendBack" visible="{= ${view>/qa/it/actions} === 'pending' }" enabled="{view>/qa/it/canSecond}"/>
-						<Button text="{view>/qa/it/approveText}" type="Emphasized" press=".onApprove" visible="{= ${view>/qa/it/actions} === 'pending' }"
+						<Button text="{i18n>qa.a.discard}" press=".onDiscard" visible="{= !!(${view>/qa/it/actions} === 'held') }"/>
+						<Button text="{i18n>qa.a.waive}" press=".onWaive" visible="{= !!(${view>/qa/it/actions} === 'held') }"/>
+						<Button text="{i18n>qa.a.correct}" press=".onCorrect" visible="{= !!(${view>/qa/it/actions} === 'held') }"/>
+						<Button text="{i18n>qa.a.reprocess}" type="Emphasized" press=".onReprocess" visible="{= !!(${view>/qa/it/actions} === 'held') }"/>
+						<Button text="{i18n>md.a.sendBack}" press=".onSendBack" visible="{= !!(${view>/qa/it/actions} === 'pending') }" enabled="{view>/qa/it/canSecond}"/>
+						<Button text="{view>/qa/it/approveText}" type="Emphasized" press=".onApprove" visible="{= !!(${view>/qa/it/actions} === 'pending') }"
 							enabled="{view>/qa/it/canSecond}" tooltip="{view>/qa/it/secondWhy}"/>
 					</OverflowToolbar>
 				</f:footer>

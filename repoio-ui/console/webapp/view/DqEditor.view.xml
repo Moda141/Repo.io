@@ -36,13 +36,13 @@
 							</items>
 						</SegmentedButton>
 					</VBox>
-					<VBox class="repoioGrFilter" visible="{= ${view>/dqe/level} === 'repository' }">
+					<VBox class="repoioGrFilter" visible="{= !!(${view>/dqe/level} === 'repository') }">
 						<Label text="{i18n>gr.f.repo}" labelFor="dqeRepo" required="true"/>
 						<Select id="dqeRepo" selectedKey="{view>/dqe/repo}" items="{view>/dqe/repoOpts}" width="100%" change=".onTarget" enabled="{view>/dqe/isNew}">
 							<core:Item key="{view>key}" text="{view>text}"/>
 						</Select>
 					</VBox>
-					<VBox class="repoioGrFilter" visible="{= ${view>/dqe/level} === 'source' }">
+					<VBox class="repoioGrFilter" visible="{= !!(${view>/dqe/level} === 'source') }">
 						<Label text="{i18n>dqe.table}" labelFor="dqeTable" required="true"/>
 						<Select id="dqeTable" selectedKey="{view>/dqe/tableKey}" items="{view>/dqe/tableOpts}" width="100%" change=".onTarget" enabled="{view>/dqe/isNew}">
 							<core:Item key="{view>key}" text="{view>text}"/>
@@ -55,7 +55,7 @@
 		<f:content>
 			<VBox renderType="Bare" height="100%">
 				<!-- ===================== Visual builder ===================== -->
-				<HBox renderType="Bare" class="repoioDqeBuilder" visible="{= ${view>/dqe/mode} === 'builder' }">
+				<HBox renderType="Bare" class="repoioDqeBuilder" visible="{= !!(${view>/dqe/mode} === 'builder') }">
 					<!-- Palette: the check types, grouped by quality dimension -->
 					<VBox renderType="Bare" class="repoioDqePane repoioDqePalette">
 						<Title text="{i18n>dqe.palette}" level="H2" titleStyle="H5"/>
@@ -97,7 +97,7 @@
 										<HBox alignItems="Center" renderType="Bare" class="repoioDqeColName">
 											<core:Icon src="{view>icon}" class="repoioExRowIcon" decorative="true"/>
 											<Text text="{view>label}" wrapping="false"/>
-											<Text text="{view>name}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false" visible="{= ${view>name} !== '' }"/>
+											<Text text="{view>name}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false" visible="{= !!(${view>name} !== '') }"/>
 										</HBox>
 										<Text text="{view>meta}" class="repoioUmMuted" wrapping="false"/>
 									</HBox>
@@ -105,7 +105,7 @@
 										<GenericTag text="{view>text}" status="{view>status}" design="{= ${view>isNew} ? 'Full' : 'StatusIconHidden' }" press=".onTag"
 											tooltip="{view>tip}" class="repoioDqeTag"><customData><core:CustomData key="rc" value="{= ${view>sel} ? 'sel' : 'none' }" writeToDom="true"/></customData></GenericTag>
 									</HBox>
-									<Text text="{i18n>dqe.dropHere}" class="repoioDqeDrop" visible="{= !${view>checks}.length }"/>
+									<Text text="{i18n>dqe.dropHere}" class="repoioDqeDrop" visible="{= !!(!${view>checks}.length) }"/>
 								</VBox>
 							</CustomListItem>
 						</List>
@@ -115,7 +115,7 @@
 					<VBox renderType="Bare" class="repoioDqePane repoioDqeProps">
 						<Title text="{i18n>dqe.props}" level="H2" titleStyle="H5"/>
 						<IllustratedMessage illustrationType="sapIllus-AddColumn" illustrationSize="Spot" title="{i18n>dqe.noSel}" description="{i18n>dqe.noSelDesc}"
-							visible="{= !${view>/dqe/cur/key} }"/>
+							visible="{= !!(!${view>/dqe/cur/key}) }"/>
 						<VBox renderType="Bare" visible="{= !!${view>/dqe/cur/key} }" class="repoioDqeForm">
 							<MessageStrip text="{view>/dqe/cur/lockText}" type="Information" showIcon="true" visible="{= !!${view>/dqe/cur/lockText} }">
 								<link><Link text="{i18n>dqe.openTest}" press=".onOpenExisting"/></link>
@@ -132,14 +132,14 @@
 							<Input valueLiveUpdate="true" id="dqeNameEn" value="{view>/dqe/cur/en}" textDirection="LTR" liveChange=".onProp" editable="{view>/dqe/cur/editable}"/>
 
 							<!-- Check settings -->
-							<VBox renderType="Bare" visible="{= ${view>/dqe/cur/check} === 'inList' }">
+							<VBox renderType="Bare" visible="{= !!(${view>/dqe/cur/check} === 'inList') }">
 								<Label text="{i18n>dqe.f.list}" labelFor="dqeList" required="true"/>
 								<Select id="dqeList" selectedKey="{view>/dqe/cur/params/list}" items="{view>/dqe/lists}" width="100%" change=".onProp" enabled="{view>/dqe/cur/editable}">
 									<core:Item key="{view>key}" text="{view>text}"/>
 								</Select>
 								<Text text="{view>/dqe/cur/listHint}" class="repoioUmMuted"/>
 							</VBox>
-							<VBox renderType="Bare" visible="{= ${view>/dqe/cur/check} === 'pattern' }">
+							<VBox renderType="Bare" visible="{= !!(${view>/dqe/cur/check} === 'pattern') }">
 								<Label text="{i18n>dqe.f.preset}" labelFor="dqePreset"/>
 								<Select id="dqePreset" selectedKey="{view>/dqe/cur/params/preset}" items="{view>/dqe/presets}" width="100%" change=".onPreset" enabled="{view>/dqe/cur/editable}">
 									<core:Item key="{view>key}" text="{view>text}"/>
@@ -148,7 +148,7 @@
 								<Input valueLiveUpdate="true" id="dqeRegex" value="{view>/dqe/cur/params/regex}" textDirection="LTR" class="repoioMono" liveChange=".onRegex"
 									valueState="{view>/dqe/cur/regexState}" valueStateText="{i18n>dqe.badRegex}" editable="{view>/dqe/cur/editable}"/>
 							</VBox>
-							<HBox renderType="Bare" class="repoioDqeMinMax" visible="{= ${view>/dqe/cur/check} === 'length' || ${view>/dqe/cur/check} === 'range' || ${view>/dqe/cur/check} === 'rowCount' }">
+							<HBox renderType="Bare" class="repoioDqeMinMax" visible="{= !!(${view>/dqe/cur/check} === 'length' || ${view>/dqe/cur/check} === 'range' || ${view>/dqe/cur/check} === 'rowCount') }">
 								<VBox renderType="Bare">
 									<Label text="{i18n>dqe.f.min}" labelFor="dqeMin"/>
 									<StepInput id="dqeMin" value="{view>/dqe/cur/params/min}" min="0" max="10000000" change=".onProp" editable="{view>/dqe/cur/editable}" width="9rem"/>
@@ -158,7 +158,7 @@
 									<StepInput id="dqeMax" value="{view>/dqe/cur/params/max}" min="0" max="10000000" change=".onProp" editable="{view>/dqe/cur/editable}" width="9rem"/>
 								</VBox>
 							</HBox>
-							<VBox renderType="Bare" visible="{= ${view>/dqe/cur/check} === 'requiredWhen' }">
+							<VBox renderType="Bare" visible="{= !!(${view>/dqe/cur/check} === 'requiredWhen') }">
 								<Label text="{i18n>dqe.f.whenCol}" labelFor="dqeWhenCol" required="true"/>
 								<Select id="dqeWhenCol" selectedKey="{view>/dqe/cur/params/whenCol}" items="{view>/dqe/colOpts}" width="100%" change=".onProp" enabled="{view>/dqe/cur/editable}">
 									<core:Item key="{view>key}" text="{view>text}"/>
@@ -166,7 +166,7 @@
 								<Label text="{i18n>dqe.f.whenVal}" labelFor="dqeWhenVal" required="true"/>
 								<Input valueLiveUpdate="true" id="dqeWhenVal" value="{view>/dqe/cur/params/whenVal}" textDirection="LTR" liveChange=".onProp" editable="{view>/dqe/cur/editable}"/>
 							</VBox>
-							<VBox renderType="Bare" visible="{= ${view>/dqe/cur/check} === 'fresh' }">
+							<VBox renderType="Bare" visible="{= !!(${view>/dqe/cur/check} === 'fresh') }">
 								<Label text="{i18n>dqe.f.hours}" labelFor="dqeHours"/>
 								<StepInput id="dqeHours" value="{view>/dqe/cur/params/hours}" min="1" max="720" change=".onProp" editable="{view>/dqe/cur/editable}" width="9rem"/>
 							</VBox>
@@ -201,7 +201,7 @@
 							<!-- Try it on sample records, then the expectation the DQ service will store -->
 							<HBox alignItems="Center" renderType="Bare" class="repoioDqeVal sapUiSmallMarginTop">
 								<Button text="{i18n>dqe.try}" icon="sap-icon://lab" press=".onTry" enabled="{view>/dqe/cur/canTry}"/>
-								<Button text="{i18n>dqe.remove}" icon="sap-icon://delete" type="Transparent" press=".onRemove" visible="{view>/dqe/cur/isNew}"/>
+								<Button text="{i18n>dqe.remove}" icon="sap-icon://delete" type="Transparent" press=".onRemove" visible="{= !!${view>/dqe/cur/isNew} }"/>
 							</HBox>
 							<VBox renderType="Bare" visible="{= !!${view>/dqe/cur/tryText} }" class="repoioDqeTry">
 								<ObjectStatus text="{view>/dqe/cur/tryText}" state="{view>/dqe/cur/tryState}" icon="{view>/dqe/cur/tryIcon}"/>
@@ -217,7 +217,7 @@
 				</HBox>
 
 				<!-- ===================== Python ===================== -->
-				<HBox renderType="Bare" class="repoioDqeBuilder" visible="{= ${view>/dqe/mode} === 'python' }">
+				<HBox renderType="Bare" class="repoioDqeBuilder" visible="{= !!(${view>/dqe/mode} === 'python') }">
 					<VBox renderType="Bare" class="repoioDqePane repoioDqeCode">
 						<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
 							<Title text="{i18n>dq.s.code}" level="H2" titleStyle="H5"/>

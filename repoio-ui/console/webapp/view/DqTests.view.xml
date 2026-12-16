@@ -11,7 +11,7 @@
 				<f:expandedContent><Text text="{view>/dq/summary}"/></f:expandedContent>
 				<f:snappedContent><Text text="{view>/dq/summary}"/></f:snappedContent>
 				<f:actions>
-					<Button text="{view>/dq/clearText}" type="Transparent" visible="{= ${view>/dq/active} > 0 }" press=".onClear"/>
+					<Button text="{view>/dq/clearText}" type="Transparent" visible="{= !!(${view>/dq/active} > 0) }" press=".onClear"/>
 					<SegmentedButton selectedKey="{view>/dq/filterMode}">
 						<items>
 							<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
@@ -33,7 +33,7 @@
 		<f:header>
 			<f:DynamicPageHeader pinnable="true">
 				<VBox renderType="Bare">
-					<HBox class="repoioAlpVisual" visible="{= ${view>/dq/filterMode} === 'visual' }" renderType="Bare">
+					<HBox class="repoioAlpVisual" visible="{= !!(${view>/dq/filterMode} === 'visual') }" renderType="Bare">
 						<VBox class="repoioAlpVf" renderType="Bare">
 							<Title text="{i18n>dq.vf.result}" level="H4" titleStyle="H6" wrapping="false"/>
 							<rc:EChart id="vfDqRes" height="7.5rem" select=".onVfSelect">
@@ -59,7 +59,7 @@
 							</rc:EChart>
 						</VBox>
 					</HBox>
-					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= ${view>/dq/filterMode} === 'compact' }">
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= !!(${view>/dq/filterMode} === 'compact') }">
 						<VBox class="repoioGrFilter">
 							<Label text="{i18n>dq.f.where}" labelFor="dqWhere"/>
 							<MultiComboBox id="dqWhere" selectedKeys="{view>/dq/f/where}" items="{view>/dq/whereOpts}" width="100%" selectionFinish=".onFilter">
@@ -132,7 +132,7 @@
 								<Link text="{view>name}" press=".onOpen" wrapping="true" class="repoioDqName"/>
 								<HBox alignItems="Center" renderType="Bare" class="repoioDqIdLine">
 									<Text text="{view>id}" class="repoioMono repoioUmMuted" textDirection="LTR"/>
-									<ObjectStatus text="Python" icon="sap-icon://syntax" state="Information" visible="{view>isPython}" class="repoioDqPyTag"/>
+									<ObjectStatus text="Python" icon="sap-icon://syntax" state="Information" visible="{= !!${view>isPython} }" class="repoioDqPyTag"/>
 								</HBox>
 							</VBox></t:template>
 						</t:Column>

@@ -15,7 +15,7 @@
 				<f:expandedContent><Text text="{or>/summary}"/></f:expandedContent>
 				<f:snappedContent><Text text="{or>/summary}"/></f:snappedContent>
 				<f:actions>
-					<Button text="{or>/clearText}" type="Transparent" visible="{= ${or>/active} > 0 }" press=".onClear"/>
+					<Button text="{or>/clearText}" type="Transparent" visible="{= !!(${or>/active} > 0) }" press=".onClear"/>
 					<SegmentedButton selectedKey="{or>/filterMode}">
 						<items>
 							<SegmentedButtonItem key="compact" icon="sap-icon://filter-fields" tooltip="{i18n>rp.compact}"/>
@@ -30,7 +30,7 @@
 			<f:DynamicPageHeader pinnable="true">
 				<VBox renderType="Bare">
 					<!-- Visual filters, like the other list pages: each chart counts the requests the other filters leave; a click toggles a filter -->
-					<HBox class="repoioAlpVisual" visible="{= ${or>/filterMode} === 'visual' }" renderType="Bare">
+					<HBox class="repoioAlpVisual" visible="{= !!(${or>/filterMode} === 'visual') }" renderType="Bare">
 						<VBox class="repoioAlpVf" renderType="Bare">
 							<Title text="{i18n>or.f.status}" level="H4" titleStyle="H6" wrapping="false"/>
 							<rc:EChart id="vfOrStatus" height="7.5rem" select=".onVfSelect">
@@ -56,7 +56,7 @@
 							</rc:EChart>
 						</VBox>
 					</HBox>
-					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= ${or>/filterMode} === 'compact' }">
+					<FlexBox wrap="Wrap" alignItems="End" class="repoioGrFilters" visible="{= !!(${or>/filterMode} === 'compact') }">
 						<VBox class="repoioGrFilter">
 							<Label text="{i18n>tl.vf.domain}" labelFor="orfDomain"/>
 							<MultiComboBox id="orfDomain" selectedKeys="{or>/f/domains}" items="{or>/opts/domains}" width="100%" selectionFinish=".onFilter">
@@ -144,7 +144,7 @@
 								<FlexBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioDqIdLine">
 									<Text text="{or>id}" class="repoioMono repoioUmMuted" textDirection="LTR" wrapping="false"/>
 									<ObjectStatus text="{or>recordText}" icon="sap-icon://badge" state="None" visible="{= !!${or>recordText} }" class="repoioDqPyTag"/>
-									<ObjectStatus text="{i18n>or.high}" icon="sap-icon://high-priority" state="Error" visible="{or>high}" class="repoioDqPyTag"/>
+									<ObjectStatus text="{i18n>or.high}" icon="sap-icon://high-priority" state="Error" visible="{= !!${or>high} }" class="repoioDqPyTag"/>
 								</FlexBox>
 							</VBox>
 							<HBox alignItems="Center" renderType="Bare">
