@@ -63,6 +63,14 @@ def run_next(s: SparkSession, domains) -> bool:
     return False
 
 
+def queued(domains) -> bool:
+    """Whether a training or a preview of the given domains waits: one small query, nothing else, while idle."""
+    with _db() as c:
+        return c.execute("SELECT EXISTS (SELECT 1 FROM model_training WHERE status = 'queued' AND domain = ANY(%s)) "
+                         "OR EXISTS (SELECT 1 FROM rematch_run WHERE status = 'queued' AND domain = ANY(%s))",
+                         (list(domains), list(domains))).fetchone()[0]
+
+
 def interrupted(why: str) -> None:
     """A training or preview cut by a restart is not resumed: its owner starts it again."""
     with _db() as c:
@@ -99,9 +107,11 @@ def main() -> None:
     while True:
         try:
             expire(s, names)
-            load(names)
-            while run_next(s, names):
+            # idle, the worker only asks the control plane; the domains are read again just before a run
+            while queued(names):
                 load(names)
+                if not run_next(s, names):
+                    break
         except Exception as e:  # noqa: BLE001 - the control plane or the lake may be restarting; try again next round
             print(f"repoio: runs worker: {str(e).splitlines()[0][:300] if str(e) else type(e).__name__}", flush=True)
         time.sleep(POLL_SECONDS)
