@@ -24,6 +24,7 @@ def summary_sql(name: str, golden_view: str, catalog: str = "lake", newest: int 
     stats                     v = average quality, at = the last change
     source   k = system       n = golden records with a source key from it
     raw / quarantined / pairs / openPairs   n
+    rawSource k = system      n = records (source keys), v = rows (every version), at = the last received
     newest   k = master ID    n = rank (1 = most recent change), at = its change time
     """
     g, c = golden_view, catalog
@@ -38,6 +39,8 @@ def summary_sql(name: str, golden_view: str, catalog: str = "lake", newest: int 
         f"SELECT 'source', split(sk, ':')[0], count(DISTINCT master_id), {null} FROM {g} LATERAL VIEW explode(source_keys) e AS sk "
         f"GROUP BY split(sk, ':')[0]",
         f"SELECT 'raw', '', count(*), {null} FROM {c}.raw.{name}",
+        f"SELECT 'rawSource', source_system, count(DISTINCT source_key), CAST(count(*) AS DOUBLE), max(received_at) "
+        f"FROM {c}.raw.{name} GROUP BY source_system",
         f"SELECT 'quarantined', '', count_if(status = 'open'), {null} FROM {c}.quarantine.{name}",
         f"SELECT 'pairs', '', count(*), {null} FROM {c}.matched.{name}_pairs",
         f"SELECT 'openPairs', '', count_if(status = 'open'), {null} FROM {c}.matched.{name}_pairs",

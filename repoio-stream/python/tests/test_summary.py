@@ -26,7 +26,9 @@ def test_the_summary_counts_what_the_list_and_the_statistics_show(spark):
     t = lambda h: datetime(2026, 12, 15, h)  # noqa: E731
     for db in ("raw", "quarantine", "matched"):
         s.sql(f"CREATE DATABASE IF NOT EXISTS {db}")
-    s.createDataFrame([("a",), ("b",), ("c",), ("d",), ("e",)], "k string").write.mode("overwrite").saveAsTable("raw.customer")
+    s.createDataFrame([("c4c", "a", t(8)), ("c4c", "a", t(9)), ("c4c", "b", t(7)), ("erp", "c", t(6)), ("erp", "d", t(5))],
+                      "source_system string, source_key string, received_at timestamp") \
+        .write.mode("overwrite").saveAsTable("raw.customer")
     s.createDataFrame([("open",), ("released",)], "status string").write.mode("overwrite").saveAsTable("quarantine.customer")
     s.createDataFrame([("open",), ("open",), ("confirmed",)], "status string").write.mode("overwrite") \
         .saveAsTable("matched.customer_pairs")
@@ -46,6 +48,8 @@ def test_the_summary_counts_what_the_list_and_the_statistics_show(spark):
     assert {k: r.n for k, r in by["quality"].items()} == {"high": 1, "mid": 1, "low": 1}  # unscored C4 in no band
     assert by["stats"][""].v == pytest.approx(230 / 3) and by["stats"][""].at == t(11)
     assert {k: r.n for k, r in by["source"].items()} == {"c4c": 3, "erp": 2}  # golden records, not source keys
+    # per source system: records (keys), rows (versions) and the last received, for the source tables
+    assert {k: (r.n, r.v, r.at) for k, r in by["rawSource"].items()} == {"c4c": (2, 3.0, t(9)), "erp": (2, 2.0, t(6))}
     assert (by["raw"][""].n, by["quarantined"][""].n, by["pairs"][""].n, by["openPairs"][""].n) == (5, 1, 3, 2)
     # the newest, most recent change first, master ID breaking a tie; only as many as asked
     assert sorted((r.n, k) for k, r in by["newest"].items()) == [(1, "C2"), (2, "C4"), (3, "C3")]
