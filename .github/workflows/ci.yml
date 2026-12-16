@@ -103,7 +103,17 @@ jobs:
       - name: console UI budget (S9, S10)
         run: |
           ln -s tests/e2e/console/node_modules node_modules
+          docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}'
           BASE=http://localhost:8585 UI_PERF_OUT=/tmp/shots/ui-perf.json node scripts/ui-perf.mjs
+      # diagnostic (openspec/changes/solid-refactor): the same budget with the idle runs worker paused, to tell its
+      # share of the runner's CPU from the console's own time; never fails the build
+      - name: console UI budget with the runs worker paused (diagnostic)
+        if: always()
+        continue-on-error: true
+        run: |
+          docker compose -f docker/compose/dev.yml pause repoio-runs
+          BASE=http://localhost:8585 UI_PERF_OUT=/tmp/shots/ui-perf-paused.json node scripts/ui-perf.mjs || true
+          docker compose -f docker/compose/dev.yml unpause repoio-runs
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: console-screenshots, path: /tmp/shots, if-no-files-found: ignore}
