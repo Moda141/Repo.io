@@ -25,8 +25,12 @@ place broke another. The product owner asked for this with one condition: keep t
    - `GoldenRecordResource` (515 lines) → the resource (HTTP and reads), `GoldenListQuery` (the list's filters as SQL)
      and `GoldenMasking` (masking and the record as answered). The resource keeps its static masking methods as
      delegates for earlier callers and tests.
-3. **Console** (this change): `util/live.js` and `ModelsRules.controller.js` split into modules by area, same
-   behaviour.
+3. **Console** (this change), same behaviour:
+   - `util/live.js` (1050 → 865 lines): stateless formatting moved to `util/liveFormat.js`, Data jobs adapters to
+     `util/liveRuns.js`. The loaders (`LOAD`) and the write actions stay; they share the model state and move when
+     they are next worked on (rule 18: split in the change that next works in a file, not in one rewrite).
+   - `ModelsRules.controller.js` (1347 → 891 lines): `ModelsRulesMatch` (match rules editor) and
+     `ModelsRulesOptimise` (ADR-0013 suggestions, Splink settings) mixins, next to `ModelsRulesRuns`.
 
 ## Verification
 
