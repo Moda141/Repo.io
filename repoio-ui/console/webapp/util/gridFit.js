@@ -41,9 +41,9 @@ sap.ui.define([], function () {
 		var mode = t.getRowMode && t.getRowMode();
 		if (!mode || !mode.setRowCount) { return; }
 		var b = t.getBinding("rows"), n = b ? b.getLength() : 0, r = room(t, mode),
-			// no rows yet (loading, or nothing found): the table keeps the page's full height, so the rows arriving fill it
-			// in place instead of growing it, and the page below does not move
-			max = r === null ? (t.__fitMax || 15) : r, want = n ? Math.min(n, max) : Math.max(max, t.__fitEmpty || 7);
+			// no rows yet: a short empty table (drawing a full page of empty rows cost 300 ms on Golden records' first open);
+			// a page opened for the first time stays hidden until its rows are in, so this never shows as a jump
+			max = r === null ? (t.__fitMax || 15) : r, want = n ? Math.min(n, max) : (t.__fitEmpty || 7);
 		if (r !== null) { t.__fitMax = r; }
 		var cur = mode.getRowCount();
 		if (cur === want) { return; }

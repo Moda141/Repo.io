@@ -90,7 +90,9 @@ search appears four times in the history; it is not sent twice.
   space under the table: strips bound to a value not known yet showed (UI5 shows a control whose `visible` is
   undefined), then went, and the grid kept the row count of its lower position. Now every `visible` binding is true or
   false only (`!!`, 123 plain and every expression binding in the views); a page being opened stays hidden under the
-  loading indicator until its first data is in and drawn; the grid recounts its rows when its top moves and keeps its
-  full height while it has no rows. `tests/e2e/console` fails when a list's table moves after it shows or a strip shows
+  loading indicator until its first data is in and drawn; the grid recounts its rows when its top moves. A full page of
+  empty rows while loading was tried and dropped: it cost 300 ms on Golden records' first open; the hidden first open
+  already hides the empty table. A hidden page shows once its layout stops changing (two checks 60 ms apart, at most
+  0.8 s). `tests/e2e/console` fails when a list's table moves after it shows or a strip shows
   empty.
 
