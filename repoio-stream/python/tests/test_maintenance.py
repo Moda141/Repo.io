@@ -41,7 +41,10 @@ def test_lookup_tables_are_laid_out_once_and_compacted_sorted():
     assert layout("golden.customer_xref")[0] == ["master_id"]
     assert layout("golden.customer_change_log")[0] == ["master_id", "changed_at"]
     assert layout("staged.customer") == (["source_key"], ["source_key"])
-    assert layout("raw.customer") is None and layout("matched.customer_pairs") is None
+    assert layout("raw.customer") is None and layout("rematch.customer_pairs") is None
+    # the review lists read the open rows: sorted by status first, so the decided rows' row groups are skipped
+    assert layout("matched.customer_pairs") == (["status", "match_probability"], ["pair_id"])
+    assert layout("quarantine.customer") == (["status", "received_at"], ["source_key"])
     sql = layout_calls("golden.customer", None)
     assert "WRITE ORDERED BY master_id" in sql[1]
     assert "bloom-filter-enabled.column.master_id'='true'" in sql[0] and "'write.target-file-size-bytes'='33554432'" in sql[0]

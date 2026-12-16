@@ -37,6 +37,12 @@ def layout(table: str) -> tuple[list[str], list[str]] | None:
         return ["master_id"], ["master_id"]
     if ns == "staged":
         return ["source_key"], ["source_key"]
+    # the review lists read the open rows only, newest or most likely first: sorted by status, a list skips the
+    # decided rows' row groups; a decision looks one row up by its ID
+    if ns == "matched" and t.endswith("_pairs"):
+        return ["status", "match_probability"], ["pair_id"]
+    if ns == "quarantine":
+        return ["status", "received_at"], ["source_key"]
     return None
 
 
