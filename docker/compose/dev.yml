@@ -292,6 +292,8 @@ services:
       REPOIO_DOMAINS: ${REPOIO_DOMAINS:-customer,vendor,product,employee}
       REPOIO_PIPELINE_CONFIG_DIR: /opt/repoio/config
     volumes: [runsstate:/var/lib/repoio-stream]
+    # gives way to the console, the service and Trino when they need the CPU (as in production)
+    cpu_shares: ${REPOIO_RUNS_CPU_SHARES:-256}
     depends_on:
       catalog-init: {condition: service_completed_successfully}
       repoio-init: {condition: service_completed_successfully}

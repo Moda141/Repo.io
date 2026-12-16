@@ -467,6 +467,7 @@ services:
       REPOIO_MATCH_MAX_PAIRS: ${REPOIO_MATCH_MAX_PAIRS:-2000000}
     volumes:
     - runsstate:/var/lib/repoio-stream
+    cpu_shares: ${REPOIO_RUNS_CPU_SHARES:-256}
     depends_on:
       catalog-init:
         condition: service_completed_successfully
@@ -476,7 +477,6 @@ services:
         condition: service_started
     restart: unless-stopped
     cpus: ${REPOIO_RUNS_CPUS:-3}
-    cpu_shares: ${REPOIO_RUNS_CPU_SHARES:-256}
     mem_limit: ${REPOIO_RUNS_MEMORY:-12g}
     memswap_limit: ${REPOIO_RUNS_MEMORY:-12g}
     logging:
