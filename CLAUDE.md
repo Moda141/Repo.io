@@ -274,6 +274,18 @@ rule has a reason — understand it, then follow it.
     conversation only, domain-scoped server-side, and the personal
     notification tray is fed by the same projection.
 
+17. **Performance first: no page reads a whole table to open** (console-read-path). Opening a page or a list
+    without filters reads the stream's domain summary (`golden.<d>_summary`) or a table laid out for that read (sorted
+    on its lookup column with a bloom filter, `repoio-stream` maintenance); a full-table read is only for an action the
+    user starts (a profile, a search until OpenSearch serves it) and runs side by side with the other reads. Every page
+    shows it is loading until its first data is in (the console does this for any model's first read; a page that
+    fetches on its own uses `loading()`). A new read path gets a timing in `scripts/e2e-trial.sh` on 500,000 records.
+18. **SOLID when you touch a class.** One responsibility per class: a resource does HTTP (parameters, authorization,
+    response), its SQL and mapping live in a query or service class it calls; data access goes through an interface
+    (as `SecretStore` does) so it can be tested and replaced. Files already too large (`ModelingResource`,
+    `GoldenRecordResource`, `job.py`, `ModelsRules.controller.js`, `live.js`) are split in the change that next
+    works in them, not rewritten in one go, and never grown further.
+
 ## 7. Verification protocol
 
 Before reporting any task as complete:

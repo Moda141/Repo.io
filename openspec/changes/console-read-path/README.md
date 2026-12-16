@@ -78,4 +78,12 @@ search appears four times in the history; it is not sent twice.
 - **CI guard (2026-12-16).** The same first read of a record measured 336, 507 and 771 ms on three runs of the shared
   runner, so the product owner set CI to fail only on a clear slowdown: over 1000 ms on the median of five reads that
   each miss the service's cache. The 300 ms (record) and 500 ms (list, statistics) targets are measured on the VM.
+- **Whole-tool review (2026-12-16), approved by the product owner ("performance, then performance").**
+  - Every page shows a loading indicator while it waits for a shared model's first read (the console's model loader,
+    37 pages that had none); pages that fetch on their own keep `loading()`.
+  - The review pairs and the quarantine are laid out for their lists: sorted by status (then probability / received
+    time), bloom filter on the row ID, so the open-rows lists and counts skip the decided rows' row groups. Their cards
+    take the console's thresholds and the SLA as parameters, so they are not precomputed in the summary.
+  - Still a full read, by design until OpenSearch serves it (ADR-0014, M5): searching golden records by text.
+  - CLAUDE.md rules 17 (no page reads a whole table to open) and 18 (SOLID when a class is touched).
 
