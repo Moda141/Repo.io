@@ -266,11 +266,36 @@ services:
       REPOIO_MAINTENANCE_MIN_FILES: ${REPOIO_MAINTENANCE_MIN_FILES:-20}
       REPOIO_DOMAINS: ${REPOIO_DOMAINS:-customer,vendor,product,employee}
       REPOIO_PIPELINE_CONFIG_DIR: /opt/repoio/config
+      # training and re-match previews run in repoio-runs (openspec/changes/solid-refactor, phase 1); applies stay here
+      REPOIO_HEAVY_RUNS: worker
     volumes: [streamstate:/var/lib/repoio-stream]
     depends_on:
       catalog-init: {condition: service_completed_successfully}
       repoio-init: {condition: service_completed_successfully}
       repoio-service: {condition: service_started}
+    restart: unless-stopped
+
+  # The heavy runs (match training, re-match previews): the stream's image on its own Spark driver, CPU and memory, so
+  # an upload or a micro-batch never waits behind them. Reads the lake, writes the control plane and the preview's
+  # shadow tables only, never a golden table (ADR-0020). Its own volume: the stream clears its spill at start.
+  repoio-runs:
+    build: {context: ../.., dockerfile: docker/stream.Dockerfile}
+    image: ghcr.io/moda141/repoio-stream:dev
+    command: ["runs"]
+    environment:
+      <<: *s3
+      REPOIO_CATALOG_URI: http://lakekeeper:8181/catalog
+      REPOIO_WAREHOUSE: repoio
+      REPOIO_DB_DSN: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/repoio
+      REPOIO_SPARK_MEMORY: ${REPOIO_RUNS_SPARK_MEMORY:-1536m}
+      REPOIO_SPARK_CORES: ${REPOIO_RUNS_SPARK_CORES:-2}
+      REPOIO_DOMAINS: ${REPOIO_DOMAINS:-customer,vendor,product,employee}
+      REPOIO_PIPELINE_CONFIG_DIR: /opt/repoio/config
+    volumes: [runsstate:/var/lib/repoio-stream]
+    depends_on:
+      catalog-init: {condition: service_completed_successfully}
+      repoio-init: {condition: service_completed_successfully}
+      repoio-stream: {condition: service_started}
     restart: unless-stopped
 
   airflow:
@@ -318,3 +343,4 @@ volumes:
   s3data:
   kafkadata:
   streamstate:
+  runsstate:

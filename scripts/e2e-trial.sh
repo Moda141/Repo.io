@@ -348,7 +348,7 @@ run_is() { json "$BASE/api/v1/models/$V2ID/rematch" | grep -q "\"status\":\"$1\"
 run_failed() { json "$BASE/api/v1/models/$V2ID/rematch" | grep -q '"status":"failed"'; }
 preview_done() { run_failed || run_is done; }  # a failed run ends the wait; the check below prints it
 wait_for "the re-match preview finished" 900 preview_done
-run_is done || { echo "FAILED: the re-match preview"; json "$BASE/api/v1/models/$V2ID/rematch"; echo; $COMPOSE logs --tail 80 repoio-stream; exit 1; }
+run_is done || { echo "FAILED: the re-match preview"; json "$BASE/api/v1/models/$V2ID/rematch"; echo; $COMPOSE logs --tail 80 repoio-runs repoio-stream; exit 1; }
 [ "$(live_state)" = "$BEFORE" ] || { echo "FAILED: the preview changed the live golden tables"; echo "$BEFORE"; live_state; exit 1; }
 RUN=$(json "$BASE/api/v1/models/$V2ID/rematch")
 RUNID=$(echo "$RUN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
@@ -380,7 +380,7 @@ assert t["status"] == "done", t
 w, q = t["result"]["weights"], t["result"]["quality"]
 assert w["comparisons"] and all(lv["m"] is not None and lv["u"] is not None for c in w["comparisons"].values() for lv in c), w
 print("   ok: weights for", ", ".join(sorted(w["comparisons"])), "on", t["records"], "records; decided pairs measured:", q.get("pairs"))
-' || { echo "FAILED: the training"; json "$BASE/api/v1/models/$V3ID/train"; echo; $COMPOSE logs --tail 80 repoio-stream; exit 1; }
+' || { echo "FAILED: the training"; json "$BASE/api/v1/models/$V3ID/train"; echo; $COMPOSE logs --tail 80 repoio-runs repoio-stream; exit 1; }
 
 echo "24. The unfiltered list and the statistics come from the stream's summary, with the same answers (openspec/changes/console-read-path §3)"
 summary_current() { [ "$(stats_total)" = "$(sql "SELECT count(*) FROM lake.golden.customer" < /dev/null)" ]; }

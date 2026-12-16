@@ -28,6 +28,7 @@ S = doc["services"]
 
 # Sizes for VM.Standard.E5.Flex (8 OCPU, 48 GB); still overridable from the env file
 SIZES = {"REPOIO_TRINO_MEMORY": "6g", "REPOIO_SPARK_MEMORY": "6g", "REPOIO_SPARK_CORES": "3",
+         "REPOIO_RUNS_SPARK_MEMORY": "5g", "REPOIO_RUNS_SPARK_CORES": "3",
          "REPOIO_SERVICE_JAVA_OPTS": "-Xmx2g", "REPOIO_KAFKA_HEAP": "-Xms512m -Xmx1g"}
 
 
@@ -81,6 +82,17 @@ S["repoio-stream"]["environment"]["REPOIO_MATCH_MEMORY"] = "${REPOIO_MATCH_MEMOR
 # ... and pairs records only on values that tell something (openspec/changes/match-block-limits)
 S["repoio-stream"]["environment"]["REPOIO_MATCH_MAX_BLOCK"] = "${REPOIO_MATCH_MAX_BLOCK:-500}"
 S["repoio-stream"]["environment"]["REPOIO_MATCH_MAX_PAIRS"] = "${REPOIO_MATCH_MAX_PAIRS:-2000000}"
+
+# The heavy runs (training, re-match previews) on their own budget (openspec/changes/solid-refactor, phase 1): 3 CPUs at
+# the stream's low weight and a 12 GB ceiling (Spark driver 5 GB, DuckDB 3 GB, the preview's records in pandas), so
+# they never take the stream's, the console's or Trino's share. 48 GB VM: stream 14 + runs 12 + Trino 6 + the rest.
+S["repoio-runs"]["cpus"] = "${REPOIO_RUNS_CPUS:-3}"
+S["repoio-runs"]["cpu_shares"] = "${REPOIO_RUNS_CPU_SHARES:-256}"
+S["repoio-runs"]["mem_limit"] = "${REPOIO_RUNS_MEMORY:-12g}"
+S["repoio-runs"]["memswap_limit"] = "${REPOIO_RUNS_MEMORY:-12g}"
+for k, v in (("REPOIO_MATCH_MEMORY", "${REPOIO_MATCH_MEMORY:-3GB}"), ("REPOIO_MATCH_MAX_BLOCK", "${REPOIO_MATCH_MAX_BLOCK:-500}"),
+             ("REPOIO_MATCH_MAX_PAIRS", "${REPOIO_MATCH_MAX_PAIRS:-2000000}")):
+    S["repoio-runs"]["environment"][k] = v
 
 # Container logs are rotated (50 MB × 5 per container): a talkative service never fills the VM's disk
 for name, svc in S.items():
