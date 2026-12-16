@@ -1,6 +1,6 @@
 # SOLID refactor: one responsibility per class, same behaviour, same speed
 
-Status: in progress (phases 2 and 3 now; phase 1 next).
+Status: implemented (phases 2 and 3 on 2026-12-16; phase 1 on 2026-12-16 evening).
 
 ## Why
 
@@ -15,8 +15,16 @@ place broke another. The product owner asked for this with one condition: keep t
 
 ## Phases
 
-1. **Stream** (next): split `repoio-stream/python/repoio_stream/job.py` by stage, and run training and the re-match
-   preview/apply in their own process (`/opt/repoio/spark-args.sh`) so an upload is not held up while they run.
+1. **Stream**: `job.py` (1229 lines) split by stage into `ingest_stage`, `master_stage`, `requests_stage`, `upkeep`,
+   `apply_rematch`, `preview`, `train_job`, with `settings`, `state` (shared domains, setup and the two locks),
+   `tables` and `control`; `job.py` keeps the supervisor and the timers (149 lines). The functions moved as they were.
+   Training and the re-match preview run in a new container, `repoio-runs` (`run.py runs`, the stream's image), with
+   their own Spark driver, CPU and memory: before, they ran in the mastering job's Python process and Spark scheduler,
+   and an upload waited behind a running preview (reported 2026-12-16). The apply of a preview stays in the mastering
+   job, the one writer of golden tables (ADR-0020). `REPOIO_HEAVY_RUNS=worker` in both compose files; `stream` (the
+   code's default) runs them in the job as before. A restart of either side fails only its own runs.
+   Production budget on the 48 GB / 16 vCPU VM: `repoio-runs` 3 CPUs at the stream's low CPU weight, 12 GB ceiling
+   (Spark driver 5 GB, DuckDB 3 GB), its own volume for spill.
 2. **Service** (this change):
    - `golden/Lake`: the read interface the readers depend on; `GoldenStore` is its Trino implementation.
    - `ModelingResource` (668 lines) → `SourceTableResource` (attributes, source fields, source tables),
@@ -33,6 +41,11 @@ place broke another. The product owner asked for this with one condition: keep t
      `ModelsRulesOptimise` (ADR-0013 suggestions, Splink settings) mixins, next to `ModelsRulesRuns`.
 
 ## Verification
+
+- Phase 1: the stream's unit tests, and `test_runs_worker.py`: the worker cannot reach a stage that writes golden
+  tables nor take the golden lock, and the preview writes only `lake.rematch.*`. The trial e2e runs a preview, an
+  apply and a training against the two containers. On the VM: an upload during a preview reaches raw and staged while
+  the preview goes on.
 
 - CI: `mvn verify` (ContractTest, the resource tests), the console build and the trial e2e.
 - Performance against the baseline in CI (`scripts/e2e-trial.sh`, `tests/e2e/console`): first open slowest under
