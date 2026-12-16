@@ -134,7 +134,7 @@ curl -sS --fail-with-body -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer/$MID"
 grep -q '"sources"' "$JAR/g.json" && grep -q "$MID" "$JAR/g.json"
 grep -q '"governorate":"01"' "$JAR/g.json"
 # the source table as ingest stored it: every account, every field, how full it is and where it is mapped
-json "$BASE/api/v1/domains/customer/source-tables" > "$JAR/st.json"
+json "$BASE/api/v1/domains/customer/source-tables?system=c4c&profile=true" > "$JAR/st.json"
 RAWN=$(sql "SELECT count(DISTINCT source_key) FROM lake.raw.customer WHERE source_system = 'c4c'")
 ST=$(py '(lambda t: "%s|%s|%s" % (t["records"], [c["filled"] for c in t["columns"] if c["field"] == "Name"], [c["mappedTo"] for c in t["columns"] if c["field"] == "State"]))([x for x in d if x["sourceSystem"] == "c4c"][0])' < "$JAR/st.json")
 echo "   source table c4c: $ST (raw holds $RAWN accounts)"
