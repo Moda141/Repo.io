@@ -129,9 +129,10 @@ async function run(lang) {
 
   // Pages stay still while they load: a list's table does not move once it is on screen (a strip or message that shows
   // before its value is known pushed it down, then went away), and no strip shows without its text
-  for (const h of ["golden-records", "stewardship/quarantine", "stewardship/matches", "admin/users"]) {
+  for (const [h, view] of [["golden-records", "goldenRecords"], ["stewardship/quarantine", "quarantine"], ["stewardship/matches", "matches"], ["admin/users", "users"]]) {
     await page.goto(`${BASE}/index.html#/${h}`);
-    const grid = page.locator(".sapMNavItem:not(.sapMNavItemHidden) .sapUiTable >> visible=true").first();  // the page shown, not the one leaving
+    // the table of the page being opened (the page leaving is still drawn for a moment), once it shows
+    const grid = page.locator(`[id$='---${view}'] .sapUiTable >> visible=true`).first();
     await grid.waitFor({ timeout: 30000 });
     const top0 = (await grid.boundingBox()).y;
     await page.waitForTimeout(6000);
