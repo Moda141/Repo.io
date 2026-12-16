@@ -127,6 +127,21 @@ async function run(lang) {
   for (const h of ["", "domains", "stewardship/matches", "stewardship/quarantine", "admin/audit", "requests/new"]) { await go(h); }
   ok("home, domains, match detection, quarantine, audit and catalog open");
 
+  // Pages stay still while they load: a list's table does not move once it is on screen (a strip or message that shows
+  // before its value is known pushed it down, then went away), and no strip shows without its text
+  for (const h of ["golden-records", "stewardship/quarantine", "stewardship/matches", "admin/users"]) {
+    await page.goto(`${BASE}/index.html#/${h}`);
+    const grid = page.locator(".sapUiTable >> visible=true").first();
+    await grid.waitFor({ timeout: 30000 });
+    const top0 = (await grid.boundingBox()).y;
+    await page.waitForTimeout(6000);
+    const top1 = (await grid.boundingBox()).y;
+    if (Math.abs(top1 - top0) > 2) { fail(`#/${h}: the table moved ${Math.round(top1 - top0)} px while the page loaded`); }
+    const empty = await page.locator(".sapMMsgStrip >> visible=true").evaluateAll((els) => els.filter((e) => !(e.querySelector(".sapMMsgStripMessage") || e).innerText.trim()).length);
+    if (empty) { fail(`#/${h}: ${empty} message strip(s) shown without text`); }
+  }
+  ok("list tables stay in place while their page loads, and no strip shows empty");
+
   for (const h of PENDING) {
     await go(h);
     const t = await page.locator("[id$='pendingStrip']").first().isVisible().catch(() => false);

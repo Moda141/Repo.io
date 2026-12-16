@@ -86,4 +86,11 @@ search appears four times in the history; it is not sent twice.
     take the console's thresholds and the SLA as parameters, so they are not precomputed in the summary.
   - Still a full read, by design until OpenSearch serves it (ADR-0014, M5): searching golden records by text.
   - CLAUDE.md rules 17 (no page reads a whole table to open) and 18 (SOLID when a class is touched).
+- **Pages stay still (2026-12-16).** Golden records moved twice while it loaded (301 → 225 → 188 px) and kept empty
+  space under the table: strips bound to a value not known yet showed (UI5 shows a control whose `visible` is
+  undefined), then went, and the grid kept the row count of its lower position. Now every `visible` binding is true or
+  false only (`!!`, 123 plain and every expression binding in the views); a page being opened stays hidden under the
+  loading indicator until its first data is in and drawn; the grid recounts its rows when its top moves and keeps its
+  full height while it has no rows. `tests/e2e/console` fails when a list's table moves after it shows or a strip shows
+  empty.
 
