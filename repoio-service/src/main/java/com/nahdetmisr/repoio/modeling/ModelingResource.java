@@ -18,6 +18,7 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
@@ -129,11 +130,29 @@ public class ModelingResource {
    */
   @GET
   @Path("/domains/{domain}/source-tables")
-  public List<SourceTable> sourceTables(@PathParam("domain") String domain) {
+  public List<SourceTable> sourceTables(@PathParam("domain") String domain, @QueryParam("system") String only,
+      @QueryParam("profile") @DefaultValue("false") boolean profile) {
     domain(domain);
-    // the raw table's counts run in Trino while the control-plane reads below run (performance-baseline)
-    var countsF = lake.configured() ? lake.async("SELECT source_system, count(DISTINCT source_key) AS records, count(*) AS row_count, "
-        + "CAST(max(received_at) AS varchar) AS last_received FROM raw." + domain + " GROUP BY source_system") : null;
+    // the raw table's counts: for the catalog, from the stream's summary of the domain when it has one (console-read-path);
+    // for a table's own page (profile) and without a summary, read from the raw table, in Trino while the control-plane
+    // reads below run (performance-baseline)
+    String rawCounts = "SELECT source_system, count(DISTINCT source_key) AS records, count(*) AS row_count, "
+        + "CAST(max(received_at) AS varchar) AS last_received FROM raw." + domain + " GROUP BY source_system";
+    var countsF = !lake.configured() ? null : profile ? lake.async(rawCounts) : lake.async("SELECT k AS source_system, n AS records, CAST(v AS bigint) AS row_count, "
+        + "CAST(at AS varchar) AS last_received, kind FROM golden." + domain + "_summary WHERE kind IN ('rawSource', 'total')")
+        .handle((rows, err) -> err != null || rows.isEmpty() ? null : rows)
+        .thenCompose(rows -> {
+          if (rows != null) {
+            ArrayNode raw = M.createArrayNode();
+            rows.forEach(r -> {
+              if ("rawSource".equals(r.path("kind").asText())) {
+                raw.add(r);
+              }
+            });
+            return java.util.concurrent.CompletableFuture.completedFuture(raw);
+          }
+          return lake.async(rawCounts);
+        });
     Map<String, List<SourceField>> fields = new java.util.TreeMap<>();
     sourceFields(domain, null).forEach(f -> fields.computeIfAbsent(f.sourceSystem(), k -> new ArrayList<>()).add(f));
     // deployed mappings: source field → repository.attribute, and the sensitivity of that attribute
@@ -172,10 +191,16 @@ public class ModelingResource {
       }
     }
     systems.addAll(counts.keySet());
-    // the latest records of every source system, profiled below: one read each, side by side
+    if (only != null && !only.isBlank()) {
+      systems.retainAll(Set.of(only));
+    }
+    // the latest records of every source system, profiled below: one read each, side by side; only when asked (the
+    // table page), since ordering the raw table by time reads all of it (console-read-path)
     Map<String, java.util.concurrent.CompletableFuture<ArrayNode>> latest = new LinkedHashMap<>();
-    counts.keySet().forEach(sys -> latest.put(sys, lake.async("SELECT source_key, record FROM raw." + domain
-        + " WHERE source_system = ? ORDER BY received_at DESC LIMIT " + PROFILE, sys)));
+    if (profile) {
+      counts.keySet().stream().filter(systems::contains).forEach(sys -> latest.put(sys, lake.async("SELECT source_key, record FROM raw."
+          + domain + " WHERE source_system = ? ORDER BY received_at DESC LIMIT " + PROFILE, sys)));
+    }
     List<SourceTable> out = new ArrayList<>();
     for (String sys : systems) {
       JsonNode c = counts.get(sys);
@@ -185,7 +210,7 @@ public class ModelingResource {
       List<Map<String, Object>> sample = new ArrayList<>();
       Map<String, Integer> filled = new LinkedHashMap<>();
       int profiled = 0;
-      if (c != null) {
+      if (c != null && latest.containsKey(sys)) {
         try {
           for (JsonNode r : com.nahdetmisr.repoio.golden.GoldenStore.get(latest.get(sys))) {
             JsonNode rec = r.path("record").isTextual() ? M.readTree(r.path("record").asText()) : r.path("record");
@@ -240,7 +265,9 @@ public class ModelingResource {
       return null;
     }
     try {
-      return java.time.LocalDateTime.parse(t.trim().replace(' ', 'T').replaceAll("\\.\\d+$", "")).atOffset(java.time.ZoneOffset.UTC);
+      // Trino writes a zoned timestamp with its zone ("... UTC"), the lake's are all UTC
+      return java.time.LocalDateTime.parse(t.trim().replaceAll(" UTC$", "").replace(' ', 'T').replaceAll("\\.\\d+$", ""))
+          .atOffset(java.time.ZoneOffset.UTC);
     } catch (java.time.format.DateTimeParseException e) {
       return null;
     }
