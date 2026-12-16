@@ -79,7 +79,9 @@ sap.ui.define([
 			});
 			Object.keys(sources).forEach(function (k) {
 				var s = sources[k], sync = s.sync || "\u2014", sstate = s.state || "None", used = Object.keys(repos).filter(function (r) { return repos[r].sourceIds.indexOf(k) > -1; }),
-					doms = used.map(function (r) { return repos[r].domainId; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+					active = used.length || s.tables.length || s.sync;
+				if (!active) { return; } // only the sources in use: a repository reads it, it has a table or it has synced
+				var doms = used.map(function (r) { return repos[r].domainId; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
 				item({ id: "source:" + k, type: "source", icon: "sap-icon://connected", title: s.name, context: s.type,
 					desc: that.text("cat.sourceDesc", [used.length, s.tables.length, sync]), domains: doms, updated: s.sync,
 					statusKey: HEALTH[sstate] === "draft" ? "healthy" : HEALTH[sstate], state: sstate === "None" ? "Success" : sstate,

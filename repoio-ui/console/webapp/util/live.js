@@ -184,6 +184,14 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 				var sources = {}, had = function (k) { return C.getModel("data").getProperty("/sources/" + k + "/tables") || []; };
 				Object.keys(SOURCE_NAMES).forEach(function (k) { sources[k] = { id: k, name: SOURCE_NAMES[k], type: SOURCE_TYPES[k] || k, tables: had(k), schemas: had(k).length ? 1 : 0 }; });
 				(r[4] || []).forEach(function (b) { if (!sources[b.source_system]) { sources[b.source_system] = { id: b.source_system, name: b.source_system, tables: had(b.source_system), schemas: 0 }; } });
+				// each source's last sync and its state: its newest ingest batch (the list comes newest first)
+				(r[4] || []).forEach(function (b) {
+					var src = sources[b.source_system];
+					if (src && !src.sync) {
+						src.sync = minute(b.finished_at || b.submitted_at);
+						src.state = b.status === "failed" ? "Error" : b.status === "published" ? (b.rejected_rows ? "Warning" : "Success") : "Information";
+					}
+				});
 				var c4c = (r[4] || []).filter(function (b) { return b.channel === "pull"; })[0], upl = (r[4] || []).filter(function (b) { return b.channel === "upload"; })[0];
 				// The two channels that exist before the connections hub (M9): console uploads (CSV / Excel) and the SAP C4C pull
 				var connections = [
@@ -804,6 +812,17 @@ function jobId(b) { return b.domain + "_" + b.source_system + "_" + (b.channel =
 
 function refresh(names) { return Promise.all(names.map(function (n) { return load(n, true); })); }
 
+	var waits = 0;
+	function waiting(p) {
+		var root = C && C.getRootControl && C.getRootControl(), box = root && root.byId && root.byId("pageContainer");
+		if (!box) { return; }
+		waits++;
+		box.setBusyIndicatorDelay(200);
+		box.setBusy(true);
+		var done = function () { waits = Math.max(0, waits - 1); if (!waits) { box.setBusy(false); } };
+		p.then(done, done);
+	}
+
 	function load(name, force) {
 		var s = state[name] || (state[name] = {});
 		if (!LOAD[name]) { return Promise.resolve(); }
@@ -859,7 +878,9 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 				return { items: (r.items || []).map(function (q) { return held(domain, q); }), totals: qTotal(r, domain) };
 			});
 		},
-		/* Create the shared models (config from the manifest merged into the empty shapes) and make dataLoaded() wait for the APIs */
+		/* Create the shared models (config from the manifest merged into the empty shapes) and make dataLoaded() wait for the APIs;
+		   while a page waits for a model's first read, the page area shows a loading indicator (every page, without each
+		   page doing it: an empty page that is still loading reads as "no data") */
 		attach: function (oComponent) {
 			C = oComponent;
 			Object.keys(SHAPES).forEach(function (name) {
@@ -868,7 +889,11 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 					m.dataLoaded().then(function () { var d = m.getData() || {}; Object.keys(base).forEach(function (k) { if (d[k] === undefined) { d[k] = base[k]; } }); m.setData(d); });
 				}
 				var orig = m.dataLoaded.bind(m);
-				m.dataLoaded = function () { return orig().then(function () { return load(name); }); };
+				m.dataLoaded = function () {
+					var first = !(state[name] && state[name].at), p = orig().then(function () { return load(name); });
+					if (first) { waiting(p); }
+					return p;
+				};
 			});
 		},
 		/* After sign-in (or sign-out) everything is read again for the new session */
