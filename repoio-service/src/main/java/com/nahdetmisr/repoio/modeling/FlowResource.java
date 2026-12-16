@@ -77,6 +77,7 @@ public class FlowResource {
     this.catalogue = catalogue;
   }
 
+  @GET
   @Path("/flows")
   public List<Flow> flows(@QueryParam("repository") UUID repository) {
     return jdbi.withHandle(h -> h.createQuery("SELECT * FROM sync_flow WHERE (CAST(:r AS uuid) IS NULL OR repository_id = CAST(:r AS uuid)) "

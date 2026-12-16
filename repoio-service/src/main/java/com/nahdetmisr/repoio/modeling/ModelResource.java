@@ -224,8 +224,6 @@ public class ModelResource {
     }
   }
 
-  @GET
-
   private Catalogue.Domain domain(String name) {
     return ModelingSupport.domain(catalogue, name);
   }
