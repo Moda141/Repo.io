@@ -75,6 +75,18 @@ def test_the_worked_example_is_a_review_pair():
     assert ("g:GR-1", "n:1") in got and 0.8 <= got[("g:GR-1", "n:1")] < 0.95  # review, not auto-merge
 
 
+def test_a_different_first_word_gets_no_name_similarity():
+    """2026-12-17: "حسن" was merged into "مها حسن" (one contains the other). As the C4C script, the first name must
+    match exactly before the rest of the name counts; the same first word still finds the longer name."""
+    same = dict(state="القاهرة", stage="ابتدائي", promotion="مدارس")
+    a = rec("n:1", name="حسن", **same)
+    b = rec("g:GR-1", name="مها حسن", **same)
+    c = rec("g:GR-2", name="حسن علي", **same)
+    got = pairs(run([a], [b, c]))
+    assert ("g:GR-1", "n:1") not in got, got  # different first words: not even for review
+    assert ("g:GR-2", "n:1") in got, got  # same first word: the longer name still pairs
+
+
 def test_a_shared_phone_across_attributes_pairs_and_scores_high():
     a = rec("n:1", name="محمد محمود", state="القاهرة", mobile1="+201001234567")
     b = rec("g:GR-1", name="محمد محمود علي", state="القاهرة", whatsapp="+201001234567")

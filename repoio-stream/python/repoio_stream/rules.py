@@ -21,7 +21,7 @@ COMPARES = ("exact", "overlap", "similar")
 # Starting weights by role (m: how often true matches agree, u: how often random pairs do). The owner's thresholds
 # decide; estimating m and u from the data and from steward decisions is a later change (spec, Out of scope).
 W_ID = ([0.9, 0.1], [0.0002, 0.9998])
-# similar text: equal, one contains the other (the C4C check's partial ratio), Jaro-Winkler ≥ 0.92, ≥ 0.8, else
+# similar text: equal; with the same first word: one contains the other, Jaro-Winkler ≥ 0.92, ≥ 0.8; else
 W_SIMILAR = ([0.4, 0.3, 0.15, 0.1, 0.05], [0.0002, 0.0005, 0.002, 0.02, 0.9773])
 W_AGREE = ([0.95, 0.05], [0.1, 0.9])
 W_EVIDENCE = ([0.8, 0.2], [0.2, 0.8])
@@ -195,15 +195,21 @@ def _similar(col: str, w, thresholds=(0.92, 0.8), weights: dict | None = None) -
 
 
 def _text(attr: str, w, weights: dict | None = None) -> cl.CustomComparison:
-    """A similar-text attribute, compared on its normalised value: equal, one contains the other as whole words
-    ("محمد محمود" in "محمد محمود محمد", as the C4C check's partial ratio), then Jaro-Winkler."""
+    """A similar-text attribute, compared on its normalised value: equal; else only when the first words are equal
+    (as the C4C new-customer script: the first name must match exactly, then the rest of the name is compared), one
+    contains the other as whole words ("محمد محمود" in "محمد محمود محمد"), then Jaro-Winkler. Different first words get
+    no similarity at all: "حسن" is not "مها حسن" (2026-12-17)."""
     c = f"nm_{attr}"
     l, r = f"{c}_l", f"{c}_r"
     m, u = learned(c, w, weights)
+    first = f"split_part({l}, ' ', 1) = split_part({r}, ' ', 1)"
     lv = [cll.NullLevel(c),
           cll.ExactMatchLevel(c),
-          cll.CustomLevel(f"contains(' ' || {l} || ' ', ' ' || {r} || ' ') OR contains(' ' || {r} || ' ', ' ' || {l} || ' ')", "one contains the other"),
-          cll.JaroWinklerLevel(c, 0.92), cll.JaroWinklerLevel(c, 0.8), cll.ElseLevel()]
+          cll.CustomLevel(f"{first} AND (contains(' ' || {l} || ' ', ' ' || {r} || ' ') OR contains(' ' || {r} || ' ', ' ' || {l} || ' '))",
+                          "same first word, one contains the other"),
+          cll.CustomLevel(f"{first} AND jaro_winkler_similarity({l}, {r}) >= 0.92", "same first word, Jaro-Winkler >= 0.92"),
+          cll.CustomLevel(f"{first} AND jaro_winkler_similarity({l}, {r}) >= 0.8", "same first word, Jaro-Winkler >= 0.8"),
+          cll.ElseLevel()]
     for i, level in enumerate(lv[1:]):
         level.configure(m_probability=m[i], u_probability=u[i])
     return cl.CustomComparison(output_column_name=c, comparison_levels=lv)
