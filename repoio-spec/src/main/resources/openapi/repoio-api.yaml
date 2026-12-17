@@ -907,6 +907,29 @@ paths:
               schema: {$ref: '#/components/schemas/RematchRun'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/rematch/{run}/moves:
+    get:
+      tags: [modeling]
+      operationId: getRematchMove
+      description: >-
+        One record that a finished preview moves (openspec/changes/rematch-move-compare): the preview's cluster it joins,
+        where that cluster's records are now, how many of From's and To's records stay or go with it, and the scores the
+        preview gave it. Keys, master IDs, counts and scores only, never record values. Readable from done until the
+        preview is applied, cancelled or expires (409 after).
+      parameters:
+        - {name: run, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: sourceKey, in: query, required: true, schema: {type: string}}
+        - {name: from, in: query, required: false, schema: {type: string}, description: The master ID the record leaves.}
+        - {name: to, in: query, required: false, schema: {type: string}, description: The master ID it joins; empty for a new golden record.}
+      responses:
+        '200':
+          description: The move.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RematchMove'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /api/v1/models/{id}/train:
     post:
       tags: [modeling]
@@ -1593,6 +1616,48 @@ components:
         page: {type: string, pattern: '^[a-z][a-zA-Z0-9.-]{0,63}$'}
         name: {type: string, minLength: 1, maxLength: 60}
         state: {type: object}
+    RematchMove:
+      type: object
+      description: One move of a re-match preview (openspec/changes/rematch-move-compare).
+      properties:
+        sourceKey: {type: string}
+        cluster: {type: string, description: The preview's cluster the record joins.}
+        from: {$ref: '#/components/schemas/RematchMoveSide'}
+        to: {$ref: '#/components/schemas/RematchMoveSide'}
+        together:
+          type: object
+          description: The records together after the move, by where they are now.
+          properties:
+            total: {type: integer, format: int64}
+            fromTo: {type: integer, format: int64}
+            fromFrom: {type: integer, format: int64}
+            fromOther: {type: integer, format: int64}
+            unlinked: {type: integer, format: int64}
+            members:
+              type: array
+              items:
+                type: object
+                properties:
+                  sourceKey: {type: string}
+                  now: {type: string, nullable: true, description: The master ID it is in now; null when not linked yet.}
+        scores:
+          type: array
+          description: The preview's scores for the record, best first; other is "joined" for the cluster it joins.
+          items:
+            type: object
+            properties:
+              other: {type: string}
+              kind: {type: string, enum: [cluster, record]}
+              probability: {type: number}
+              weight: {type: number, nullable: true}
+              decision: {type: string, nullable: true}
+    RematchMoveSide:
+      type: object
+      nullable: true
+      properties:
+        masterId: {type: string}
+        now: {type: integer, format: int64, description: Its records now.}
+        withRecord: {type: integer, format: int64, description: Of them, the ones in the cluster the moving record joins.}
     RematchRun:
       type: object
       description: A re-match preview and its apply (openspec/changes/rematch-with-model).
