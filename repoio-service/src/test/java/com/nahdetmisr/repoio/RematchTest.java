@@ -107,6 +107,27 @@ class RematchTest {
     }
   }
 
+  @Test
+  void oneMoveOfAPreviewIsReadOnlyByItsOwnersWhileThePreviewLasts() throws Exception {
+    int port = APP.getLocalPort();
+    Http steward = Fixtures.user(port, "STEWARD");
+    Http requester = Fixtures.user(port, "REQUESTER");
+    String repoId = steward.post("/api/v1/repositories", Map.of("name", "moves-r", "domain", "vendor")).body().path("id").asText();
+    String modelId = steward.post("/api/v1/models", Map.of("repositoryId", repoId, "name", "Moves")).body().path("id").asText();
+    steward.put("/api/v1/models/" + modelId, Map.of("attributes", List.of(attr("vendor_name", "name"), attr("vendor_code", "code")),
+        "match", Map.of("roles", Map.of("vendor_name", Map.of("role", "similar"), "vendor_code", Map.of("role", "identifier")))));
+    String runId = steward.post("/api/v1/models/" + modelId + "/rematch", null).body().path("id").asText();
+    String move = "/api/v1/rematch/" + runId + "/moves?sourceKey=c4c:V-1&from=GR-V-000001&to=GR-V-000002";
+
+    assertThat(requester.get(move).status()).isEqualTo(403);
+    assertThat(steward.get("/api/v1/rematch/" + runId + "/moves?sourceKey=no%20key").body().path("code").asText()).isEqualTo("bad_source_key");
+    // a queued or cancelled preview has no shadow tables to read
+    assertThat(steward.get(move).body().path("code").asText()).isEqualTo("preview_gone");
+    steward.post("/api/v1/rematch/" + runId + "/cancel", null);
+    assertThat(steward.get(move).status()).isEqualTo(409);
+    assertThat(steward.get("/api/v1/rematch/" + java.util.UUID.randomUUID() + "/moves?sourceKey=c4c:V-1").status()).isEqualTo(404);
+  }
+
   private static Map<String, Object> attr(String name, String type) {
     return Map.of("name", name, "en", name, "type", type, "sensitivity", "none");
   }
