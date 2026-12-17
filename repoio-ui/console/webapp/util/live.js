@@ -544,7 +544,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 			territory: x.mainTerritoryId || "", series: x.seriesCode || "", banks: (x.banks || []).length, bankVerified: null,
 			sources: (x.sourceKeys || []).map(sourceOf).filter(function (v, i, arr) { return arr.indexOf(v) === i; }),
 			sourceKeys: x.sourceKeys || [], quality: pct(x.qualityScore), prob: null,
-			status: open[x.masterId] ? "openCr" : "unchanged", lifecycle: x.status, changed: day(x.changedAt), changedBy: "", since: day(x.createdAt), image: "", rating: null, _api: x });
+			status: open[x.masterId] ? "openCr" : "unchanged", lifecycle: x.status, mergedInto: x.mergedInto || "", changed: day(x.changedAt), changedBy: "", since: day(x.createdAt), image: "", rating: null, _api: x });
 	}
 /* An API model (openspec/changes/model-driven-mastering) in the shape Models & rules reads. Comparisons and blocking keys
 	   come from the domain's catalogue; Splink weights are trained by the mastering job, not shown here yet. */

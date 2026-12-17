@@ -34,7 +34,7 @@ sap.ui.define([
 		DEFAULT_SHOW = { status: true, id: true, name: true, src: false, quality: false },
 		COLS = ["image", "src", "quality", "rating", "status", "changed"],
 		// keys the golden API adds to every record (not the model's attributes)
-		SYSTEM = ["masterId", "sourceKeys", "qualityScore", "status", "changedAt", "createdAt", "masked", "version", "address"],
+		SYSTEM = ["masterId", "sourceKeys", "qualityScore", "status", "changedAt", "createdAt", "masked", "version", "address", "mergedInto"],
 		ATTR_COLS = 0, ATTR_FILTERS = 3,
 		LTR_TYPES = ["phone", "email", "id", "code", "number", "integer", "decimal", "date", "datetime", "url"],
 		camel = function (n) { return String(n).replace(/_([a-z0-9])/g, function (m, c) { return c.toUpperCase(); }); },
@@ -342,7 +342,7 @@ sap.ui.define([
 			this._count = res.total;
 			vm.setProperty("/gr/page", page);
 			vm.setProperty("/gr/count", res.total);
-			var domainIcon = vm.getProperty("/gr/domainIcon") || "sap-icon://database", sens = this._sens(), stKey = function (r) { return OPEN[r.id] ? "openCr" : r.lifecycle === "Absent" ? "absent" : r.status; };
+			var domainIcon = vm.getProperty("/gr/domainIcon") || "sap-icon://database", sens = this._sens(), stKey = function (r) { return r.mergedInto ? "merged" : OPEN[r.id] ? "openCr" : r.lifecycle === "Absent" ? "absent" : r.status; };
 			this.putRows("/gr/rows", rows.map(function (r) {
 				return { id: r.id, name: ctx.ar ? r.name : (r.nameEn || r.name), changed: r.changed, changedBy: r.changedBy,
 					// the record's values of the repository's attributes, in the order of the columns
@@ -356,7 +356,7 @@ sap.ui.define([
 					srcList: r.sources.map(function (s) { return that._srcName(s); }),
 					qualityText: typeof r.quality === "number" ? r.quality.toFixed(1) : "—", qualityState: typeof r.quality !== "number" ? "None" : r.quality >= 90 ? "Success" : r.quality >= 80 ? "Warning" : "Error",
 					// a record no source holds any more (left out of a replace upload) says so (openspec/changes/upload-replace)
-					statusText: that.text("gr.st." + stKey(r)), statusState: ST[stKey(r)][0], statusIcon: ST[stKey(r)][1],
+					statusText: r.mergedInto ? that.text("gr.st.mergedInto", [r.mergedInto]) : that.text("gr.st." + stKey(r)), statusState: ST[stKey(r)][0], statusIcon: ST[stKey(r)][1],
 					crId: OPEN[r.id] ? OPEN[r.id].id : "", crTip: OPEN[r.id] ? that.text("cr.st." + OPEN[r.id].status) : "" };
 			}));
 			this._syncSelection();

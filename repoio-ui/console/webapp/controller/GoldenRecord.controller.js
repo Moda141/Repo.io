@@ -20,6 +20,11 @@ sap.ui.define([
 ], function (Live, BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds, Req, Sens, Audit, Dialog, Button, TextArea, Label, MA) {
 	"use strict";
 
+	// history lines the platform writes that are not attributes: a merge (openspec/changes/merged-golden-records), the
+	// records of a split golden record, the record's status
+	var MERGE_KINDS = { merged_into: "mergedInto", merged_from: "mergedFrom" },
+		SYSTEM_LINES = ["merged_into", "merged_from", "records_moved_to", "status"];
+
 	var SEG_ICON = { teacher: "sap-icon://education", retailer: "sap-icon://retail-store", callCenter: "sap-icon://call", student: "sap-icon://family-care",
 			charityStudent: "sap-icon://heart" },
 		SEG_COLOR = { teacher: "Accent6", retailer: "Accent8", callCenter: "Accent5", student: "Accent3", charityStudent: "Accent2" },
@@ -74,6 +79,7 @@ sap.ui.define([
 		_srcName: function (id) { var s = (this.data().getProperty("/sources") || {})[id]; return s ? s.name : id; },
 		_col: function (k) {
 			if (this._attrLabel && this._attrLabel[k]) { return this._attrLabel[k]; }
+			if (SYSTEM_LINES.indexOf(k) > -1) { return this.text("go.h." + k); }
 			var c = (this.getOwnerComponent().getModel("rules").getProperty("/repoColumns/" + this._repo) || []).filter(function (x) { return x.col === k; })[0];
 			return c ? this._t(c) : k;
 		},
@@ -182,6 +188,8 @@ sap.ui.define([
 				scoreTip: this.text("go.scoreTip", [rec.rating ? rec.rating.stars : 0, rec.prob === null ? "—" : rec.prob.toFixed(3), d.sourceRows.length]),
 				scoreSub: rec.rating ? this.text("go.scoreSub", [rec.rating.stars, d.sourceRows.length]) : this.text("go.matchNote", [d.sourceRows.length]),
 				maskText: !access && Object.keys(P).some(function (k) { return Sens.of(k) && P[k].value; }) ? this.text("sens.record", [repo ? repo.name : this._repo, repo && repo.owners[0] ? this.personLabel(repo.owners[0].name) : ""]) : "",
+				// merged into another golden record (openspec/changes/merged-golden-records): says so, with the way to it
+				mergedText: rec.mergedInto ? this.text("go.mergedInto", [rec.mergedInto]) : "", mergedLink: rec.mergedInto ? this.text("go.a.openMerged", [rec.mergedInto]) : "",
 				missingText: missing.length ? this.text("go.missing", [missing.length, missing.map(this._col, this).join("، ")]) : "", bannerLink: st ? this.text(rec.status === "review" ? "go.a.matchDetection" : "go.a.openRequest") : "",
 				basic: g(GR.basic), contact: g(GR.contact), address: g(GR.address), typeFields: g(GR.type), typeTitle: this.text("go.ss.more"),
 				sources: dm.sourceRows.map(function (s, i) {
@@ -198,14 +206,16 @@ sap.ui.define([
 				history: d.history.filter(function (h) { return h.col !== "*"; }).map(function (h) {
 					var had = h.old !== null && h.old !== undefined && h.old !== "",
 						has = h.new !== null && h.new !== undefined && h.new !== "",
-						kind = !had ? "added" : !has ? "removed" : "changed";
+						// a merge is its own kind of line: merged into another golden record, or another merged into this one
+						kind = MERGE_KINDS[h.col] || (!had ? "added" : !has ? "removed" : "changed");
 					return { at: h.at, label: that._col(h.col),
 						kind: kind, kindText: that.text("go.kind." + kind),
-						kindState: kind === "removed" ? "Error" : kind === "changed" ? "Warning" : "Success",
+						kindState: MERGE_KINDS[h.col] ? "Information" : kind === "removed" ? "Error" : kind === "changed" ? "Warning" : "Success",
 						from: had ? mv(h.col, h.old) : "\u2014", to: has ? mv(h.col, h.new) : "\u2014",
 						// where the change was made: by the platform (a source sync mastered by the model's rules) or by a change request
 						src: that.text(h.cr ? "go.src.request" : "go.src.system"),
-						why: [h.source && !h.cr ? that._srcName(h.source) : "", that._ruleText(h.rule), that._ver(h.version)].filter(Boolean).join(" \u00b7 "),
+						why: MERGE_KINDS[h.col] ? [that.text("go.why.merge"), that._ver(h.version)].filter(Boolean).join(" \u00b7 ")
+							: [h.source && !h.cr ? that._srcName(h.source) : "", that._ruleText(h.rule), that._ver(h.version)].filter(Boolean).join(" \u00b7 "),
 						cr: h.cr || "\u2014" };
 				}),
 				requests: d.requests.map(function (r) {
@@ -324,6 +334,11 @@ sap.ui.define([
 			// The open change request on this record, or the queue when the sample has no request for it
 			var id = (this._d.requests[0] || {}).id, R = this.getOwnerComponent().getModel("requests").getProperty("/requests") || [];
 			if (id && R.some(function (r) { return r.id === id; })) { this.router().navTo("request", { id: id }); } else { this.router().navTo("openRequests"); }
+		},
+		onMerged: function () {
+			var id = this._rec && this._rec.mergedInto;
+			if (!id) { return; }
+			if (this._host && this._host._go) { this._host._go(id); } else { this.router().navTo("goldenRecord", { repo: this._repo, id: id }); }
 		},
 		onMatchDetection: function () { this.router().navTo("matches"); },
 		onRelBuilder: function () { this.router().navTo("page", { key: "relationshipBuilder" }); },
