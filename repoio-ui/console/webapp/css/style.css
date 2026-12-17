@@ -2362,14 +2362,6 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 /* A page waiting for its first data is hidden under the loading indicator (util/live.js waiting) */
 .repoioFirstLoad .sapFDynamicPage, .repoioFirstLoad .sapMPage, .repoioFirstLoad .sapUxAPObjectPageLayout { visibility: hidden; }
 
-/* The side navigation keeps its slide (0.3 s), closing a little slower (util/sideNav.js); the page is hidden while it
-   slides and redraws, and fades in once settled */
-.sapTntToolPage.repoioSideClosing .sapTntSideNavigation { transition-duration: 0.45s, 0.45s; }
-.sapTntToolPage.repoioSideClosing .sapTntToolPageAside { transition-duration: 0.45s; }
-.repoioSideMove { opacity: 0; }
-.sapTntToolPageMain .sapMNav { transition: opacity 0.12s ease-out; }
-.sapTntToolPageMain .sapMNav.repoioSideMove { transition: none; }
-@media (prefers-reduced-motion: reduce) { .sapTntToolPageMain .sapMNav { transition: none; } }
 
 /* Re-match: compare a move (openspec/changes/rematch-move-compare) */
 .repoioRmvStats { gap: 1rem 2.5rem; }

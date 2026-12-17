@@ -1,37 +1,22 @@
 /*
- * Opening or closing the side navigation without the page's redraw showing (2026-12-17): the side bar keeps its slide
- * (0.3 s open, a slower 0.45 s close, set in css/style.css), and the page is hidden while the side bar slides and the page
- * redraws at its new width (headers wrap, grids take their new rows); it fades in once its new layout has settled.
+ * Opening or closing the side navigation as SAP Fiori's tool page does (2026-12-17): the side bar slides (0.3 s) and the
+ * page follows it, never hidden. Its grids take their new number of rows right when the slide ends, in one step, instead
+ * of after the slide and the page's own resize checks (the second, later jump).
  */
 sap.ui.define([
-	"repoio/console/util/gridFit",
-	"repoio/console/util/settle"
-], function (GridFit, Settle) {
+	"repoio/console/util/gridFit"
+], function (GridFit) {
 	"use strict";
 
-	var HIDE = "repoioSideMove", CLOSING = "repoioSideClosing", OPEN_MS = 300, CLOSE_MS = 450, seq = 0;
+	var SLIDE_MS = 300, seq = 0;
 
 	return {
-		/* oPage: the control holding the pages (the shell's NavContainer) */
-		toggle: function (oToolPage, oPage) {
-			var mine = ++seq, open = !oToolPage.getSideExpanded();
-			if (oPage) { oPage.addStyleClass(HIDE); }
-			oToolPage.toggleStyleClass(CLOSING, !open);
-			oToolPage.setSideExpanded(open);
-			// once the slide is over: the grids take their new rows, then the page shows in its final layout
+		toggle: function (oToolPage) {
+			var mine = ++seq;
+			oToolPage.setSideExpanded(!oToolPage.getSideExpanded());
 			setTimeout(function () {
-				if (mine !== seq) { return; }
-				requestAnimationFrame(function () {
-					GridFit.refitAll();
-					Settle(oPage && oPage.getDomRef(), function () {
-						requestAnimationFrame(function () {
-							if (mine !== seq) { return; }
-							if (oPage) { oPage.removeStyleClass(HIDE); }
-							oToolPage.removeStyleClass(CLOSING);
-						});
-					});
-				});
-			}, (open ? OPEN_MS : CLOSE_MS) + 20);
+				if (mine === seq) { requestAnimationFrame(function () { GridFit.refitAll(); }); }
+			}, SLIDE_MS + 20);
 		}
 	};
 });
