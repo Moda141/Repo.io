@@ -325,12 +325,19 @@ not delegate.
    wins until a steward unlocks it; a tie-break settles draws. Every
    field decision writes the source, rule and model version to
    change_log. A preview shows the result on one golden record.
-7. **Impact test:** the draft next to the active version — sample change
+7. **Re-match preview** (openspec/changes/rematch-with-model): the draft's rules applied to every staged record
+   into shadow tables; the results dialog lists per segment the records that join, leave and retire, and a sample of
+   records that move. Each sample row has a **View** link that opens **Compare a move**
+   (openspec/changes/rematch-move-compare): the golden record the record leaves, the one it joins (or "a new golden
+   record") and the record's own values side by side, attributes that differ marked; the records together after the
+   move and where each is now; how many of From's records leave with it and whether From is left empty (Inactive); the
+   preview's scores for the record. Back returns to Models & rules; the preview is applied whole or not at all.
+8. **Impact test:** the draft next to the active version — sample change
    requests (stopped / flagged / continues), pairs per consolidation
    band, and golden records whose values would change. Applying new
    survivorship to existing golden records is an optional governed
    backfill job after approval.
-8. Edits are a draft version of the whole model; the active version
+9. Edits are a draft version of the whole model; the active version
    keeps running until the draft is approved. Submit is blocked when a
    model has no comparison or blocking rule, or its thresholds overlap.
    A stopped request is released (with a reason, audited) or rejected
