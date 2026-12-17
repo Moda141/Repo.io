@@ -370,6 +370,9 @@ run_is applied || { echo "FAILED: the re-match apply"; json "$BASE/api/v1/models
 GOT=$(sql "SELECT count(DISTINCT x.master_id) FROM lake.golden.customer_xref x JOIN lake.staged.customer s ON s.source_key = x.source_key" < /dev/null)
 [ "$GOT" = "$AFTER" ] || { echo "FAILED: $GOT golden records after the apply, the preview said $AFTER"; exit 1; }
 [ "$(master_of E2E-1005)" = "$(master_of E2E-1003)" ] || { echo "FAILED: the apply split E2E-1005 from E2E-1003"; exit 1; }
+# a golden record carries its merge mark (openspec/changes/merged-golden-records): empty on a record not merged
+json "$BASE/api/v1/goldenRecords/customer/$(master_of E2E-1003)" | python3 -c 'import json,sys; r=json.load(sys.stdin)["record"]; assert "mergedInto" in r and r["mergedInto"] is None, r' \
+  || { echo "FAILED: the golden record has no merge mark field"; exit 1; }
 echo "   ok: applied, $GOT golden records as previewed"
 
 echo "23. Training a draft's match weights from the data (openspec/changes/match-training)"
