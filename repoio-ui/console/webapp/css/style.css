@@ -2361,3 +2361,19 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 
 /* A page waiting for its first data is hidden under the loading indicator (util/live.js waiting) */
 .repoioFirstLoad .sapFDynamicPage, .repoioFirstLoad .sapMPage, .repoioFirstLoad .sapUxAPObjectPageLayout { visibility: hidden; }
+
+/* The side navigation opens and closes in one step (util/sideNav.js): a 0.3 s slide narrowed the page in every frame and
+   its grids drew again after it, so the page moved twice */
+.sapTntToolPage .sapTntSideNavigation, .sapTntToolPage .sapTntToolPageAside { transition: none !important; }
+.repoioSideMove { opacity: 0; }
+.sapTntToolPageMain .sapMNav { transition: opacity 0.12s ease-out; }
+.sapTntToolPageMain .sapMNav.repoioSideMove { transition: none; }
+@media (prefers-reduced-motion: reduce) { .sapTntToolPageMain .sapMNav { transition: none; } }
+
+/* Re-match: compare a move (openspec/changes/rematch-move-compare) */
+.repoioRmvStats { gap: 1rem 2.5rem; }
+.repoioRmvStat { min-width: 12rem; max-width: 22rem; }
+.repoioRmvStat .sapMObjectNumber { font-size: 1.5rem; }
+.repoioRmvColTitle { font-weight: bold; }
+.repoioRmvLower { gap: 1rem 2rem; margin-top: 1.5rem; align-items: flex-start; }
+.repoioRmvLower > .sapMListTbl { min-width: 22rem; flex: 1 1 22rem; }

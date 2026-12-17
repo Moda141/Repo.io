@@ -1,0 +1,127 @@
+<mvc:View controllerName="repoio.console.controller.RematchMove"
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core">
+	<!-- Re-match: one record the preview moves, checked before applying (openspec/changes/rematch-move-compare): the golden
+	     record it leaves and the one it joins side by side with the record's own values, and what will be merged. Values
+	     come from the golden records API, masked by the server; the numbers from the re-match API. -->
+	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="false" class="repoioEdge repoioRmvPage">
+		<f:title>
+			<f:DynamicPageTitle>
+				<f:breadcrumbs>
+					<Breadcrumbs currentLocationText="{i18n>rmv.title}">
+						<Link text="{i18n>nav.modelsRules}" press=".onBack"/>
+					</Breadcrumbs>
+				</f:breadcrumbs>
+				<f:heading>
+					<Title text="{i18n>rmv.title}" level="H1"/>
+				</f:heading>
+				<f:snappedContent><Text text="{view>/rmv/key}" textDirection="LTR"/></f:snappedContent>
+				<f:expandedContent><Text text="{view>/rmv/subtitle}"/></f:expandedContent>
+				<f:actions>
+					<Button text="{i18n>rmv.back}" type="Transparent" press=".onBack"/>
+				</f:actions>
+			</f:DynamicPageTitle>
+		</f:title>
+		<f:header>
+			<f:DynamicPageHeader pinnable="false">
+				<FlexBox wrap="Wrap" class="repoioRmvStats" visible="{= !!${view>/rmv/ok} }">
+					<VBox class="repoioRmvStat">
+						<Label text="{i18n>rmv.s.together}"/>
+						<ObjectNumber number="{view>/rmv/together}" unit="{i18n>rmv.records}" emphasized="true"/>
+						<Text text="{view>/rmv/togetherText}" class="repoioUmMuted"/>
+					</VBox>
+					<VBox class="repoioRmvStat">
+						<Label text="{view>/rmv/toLabel}"/>
+						<ObjectNumber number="{view>/rmv/toNow}" unit="{view>/rmv/toUnit}"/>
+						<Text text="{view>/rmv/toText}" class="repoioUmMuted"/>
+					</VBox>
+					<VBox class="repoioRmvStat">
+						<Label text="{view>/rmv/fromLabel}"/>
+						<ObjectNumber number="{view>/rmv/fromNow}" unit="{view>/rmv/fromUnit}"/>
+						<ObjectStatus text="{view>/rmv/fromText}" state="{view>/rmv/fromState}"/>
+					</VBox>
+					<VBox class="repoioRmvStat">
+						<Label text="{i18n>rmv.s.score}"/>
+						<ObjectNumber number="{view>/rmv/score}" unit="%"/>
+						<ObjectStatus text="{view>/rmv/decision}" state="{view>/rmv/decisionState}"/>
+					</VBox>
+				</FlexBox>
+			</f:DynamicPageHeader>
+		</f:header>
+		<f:content>
+			<VBox renderType="Bare">
+				<MessageStrip text="{view>/rmv/error}" type="Warning" showIcon="true" visible="{= !!${view>/rmv/error} }" class="sapUiSmallMarginBottom"/>
+				<MessageStrip text="{view>/rmv/note}" type="Information" showIcon="true" visible="{= !!${view>/rmv/note} }" class="sapUiSmallMarginBottom"/>
+				<Table id="rmvCompare" items="{view>/rmv/rows}" class="repoioDenseTable repoioRmvTable" fixedLayout="false" visible="{= !!${view>/rmv/ok} }"
+					noDataText="{i18n>rmv.noValues}">
+					<headerToolbar>
+						<OverflowToolbar style="Clear">
+							<Title text="{i18n>rmv.side}" level="H2"/>
+							<ToolbarSpacer/>
+							<Text text="{view>/rmv/diffText}" class="repoioUmMuted"/>
+						</OverflowToolbar>
+					</headerToolbar>
+					<columns>
+						<Column width="12rem"><Text text="{i18n>rmv.c.attr}"/></Column>
+						<Column>
+							<VBox renderType="Bare">
+								<Text text="{i18n>rmv.c.from}" class="repoioRmvColTitle"/>
+								<Link text="{view>/rmv/from}" press=".onOpenFrom" enabled="{= !!${view>/rmv/fromId} }" textDirection="LTR"/>
+							</VBox>
+						</Column>
+						<Column>
+							<VBox renderType="Bare">
+								<Text text="{i18n>rmv.c.to}" class="repoioRmvColTitle"/>
+								<Link text="{view>/rmv/to}" press=".onOpenTo" enabled="{= !!${view>/rmv/toId} }" textDirection="LTR"/>
+							</VBox>
+						</Column>
+						<Column>
+							<VBox renderType="Bare">
+								<Text text="{i18n>rmv.c.record}" class="repoioRmvColTitle"/>
+								<Text text="{view>/rmv/key}" textDirection="LTR" class="repoioUmMuted"/>
+							</VBox>
+						</Column>
+					</columns>
+					<items>
+						<ColumnListItem highlight="{= ${view>differ} ? 'Warning' : 'None' }">
+							<Text text="{view>label}"/>
+							<ObjectStatus text="{= ${view>from} || '—' }" state="{= ${view>differ} ? 'Warning' : 'None' }" textDirection="{= ${view>ltr} ? 'LTR' : 'Inherit' }"/>
+							<ObjectStatus text="{= ${view>to} || '—' }" state="{= ${view>differ} ? 'Warning' : 'None' }" textDirection="{= ${view>ltr} ? 'LTR' : 'Inherit' }"/>
+							<ObjectStatus text="{= ${view>rec} || '—' }" icon="{= ${view>agrees} ? 'sap-icon://accept' : '' }" state="{= ${view>agrees} ? 'Success' : 'None' }"
+								textDirection="{= ${view>ltr} ? 'LTR' : 'Inherit' }" tooltip="{= ${view>agrees} ? ${i18n>rmv.agrees} : '' }"/>
+						</ColumnListItem>
+					</items>
+				</Table>
+				<FlexBox wrap="Wrap" class="repoioRmvLower" visible="{= !!${view>/rmv/ok} }">
+					<Table items="{view>/rmv/scores}" class="repoioDenseTable" fixedLayout="false" noDataText="{i18n>rmv.noScores}" width="auto">
+						<headerToolbar><OverflowToolbar style="Clear"><Title text="{i18n>rmv.scores}" level="H3"/></OverflowToolbar></headerToolbar>
+						<columns>
+							<Column><Text text="{i18n>rmv.sc.other}"/></Column>
+							<Column hAlign="End"><Text text="{i18n>rmv.sc.prob}"/></Column>
+							<Column><Text text="{i18n>rmv.sc.decision}"/></Column>
+						</columns>
+						<items>
+							<ColumnListItem>
+								<Text text="{view>other}" textDirection="LTR"/>
+								<ObjectNumber number="{view>prob}" unit="%"/>
+								<ObjectStatus text="{view>decision}" state="{view>state}"/>
+							</ColumnListItem>
+						</items>
+					</Table>
+					<Table items="{view>/rmv/members}" class="repoioDenseTable" fixedLayout="false" width="auto">
+						<headerToolbar><OverflowToolbar style="Clear"><Title text="{view>/rmv/membersTitle}" level="H3"/></OverflowToolbar></headerToolbar>
+						<columns>
+							<Column><Text text="{i18n>rmv.m.record}"/></Column>
+							<Column><Text text="{i18n>rmv.m.now}"/></Column>
+						</columns>
+						<items>
+							<ColumnListItem highlight="{= ${view>self} ? 'Information' : 'None' }">
+								<Text text="{view>sourceKey}" textDirection="LTR"/>
+								<ObjectStatus text="{view>nowText}" state="{view>state}" textDirection="LTR"/>
+							</ColumnListItem>
+						</items>
+					</Table>
+				</FlexBox>
+			</VBox>
+		</f:content>
+	</f:DynamicPage>
+</mvc:View>

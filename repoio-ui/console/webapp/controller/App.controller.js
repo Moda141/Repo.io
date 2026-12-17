@@ -39,10 +39,11 @@ sap.ui.define([
 	"sap/m/Menu",
 	"sap/m/MenuItem",
 	"repoio/console/util/live",
-	"repoio/console/util/api"
+	"repoio/console/util/api",
+	"repoio/console/util/sideNav"
 ], function (Controller, NavigationListItem, NavigationListGroup, ResponsivePopover, VBox, HBox, Avatar, Title, Text, Label, ObjectStatus, List,
 	StandardListItem, MessageToast, Tour, Access, BaseController, HashChanger, NotificationList, NotificationListGroup, NotificationListItem,
-	Button, Bar, IllustratedMessage, people, PersonLink, Icon, Link, FlexBox, SuggestionItem, Search, Popover, CustomListItem, GroupHeaderListItem, FormattedText, ToggleButton, MenuButton, Menu, MenuItem, Live, Api) {
+	Button, Bar, IllustratedMessage, people, PersonLink, Icon, Link, FlexBox, SuggestionItem, Search, Popover, CustomListItem, GroupHeaderListItem, FormattedText, ToggleButton, MenuButton, Menu, MenuItem, Live, Api, SideNav) {
 	"use strict";
 
 	return Controller.extend("repoio.console.controller.App", {
@@ -452,7 +453,7 @@ sap.ui.define([
 					sRoute === "ontology" ? "ontologyExplorer" : sRoute === "workflow" ? "newWorkflow" :
 					sRoute === "jobs" || sRoute === "jobRun" || sRoute === "streams" ? "dataJobs" : sRoute === "workflows" ? "workflowsList" :
 					sRoute === "reports" || sRoute === "report" || sRoute === "studio" ? "reports" : sRoute === "broadcasts" ? "broadcasts" :
-					sRoute === "dataSync" || sRoute === "dataSyncFlow" ? "dataSync" : sRoute === "apiManagement" || sRoute === "apiReference" ? "apiManagement" : sRoute === "users" ? "users" : sRoute === "roles" ? "rolesAccess" : sRoute === "system" ? "systemConfiguration" : sRoute === "announcements" ? "announcements" : sRoute === "audit" ? "auditLog" : sRoute === "models" ? "modelsRules" : /^golden/.test(sRoute) ? this._goldenKey(sRoute, oEvent.getParameter("arguments") || {}) : sRoute === "matches" ? "matchDetection" : sRoute === "quarantine" ? "quarantine" : /^dq(Tests|Test|Edit)$/.test(sRoute) ? "testCases" : sRoute === "dqAlerts" ? "alerts" : sRoute === "feeds" ? "feeds" : sRoute === "catalog" || sRoute === "newRequest" ? "templatesCatalog" : sRoute === "openRequests" || sRoute === "request" ? "openChangeRequests" : sRoute === "templates" || sRoute === "template" ? "templateAuthoring" : sRoute === "refdata" || sRoute === "refList" ? "referenceData" : "domains";
+					sRoute === "dataSync" || sRoute === "dataSyncFlow" ? "dataSync" : sRoute === "apiManagement" || sRoute === "apiReference" ? "apiManagement" : sRoute === "users" ? "users" : sRoute === "roles" ? "rolesAccess" : sRoute === "system" ? "systemConfiguration" : sRoute === "announcements" ? "announcements" : sRoute === "audit" ? "auditLog" : sRoute === "models" || sRoute === "rematchMove" ? "modelsRules" : /^golden/.test(sRoute) ? this._goldenKey(sRoute, oEvent.getParameter("arguments") || {}) : sRoute === "matches" ? "matchDetection" : sRoute === "quarantine" ? "quarantine" : /^dq(Tests|Test|Edit)$/.test(sRoute) ? "testCases" : sRoute === "dqAlerts" ? "alerts" : sRoute === "feeds" ? "feeds" : sRoute === "catalog" || sRoute === "newRequest" ? "templatesCatalog" : sRoute === "openRequests" || sRoute === "request" ? "openChangeRequests" : sRoute === "templates" || sRoute === "template" ? "templateAuthoring" : sRoute === "refdata" || sRoute === "refList" ? "referenceData" : "domains";
 			this._sSelectedKey = sKey;
 			this._trailStep(sRoute, sKey, oEvent.getParameter("arguments") || {});
 			// the side navigation re-measures all its items when the selection changes: done after the page has painted,
@@ -490,8 +491,7 @@ sap.ui.define([
 		},
 
 		onToggleSide: function () {
-			var oToolPage = this.byId("toolPage");
-			oToolPage.setSideExpanded(!oToolPage.getSideExpanded());
+			SideNav.toggle(this.byId("toolPage"), this.byId("pageContainer"));
 		},
 
 		/* Back trail: pages reached from another page (a link, a row, a tile) get a Back button in the shell header that
@@ -525,6 +525,7 @@ sap.ui.define([
 					var d = (this.getOwnerComponent().getModel("data").getProperty("/domains") || []).filter(function (x) { return x.id === a.domain; })[0];
 					return d ? (sap.ui.getCore().getConfiguration().getLanguage().indexOf("ar") === 0 ? d.name : d.nameEn) : T("shell.pg.domain", [a.domain]);
 				case "goldenRecord": case "goldenLineage": case "template": case "refList": case "request": return a.id;
+				case "rematchMove": return T("rmv.title");
 				case "newRequest": return T("shell.pg.newRequest", [a.id]);
 				case "matches": case "quarantine": return a.id ? a.id : T("nav." + sKey);
 				default: return T("nav." + sKey);

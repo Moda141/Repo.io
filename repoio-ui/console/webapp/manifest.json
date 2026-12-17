@@ -256,6 +256,11 @@
 					"target": "audit"
 				},
 				{
+					"name": "rematchMove",
+					"pattern": "stewardship/rematch-move:?query:",
+					"target": "rematchMove"
+				},
+				{
 					"name": "models",
 					"pattern": "stewardship/models/:model:",
 					"target": "models"
@@ -376,6 +381,11 @@
 					"id": "models",
 					"name": "ModelsRules",
 					"level": 2
+				},
+				"rematchMove": {
+					"id": "rematchMove",
+					"name": "RematchMove",
+					"level": 3
 				},
 				"placeholder": {
 					"id": "placeholder",

@@ -769,12 +769,14 @@
 						<Column width="14rem"><Text text="{i18n>mr.rm.record}"/></Column>
 						<Column width="10rem"><Text text="{i18n>mr.rm.from}"/></Column>
 						<Column width="10rem"><Text text="{i18n>mr.rm.to}"/></Column>
+						<Column width="6rem"><Text text="{i18n>mr.rm.view}"/></Column>
 					</columns>
 					<items>
 						<ColumnListItem>
 							<Text text="{view>key}" textDirection="LTR"/>
 							<Text text="{view>from}" textDirection="LTR"/>
 							<Text text="{view>to}" textDirection="LTR"/>
+							<Link text="{i18n>mr.rm.view}" press=".onRmView" tooltip="{i18n>mr.rm.viewTip}"/>
 						</ColumnListItem>
 					</items>
 				</Table>

@@ -44,11 +44,11 @@ sap.ui.define([
 				canApply: !!(run && run.canApply), applyNote: st === "done" && !run.canApply ? this.text("mr.rm.publishFirst") : "",
 				rows: sm.total ? [row(sm.total, this.text("mr.rm.total"))].concat((sm.segments || []).map(function (x) { return row(x, x.segment || that.text("mr.rm.noSeg")); })) : [],
 				moves: ((sm.samples || {}).move || []).map(function (x) {
-					return { key: x.sourceKey, from: x.from || that.text("mr.rm.unlinked"), to: x.to || that.text("mr.rm.newGolden") };
+					return { key: x.sourceKey, from: x.from || that.text("mr.rm.unlinked"), to: x.to || that.text("mr.rm.newGolden"), fromId: x.from || "", toId: x.to || "" };
 				}),
 				retireText: ((sm.samples || {}).retire || []).length ? this.text("mr.rm.retired", [sm.samples.retire.join(", ")]) : "",
 				when: run && run.finishedAt ? this.text("mr.rm.when", [this._int(sm.seconds || 0), run.requestedBy]) : "",
-				runId: run ? run.id : null, summary: sm
+				runId: run ? run.id : null, domain: run ? run.domain : "", summary: sm
 			});
 			clearTimeout(this._rmTimer);
 			if (busy) { this._rmTimer = setTimeout(function () { that._rmLoad(that._model(), true); }, 10000); }
@@ -65,6 +65,14 @@ sap.ui.define([
 		onTrResults: function () { this.byId("trDialog").open(); },
 		onRmResults: function () { this.byId("rmDialog").open(); },
 		onResultsClose: function (e) { e.getSource().getParent().close(); },
+		/* one moving record: its golden records side by side and what will be merged, on its own page
+		   (openspec/changes/rematch-move-compare); Back returns here */
+		onRmView: function (e) {
+			var x = e.getSource().getBindingContext("view").getObject(), vm = this.viewModel(), m = this._model() || {};
+			this.byId("rmDialog").close();
+			this.router().navTo("rematchMove", { "?query": { run: vm.getProperty("/mr/rm/runId"), key: x.key, from: x.fromId, to: x.toId,
+				repo: m.repo || "", d: (vm.getProperty("/mr/rm/domain") || ""), model: this._sel || "" } });
+		},
 		onRmCancel: function () {
 			var that = this, id = this.viewModel().getProperty("/mr/rm/runId");
 			this._live().then(function (Live) { return Live.rematchCancel(id); }).then(function (run) { that._rmShow(run); },

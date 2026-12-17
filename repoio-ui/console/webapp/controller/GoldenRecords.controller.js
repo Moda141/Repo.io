@@ -252,6 +252,20 @@ sap.ui.define([
 			(vm.getProperty("/gr/af") || []).forEach(function (x) { if (x.show && String(x.value || "").trim()) { o[x.name] = String(x.value).trim(); } });
 			vm.setProperty("/gr/f/attr", o);
 		},
+		/* The attribute fields shown can change once a page is in (an attribute the records carry but the model does not list,
+		   a field kept shown, the repository's data read again meanwhile): the values of a shown field that has none are asked
+		   for then, alone (one row), so a field never waits for the browser's refresh. Each field once per set of filters. */
+		_lateFacets: function (domain, params) {
+			var that = this, vm = this.viewModel(), seq = this._seqG, have = (this._facets || {}).facets || {}, tried = this._lateTried = this._lateTried || {},
+				asked = (vm.getProperty("/gr/af") || []).filter(function (x) { return x.show && !have[x.name] && !tried[x.name]; }).map(function (x) { return x.name; }).slice(0, 8);
+			if (!asked.length || !this._facets) { return; }
+			asked.forEach(function (n) { tried[n] = true; });
+			Live.goldenPage(domain, Object.assign({}, params, { facet: asked, offset: 0, limit: 1 })).then(function (res) {
+				if (seq !== that._seqG || !that._facets) { return; }  // the filters changed meanwhile: their own read brings the values
+				that._facets.facets = Object.assign({}, that._facets.facets, res.facets);
+				that._attrFilters();
+			}, function () { asked.forEach(function (n) { delete tried[n]; }); });  // asked again with the next page
+		},
 		_active: function (f) {
 			return FILTERS.filter(function (k) { var v = f[k]; return Array.isArray(v) ? v.length : !!v; }).length + (f.q ? 1 : 0) + Object.keys(f.attr || {}).length;
 		},
@@ -269,7 +283,9 @@ sap.ui.define([
 				sig = JSON.stringify([domain, params]), seq;
 			// the values of the attribute fields shown (and of the visual filters) are counted with the filters' first page
 			var fac = (vm.getProperty("/gr/af") || []).filter(function (x) { return x.show; }).map(function (x) { return x.name; }).slice(0, 8);
-			if (sig !== this._sig || fac.join() !== this._facetSig) { params.facet = fac; this._facetSig = fac.join(); }
+			// asked for here, recorded only when the read goes out: a page already on its way keeps its own fields' values,
+			// and the fields shown since then are asked for when it lands (_lateFacets)
+			var askFac = sig !== this._sig || fac.join() !== this._facetSig ? fac : null;
 			params.offset = (Math.max(1, g.page) - 1) * g.size;
 			params.limit = g.size;
 			var key = sig + "|" + params.offset + "|" + params.limit;
@@ -280,8 +296,10 @@ sap.ui.define([
 				this._inflight = null;
 				vm.setProperty("/gr/busy", false);
 				this._render(this._last.res);
+				this._lateFacets(domain, params);
 				return;
 			}
+			if (askFac) { params.facet = askFac; this._facetSig = askFac.join(); }
 			this._inflight = key;
 			seq = this._seqG = (this._seqG || 0) + 1;  // counted only for a request that goes out
 			vm.setProperty("/gr/busy", true);
@@ -289,9 +307,10 @@ sap.ui.define([
 				if (that._inflight === key) { that._inflight = null; }
 				if (seq !== that._seqG) { return; }  // a newer page or filter was asked for meanwhile
 				vm.setProperty("/gr/busy", false);
-				if (params.facet) { that._sig = sig; that._facets = res; that._lists(); }
+				if (params.facet) { that._sig = sig; that._facets = res; that._lateTried = {}; that._lists(); }
 				that._last = { key: key, at: Date.now(), res: res };
 				that._render(res);
+				that._lateFacets(domain, params);
 			}, function () {
 				if (that._inflight === key) { that._inflight = null; }
 				if (seq !== that._seqG) { return; }

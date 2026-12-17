@@ -105,6 +105,18 @@ sap.ui.define([], function () {
 			} });
 
 		},
-		fit: fit
+		fit: fit,
+		/* Every grid on screen measured again now, in the same task as a layout change (the side navigation opening or
+		   closing): the rows follow the new room in the frame the layout changes, not in one drawn after it */
+		refitAll: function () {
+			tables.forEach(function (t) {
+				var d = !t.bIsDestroyed && t.getDomRef();
+				if (!d || !d.offsetHeight) { return; }
+				var sc = t.__fitSc;
+				t.__fitTop = Math.round(d.getBoundingClientRect().top + (sc ? sc.scrollTop : 0));
+				t.__fitFrom = null;  // a new room, not a swing back
+				fit(t);
+			});
+		}
 	};
 });
