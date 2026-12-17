@@ -36,7 +36,7 @@ public class GoldenRecordResource {
   private static final ObjectMapper M = new ObjectMapper();
   private static final String SYSTEM_COLS = "json_format(CAST(source_keys AS JSON)) AS source_keys, quality_score, "
       + "status, rule_version, model_version, version, CAST(created_at AS varchar) AS created_at, "
-      + "CAST(changed_at AS varchar) AS changed_at";
+      + "CAST(changed_at AS varchar) AS changed_at, merged_into";
 
   private final Lake store;
   private final com.nahdetmisr.repoio.modeling.ModelAttributes attributes;
