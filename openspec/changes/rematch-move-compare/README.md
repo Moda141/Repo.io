@@ -10,18 +10,18 @@ the two golden records side by side and the numbers of what will be merged, so c
 
 ## What
 
-1. **View** column in the "Records that move (sample)" table of the re-match results dialog (Models & rules). It
-   opens the page **Re-match: compare a move** (route `rematchMove`, opaque link, ADR-0032).
-2. The page, for one moving source record of a finished preview:
-   - **Side by side:** each attribute of the repository's model in rows; columns **From** (the golden record it leaves),
-     **To** (the golden record it joins; "a new golden record" when it starts one) and **The moving record** (its own
-     source values). A row whose From and To values differ is marked; the record's value is marked where it agrees with
-     To. Values come from the golden records API, masked by the server as everywhere (ADR-0022, ADR-0028).
-   - **What will be merged:** records together after the move (the preview's cluster), how many of them are in To
-     now, how many come from From with this record, how many from other golden records and how many are not linked
-     yet; To's records now and how many stay; From's records now and how many leave with the record; the scores the
-     preview gave this record (match probability and decision) against the cluster it joins and other candidates.
-   - Links to open From and To in Golden records.
+1. **Preview** column in the "Records that move (sample)" table of the re-match results dialog (Models & rules). Its
+   link opens a second popup over the results (changed from a page the same day, at the owner's request: "pop window,
+   not a page"), so the owner checks one row and goes on to the next.
+2. The popup, for one moving source record of a finished preview:
+   - **What they have in common:** only the attributes both golden records have a value for (for a record that starts
+     a new golden record: the record and From), in rows; columns **From** (the golden record it leaves), **To** (the one
+     it joins) and **The moving record** (its own source values). A row whose From and To values differ is marked; the
+     record's value is marked where it agrees with To. Values come from the golden records API, masked by the server as
+     everywhere (ADR-0022, ADR-0028).
+   - **What will be merged:** records together after the move (the preview's cluster) and where they are now (in To,
+     from From with it, from other golden records, not linked yet); how many of From's records leave with it and
+     whether From is left empty (Inactive); the preview's score for the record against the records it joins.
 3. **API:** `GET /api/v1/rematch/{run}/moves?sourceKey=` (stewards and admins, as the rest of re-match). Reads the
    preview's shadow tables (`rematch.<d>_xref`, `rematch.<d>_pairs`) and the live cross-reference through Trino,
    side by side; answers keys, master IDs, counts and scores only, never record values. 409 when the preview is not

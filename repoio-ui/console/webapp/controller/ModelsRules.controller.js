@@ -25,9 +25,10 @@ sap.ui.define([
 	"sap/m/StandardListItem",
 	"repoio/console/controller/ModelsRulesRuns",
 	"repoio/console/controller/ModelsRulesMatch",
-	"repoio/console/controller/ModelsRulesOptimise"
+	"repoio/console/controller/ModelsRulesOptimise",
+	"repoio/console/controller/ModelsRulesMove"
 ], function (BaseController, Audit, MessageToast, MessageBox, Dialog, Button, Label, Select, Input, Text, TextArea, MultiComboBox, MessageStrip,
-	StepInput, CheckBox, Switch, Item, ListItem, SimpleForm, Sem, Opt, Fragment, List, StandardListItem, Runs, Match, Optimise) {
+	StepInput, CheckBox, Switch, Item, ListItem, SimpleForm, Sem, Opt, Fragment, List, StandardListItem, Runs, Match, Optimise, Move) {
 	"use strict";
 
 	var DEFAULT_LEVELS = { jw: [0.95, 0.9], lev: [1, 2] },
@@ -42,7 +43,7 @@ sap.ui.define([
 	   types) with their own thresholds; consolidation into golden records; the change request check; survivorship. The page
 	   edits a working copy and previews the effect; "Submit for approval" hands the changed models to the rules API as new
 	   versions. Nothing here runs the rules. */
-	return BaseController.extend("repoio.console.controller.ModelsRules", Object.assign({}, Runs, Match, Optimise, {
+	return BaseController.extend("repoio.console.controller.ModelsRules", Object.assign({}, Runs, Match, Optimise, Move, {
 		onInit: function () {
 			var self = this; // the signed-in user owns a new draft
 			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { self._me = u; }); });

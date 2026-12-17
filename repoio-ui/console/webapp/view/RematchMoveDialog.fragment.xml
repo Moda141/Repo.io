@@ -1,0 +1,72 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+	<!-- Re-match: one moving record compared, over the results dialog (openspec/changes/rematch-move-compare): what the
+	     two golden records have in common, side by side with the record's own values, and what will be merged. Values
+	     come from the golden records API, masked by the server; the numbers from the re-match API. -->
+	<Dialog id="rmvDialog" title="{view>/mr/mv/title}" contentWidth="60rem" resizable="true" draggable="true" class="repoioRmvDialog"
+		busy="{view>/mr/mv/busy}" busyIndicatorDelay="0">
+		<content>
+			<VBox renderType="Bare" class="sapUiSmallMargin">
+				<Text text="{view>/mr/mv/subtitle}" class="repoioUmMuted"/>
+				<MessageStrip text="{view>/mr/mv/error}" type="Warning" showIcon="true" visible="{= !!${view>/mr/mv/error} }" class="sapUiSmallMarginTop"/>
+				<FlexBox wrap="Wrap" class="repoioRmvStats sapUiSmallMarginTop" visible="{= !!${view>/mr/mv/ok} }">
+					<VBox class="repoioRmvStat">
+						<Label text="{i18n>rmv.s.together}"/>
+						<ObjectNumber number="{view>/mr/mv/together}" unit="{i18n>rmv.records}" emphasized="true"/>
+						<Text text="{view>/mr/mv/togetherText}" class="repoioUmMuted"/>
+					</VBox>
+					<VBox class="repoioRmvStat">
+						<Label text="{view>/mr/mv/fromLabel}"/>
+						<ObjectStatus text="{view>/mr/mv/fromText}" state="{view>/mr/mv/fromState}"/>
+					</VBox>
+					<VBox class="repoioRmvStat">
+						<Label text="{i18n>rmv.s.score}"/>
+						<ObjectNumber number="{view>/mr/mv/score}" unit="%"/>
+						<ObjectStatus text="{view>/mr/mv/decision}" state="{view>/mr/mv/decisionState}"/>
+					</VBox>
+				</FlexBox>
+				<MessageStrip text="{view>/mr/mv/note}" type="Information" showIcon="true" visible="{= !!${view>/mr/mv/note} }" class="sapUiSmallMarginTop"/>
+				<Table items="{view>/mr/mv/rows}" class="repoioDenseTable sapUiSmallMarginTop" fixedLayout="false" visible="{= !!${view>/mr/mv/ok} }"
+					noDataText="{i18n>rmv.noValues}">
+					<headerToolbar>
+						<OverflowToolbar style="Clear">
+							<Title text="{i18n>rmv.side}" level="H3"/>
+							<ToolbarSpacer/>
+							<Text text="{view>/mr/mv/diffText}" class="repoioUmMuted"/>
+						</OverflowToolbar>
+					</headerToolbar>
+					<columns>
+						<Column width="11rem"><Text text="{i18n>rmv.c.attr}"/></Column>
+						<Column>
+							<VBox renderType="Bare">
+								<Text text="{i18n>rmv.c.from}" class="repoioRmvColTitle"/>
+								<Text text="{view>/mr/mv/from}" textDirection="LTR" class="repoioUmMuted"/>
+							</VBox>
+						</Column>
+						<Column>
+							<VBox renderType="Bare">
+								<Text text="{i18n>rmv.c.to}" class="repoioRmvColTitle"/>
+								<Text text="{view>/mr/mv/to}" textDirection="LTR" class="repoioUmMuted"/>
+							</VBox>
+						</Column>
+						<Column>
+							<VBox renderType="Bare">
+								<Text text="{i18n>rmv.c.record}" class="repoioRmvColTitle"/>
+								<Text text="{view>/mr/mv/key}" textDirection="LTR" class="repoioUmMuted"/>
+							</VBox>
+						</Column>
+					</columns>
+					<items>
+						<ColumnListItem highlight="{= ${view>differ} ? 'Warning' : 'None' }">
+							<Text text="{view>label}"/>
+							<ObjectStatus text="{= ${view>from} || '—' }" state="{= ${view>differ} ? 'Warning' : 'None' }" textDirection="{= ${view>ltr} ? 'LTR' : 'Inherit' }"/>
+							<ObjectStatus text="{= ${view>to} || '—' }" state="{= ${view>differ} ? 'Warning' : 'None' }" textDirection="{= ${view>ltr} ? 'LTR' : 'Inherit' }"/>
+							<ObjectStatus text="{= ${view>rec} || '—' }" icon="{= ${view>agrees} ? 'sap-icon://accept' : '' }" state="{= ${view>agrees} ? 'Success' : 'None' }"
+								textDirection="{= ${view>ltr} ? 'LTR' : 'Inherit' }" tooltip="{= ${view>agrees} ? ${i18n>rmv.agrees} : '' }"/>
+						</ColumnListItem>
+					</items>
+				</Table>
+			</VBox>
+		</content>
+		<endButton><Button text="{i18n>common.close}" press=".onRmvClose"/></endButton>
+	</Dialog>
+</core:FragmentDefinition>

@@ -65,14 +65,6 @@ sap.ui.define([
 		onTrResults: function () { this.byId("trDialog").open(); },
 		onRmResults: function () { this.byId("rmDialog").open(); },
 		onResultsClose: function (e) { e.getSource().getParent().close(); },
-		/* one moving record: its golden records side by side and what will be merged, on its own page
-		   (openspec/changes/rematch-move-compare); Back returns here */
-		onRmView: function (e) {
-			var x = e.getSource().getBindingContext("view").getObject(), vm = this.viewModel(), m = this._model() || {};
-			this.byId("rmDialog").close();
-			this.router().navTo("rematchMove", { "?query": { run: vm.getProperty("/mr/rm/runId"), key: x.key, from: x.fromId, to: x.toId,
-				repo: m.repo || "", d: (vm.getProperty("/mr/rm/domain") || ""), model: this._sel || "" } });
-		},
 		onRmCancel: function () {
 			var that = this, id = this.viewModel().getProperty("/mr/rm/runId");
 			this._live().then(function (Live) { return Live.rematchCancel(id); }).then(function (run) { that._rmShow(run); },
