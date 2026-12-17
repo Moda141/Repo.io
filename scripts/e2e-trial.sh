@@ -354,10 +354,19 @@ RUN=$(json "$BASE/api/v1/models/$V2ID/rematch")
 RUNID=$(echo "$RUN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
 AFTER=$(echo "$RUN" | python3 -c 'import json,sys; r=json.load(sys.stdin); t=r["summary"]["total"]; assert r["canApply"], r; print(t["after"])')
 echo "   preview: $(echo "$RUN" | python3 -c 'import json,sys; print(json.load(sys.stdin)["summary"]["total"])')"
+# one record of the preview, as the compare page reads it (openspec/changes/rematch-move-compare): its cluster and where
+# the cluster's records are now; keys and counts only
+SK=$(sql "SELECT source_key FROM lake.rematch.customer_xref ORDER BY source_key LIMIT 1" < /dev/null)
+SKM=$(sql "SELECT master_id FROM lake.golden.customer_xref WHERE source_key = '$SK'" < /dev/null)
+T0=$(date +%s%N); MOVE=$(json "$BASE/api/v1/rematch/$RUNID/moves?sourceKey=$SK&from=$SKM"); T1=$(date +%s%N)
+echo "$MOVE" | python3 -c 'import json,sys; m=json.load(sys.stdin); t=m["together"]; assert m["cluster"] and t["total"] >= 1, m; assert t["total"] == t["fromTo"] + t["fromFrom"] + t["fromOther"] + t["unlinked"], m; assert any(x["sourceKey"] == m["sourceKey"] for x in t["members"]), m' \
+  || { echo "FAILED: reading one move of the preview"; echo "$MOVE"; exit 1; }
+echo "   ok: one move of the preview reads its cluster ($(echo "$MOVE" | python3 -c 'import json,sys; print(json.load(sys.stdin)["together"]["total"])') records together, read in $(( (T1 - T0) / 1000000 )) ms)"
 json -X POST "$BASE/api/v1/rematch/$RUNID/apply" | grep -q '"status":"apply_requested"' || { echo "FAILED: applying the re-match"; exit 1; }
 applied() { run_failed || run_is applied; }
 wait_for "the re-match applied" 600 applied
 run_is applied || { echo "FAILED: the re-match apply"; json "$BASE/api/v1/models/$V2ID/rematch"; echo; $COMPOSE logs --tail 80 repoio-stream; exit 1; }
+! json "$BASE/api/v1/rematch/$RUNID/moves?sourceKey=$SK" >/dev/null 2>&1 || { echo "FAILED: an applied preview's moves are still read"; exit 1; }
 GOT=$(sql "SELECT count(DISTINCT x.master_id) FROM lake.golden.customer_xref x JOIN lake.staged.customer s ON s.source_key = x.source_key" < /dev/null)
 [ "$GOT" = "$AFTER" ] || { echo "FAILED: $GOT golden records after the apply, the preview said $AFTER"; exit 1; }
 [ "$(master_of E2E-1005)" = "$(master_of E2E-1003)" ] || { echo "FAILED: the apply split E2E-1005 from E2E-1003"; exit 1; }
