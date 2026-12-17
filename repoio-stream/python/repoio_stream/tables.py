@@ -52,7 +52,10 @@ USING iceberg TBLPROPERTIES ({props})""")
 {_value_cols(d)},
   source_keys ARRAY<STRING>, quality_score DOUBLE, status STRING, name_norm STRING, phone_key STRING,
   name_block STRING, rule_version STRING, model_version STRING, version BIGINT, created_at TIMESTAMP,
-  changed_at TIMESTAMP) USING iceberg TBLPROPERTIES ({props})""")
+  changed_at TIMESTAMP, merged_into STRING) USING iceberg TBLPROPERTIES ({props})""")
+    # the golden record a merged one joined (openspec/changes/merged-golden-records): its mark in the console
+    if "merged_into" not in {f.name for f in s.table(f"lake.golden.{n}").schema.fields}:
+        s.sql(f"ALTER TABLE lake.golden.{n} ADD COLUMNS (merged_into STRING)")
     s.sql(f"""CREATE TABLE IF NOT EXISTS lake.golden.{n}_xref (
   source_key STRING, master_id STRING, method STRING, linked_at TIMESTAMP) USING iceberg TBLPROPERTIES ({props})""")
     s.sql(f"""CREATE TABLE IF NOT EXISTS lake.golden.{n}_summary (

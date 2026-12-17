@@ -121,7 +121,7 @@ def apply_steward_actions(batch: DataFrame, _batch_id: int) -> None:
                                 s.sql(f"MERGE INTO lake.golden.{name}_xref t USING (SELECT source_key, '{survivor}' AS master_id, 'steward' AS method, "
                                       f"current_timestamp() AS linked_at FROM lake.golden.{name}_xref WHERE master_id = '{other}') x "
                                       "ON t.source_key = x.source_key WHEN MATCHED THEN UPDATE SET *")
-                                survive_masters(s, d, [survivor, other], deactivate={other})
+                                survive_masters(s, d, [survivor, other], deactivate={other}, merged={other: survivor})
                                 outcome = f"merged {other} into {survivor}"
                             else:
                                 outcome = f"already one record ({survivor})"

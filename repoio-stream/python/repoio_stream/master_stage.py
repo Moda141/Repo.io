@@ -20,7 +20,7 @@ from .match import match_cols
 from .match import pair_estimate
 from .match import score
 from .match import stop_values
-from .presence import golden_status
+from .presence import golden_status, merge_marks
 from .rules_spark import golden_keys
 from .settings import KAFKA, MAX_BLOCK, MAX_PAIRS, now
 from .state import GOLDEN_LOCK, model_domain, setup
@@ -188,7 +188,14 @@ def _link(s: SparkSession, d: Domain, keys: list[str], new: pd.DataFrame, golden
     return done
 
 
-def survive_masters(s: SparkSession, d: Domain, masters: list[str], deactivate: set[str]) -> list[str]:
+def survive_masters(s: SparkSession, d: Domain, masters: list[str], deactivate: set[str],
+                    merged: dict[str, str] | None = None) -> list[str]:
+    """merged: a golden record merged into another one → that one (openspec/changes/merged-golden-records): the merged
+    record keeps merged_into and its history says so; the one it joined records merged_from."""
+    merged = merged or {}
+    joined: dict[str, list[str]] = {}
+    for a, b in merged.items():
+        joined.setdefault(b, []).append(a)
     if not masters:
         return []
     xref = s.table(f"lake.golden.{d.name}_xref").where(F.col("master_id").isin(masters)).toPandas()
@@ -213,9 +220,11 @@ def survive_masters(s: SparkSession, d: Domain, masters: list[str], deactivate: 
                "model_version": d.cfg["match"]["model_version"],
                "version": int(prev["version"]) + 1 if prev is not None else 1,
                "created_at": prev["created_at"] if prev is not None else t, "changed_at": t}
+        row["merged_into"], marks = merge_marks(m, prev.get("merged_into") if prev is not None else None, status, merged, joined)
         diff = changes(prev, row, d)
         if prev is not None and prev.get("status") != status:
             diff.append(("status", prev.get("status"), status))
+        diff += marks
         if prev is not None and not diff:
             continue
         out.append(row)

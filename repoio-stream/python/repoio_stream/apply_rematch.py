@@ -43,17 +43,21 @@ def rematch_apply(s: SparkSession, name: str, run_id, model_id) -> None:
         before = {live[sk] for sk in shadow if sk in live}
         retire = before - set(target.values())
         touched = sorted({live[sk] for sk, _, _, _ in links if sk in live} | {m for _, m, _, _ in links})
-        for i in range(0, len(touched), 2000):
-            chunk = touched[i:i + 2000]
-            survive_masters(s, d, chunk, deactivate=retire & set(chunk))
-        # a retired golden record names where its records went
+        # where each retired golden record's records went: all to one golden record is a merge into it
+        # (openspec/changes/merged-golden-records); spread over several, its history lists them
         went: dict[str, set] = {}
         for sk, m, _, _ in links:
             if live.get(sk) in retire:
                 went.setdefault(live[sk], set()).add(m)
-        if went:
+        merged = {m: next(iter(to)) for m, to in went.items() if len(to) == 1}
+        for i in range(0, len(touched), 2000):
+            chunk = touched[i:i + 2000]
+            survive_masters(s, d, chunk, deactivate=retire & set(chunk),
+                            merged={a: b for a, b in merged.items() if a in chunk or b in chunk})
+        split = {m: to for m, to in went.items() if len(to) > 1}
+        if split:
             s.createDataFrame([(str(uuid.uuid4()), m, "records_moved_to", None, ", ".join(sorted(to)), None, d.cfg["version"], t)
-                               for m, to in went.items()], s.table(f"lake.golden.{name}_change_log").schema) \
+                               for m, to in split.items()], s.table(f"lake.golden.{name}_change_log").schema) \
                 .writeTo(f"lake.golden.{name}_change_log").append()
         # the old configuration's open review pairs give way to the preview's, in live identifiers
         s.sql(f"UPDATE lake.matched.{name}_pairs SET status = 'superseded', decided_at = current_timestamp() WHERE status = 'open'")
