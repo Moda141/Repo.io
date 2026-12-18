@@ -24,8 +24,8 @@ capabilities in their turn"), then for a simpler shape than one tab per capabili
   is dashed. Hovering a node shows its card (type, name and figures); picking it lights its neighbourhood and opens a
   drawer under the network with its figures and what it connects to (a domain → its repositories and "Show its
   concepts"; a repository → its sources and "Open golden records"; a source → its last sync and the repositories it
-  feeds). Four figures head the page (source systems; repositories and golden records; domains with a published
-  model; the ontology's concepts and relationship types); the review queue and admin open from the page bar; a
+  feeds). No figures strip over it (removed at the owner's request); the review queue and admin open from the page
+  bar; a
   legend, zoom and a dock (Overview · Concepts · Records). Every figure is the platform's own (util/live); nothing the
   platform does not have (no query counts, contributors or usage until the ontology service and the MCP server record
   them). Arabic and English. `control/DomainNetwork.js` (plain SVG, a small seeded force layout),

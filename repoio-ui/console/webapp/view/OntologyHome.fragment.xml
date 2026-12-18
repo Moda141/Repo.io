@@ -1,7 +1,7 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
 	<!-- Ontology home ("Overview", openspec/changes/ontology-workspaces): Repo.io as one network — the ontology, the
-	     domains around it, their repositories and the source systems feeding them — with the figures over it, a card
-	     on hover and the picked node's details in a drawer under it. Real figures only (util/live, the ontology); controller/OntologyHome.js. -->
+	     domains around it, their repositories and the source systems feeding them — a card on hover and the picked
+	     node's details in a drawer under it. Real figures only (util/live, the ontology); controller/OntologyHome.js. -->
 	<VBox id="ontoHome" class="repoioOntoHome" renderType="Bare" visible="{= ${view>/onto/mode} === 'domains' }">
 		<HBox class="repoioOntoHomeBar" alignItems="Center" renderType="Bare">
 			<core:Icon src="sap-icon://overview-chart" class="repoioOntoHomeBarIcon"/>
@@ -33,30 +33,6 @@
 					</VBox>
 				</ResponsivePopover>
 			</dependents>
-		</HBox>
-
-		<!-- the figures -->
-		<HBox class="repoioRiverHeads" renderType="Bare">
-			<VBox class="repoioRiverHead" renderType="Bare">
-				<Text text="{i18n>onto.home.hSources}" class="repoioRiverHeadLbl"/>
-				<Text text="{view>/onto/home/kpi/sources}" class="repoioRiverHeadNum"/>
-				<Text text="{i18n>onto.home.hSourcesSub}" class="repoioRiverHeadSub"/>
-			</VBox>
-			<VBox class="repoioRiverHead" renderType="Bare">
-				<Text text="{i18n>onto.home.hRepos}" class="repoioRiverHeadLbl"/>
-				<Text text="{view>/onto/home/kpi/repos}" class="repoioRiverHeadNum"/>
-				<Text text="{view>/onto/home/kpi/goldenLbl}" class="repoioRiverHeadSub"/>
-			</VBox>
-			<VBox class="repoioRiverHead" renderType="Bare">
-				<Text text="{i18n>onto.home.hDomains}" class="repoioRiverHeadLbl"/>
-				<Text text="{view>/onto/home/kpi/live} / {view>/onto/home/kpi/all}" class="repoioRiverHeadNum"/>
-				<Text text="{i18n>onto.home.kLive}" class="repoioRiverHeadSub"/>
-			</VBox>
-			<VBox class="repoioRiverHead repoioRiverHeadOnto" renderType="Bare">
-				<Text text="{i18n>onto.home.core}" class="repoioRiverHeadLbl"/>
-				<Text text="{view>/onto/home/kpi/concepts}" class="repoioRiverHeadNum"/>
-				<Text text="{view>/onto/home/kpi/conceptsLbl}" class="repoioRiverHeadSub"/>
-			</VBox>
 		</HBox>
 
 		<VBox class="repoioRiverWrap" renderType="Bare">

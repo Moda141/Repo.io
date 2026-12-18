@@ -1,6 +1,6 @@
 /* Ontology: the home view ("Overview", openspec/changes/ontology-workspaces) — Repo.io as one network: the ontology,
-   the domains around it, their repositories and the source systems feeding them; the figures over it, a card on
-   hover and the picked node in a drawer. Every
+   the domains around it, their repositories and the source systems feeding them; a card on hover and the picked
+   node in a drawer. Every
    figure is the platform's own (util/live: sources, repositories, golden records; the ontology's concepts and
    relationship types). Mixed into Ontology.controller.js (CLAUDE.md rule 18), so `this` is the page's controller. */
 sap.ui.define([], function () {
@@ -32,7 +32,6 @@ sap.ui.define([], function () {
 					var s = srcAll[k] || {};
 					return { key: k, name: s.name || k, type: s.type || "", icon: SOURCE_ICON[k] || "sap-icon://database", sync: s.sync || "", state: s.state || "None" };
 				}),
-				total = doms.reduce(function (a, d) { return a + d.golden; }, 0),
 				o = this._o || { concepts: [], relations: [], versions: [] },
 				ver = (o.versions[0] || {}).key,
 				core = { title: this.text("onto.home.core"), sub: ver && ver !== "—" ? "v" + ver : this.text("onto.home.noVersion") };
@@ -57,11 +56,6 @@ sap.ui.define([], function () {
 				kinds: { s: this.text("onto.home.hSource"), r: this.text("onto.home.hRepo"), d: this.text("onto.home.hDomain"), c: this.text("onto.home.core") },
 				legend: doms.map(function (d) { return { name: d.name, color: d.color }; }),
 				river: { sources: sources, repos: repos, domains: doms, core: core },
-				kpi: {
-					sources: sources.length, repos: repos.length, live: doms.filter(function (d) { return d.live; }).length, all: doms.length,
-					goldenLbl: this.text("onto.home.hReposSub", [compact.format(total)]),
-					concepts: o.concepts.length, conceptsLbl: this.text("onto.home.kConcepts", [o.relations.length])
-				},
 				queue: o.versions.filter(function (v) { return v.state === "review"; }).map(function (v) {
 					return { title: that.text("onto.home.queueVersion", [v.key]), by: v.by || "", date: v.date || "" };
 				})
