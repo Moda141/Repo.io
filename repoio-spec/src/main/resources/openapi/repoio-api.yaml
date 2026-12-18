@@ -1238,7 +1238,7 @@ paths:
     get:
       tags: [goldenRecords]
       operationId: getGoldenRecord
-      description: The golden record, its contributing source records (each with how and when it was linked: method, linkedAt) and its change log.
+      description: "The golden record, its contributing source records (each with how and when it was linked: method, linkedAt) and its change log."
       parameters:
         - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
         - {name: masterId, in: path, required: true, schema: {type: string, pattern: '^GR-[CVPAES]-[0-9]{6,}$'}}
