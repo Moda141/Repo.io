@@ -727,7 +727,8 @@ base above; each gets its own `openspec/changes/` spec before code; suggested fi
        per-user scopes, personal data tokenised by `prompt_shield` (ADR-0025).
 3. [ ] **Arabic matching vocabulary (SKOS):** synonyms and spelling forms (مكتبة / مكتبه / Library), nicknames and
        titles, Arabic ↔ Latin transliterations, and "branch of" vs "parent company", feeding standardisation and the
-       match rules (Splink still owns matching); never merges a branch into its parent.
+       match rules (Splink still owns matching); never merges a branch into its parent. Lives in Models & rules,
+       on the Match tab.
 4. [ ] **Business rules made visible (SHACL):** rules written in business terms ("every school has a governorate",
        "a teacher in at most 3 schools"), a violations board, violations routed to stewardship.
 5. [ ] **Inference with "why":** derived facts (district → governorate → region, "main distributor" from its links),
@@ -737,6 +738,9 @@ base above; each gets its own `openspec/changes/` spec before code; suggested fi
 7. [ ] **One definition for all:** a concept ("active customer") defined once and used by the console, Power BI and
        agents alike.
 8. [ ] **Unusual networks:** one phone on many customers, tight rings of linked records; suggestions to stewards only
-       (ADR-0013: optimisation suggests, people decide).
+       (ADR-0013: optimisation suggests, people decide), in Match detection.
+
+Where they show (2026-12-18, openspec/changes/ontology-workspaces): one Ontology Explorer page — the map (1) and the
+concept's panel holding its definition (7), rules (4), inferences (5) and what uses it (6).
 
 **Exit gate:** V1 scope delivered with the benchmark results recorded.
