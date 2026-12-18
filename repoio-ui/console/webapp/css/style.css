@@ -2368,3 +2368,22 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioRmvStat { min-width: 12rem; max-width: 22rem; }
 .repoioRmvStat .sapMObjectNumber { font-size: 1.5rem; }
 .repoioRmvColTitle { font-weight: bold; }
+
+/* Domain management cards as SAP BTP cockpit service tiles (2026-12-18): title with a small icon, a status pill, a large
+   icon beside the description; a plain white tile with a hairline border */
+.repoioTile.sapFCard { border-radius: 0.25rem; box-shadow: none; border: 1px solid var(--sapTile_BorderColor, #e5e5e5); }
+.repoioTile.sapFCard:hover { box-shadow: var(--sapContent_Shadow1, 0 0 0.125rem rgba(0,0,0,.16), 0 0.5rem 1rem rgba(0,0,0,.16)); }
+.repoioTileHead { padding: 0.75rem 0.5rem 0 1rem; gap: 0.5rem; min-width: 0; }
+.repoioTileHead .repoioTileSmallIcon { color: var(--sapLinkColor, #0a6ed1); flex: none; }
+.repoioTileTitle.sapMLnk { font-size: 1.125rem; max-width: 100%; }
+.repoioTileAct.sapMBtn { height: 2rem; flex: none; }
+.repoioTile .repoioTileAct.sapMBtn:not(.repoioCatStar) { opacity: 0; transition: opacity .12s; }
+.repoioTile:hover .repoioTileAct.sapMBtn, .repoioTile:focus-within .repoioTileAct.sapMBtn { opacity: 1; }
+.repoioTileStatus { padding: 0.5rem 1rem 0; gap: 0.625rem; min-width: 0; }
+.repoioTilePill.sapMObjStatus { border-radius: 1rem; flex: none; }
+.repoioTilePill.sapMObjStatusInverted, .repoioTilePill .sapMObjStatusInverted { padding: 0.125rem 0.625rem; border-radius: 1rem; }
+.repoioTilePill .sapMObjStatusText { border-radius: 1rem; }
+.repoioTileType.sapMText { color: var(--sapContent_LabelColor, #556b82); font-size: 0.8125rem; min-width: 0; }
+.repoioTileBody { padding: 0.875rem 1rem 1rem; gap: 1rem; min-width: 0; }
+.repoioTileBigIcon { color: var(--sapLinkColor, #0a6ed1); flex: none; width: 2.75rem; }
+.repoioTileDesc.sapMText { font-size: 0.9375rem; line-height: 1.35; color: var(--sapTextColor, #32363a); min-width: 0; }

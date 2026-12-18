@@ -82,28 +82,28 @@
 							<f:layout><f:GridContainerSettings rowSize="13rem" columnSize="3.5rem" gap="0.75rem"/></f:layout>
 							<f:layoutS><f:GridContainerSettings rowSize="13rem" columnSize="3.5rem" gap="0.5rem"/></f:layoutS>
 							<f:items>
-								<f:Card class="repoioCatCard">
+								<!-- SAP BTP cockpit service tile: title with its icon, a status pill, then a large icon beside the description -->
+								<f:Card class="repoioCatCard repoioTile">
 									<f:layoutData><f:GridContainerItemLayoutData columns="4" rows="1"/></f:layoutData>
 									<f:content>
 										<VBox width="100%" class="repoioCatCardBody" renderType="Bare">
-											<HBox alignItems="Start" class="repoioCatCardMain" renderType="Bare">
-												<core:Icon src="{view>icon}" size="1.25rem" color="Default" class="repoioCatIcon"/>
-												<VBox class="repoioCatHead" renderType="Bare">
-													<Link text="{view>title}" press=".onOpen" wrapping="false" tooltip="{view>title}"/>
-													<Label text="{= ${view>context} ? ${view>typeText} + ' · ' + ${view>context} : ${view>typeText} }" wrapping="false" tooltip="{= ${view>context} ? ${view>typeText} + ' · ' + ${view>context} : ${view>typeText} }"/>
-												</VBox>
+											<HBox alignItems="Center" class="repoioTileHead" renderType="Bare">
+												<core:Icon src="{view>icon}" size="1rem" color="Default" class="repoioTileSmallIcon"/>
+												<Link text="{view>title}" press=".onOpen" wrapping="false" tooltip="{view>title}" class="repoioTileTitle">
+													<layoutData><FlexItemData growFactor="1" shrinkFactor="1" minWidth="0"/></layoutData>
+												</Link>
+												<Button icon="sap-icon://chain-link" type="Transparent" tooltip="{i18n>cat.copyLink}" press=".onCopyLink" class="repoioTileAct"/>
+												<Button icon="{= ${view>fav} ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }" type="Transparent"
+													tooltip="{= ${view>fav} ? ${i18n>cat.unfav} : ${i18n>cat.fav} }" press=".onFav" class="repoioCatStar repoioTileAct"/>
 											</HBox>
-											<Text text="{view>desc}" maxLines="2" class="repoioCatDesc"/>
-											<HBox visible="{= !!${view>owner} }" alignItems="Center" class="repoioCatOwner" renderType="Bare">
-												<rc:PersonGroup names="{view>people}" title="{i18n>repo.owners}"/>
+											<HBox alignItems="Center" class="repoioTileStatus" renderType="Bare">
+												<ObjectStatus text="{view>statusText}" state="{= ${view>state} === 'None' ? 'None' : ${view>state} }" inverted="true" class="repoioTilePill"/>
+												<Text text="{= ${view>context} ? ${view>typeText} + ' · ' + ${view>context} : ${view>typeText} }" wrapping="false" class="repoioTileType"
+													tooltip="{= ${view>context} ? ${view>typeText} + ' · ' + ${view>context} : ${view>typeText} }"/>
 											</HBox>
-											<HBox justifyContent="SpaceBetween" alignItems="Center" class="repoioCatCardFoot" renderType="Bare">
-												<GenericTag text="{view>statusText}" status="{view>state}" design="Full" class="repoioSitTag"/>
-												<HBox alignItems="Center" renderType="Bare">
-													<Button icon="sap-icon://chain-link" type="Transparent" tooltip="{i18n>cat.copyLink}" press=".onCopyLink"/>
-													<Button icon="{= ${view>fav} ? 'sap-icon://favorite' : 'sap-icon://unfavorite' }" type="Transparent"
-														tooltip="{= ${view>fav} ? ${i18n>cat.unfav} : ${i18n>cat.fav} }" press=".onFav" class="repoioCatStar"/>
-												</HBox>
+											<HBox alignItems="Start" class="repoioTileBody" renderType="Bare">
+												<core:Icon src="{view>icon}" size="2.5rem" class="repoioTileBigIcon"/>
+												<Text text="{view>desc}" maxLines="4" class="repoioTileDesc"/>
 											</HBox>
 										</VBox>
 									</f:content>

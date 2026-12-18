@@ -64,7 +64,8 @@ sap.ui.define([
 			domains.forEach(function (d) {
 				var attention = d.repos.some(function (r) { return ["Warning", "Error"].indexOf(repos[r].healthState) > -1; });
 				item({ id: "domain:" + d.id, type: "domain", icon: d.icon, title: that.domainName(d), context: ar ? d.teamAr : d.team,
-					desc: ar ? d.desc : d.descEn, domains: [d.id], updated: d.updated,
+					// a domain without a written description says what it holds, as the other cards do
+					desc: (ar ? d.desc : d.descEn) || that.text("cat.domainDesc", [d.repoCount || 0, n(d.golden)]), domains: [d.id], updated: d.updated,
 					statusKey: !d.repoCount ? "empty" : attention ? "attention" : "healthy", state: !d.repoCount ? "None" : attention ? "Warning" : "Success",
 					facts: [["home.filter.domain", d.nameEn], ["domains.col.repos", d.repoCount], ["domains.col.golden", n(d.golden)],
 						["domains.col.quality", d.quality === null ? "—" : that.fmt.pct(d.quality)], ["domains.col.team", ar ? d.teamAr : d.team]], people: [d.owner] });
