@@ -238,7 +238,7 @@ public class GoldenRecordResource {
         + " WHERE master_id = ?", masterId);
     var sourcesF = store.async(json(d), "SELECT s.source_key, s.source_system, s.source_id, CAST(s.received_at AS varchar) AS received_at, "
             + cols(d, "s.").replace("s.master_id, ", "") + ", s.quality_score, "
-            + "json_format(CAST(s.dq_failures AS JSON)) AS dq_failures, x.method "
+            + "json_format(CAST(s.dq_failures AS JSON)) AS dq_failures, x.method, CAST(x.linked_at AS varchar) AS linked_at "
             + "FROM golden." + d.name() + "_xref x JOIN staged." + d.name() + " s ON s.source_key = x.source_key "
             + "WHERE x.master_id = ? ORDER BY s.received_at DESC", masterId);
     var changesF = store.async("SELECT change_id, field, old_value, new_value, source_key, rule_version, "
