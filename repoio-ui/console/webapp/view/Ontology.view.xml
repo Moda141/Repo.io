@@ -2,11 +2,13 @@
 	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control"
 	xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1">
 	<!-- Ontology Explorer (J11, J12): SAP Datasphere "Graph Builder" layout —
-	     concept tree | graph canvas | details panel. Sample data only. -->
+	     concept tree | graph canvas | details panel; opens on the domains home (OntologyHome.fragment.xml). -->
 	<Page id="page" showHeader="false" enableScrolling="false" class="repoioOntoPage">
 		<VBox class="repoioOnto" renderType="Bare" height="100%">
 			<!-- SAP Datasphere editor toolbar: labelled groups (File, View, Tools), the ontology and its version, Details -->
-			<HBox id="ontoTb" class="repoioDsTb repoioOntoTb" alignItems="Start" renderType="Bare">
+			<!-- the home view: the domains around the ontology core (the default view) -->
+			<core:Fragment fragmentName="repoio.console.view.OntologyHome" type="XML"/>
+			<HBox id="ontoTb" class="repoioDsTb repoioOntoTb" alignItems="Start" renderType="Bare" visible="{= ${view>/onto/mode} !== 'domains' }">
 				<VBox class="repoioDsTbGrp" renderType="Bare">
 					<Text text="{i18n>onto.tb.file}" class="repoioDsTbLbl"/>
 					<HBox>
@@ -42,10 +44,10 @@
 					<ToggleButton id="ontoDetails" text="{i18n>ds.details}" pressed="{view>/onto/details}" type="Emphasized"/>
 				</HBox>
 			</HBox>
-			<MessageStrip visible="{= !!(!${view>/onto/editable}) }" type="Information" showIcon="true" class="repoioOntoStrip"
+			<MessageStrip visible="{= !${view>/onto/editable} &amp;&amp; ${view>/onto/mode} !== 'domains' }" type="Information" showIcon="true" class="repoioOntoStrip"
 				text="{= ${view>/onto/state} === 'review' ? ${i18n>onto.inReviewNote} : ${i18n>onto.readOnlyNote} }"/>
 
-			<HBox class="repoioOntoBody" renderType="Bare">
+			<HBox class="repoioOntoBody" renderType="Bare" visible="{= ${view>/onto/mode} !== 'domains' }">
 				<!-- Left: concepts tree and the relationship type catalog -->
 				<VBox class="repoioOntoSide" renderType="Bare" visible="{= !!(!${view>/onto/full} &amp;&amp; ${view>/onto/side} &amp;&amp; ${view>/onto/mode} === 'schema') }">
 					<IconTabHeader id="sideTabs" selectedKey="{view>/onto/tab}" mode="Inline" backgroundDesign="Transparent" select=".onSideTab">
@@ -77,6 +79,7 @@
 					<OverflowToolbar class="repoioOntoGraphBar" design="Transparent">
 						<SegmentedButton selectedKey="{path: 'view>/onto/mode', mode: 'OneWay'}" selectionChange=".onMode">
 							<items>
+								<SegmentedButtonItem key="domains" text="{i18n>onto.mode.domains}" icon="sap-icon://overview-chart"/>
 								<SegmentedButtonItem key="schema" text="{i18n>onto.mode.schema}" icon="sap-icon://tree"/>
 								<SegmentedButtonItem key="records" text="{i18n>onto.mode.records}" icon="sap-icon://customer-and-contacts"/>
 							</items>
@@ -345,7 +348,7 @@
 				</VBox>
 			</HBox>
 			<!-- Status bar (Ontology Studio style): model size, Turtle triples, and the checks result. -->
-			<HBox class="repoioOntoStatus" renderType="Bare" alignItems="Center">
+			<HBox class="repoioOntoStatus" renderType="Bare" alignItems="Center" visible="{= ${view>/onto/mode} !== 'domains' }">
 				<Text text="{view>/onto/stats/text}" class="repoioOntoStatusText"/>
 				<HBox renderType="Bare" class="repoioOntoStatusEnd" alignItems="Center">
 					<Link text="{= ${view>/onto/stats/issues} ? '⚠ ' + ${view>/onto/stats/check} : '● ' + ${view>/onto/stats/check} }" press=".onValidate"

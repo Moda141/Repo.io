@@ -18,9 +18,10 @@ sap.ui.define([
 	"sap/ui/core/Item",
 	"sap/ui/model/json/JSONModel",
 	"repoio/console/util/gridTable",
-	"repoio/console/util/semantic"
+	"repoio/console/util/semantic",
+	"repoio/console/controller/OntologyHome"
 ], function (BaseController, MessageToast, MessageBox, Dialog, Button, Label, Input, TextArea, Select, MessageStrip,
-	Table, Column, ColumnListItem, Text, VBox, SimpleForm, Item, JSONModel, Grid, Sem) {
+	Table, Column, ColumnListItem, Text, VBox, SimpleForm, Item, JSONModel, Grid, Sem, Home) {
 	"use strict";
 
 	/* Relationship types are defined between the six governed domains only (README §3, CLAUDE.md rule 14);
@@ -33,7 +34,7 @@ sap.ui.define([
 		asset: "sap-icon://table-view", business: "sap-icon://business-objects-experience" };
 	var LINK_ICON = { entity: "sap-icon://database", glossary: "sap-icon://course-book", kpi: "sap-icon://kpi-corporate-performance", assets: "sap-icon://table-view" };
 
-	return BaseController.extend("repoio.console.controller.Ontology", {
+	return BaseController.extend("repoio.console.controller.Ontology", Object.assign({}, Home, {
 		onInit: function () {
 			var self = this; // the signed-in user owns a new draft
 			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { self._me = u; }); });
@@ -52,11 +53,12 @@ sap.ui.define([
 				that.viewModel().setProperty("/onto", {
 					name: that.lang() === "ar" ? that._o.nameAr : that._o.nameEn, prefix: that._o.prefix, ns: that._o.ns,
 					versions: that._o.versions, version: that._o.versions[0].key, state: that._o.versions[0].state, editable: true, changes: 0,
-					tab: "concepts", query: "", show: { type: true, subclass: true }, group: true, showIsolated: false, isolatedCount: 0, layout: "hierarchy", zoom: 100, stats: {}, edgeLabels: true, mode: "schema",
+					tab: "concepts", query: "", show: { type: true, subclass: true }, group: true, showIsolated: false, isolatedCount: 0, layout: "hierarchy", zoom: 100, stats: {}, edgeLabels: true, mode: "domains",
 					rec: { domain: "", type: "", query: "", preview: false, rows: [], domains: [], types: [] },
 					full: false, side: true, details: true, rtl: that.isRtl(), sel: {}, graph: { nodes: [], edges: [] }, tree: [], types: [], conceptOptions: []
 				});
 				that._refresh(true);
+				that._homeInit();
 			};
 			if (oData.dataLoaded) { oData.dataLoaded().then(fnStart); } else { fnStart(); }
 		},
@@ -302,7 +304,10 @@ sap.ui.define([
 			m.setProperty("/onto/mode", sMode);
 			m.setProperty("/onto/sel", {});
 			this._refresh();
-			if (sMode === "records") { this.byId("graph").relayout(true); } else { this.byId("graph").fit(); }
+			if (sMode === "domains") { return; }
+			// the graph was hidden behind the home view: measure it again before laying out
+			var g = this.byId("graph");
+			setTimeout(function () { if (sMode === "records") { g.relayout(true); } else { g.fit(); } }, 0);
 		},
 		onMode: function (e) {
 			this._setMode(e.getParameter("item").getKey()); // selectedKey is bound one-way
@@ -754,5 +759,5 @@ sap.ui.define([
 			this.getView().addDependent(oDlg);
 			oDlg.open();
 		}
-	});
+	}));
 });
