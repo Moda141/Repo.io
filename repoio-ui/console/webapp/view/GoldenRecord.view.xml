@@ -377,7 +377,14 @@
 			<!-- Lineage: where each column comes from and where it goes -->
 			<uxap:ObjectPageSection id="secLineage" title="{i18n>go.s.lineage}" titleUppercase="false" visible="{= !!${view>/go/hasLineage} }">
 				<uxap:subSections>
-					<uxap:ObjectPageSubSection id="ssLineage" title="{i18n>go.s.lineage}" titleUppercase="false">
+					<!-- the customer's journey: received, linked, created, changed, merged, requests (openspec/changes/customer-journey-lineage) -->
+					<uxap:ObjectPageSubSection id="ssJourney" title="{i18n>go.ss.journey}" titleUppercase="false">
+						<List id="goJourney" items="{view>/go/journey}" showSeparators="Inner" noDataText="{i18n>jr.empty}" class="repoioJourney">
+							<StandardListItem icon="{view>icon}" title="{view>title}" description="{view>desc}" info="{view>at}" infoState="{view>state}"
+								wrapping="true" infoTextDirection="LTR"/>
+						</List>
+					</uxap:ObjectPageSubSection>
+					<uxap:ObjectPageSubSection id="ssLineage" title="{i18n>go.ss.columns}" titleUppercase="false">
 						<VBox renderType="Bare">
 							<OverflowToolbar style="Clear" class="repoioGoLinBar">
 								<Text text="{view>/go/linNote}" class="repoioUmMuted"/>

@@ -5,6 +5,7 @@
 		"goldenEntity",
 		"goldenRecords",
 		"goldenRecord",
+		"goldenLineage",
 		"openRequests",
 		"request",
 		"users",

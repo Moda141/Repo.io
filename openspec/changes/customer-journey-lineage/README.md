@@ -1,0 +1,39 @@
+# A golden record's lineage and journey, from real data
+
+Status: implemented (2026-12-18). Asked by the product owner on 2026-12-18: the lineage on a golden record shows, and
+it shows the customer's journey.
+
+## Why
+
+The lineage section of the golden record page and the full-screen lineage page were built on the prototype's sample
+lineage. Since the console reads the APIs (no sample data), the repository's lineage is `null`, so neither ever shows.
+
+## What
+
+Built in the console from what the platform already serves — no new store, no sample data:
+
+- **Journey** (the record page, Lineage section, first part): the record's events in time order, oldest first:
+  - each source record: received from its source system (`receivedAt`), with its data quality failures, and how and
+    when it was linked to this golden record (`method`: new, match, fixed, steward, rematch; `linkedAt`);
+  - the golden record created (`createdAt`);
+  - field changes from the change log, one line per moment and origin (the platform, or a change request), naming the
+    fields changed;
+  - merges (`merged_into` / `merged_from`), split moves (`records_moved_to`) and status changes, each its own line;
+  - change requests on the record (submitted, with their status).
+- **Column lineage** (the record page, second part, and the full-screen page): per source record, the source system's
+  fields (the flow's mapping, attribute → source field) → standardise → the staged record (its own values) → match
+  and survivorship → the golden record (its values, masked as on the rest of the page). The source cards show field
+  names only: raw values are not served by the record API.
+- **Service:** each source row of `GET /api/v1/goldenRecords/{domain}/{masterId}` also carries `linkedAt`
+  (`golden.<d>_xref.linked_at`, read in the same query). Contract description updated.
+
+## Not in this change
+
+- Downstream consumers (data platforms, write-back targets) on the column lineage: the record API does not say who
+  read or received a record; shown when a write-back or read audit exists for it (M9).
+- Raw values on the source cards (would need a raw read per record; console-read-path).
+
+## Performance
+
+No new read: the journey and the column lineage are built from the record answer the page already fetches, and the
+flows the console already holds. `linked_at` comes from the xref row already joined.

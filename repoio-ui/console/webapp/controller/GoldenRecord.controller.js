@@ -16,8 +16,9 @@ sap.ui.define([
 	"repoio/console/util/sensitive",
 	"repoio/console/util/audit",
 	"sap/m/Dialog", "sap/m/Button", "sap/m/TextArea", "sap/m/Label",
-	"repoio/console/util/modelAttrs"
-], function (Live, BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds, Req, Sens, Audit, Dialog, Button, TextArea, Label, MA) {
+	"repoio/console/util/modelAttrs",
+	"repoio/console/util/journey"
+], function (Live, BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds, Req, Sens, Audit, Dialog, Button, TextArea, Label, MA, Journey) {
 	"use strict";
 
 	// history lines the platform writes that are not attributes: a merge (openspec/changes/merged-golden-records), the
@@ -175,7 +176,7 @@ sap.ui.define([
 			vm.setProperty("/go", {
 				rec: Object.assign({}, rec, { name: cust || this._ar() ? rec.name : (rec.nameEn || rec.name) }), repoName: repo ? repo.name : this._repo,
 				icon: rec.image || K.icon, color: K.color,
-				segIcon: K.icon, hasImage: !!rec.image, imgBanner: this._imgBanner(rec.id), hasLineage: !!rd.lineage,
+				segIcon: K.icon, hasImage: !!rec.image, imgBanner: this._imgBanner(rec.id), hasLineage: d.sourceRows.length > 0,
 				stars: rec.rating ? rec.rating.stars : 0, ratingText: rec.rating ? this.text("rt.tip", [rec.rating.stars, rec.rating.score]) : "",
 				snapped: heads.map(function (h) { return h.value; }).join(" · "),
 				facet1: heads,
@@ -236,13 +237,21 @@ sap.ui.define([
 			(GR.basicMore || []).forEach(function (k) { if (!has(k) && REQ.indexOf(k) < 0 && spare.indexOf(k) < 0) { spare.push(k); } });
 			vm.setProperty("/go/basicMore", more.concat(spare.map(field)));
 			this._provRows();
-			// lineage of this record: its own values on the source, golden and consumer columns
-			var L = rd.lineage, lin = this.byId("goLineage");
-			if (!L) { return; }
+			this._journey(rec, d);
+		},
+		/* The record's journey and column lineage, from the record answer and the repository's flows
+		   (openspec/changes/customer-journey-lineage); values as shown on the rest of the page (masked without access) */
+		_journey: function (rec, d) {
+			var that = this, vm = this.viewModel(), dm = this._dm || d, lin = this.byId("goLineage");
+			if (!d.sourceRows.length) { return; }
+			vm.setProperty("/go/journey", Journey.events(rec, d, { text: this.text.bind(this), srcName: this._srcName.bind(this), col: this._col.bind(this),
+				crStatus: function (st) { return that.label("go.crs.", String(st || "").replace(/\s+/g, "").toLowerCase()); } }));
+			var L = Journey.lineage(Live.domainOfRepo(this._repo), dm, this.data().getProperty("/repos/" + this._repo + "/flows"),
+				this._attrOrder && this._attrOrder.length ? this._attrOrder : dm.prov.map(function (p) { return p.col; }), this._srcName.bind(this), rec.ruleVersion);
 			lin.setNodes(L.nodes); lin.setEdges(L.edges); lin.setTexts(Lin.texts(this));
-			lin.setValues(Lin.values(L, (this._dm || d).prov, (this._dm || d).sourceRows, this.text("gov." + rec.state)));
-			lin.setUpLevels(3); lin.setDownLevels(1);
-			lin.setSelected({ node: "golden_customer", col: "mobile_1" });
+			lin.setValues(Journey.values(dm));
+			lin.setUpLevels(3); lin.setDownLevels(0);
+			lin.setSelected(L.first ? { node: L.home, col: L.first } : null);
 			lin.resetView();
 		},
 		_provRows: function () {

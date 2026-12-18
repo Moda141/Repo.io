@@ -104,7 +104,7 @@ sap.ui.define([], function () {
 	/* A record or source row as snake_case columns (address flattened), the way the record page names attributes */
 	function flatten(o) {
 		var out = {}, skip = { masterId: 1, sourceKeys: 1, qualityScore: 1, status: 1, ruleVersion: 1, modelVersion: 1, version: 1, createdAt: 1, changedAt: 1, masked: 1,
-			sourceKey: 1, sourceSystem: 1, sourceId: 1, receivedAt: 1, dqFailures: 1, method: 1, mergedInto: 1 };
+			sourceKey: 1, sourceSystem: 1, sourceId: 1, receivedAt: 1, dqFailures: 1, method: 1, linkedAt: 1, mergedInto: 1 };
 		Object.keys(o || {}).forEach(function (k) {
 			if (skip[k]) { return; }
 			var v = o[k];

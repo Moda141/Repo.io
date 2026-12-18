@@ -4,7 +4,7 @@
  * selected column highlighted from source to consumers. Cards collapse to the columns on the selected path; the home
  * card lists every column with "Find column" and pages. Pan by dragging, zoom with Ctrl + wheel or the buttons, a
  * minimap in the corner, and "<" / ">" to show more levels. Mirrors for RTL. Plain DOM + SVG, no third-party library;
- * the control owns no lineage rules: nodes and edges come from the catalog API (here: sample data).
+ * the control owns no lineage rules: nodes and edges are built by util/journey from the record API and the flows.
  */
 sap.ui.define([
 	"sap/ui/core/Control",

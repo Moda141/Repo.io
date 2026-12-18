@@ -603,9 +603,9 @@ survivorship: { priority: (m.sourcePriority || []).slice(), dqGate: true, stewar
 				return { col: col, value: flat[col], source: sourceOf(c.sourceKey) || (rec.sources[0] || ""), rule: "sourcePriority", version: x.record.ruleVersion || "",
 					at: day(c.changedAt || x.record.changedAt), locked: false, candidates: sources.length };
 			});
-			var details = { prov: prov, relationships: [], dq: [], requests: cr.map(function (q) { return { id: q.id, status: q.status, type: q.type }; }), review: null,
+			var details = { prov: prov, relationships: [], dq: [], requests: cr.map(function (q) { return { id: q.id, status: q.status, type: q.type, submitted: q.submitted }; }), review: null,
 				sourceRows: sources.map(function (s) {
-					return { source: s.sourceSystem, table: "staged." + d, key: s.sourceId || s.sourceKey, prob: null, synced: minute(s.receivedAt), method: s.method,
+					return { source: s.sourceSystem, table: "staged." + d, key: s.sourceId || s.sourceKey, prob: null, synced: minute(s.receivedAt), linked: minute(s.linkedAt), method: s.method,
 						dq: s.dqFailures || [], values: flatten(s) };
 				}),
 				history: (x.changes || []).map(function (c) {
