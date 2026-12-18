@@ -47,7 +47,6 @@
 			<IconTabHeader id="ontoWs" selectedKey="{view>/onto/ws}" mode="Inline" backgroundDesign="Solid" class="repoioOntoWs">
 				<items>
 					<IconTabFilter key="map" icon="sap-icon://overview-chart" text="{i18n>onto.ws.map}"/>
-					<IconTabFilter key="ask" icon="sap-icon://discussion-2" text="{i18n>onto.ws.ask}"/>
 					<IconTabFilter key="vocab" icon="sap-icon://course-book" text="{i18n>onto.ws.vocab}"/>
 					<IconTabFilter key="rules" icon="sap-icon://validate" text="{i18n>onto.ws.rules}"/>
 					<IconTabFilter key="infer" icon="sap-icon://lightbulb" text="{i18n>onto.ws.infer}"/>

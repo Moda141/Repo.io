@@ -1,38 +1,8 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
-	<!-- The ontology's workspaces besides the map (docs/milestone-plan.md, Ontology track, capabilities 2–8; spec
+	<!-- The ontology's workspaces besides the map (docs/milestone-plan.md, Ontology track, capabilities 3–8; capability 2, asking in Arabic, lives in the MCP server, not here; spec
 	     openspec/changes/ontology-workspaces). Their layout now, their data in their turn of the plan: no sample data,
 	     every table empty until its capability is built. -->
 	<VBox renderType="Bare" class="repoioWsHost" visible="{= !!(${view>/onto/ws} !== 'map') }">
-		<ScrollContainer vertical="true" horizontal="false" height="100%" class="repoioWs" visible="{= !!(${view>/onto/ws} === 'ask') }">
-			<VBox renderType="Bare" class="repoioWsInner">
-				<HBox class="repoioWsHead" alignItems="Center" renderType="Bare">
-					<core:Icon src="sap-icon://discussion-2" class="repoioWsHeadIcon"/>
-					<VBox renderType="Bare" class="repoioWsHeadText">
-						<Title text="{i18n>onto.ws.ask.title}" level="H2" titleStyle="H4"/>
-						<Text text="{i18n>onto.ws.ask.desc}" class="repoioUmMuted"/>
-					</VBox>
-					<ObjectStatus text="{i18n>onto.ws.cap2}" icon="sap-icon://pending" state="Information" inverted="true" class="repoioWsCap"/>
-				</HBox>
-				<VBox alignItems="Center" class="repoioWsAsk" renderType="Bare">
-					<SearchField enabled="false" placeholder="{i18n>onto.ws.ask.placeholder}" width="100%" class="repoioWsAskField"/>
-					<HBox wrap="Wrap" justifyContent="Center" class="repoioWsAskHints" renderType="Bare">
-						<GenericTag text="{i18n>onto.ws.ask.h1}" design="StatusIconHidden"/>
-						<GenericTag text="{i18n>onto.ws.ask.h2}" design="StatusIconHidden"/>
-						<GenericTag text="{i18n>onto.ws.ask.h3}" design="StatusIconHidden"/>
-					</HBox>
-				</VBox>
-				<Table class="repoioDenseTable repoioWsTable" noDataText="{i18n>onto.ws.noData}" items="{view>/onto/none}">
-					<headerToolbar><OverflowToolbar style="Clear"><Title text="{i18n>onto.ws.ask.table}" level="H3" titleStyle="H6"/></OverflowToolbar></headerToolbar>
-					<columns>
-						<Column><Text text="{i18n>onto.ws.ask.c.answer}"/></Column>
-						<Column><Text text="{i18n>onto.ws.ask.c.concepts}"/></Column>
-						<Column><Text text="{i18n>onto.ws.ask.c.source}"/></Column>
-						<Column><Text text="{i18n>onto.ws.ask.c.by}"/></Column>
-					</columns>
-					<items><ColumnListItem/></items>
-				</Table>
-			</VBox>
-		</ScrollContainer>
 		<ScrollContainer vertical="true" horizontal="false" height="100%" class="repoioWs" visible="{= !!(${view>/onto/ws} === 'vocab') }">
 			<VBox renderType="Bare" class="repoioWsInner">
 				<HBox class="repoioWsHead" alignItems="Center" renderType="Bare">
