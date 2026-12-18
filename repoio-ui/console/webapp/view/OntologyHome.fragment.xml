@@ -1,7 +1,7 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
-	<!-- Ontology home ("Overview", openspec/changes/ontology-workspaces): Repo.io's own story as one river — source
-	     systems → repositories → domains → the ontology — each column headed by its figure, the picked node's details
-	     in a drawer under it. Real figures only (util/live, the ontology); controller/OntologyHome.js. -->
+	<!-- Ontology home ("Overview", openspec/changes/ontology-workspaces): Repo.io as one network — the ontology, the
+	     domains around it, their repositories and the source systems feeding them — with the figures over it, a card
+	     on hover and the picked node's details in a drawer under it. Real figures only (util/live, the ontology); controller/OntologyHome.js. -->
 	<VBox id="ontoHome" class="repoioOntoHome" renderType="Bare" visible="{= ${view>/onto/mode} === 'domains' }">
 		<HBox class="repoioOntoHomeBar" alignItems="Center" renderType="Bare">
 			<core:Icon src="sap-icon://overview-chart" class="repoioOntoHomeBarIcon"/>
@@ -35,7 +35,7 @@
 			</dependents>
 		</HBox>
 
-		<!-- each stream's figure, over its column -->
+		<!-- the figures -->
 		<HBox class="repoioRiverHeads" renderType="Bare">
 			<VBox class="repoioRiverHead" renderType="Bare">
 				<Text text="{i18n>onto.home.hSources}" class="repoioRiverHeadLbl"/>
@@ -60,8 +60,27 @@
 		</HBox>
 
 		<VBox class="repoioRiverWrap" renderType="Bare">
-			<rc:DomainRiver id="river" river="{view>/onto/home/river}" selected="{view>/onto/home/sel}" query="{view>/onto/home/query}"
-				rtl="{view>/onto/rtl}" select=".onHomeSelect" ariaLabel="{i18n>onto.home.aria}"/>
+			<rc:DomainNetwork id="river" river="{view>/onto/home/river}" selected="{view>/onto/home/sel}" query="{view>/onto/home/query}"
+				kinds="{view>/onto/home/kinds}" select=".onHomeSelect" ariaLabel="{i18n>onto.home.aria}"/>
+			<!-- the legend and the zoom, bottom start -->
+			<VBox class="repoioNetLegend" renderType="Bare">
+				<VBox renderType="Bare" items="{view>/onto/home/legend}">
+					<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
+						<core:Icon src="sap-icon://circle-task-2" color="{view>color}" size="0.75rem"/>
+						<Text text="{view>name}"/>
+					</HBox>
+				</VBox>
+				<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
+					<core:Icon src="sap-icon://circle-task-2" color="#8396A8" size="0.75rem"/>
+					<Text text="{i18n>onto.home.hSources}"/>
+				</HBox>
+				<Text text="{i18n>onto.home.legSize}" class="repoioNetLegNote"/>
+			</VBox>
+			<VBox class="repoioOntoHomeZoom" renderType="Bare">
+				<Button icon="sap-icon://zoom-in" type="Transparent" tooltip="{i18n>onto.zoomIn}" press=".onHomeZoomIn"/>
+				<Button icon="sap-icon://zoom-out" type="Transparent" tooltip="{i18n>onto.zoomOut}" press=".onHomeZoomOut"/>
+				<Button icon="sap-icon://full-screen" type="Transparent" tooltip="{i18n>onto.fit}" press=".onHomeFit"/>
+			</VBox>
 			<!-- the views, bottom centre -->
 			<HBox class="repoioOntoHomeDock" renderType="Bare" alignItems="Center">
 				<SegmentedButton selectedKey="{path: 'view>/onto/mode', mode: 'OneWay'}" selectionChange=".onMode">

@@ -1,5 +1,6 @@
-/* Ontology: the home view ("Overview", openspec/changes/ontology-workspaces) — Repo.io's river: source systems →
-   repositories → domains → the ontology, each column headed by its figure, and the picked node in a drawer. Every
+/* Ontology: the home view ("Overview", openspec/changes/ontology-workspaces) — Repo.io as one network: the ontology,
+   the domains around it, their repositories and the source systems feeding them; the figures over it, a card on
+   hover and the picked node in a drawer. Every
    figure is the platform's own (util/live: sources, repositories, golden records; the ontology's concepts and
    relationship types). Mixed into Ontology.controller.js (CLAUDE.md rule 18), so `this` is the page's controller. */
 sap.ui.define([], function () {
@@ -35,9 +36,26 @@ sap.ui.define([], function () {
 				o = this._o || { concepts: [], relations: [], versions: [] },
 				ver = (o.versions[0] || {}).key,
 				core = { title: this.text("onto.home.core"), sub: ver && ver !== "—" ? "v" + ver : this.text("onto.home.noVersion") };
+			// the hover card's rows, in the page's words
+			doms.forEach(function (d) {
+				d.card = [{ label: that.text("onto.home.fGolden"), value: whole.format(d.golden) },
+					{ label: that.text("onto.home.hRepos"), value: String(d.repoIds.length) },
+					{ label: that.text("onto.home.quality"), value: d.quality === null || d.quality === undefined ? "—" : d.quality + "%" }];
+			});
+			repos.forEach(function (r) {
+				r.card = [{ label: that.text("onto.home.fGolden"), value: whole.format(r.golden) },
+					{ label: that.text("onto.home.fHealth"), value: r.healthKey ? that.text("onto.home.h." + r.healthKey) : "—" },
+					{ label: that.text("onto.home.hSources"), value: String(r.sources.length) }];
+			});
+			sources.forEach(function (s) {
+				s.card = [{ label: that.text("onto.home.fSync"), value: s.sync || "—" },
+					{ label: that.text("onto.home.fFeeds"), value: String(repos.filter(function (r) { return r.sources.indexOf(s.key) > -1; }).length) }];
+			});
 			this._home = { sources: sources, repos: repos, domains: doms };
 			m.setProperty("/onto/home", {
 				query: "", sel: "", detail: null, core: core,
+				kinds: { s: this.text("onto.home.hSource"), r: this.text("onto.home.hRepo"), d: this.text("onto.home.hDomain"), c: this.text("onto.home.core") },
+				legend: doms.map(function (d) { return { name: d.name, color: d.color }; }),
 				river: { sources: sources, repos: repos, domains: doms, core: core },
 				kpi: {
 					sources: sources.length, repos: repos.length, live: doms.filter(function (d) { return d.live; }).length, all: doms.length,
@@ -90,6 +108,9 @@ sap.ui.define([], function () {
 			this.viewModel().setProperty("/onto/home/sel", "");
 			this.onHomeSelect(id);
 		},
+		onHomeZoomIn: function () { this.byId("river").zoom(1.2); },
+		onHomeZoomOut: function () { this.byId("river").zoom(1 / 1.2); },
+		onHomeFit: function () { this.byId("river").fit(); },
 		onHomeFilter: function (e) { this.viewModel().setProperty("/onto/home/query", e.getParameter("newValue") || ""); },
 		onHomeQueue: function (e) { this.byId("homeQueue").openBy(e.getSource()); },
 		onHomeAdmin: function (e) { this.byId("homeAdmin").openBy(e.getSource()); },
