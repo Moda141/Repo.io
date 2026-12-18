@@ -42,10 +42,25 @@
 					<ToggleButton id="ontoDetails" text="{i18n>ds.details}" pressed="{view>/onto/details}" type="Emphasized"/>
 				</HBox>
 			</HBox>
-			<MessageStrip visible="{= !!(!${view>/onto/editable}) }" type="Information" showIcon="true" class="repoioOntoStrip"
+			<!-- The ontology's workspaces, one per capability of the ontology track (docs/milestone-plan.md, 2026-12-18). The
+			     map is today's editor; the others show their layout and fill in their turn of the plan. -->
+			<IconTabHeader id="ontoWs" selectedKey="{view>/onto/ws}" mode="Inline" backgroundDesign="Solid" class="repoioOntoWs">
+				<items>
+					<IconTabFilter key="map" icon="sap-icon://overview-chart" text="{i18n>onto.ws.map}"/>
+					<IconTabFilter key="ask" icon="sap-icon://discussion-2" text="{i18n>onto.ws.ask}"/>
+					<IconTabFilter key="vocab" icon="sap-icon://course-book" text="{i18n>onto.ws.vocab}"/>
+					<IconTabFilter key="rules" icon="sap-icon://validate" text="{i18n>onto.ws.rules}"/>
+					<IconTabFilter key="infer" icon="sap-icon://lightbulb" text="{i18n>onto.ws.infer}"/>
+					<IconTabFilter key="impact" icon="sap-icon://chain-link" text="{i18n>onto.ws.impact}"/>
+					<IconTabFilter key="define" icon="sap-icon://bookmark" text="{i18n>onto.ws.define}"/>
+					<IconTabFilter key="networks" icon="sap-icon://share-2" text="{i18n>onto.ws.networks}"/>
+				</items>
+			</IconTabHeader>
+			<core:Fragment fragmentName="repoio.console.view.OntologyWorkspaces" type="XML"/>
+			<MessageStrip visible="{= !!(!${view>/onto/editable} &amp;&amp; ${view>/onto/ws} === 'map') }" type="Information" showIcon="true" class="repoioOntoStrip"
 				text="{= ${view>/onto/state} === 'review' ? ${i18n>onto.inReviewNote} : ${i18n>onto.readOnlyNote} }"/>
 
-			<HBox class="repoioOntoBody" renderType="Bare">
+			<HBox class="repoioOntoBody" renderType="Bare" visible="{= !!(${view>/onto/ws} === 'map') }">
 				<!-- Left: concepts tree and the relationship type catalog -->
 				<VBox class="repoioOntoSide" renderType="Bare" visible="{= !!(!${view>/onto/full} &amp;&amp; ${view>/onto/side} &amp;&amp; ${view>/onto/mode} === 'schema') }">
 					<IconTabHeader id="sideTabs" selectedKey="{view>/onto/tab}" mode="Inline" backgroundDesign="Transparent" select=".onSideTab">
@@ -141,6 +156,11 @@
 							<Button icon="sap-icon://add" type="Transparent" tooltip="{i18n>onto.zoomIn}" press=".onZoomIn"/>
 							<Text text="{view>/onto/zoom}%" class="repoioOntoZoomPct"/>
 							<core:InvisibleText id="zoomLabel" text="{i18n>onto.zoom}"/>
+							<HBox renderType="Bare" class="repoioOntoDockSep"/>
+							<!-- the map as it was on a date (Iceberg time travel): ontology capability 1, in its turn of the plan -->
+							<core:Icon src="sap-icon://history" class="repoioOntoTimeIcon" tooltip="{i18n>onto.time.tip}"/>
+							<Slider value="100" min="0" max="100" width="8rem" enabled="false" tooltip="{i18n>onto.time.tip}" class="repoioOntoZoom"/>
+							<Text text="{i18n>onto.time.now}" class="repoioOntoZoomPct"/>
 						</HBox>
 					</VBox>
 					<HBox class="repoioOntoLegend" renderType="Bare" wrap="Wrap" visible="{= !!(${view>/onto/mode} === 'records') }">
@@ -313,7 +333,7 @@
 				</VBox>
 			</HBox>
 			<!-- Status bar (Ontology Studio style): model size, Turtle triples, and the checks result. -->
-			<HBox class="repoioOntoStatus" renderType="Bare" alignItems="Center">
+			<HBox class="repoioOntoStatus" renderType="Bare" alignItems="Center" visible="{= !!(${view>/onto/ws} === 'map') }">
 				<Text text="{view>/onto/stats/text}" class="repoioOntoStatusText"/>
 				<HBox renderType="Bare" class="repoioOntoStatusEnd" alignItems="Center">
 					<Link text="{= ${view>/onto/stats/issues} ? '⚠ ' + ${view>/onto/stats/check} : '● ' + ${view>/onto/stats/check} }" press=".onValidate"

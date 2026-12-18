@@ -54,7 +54,7 @@ sap.ui.define([
 					versions: that._o.versions, version: that._o.versions[0].key, state: that._o.versions[0].state, editable: true, changes: 0,
 					tab: "concepts", query: "", show: { type: true, subclass: true }, group: true, showIsolated: false, isolatedCount: 0, layout: "hierarchy", zoom: 100, stats: {}, edgeLabels: true, mode: "schema",
 					rec: { domain: "", type: "", query: "", preview: false, rows: [], domains: [], types: [] },
-					full: false, side: true, details: true, rtl: that.isRtl(), sel: {}, graph: { nodes: [], edges: [] }, tree: [], types: [], conceptOptions: []
+					ws: "map", none: [], full: false, side: true, details: true, rtl: that.isRtl(), sel: {}, graph: { nodes: [], edges: [] }, tree: [], types: [], conceptOptions: []
 				});
 				that._refresh(true);
 			};
