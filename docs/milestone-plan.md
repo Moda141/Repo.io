@@ -723,8 +723,8 @@ base above; each gets its own `openspec/changes/` spec before code; suggested fi
        was on a date (Iceberg time travel), who merged with whom and when. Permission-filtered, display fields only.
 2. [ ] **Ask in Arabic:** a plain-language question ("primary schools in Giza that buy from Al-Nour bookshop") resolved
        through the ontology's concepts (stage, governorate, buys-from) into governed queries, answered with their
-       source; the same capability to AI agents as MCP tools, per-user scopes, personal data tokenised by
-       `prompt_shield` (ADR-0025).
+       source. Lives in the MCP server as tools for AI agents (the owner, 2026-12-18: not a console workspace),
+       per-user scopes, personal data tokenised by `prompt_shield` (ADR-0025).
 3. [ ] **Arabic matching vocabulary (SKOS):** synonyms and spelling forms (مكتبة / مكتبه / Library), nicknames and
        titles, Arabic ↔ Latin transliterations, and "branch of" vs "parent company", feeding standardisation and the
        match rules (Splink still owns matching); never merges a branch into its parent.
