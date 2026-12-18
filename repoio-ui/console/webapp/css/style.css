@@ -2393,23 +2393,8 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .sapTntToolPage.repoioSideMoving .sapTntToolPageMain, .sapTntToolPage.repoioSideMoving .sapTntToolPageMainContent { overflow: hidden; }
 .sapTntToolPage.repoioSideMoving .sapTntToolPageMainContent > .sapMNav { flex: none; max-width: none; }
 
-/* Ontology workspaces (openspec/changes/ontology-workspaces): one tab per capability; the map is the editor */
-.repoioOntoWs { flex: none; }
-.repoioWsHost { flex: 1 1 auto; min-height: 0; }
-.repoioWs { background: var(--sapBackgroundColor, #f5f6f7); }
-.repoioWsInner { max-width: 82rem; margin: 0 auto; padding: 1.25rem 1.5rem 2rem; gap: 1rem; }
-.repoioWsHead { gap: 1rem; background: var(--sapGroup_ContentBackground, #fff); border: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5);
-  border-radius: 0.5rem; padding: 1rem 1.25rem; }
-.repoioWsHeadIcon { font-size: 2.25rem; color: var(--sapBrandColor); flex: none; }
-.repoioWsHeadText { flex: 1 1 auto; min-width: 0; gap: 0.25rem; }
-.repoioWsCap.sapMObjStatus { flex: none; border-radius: 1rem; }
-.repoioWsKpis { gap: 0.75rem; }
-.repoioWsKpi { background: var(--sapGroup_ContentBackground, #fff); border: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); border-radius: 0.5rem;
-  padding: 0.75rem 1rem; min-width: 10rem; gap: 0.25rem; }
-.repoioWsKpi .sapMObjectNumber { font-size: 1.5rem; color: var(--sapContent_LabelColor); }
-.repoioWsTable { border: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); border-radius: 0.5rem; overflow: hidden; }
-.repoioWsSplit { gap: 1rem; align-items: flex-start; }
-.repoioWsSide { flex: 0 0 16rem; border: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); border-radius: 0.5rem; overflow: hidden; }
-.repoioWsMain { flex: 1 1 auto; min-width: 0; }
-.repoioWsPick { gap: 0.5rem; }
+/* Ontology: the concept's parts that arrive in their turn of the plan (openspec/changes/ontology-workspaces) */
+.repoioOntoCapHead { gap: 0.5rem; margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); }
+.repoioOntoCapIcon { color: var(--sapBrandColor); }
+.repoioOntoCapTurn.sapMObjStatus { margin-top: 0.25rem; }
 .repoioOntoTimeIcon { color: var(--sapContent_IconColor); margin-inline: 0.25rem; }

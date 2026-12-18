@@ -42,24 +42,10 @@
 					<ToggleButton id="ontoDetails" text="{i18n>ds.details}" pressed="{view>/onto/details}" type="Emphasized"/>
 				</HBox>
 			</HBox>
-			<!-- The ontology's workspaces, one per capability of the ontology track (docs/milestone-plan.md, 2026-12-18). The
-			     map is today's editor; the others show their layout and fill in their turn of the plan. -->
-			<IconTabHeader id="ontoWs" selectedKey="{view>/onto/ws}" mode="Inline" backgroundDesign="Solid" class="repoioOntoWs">
-				<items>
-					<IconTabFilter key="map" icon="sap-icon://overview-chart" text="{i18n>onto.ws.map}"/>
-					<IconTabFilter key="vocab" icon="sap-icon://course-book" text="{i18n>onto.ws.vocab}"/>
-					<IconTabFilter key="rules" icon="sap-icon://validate" text="{i18n>onto.ws.rules}"/>
-					<IconTabFilter key="infer" icon="sap-icon://lightbulb" text="{i18n>onto.ws.infer}"/>
-					<IconTabFilter key="impact" icon="sap-icon://chain-link" text="{i18n>onto.ws.impact}"/>
-					<IconTabFilter key="define" icon="sap-icon://bookmark" text="{i18n>onto.ws.define}"/>
-					<IconTabFilter key="networks" icon="sap-icon://share-2" text="{i18n>onto.ws.networks}"/>
-				</items>
-			</IconTabHeader>
-			<core:Fragment fragmentName="repoio.console.view.OntologyWorkspaces" type="XML"/>
-			<MessageStrip visible="{= !!(!${view>/onto/editable} &amp;&amp; ${view>/onto/ws} === 'map') }" type="Information" showIcon="true" class="repoioOntoStrip"
+			<MessageStrip visible="{= !!(!${view>/onto/editable}) }" type="Information" showIcon="true" class="repoioOntoStrip"
 				text="{= ${view>/onto/state} === 'review' ? ${i18n>onto.inReviewNote} : ${i18n>onto.readOnlyNote} }"/>
 
-			<HBox class="repoioOntoBody" renderType="Bare" visible="{= !!(${view>/onto/ws} === 'map') }">
+			<HBox class="repoioOntoBody" renderType="Bare">
 				<!-- Left: concepts tree and the relationship type catalog -->
 				<VBox class="repoioOntoSide" renderType="Bare" visible="{= !!(!${view>/onto/full} &amp;&amp; ${view>/onto/side} &amp;&amp; ${view>/onto/mode} === 'schema') }">
 					<IconTabHeader id="sideTabs" selectedKey="{view>/onto/tab}" mode="Inline" backgroundDesign="Transparent" select=".onSideTab">
@@ -258,6 +244,33 @@
 									<StandardListItem type="Active" title="{view>label}" description="{view>other}" icon="{view>icon}" app:ref="{view>id}"
 										info="{view>kindText}" highlight="{= ${view>draft} ? 'Warning' : 'None' }"/>
 								</List>
+
+								<!-- What the ontology knows about the concept, each part in its turn of the plan (Ontology track,
+								     capabilities 7, 4, 5, 6; openspec/changes/ontology-workspaces): one place, no tabs -->
+								<HBox alignItems="Center" renderType="Bare" class="repoioOntoCapHead">
+									<core:Icon src="sap-icon://bookmark" class="repoioOntoCapIcon"/>
+									<Title text="{i18n>onto.cap.define}" level="H3" titleStyle="H6"/>
+								</HBox>
+								<Text text="{i18n>onto.cap.define.hint}" class="repoioHint"/>
+								<ObjectStatus text="{i18n>onto.cap.turn7}" icon="sap-icon://pending" state="Information" class="repoioOntoCapTurn"/>
+								<HBox alignItems="Center" renderType="Bare" class="repoioOntoCapHead">
+									<core:Icon src="sap-icon://validate" class="repoioOntoCapIcon"/>
+									<Title text="{i18n>onto.cap.rules}" level="H3" titleStyle="H6"/>
+								</HBox>
+								<Text text="{i18n>onto.cap.rules.hint}" class="repoioHint"/>
+								<ObjectStatus text="{i18n>onto.cap.turn4}" icon="sap-icon://pending" state="Information" class="repoioOntoCapTurn"/>
+								<HBox alignItems="Center" renderType="Bare" class="repoioOntoCapHead">
+									<core:Icon src="sap-icon://lightbulb" class="repoioOntoCapIcon"/>
+									<Title text="{i18n>onto.cap.infer}" level="H3" titleStyle="H6"/>
+								</HBox>
+								<Text text="{i18n>onto.cap.infer.hint}" class="repoioHint"/>
+								<ObjectStatus text="{i18n>onto.cap.turn5}" icon="sap-icon://pending" state="Information" class="repoioOntoCapTurn"/>
+								<HBox alignItems="Center" renderType="Bare" class="repoioOntoCapHead">
+									<core:Icon src="sap-icon://chain-link" class="repoioOntoCapIcon"/>
+									<Title text="{i18n>onto.cap.impact}" level="H3" titleStyle="H6"/>
+								</HBox>
+								<Text text="{i18n>onto.cap.impact.hint}" class="repoioHint"/>
+								<ObjectStatus text="{i18n>onto.cap.turn6}" icon="sap-icon://pending" state="Information" class="repoioOntoCapTurn"/>
 							</VBox>
 
 							<!-- Relationship -->
@@ -332,7 +345,7 @@
 				</VBox>
 			</HBox>
 			<!-- Status bar (Ontology Studio style): model size, Turtle triples, and the checks result. -->
-			<HBox class="repoioOntoStatus" renderType="Bare" alignItems="Center" visible="{= !!(${view>/onto/ws} === 'map') }">
+			<HBox class="repoioOntoStatus" renderType="Bare" alignItems="Center">
 				<Text text="{view>/onto/stats/text}" class="repoioOntoStatusText"/>
 				<HBox renderType="Bare" class="repoioOntoStatusEnd" alignItems="Center">
 					<Link text="{= ${view>/onto/stats/issues} ? '⚠ ' + ${view>/onto/stats/check} : '● ' + ${view>/onto/stats/check} }" press=".onValidate"
