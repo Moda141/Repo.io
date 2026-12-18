@@ -65,6 +65,7 @@ is and resumes only after the last step above; new ideas that come up go to the 
 - A display-size setting in the console (100 / 90 / 80 %): app-side zoom misplaces popups and chart hover, so for now
   browser zoom is the way; building it means fixing each chart and drag control.
 - Keep or remove the per-segment thresholds panel ("not saved yet") on the Segments tab.
+- The eight ontology capabilities (2026-12-18, all to be built): see the Ontology track — after the working order.
 
 Decided 2026-12-12 (Mohamed): the whole end-to-end cycle (ingest → match → golden → requests and workflows →
 write-back to C4C) is built and tried on the current trial VM, customers first. Notifications go to the console only
@@ -713,5 +714,29 @@ ADR-0003). Rows 34–35 of `docs/feature-coverage.md`.
 - [ ] Benchmark: Jena/Fuseki/TDB2 against expected graph size, query
       patterns and concurrency before production sizing.
 - [ ] MCP semantic tools are permission-filtered.
+
+**Ontology capabilities (product owner, 2026-12-18: "سجل هنفذ كله" — all eight recorded, to be built on the V1
+base above; each gets its own `openspec/changes/` spec before code; suggested first: 3, 1, 2):**
+
+1. [ ] **Live knowledge map:** golden records as nodes and their governed relationships as edges (school ↔ teachers ↔
+       the bookshop that supplies it ↔ governorate ↔ products), expand on click; a **time slider** shows the map as it
+       was on a date (Iceberg time travel), who merged with whom and when. Permission-filtered, display fields only.
+2. [ ] **Ask in Arabic:** a plain-language question ("primary schools in Giza that buy from Al-Nour bookshop") resolved
+       through the ontology's concepts (stage, governorate, buys-from) into governed queries, answered with their
+       source; the same capability to AI agents as MCP tools, per-user scopes, personal data tokenised by
+       `prompt_shield` (ADR-0025).
+3. [ ] **Arabic matching vocabulary (SKOS):** synonyms and spelling forms (مكتبة / مكتبه / Library), nicknames and
+       titles, Arabic ↔ Latin transliterations, and "branch of" vs "parent company", feeding standardisation and the
+       match rules (Splink still owns matching); never merges a branch into its parent.
+4. [ ] **Business rules made visible (SHACL):** rules written in business terms ("every school has a governorate",
+       "a teacher in at most 3 schools"), a violations board, violations routed to stewardship.
+5. [ ] **Inference with "why":** derived facts (district → governorate → region, "main distributor" from its links),
+       each with its chain of reasons; bounded profile, reasoner behind the adapter.
+6. [ ] **Impact analysis before a change:** changing a concept or definition lists the models, templates, reports,
+       workflows and agents it touches.
+7. [ ] **One definition for all:** a concept ("active customer") defined once and used by the console, Power BI and
+       agents alike.
+8. [ ] **Unusual networks:** one phone on many customers, tight rings of linked records; suggestions to stewards only
+       (ADR-0013: optimisation suggests, people decide).
 
 **Exit gate:** V1 scope delivered with the benchmark results recorded.
