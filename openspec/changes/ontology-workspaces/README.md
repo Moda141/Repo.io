@@ -12,8 +12,7 @@ capabilities in their turn"), then for a simpler shape than one tab per capabili
   rules** and violations (4), **what follows from it** with the reasons (5), and **what uses it** (6: models,
   templates, reports, workflows, agents). One place, no tabs.
 - **Where the other capabilities live:**
-  - **Arabic matching vocabulary (3):** in Models & rules, on the Match tab, under the match rules it feeds — a
-    section with its pill now, filled in its turn.
+  - **Arabic matching vocabulary (3):** removed by the owner (2026-12-18); not built.
   - **Unusual networks (8):** suggestions in Match detection, among the stewards' other reviews (when built; no empty
     section there now).
   - **Ask in Arabic (2):** in the MCP server, for AI agents.

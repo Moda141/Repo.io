@@ -65,7 +65,8 @@ is and resumes only after the last step above; new ideas that come up go to the 
 - A display-size setting in the console (100 / 90 / 80 %): app-side zoom misplaces popups and chart hover, so for now
   browser zoom is the way; building it means fixing each chart and drag control.
 - Keep or remove the per-segment thresholds panel ("not saved yet") on the Segments tab.
-- The eight ontology capabilities (2026-12-18, all to be built): see the Ontology track — after the working order.
+- The ontology capabilities (2026-12-18; seven to build, the matching vocabulary removed the same day): see the
+  Ontology track — after the working order.
 
 Decided 2026-12-12 (Mohamed): the whole end-to-end cycle (ingest → match → golden → requests and workflows →
 write-back to C4C) is built and tried on the current trial VM, customers first. Notifications go to the console only
@@ -716,7 +717,7 @@ ADR-0003). Rows 34–35 of `docs/feature-coverage.md`.
 - [ ] MCP semantic tools are permission-filtered.
 
 **Ontology capabilities (product owner, 2026-12-18: "سجل هنفذ كله" — all eight recorded, to be built on the V1
-base above; each gets its own `openspec/changes/` spec before code; suggested first: 3, 1, 2):**
+base above; each gets its own `openspec/changes/` spec before code; suggested first: 1):**
 
 1. [ ] **Live knowledge map:** golden records as nodes and their governed relationships as edges (school ↔ teachers ↔
        the bookshop that supplies it ↔ governorate ↔ products), expand on click; a **time slider** shows the map as it
@@ -725,10 +726,8 @@ base above; each gets its own `openspec/changes/` spec before code; suggested fi
        through the ontology's concepts (stage, governorate, buys-from) into governed queries, answered with their
        source. Lives in the MCP server as tools for AI agents (the owner, 2026-12-18: not a console workspace),
        per-user scopes, personal data tokenised by `prompt_shield` (ADR-0025).
-3. [ ] **Arabic matching vocabulary (SKOS):** synonyms and spelling forms (مكتبة / مكتبه / Library), nicknames and
-       titles, Arabic ↔ Latin transliterations, and "branch of" vs "parent company", feeding standardisation and the
-       match rules (Splink still owns matching); never merges a branch into its parent. Lives in Models & rules,
-       on the Match tab.
+3. ~~**Arabic matching vocabulary (SKOS)**~~ — removed by the owner on 2026-12-18 ("نشيل موضوع القاموس"); matching
+       keeps its own rules (first-word gate, stopwords) in the model.
 4. [ ] **Business rules made visible (SHACL):** rules written in business terms ("every school has a governorate",
        "a teacher in at most 3 schools"), a violations board, violations routed to stewardship.
 5. [ ] **Inference with "why":** derived facts (district → governorate → region, "main distributor" from its links),
