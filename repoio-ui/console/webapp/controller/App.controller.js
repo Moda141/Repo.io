@@ -491,7 +491,7 @@ sap.ui.define([
 		},
 
 		onToggleSide: function () {
-			SideNav.toggle(this.byId("toolPage"));
+			SideNav.toggle(this.byId("toolPage"), this.byId("pageContainer"));
 		},
 
 		/* Back trail: pages reached from another page (a link, a row, a tile) get a Back button in the shell header that

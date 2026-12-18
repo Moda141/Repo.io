@@ -2387,3 +2387,8 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioTileBody { padding: 0.875rem 1rem 1rem; gap: 1rem; min-width: 0; }
 .repoioTileBigIcon { color: var(--sapLinkColor, #0a6ed1); flex: none; width: 2.75rem; }
 .repoioTileDesc.sapMText { font-size: 0.9375rem; line-height: 1.35; color: var(--sapTextColor, #32363a); min-width: 0; }
+
+/* While the side navigation slides, the page keeps its width (util/sideNav.js) and is clipped at the edge, as SAP Fiori's
+   flexible column layout does with its columns */
+.sapTntToolPage.repoioSideMoving .sapTntToolPageMain, .sapTntToolPage.repoioSideMoving .sapTntToolPageMainContent { overflow: hidden; }
+.sapTntToolPage.repoioSideMoving .sapTntToolPageMainContent > .sapMNav { flex: none; max-width: none; }

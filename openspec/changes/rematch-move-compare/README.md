@@ -28,9 +28,10 @@ the two golden records side by side and the numbers of what will be merged, so c
    available any more (applied, expired, cancelled). It is a read the user starts on one record (CLAUDE.md rule 17).
 4. **Fixes in the same change**
    - *Side navigation:* opening or closing it narrowed the page in every frame of its slide, and the page's grids
-     jumped once more after it. The slide stays (0.3 s to open; 0.45 s to close, a little slower, as the owner asked);
-     the page is hidden while the side bar slides and the page redraws at its new width, and fades in once its new
-     layout has settled (`util/sideNav.js`, `GridFit.refitAll`).
+     jumped once more after it. Now it moves as SAP Fiori's flexible column layout moves its columns (the owner's
+     reference, 2026-12-18): the side bar slides (0.3 s) while the page keeps its width, clipped at its edge, so nothing
+     inside it moves; the page takes its new width in one step when the slide ends, its grids refitted then
+     (`util/sideNav.js`, `GridFit.refitAll`).
    - *Golden records filter values:* a filter field shown after the first page was asked for (a field the records carry
      that the model does not list, or the page's data read again in the background while the first page was on its
      way) got its values only after a browser refresh. The asked fields are now recorded only when the read goes out,
