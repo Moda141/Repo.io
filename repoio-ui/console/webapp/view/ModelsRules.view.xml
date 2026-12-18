@@ -208,15 +208,6 @@
 									<MessageStrip text="{view>/mr/rm/error}" type="Error" visible="{= !!${view>/mr/rm/error} }" class="repoioMrStrip repoioRrStrip"/>
 									<MessageStrip text="{view>/mr/rm/applyNote}" type="Warning" showIcon="true" visible="{= !!${view>/mr/rm/applyNote} }" class="repoioMrStrip repoioRrStrip"/>
 
-									<!-- The Arabic matching vocabulary (ontology capability 3, in its turn of the plan): where it feeds the
-									     match rules, so the steward sets it seeing its effect (openspec/changes/ontology-workspaces) -->
-									<OverflowToolbar style="Clear" class="repoioMrSec">
-										<core:Icon src="sap-icon://course-book" class="repoioOntoCapIcon"/>
-										<Title text="{i18n>onto.cap.vocab}" level="H3"/>
-										<ToolbarSpacer/>
-										<ObjectStatus text="{i18n>onto.cap.turn3}" icon="sap-icon://pending" state="Information"/>
-									</OverflowToolbar>
-									<Text text="{i18n>onto.cap.vocab.hint}" class="repoioUmMuted repoioMrFoot"/>
 								</VBox>
 							</IconTabFilter>
 
