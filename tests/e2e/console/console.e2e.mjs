@@ -14,7 +14,7 @@ const fail = (m) => { throw new Error(m); };
 // Pages stay in the DOM after navigation (UI5 NavContainer), so every check looks at visible text only
 const seen = (page, re) => page.locator(`text=${re} >> visible=true`).first();
 
-const PENDING = ["connections", "ontology", "workflows", "workflows/new",
+const PENDING = ["connections", "workflows", "workflows/new",
   "jobs/streams", "analytics/reports", "analytics/broadcasts", "integration/api", "admin/system",
   "admin/announcements", "data-quality/tests", "data-quality/alerts", "feeds", "requests/templates", "requests/reference-data"];
 
@@ -149,6 +149,11 @@ async function run(lang) {
     if (!t && h !== "page/nothing-here") { fail(`milestone strip not shown for #/${h}`); }
   }
   ok(`${PENDING.length} pages without a backend yet keep their layout and name their milestone`);
+
+  // the ontology page is one screen: the network of domains, repositories and sources from the platform's own data
+  await go("ontology");
+  await page.locator(".repoioNetNode-d >> visible=true").first().waitFor({ timeout: 30000 }).catch(() => fail("ontology: no domain in the network"));
+  ok("ontology opens on the network of domains");
   await shot("placeholder");
   await browser.close();
 }
