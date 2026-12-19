@@ -1,13 +1,15 @@
-/* Ontology: the home view ("Overview", openspec/changes/ontology-workspaces) — Repo.io as one network: the ontology,
-   the domains around it, their repositories and the source systems feeding them; a card on hover and the picked
-   node in a drawer. Every
+/* Ontology: the one screen (openspec/changes/ontology-workspaces) — Repo.io as one network you walk through: the
+   ontology, the domains around it, their repositories and the source systems feeding them; opening a repository
+   brings its golden records (one page from the server, rule 17), opening a record brings its source records. A card
+   on hover, the opened node in a drawer, the path in a breadcrumb. Every
    figure is the platform's own (util/live: sources, repositories, golden records; the ontology's concepts and
    relationship types). Mixed into Ontology.controller.js (CLAUDE.md rule 18), so `this` is the page's controller. */
-sap.ui.define([], function () {
+sap.ui.define(["repoio/console/util/live"], function (Live) {
 	"use strict";
 
 	var compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }),
 		whole = new Intl.NumberFormat("en-US"),
+		PAGE = 12,
 		SOURCE_ICON = { c4c: "sap-icon://cloud", excel: "sap-icon://excel-attachment", steward: "sap-icon://request", erp: "sap-icon://factory", s4: "sap-icon://factory" };
 
 	return {
@@ -50,12 +52,13 @@ sap.ui.define([], function () {
 				s.card = [{ label: that.text("onto.home.fSync"), value: s.sync || "—" },
 					{ label: that.text("onto.home.fFeeds"), value: String(repos.filter(function (r) { return r.sources.indexOf(s.key) > -1; }).length) }];
 			});
-			this._home = { sources: sources, repos: repos, domains: doms };
+			this._home = { sources: sources, repos: repos, domains: doms, records: [], sourceRecords: [] };
 			m.setProperty("/onto/home", {
-				query: "", sel: "", detail: null, core: core,
-				kinds: { s: this.text("onto.home.hSource"), r: this.text("onto.home.hRepo"), d: this.text("onto.home.hDomain"), c: this.text("onto.home.core") },
+				query: "", sel: "", focus: "", detail: null, core: core, path: [], busy: false,
+				kinds: { s: this.text("onto.home.hSource"), r: this.text("onto.home.hRepo"), d: this.text("onto.home.hDomain"), c: this.text("onto.home.core"),
+					g: this.text("onto.home.hRecord"), x: this.text("onto.home.hSourceRecord") },
 				legend: doms.map(function (d) { return { name: d.name, color: d.color }; }),
-				river: { sources: sources, repos: repos, domains: doms, core: core },
+				river: { sources: sources, repos: repos, domains: doms, core: core, records: [], sourceRecords: [] },
 				queue: o.versions.filter(function (v) { return v.state === "review"; }).map(function (v) {
 					return { title: that.text("onto.home.queueVersion", [v.key]), by: v.by || "", date: v.date || "" };
 				})
@@ -70,7 +73,7 @@ sap.ui.define([], function () {
 				src = function (k) { return H.sources.filter(function (s) { return s.key === k; })[0] || { name: k, icon: "sap-icon://database" }; };
 			if (kind === "d") {
 				var d = find(H.domains), rs = H.repos.filter(function (r) { return r.domain === key; });
-				return d && { id: id, kind: T("onto.home.hDomain"), title: d.name, icon: d.icon, color: d.color, action: T("onto.home.toGraph"), actionIcon: "sap-icon://tree",
+				return d && { id: id, kind: T("onto.home.hDomain"), title: d.name, icon: d.icon, color: d.color, action: "", actionIcon: "",
 					facts: [{ label: T("onto.home.fGolden"), value: whole.format(d.golden), state: "None" },
 						{ label: T("onto.home.quality"), value: d.quality === null || d.quality === undefined ? "—" : d.quality + "%", state: d.qualityState },
 						{ label: T("onto.home.fModel"), value: T(d.live ? "onto.home.legLive" : "onto.home.legDraft"), state: d.live ? "Success" : "None" }],
@@ -82,7 +85,24 @@ sap.ui.define([], function () {
 					action: T("onto.home.toRecords"), actionIcon: "sap-icon://table-view",
 					facts: [{ label: T("onto.home.fGolden"), value: whole.format(r.golden), state: "None" },
 						{ label: T("onto.home.fHealth"), value: r.healthKey ? T("onto.home.h." + r.healthKey) : "—", state: r.healthState }],
-					listTitle: T("onto.home.hSources"), items: r.sources.map(function (k) { var s = src(k); return { id: "s:" + k, title: s.name, info: s.sync || "—", icon: s.icon }; }) };
+					listTitle: this._openRepo === key && H.records.length ? T("onto.home.recordsShown", [H.records.length, whole.format(H.recordsTotal || 0)]) : T("onto.home.hSources"),
+					items: this._openRepo === key && H.records.length
+						? H.records.map(function (g) { return { id: "g:" + g.key, title: g.name, info: g.key, icon: "sap-icon://customer" }; })
+						: r.sources.map(function (k) { var s = src(k); return { id: "s:" + k, title: s.name, info: s.sync || "—", icon: s.icon }; }) };
+			}
+			if (kind === "g") {
+				var g = find(H.records), xs = H.sourceRecords.filter(function (x) { return x.record === key; });
+				return g && { id: id, kind: T("onto.home.hRecord") + " · " + dom(g.domain).name, title: g.name + " · " + g.key, icon: "sap-icon://customer", color: dom(g.domain).color,
+					action: T("onto.home.toRecord"), actionIcon: "sap-icon://detail-view",
+					facts: [{ label: T("onto.home.quality"), value: g.quality === null || g.quality === undefined ? "—" : g.quality + "%", state: "None" },
+						{ label: T("onto.home.fStatus"), value: g.status || "—", state: "None" }, { label: T("onto.home.fChanged"), value: g.changed || "—", state: "None" }],
+					listTitle: T("onto.home.hSourceRecords"), items: xs.map(function (x) { return { id: "x:" + x.key, title: x.name, info: src(x.source).name, icon: src(x.source).icon }; }) };
+			}
+			if (kind === "x") {
+				var x = find(H.sourceRecords);
+				return x && { id: id, kind: T("onto.home.hSourceRecord"), title: x.name, icon: src(x.source).icon, color: "", action: "", actionIcon: "",
+					facts: [{ label: T("onto.home.hSource"), value: src(x.source).name, state: "None" }, { label: T("onto.home.hRecord"), value: x.record, state: "None" }],
+					listTitle: "", items: [] };
 			}
 			var s = find(H.sources), fed = H.repos.filter(function (x) { return x.sources.indexOf(key) > -1; });
 			return s && { id: id, kind: T("onto.home.hSource") + (s.type ? " · " + s.type : ""), title: s.name, icon: s.icon, color: "", action: "", actionIcon: "",
@@ -90,17 +110,93 @@ sap.ui.define([], function () {
 				listTitle: T("onto.home.hRepos"), items: fed.map(function (x) { return { id: "r:" + x.key, title: x.name, info: dom(x.domain).name, icon: "sap-icon://database" }; }) };
 		},
 
+		/* the walk: a node opened is picked, the camera goes to it, its children come in (a repository's golden records,
+		   a record's source records), and the path shows how we got there */
 		onHomeSelect: function (e) {
-			var id = typeof e === "string" ? e : e.getParameter("key"), m = this.viewModel(),
-				same = m.getProperty("/onto/home/sel") === id, det = id && !same ? this._homeDetail(id) : null;
-			m.setProperty("/onto/home/sel", det ? id : "");
-			m.setProperty("/onto/home/detail", det);
+			var id = typeof e === "string" ? e : e.getParameter("key"), m = this.viewModel(), kind = id ? id.charAt(0) : "";
+			if (!id) { m.setProperty("/onto/home/sel", ""); m.setProperty("/onto/home/detail", null); this._homePath(""); return; }
+			if (kind === "r" && this._openRepo !== id.slice(2)) { this._homeRecords(id.slice(2)); }
+			if (kind === "g" && this._openRecord !== id.slice(2)) { this._homeSourceRecords(id.slice(2)); }
+			if (kind === "d" || kind === "s") { this._homeTrim(null, null); }
+			m.setProperty("/onto/home/sel", id);
+			m.setProperty("/onto/home/focus", id);
+			m.setProperty("/onto/home/detail", this._homeDetail(id));
+			this._homePath(id);
 		},
 		onHomeClear: function () { this.onHomeSelect(""); },
-		onHomeItem: function (e) {
+		onHomeItem: function (e) { this.onHomeSelect(e.getSource().getBindingContext("view").getProperty("id")); },
+		onHomeCrumb: function (e) {
 			var id = e.getSource().getBindingContext("view").getProperty("id");
-			this.viewModel().setProperty("/onto/home/sel", "");
+			if (id === "c:core") { this._homeTrim(null, null); this.onHomeSelect(""); this.viewModel().setProperty("/onto/home/focus", "c:core"); this.byId("river").fit(); return; }
 			this.onHomeSelect(id);
+		},
+		/* drop what is open below a repository or a record (one opened repository and record at a time) */
+		_homeTrim: function (repo, record) {
+			var H = this._home;
+			if (!repo) { H.records = []; this._openRepo = null; }
+			if (!record) { H.sourceRecords = []; this._openRecord = null; }
+			this._homeRiver();
+		},
+		_homeRiver: function () {
+			var m = this.viewModel(), r = m.getProperty("/onto/home/river"), H = this._home;
+			m.setProperty("/onto/home/river", Object.assign({}, r, { records: H.records.slice(), sourceRecords: H.sourceRecords.slice() }));
+		},
+		/* one page of the repository's golden records from the server (rule 17: never the whole table) */
+		_homeRecords: function (repo) {
+			var that = this, m = this.viewModel(), H = this._home, r = H.repos.filter(function (x) { return x.key === repo; })[0];
+			if (!r) { return; }
+			this._openRepo = repo; this._openRecord = null;
+			H.records = []; H.sourceRecords = [];
+			this._homeRiver();
+			m.setProperty("/onto/home/busy", true);
+			var seq = this._recSeq = (this._recSeq || 0) + 1;
+			Live.goldenPage(r.domain, { offset: 0, limit: PAGE, tab: "all" }).then(function (res) {
+				if (seq !== that._recSeq) { return; }
+				H.records = (res.rows || []).map(function (g) {
+					return { key: g.id, name: g.name, repo: repo, domain: r.domain, quality: g.quality, status: g.lifecycle, changed: g.changed, sourceKeys: g.sourceKeys || [],
+						card: [{ label: that.text("onto.home.fId"), value: g.id }, { label: that.text("onto.home.quality"), value: g.quality === null || g.quality === undefined ? "—" : g.quality + "%" },
+							{ label: that.text("onto.home.hSourceRecords"), value: String((g.sourceKeys || []).length) }] };
+				});
+				H.recordsTotal = res.total || 0;
+				that._homeRiver();
+				var sel = m.getProperty("/onto/home/sel");
+				if (sel === "r:" + repo) { m.setProperty("/onto/home/detail", that._homeDetail(sel)); }
+			}, function () { if (seq === that._recSeq) { that.toastError ? that.toastError() : null; } }).then(function () {
+				if (seq === that._recSeq) { m.setProperty("/onto/home/busy", false); }
+			});
+		},
+		/* a record's source records: already in its row (sourceKeys), no extra read */
+		_homeSourceRecords: function (id) {
+			var H = this._home, g = H.records.filter(function (x) { return x.key === id; })[0];
+			if (!g) { return; }
+			this._openRecord = id;
+			H.sourceRecords = g.sourceKeys.map(function (k) {
+				var i = k.indexOf(":"), src = i > 0 ? k.slice(0, i) : k, sid = i > 0 ? k.slice(i + 1) : k;
+				return { key: k, name: sid, record: id, source: src, icon: SOURCE_ICON[src] || "sap-icon://database",
+					card: [{ label: "ID", value: sid }] };
+			});
+			this._homeRiver();
+		},
+		/* the breadcrumb: the ontology › domain › repository › record › source record */
+		_homePath: function (id) {
+			var H = this._home, T = this.text.bind(this), path = [{ id: "c:core", text: T("onto.home.core") }];
+			var name = function (list, k) { var x = list.filter(function (y) { return y.key === k; })[0]; return x ? x.name : k; };
+			var kind = id.charAt(0), key = id.slice(2), rec = null, repo = null, dom = null;
+			if (kind === "x") { var x = H.sourceRecords.filter(function (y) { return y.key === key; })[0]; rec = x && x.record; }
+			if (kind === "g") { rec = key; }
+			if (rec) { var g = H.records.filter(function (y) { return y.key === rec; })[0]; repo = g && g.repo; }
+			if (kind === "r") { repo = key; }
+			if (repo) { var r = H.repos.filter(function (y) { return y.key === repo; })[0]; dom = r && r.domain; }
+			if (kind === "d") { dom = key; }
+			if (dom) { path.push({ id: "d:" + dom, text: name(H.domains, dom) }); }
+			if (repo) { path.push({ id: "r:" + repo, text: name(H.repos, repo) }); }
+			if (rec) { path.push({ id: "g:" + rec, text: name(H.records, rec) }); }
+			if (kind === "s") { path.push({ id: id, text: name(H.sources, key) }); }
+			if (kind === "x") { path.push({ id: id, text: key.slice(key.indexOf(":") + 1) }); }
+			// the node open now is the breadcrumb's current place, the rest are links back
+			var last = id ? path.pop() : null;
+			this.viewModel().setProperty("/onto/home/path", path);
+			this.viewModel().setProperty("/onto/home/here", last ? last.text : "");
 		},
 		onHomeZoomIn: function () { this.byId("river").zoom(1.2); },
 		onHomeZoomOut: function () { this.byId("river").zoom(1 / 1.2); },
@@ -108,13 +204,14 @@ sap.ui.define([], function () {
 		onHomeFilter: function (e) { this.viewModel().setProperty("/onto/home/query", e.getParameter("newValue") || ""); },
 		onHomeQueue: function (e) { this.byId("homeQueue").openBy(e.getSource()); },
 		onHomeAdmin: function (e) { this.byId("homeAdmin").openBy(e.getSource()); },
-		// a domain → its concept on the graph; a repository → its golden records
+		// a repository → its golden records list; a record → its page
 		onHomeAction: function () {
-			var det = this.viewModel().getProperty("/onto/home/detail") || {}, key = (det.id || "").slice(2);
-			if (det.id && det.id.charAt(0) === "r") { this.router().navTo("goldenRecords", { repo: key }); return; }
-			var d = this._home.domains.filter(function (x) { return x.key === key; })[0], g = this.byId("graph");
-			this._setMode("schema");
-			if (d) { setTimeout(function () { if (g.selectElement) { g.selectElement(d.nameEn); } }, 300); }
+			var det = this.viewModel().getProperty("/onto/home/detail") || {}, key = (det.id || "").slice(2), kind = (det.id || "").charAt(0);
+			if (kind === "r") { this.router().navTo("goldenRecords", { repo: key }); return; }
+			if (kind === "g") {
+				var g = this._home.records.filter(function (x) { return x.key === key; })[0];
+				if (g) { this.router().navTo("goldenRecord", { repo: g.repo, id: g.key }); }
+			}
 		}
 	};
 });

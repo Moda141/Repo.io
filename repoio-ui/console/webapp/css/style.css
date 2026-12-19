@@ -2461,3 +2461,11 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioOntoHomeMono.sapMText { font-family: var(--sapFontFamilyMono, monospace); direction: ltr; unicode-bidi: isolate; }
 /* Arabic letters join: no mono font or letter spacing in RTL */
 html[dir="rtl"] .repoioNetCardKind, html[dir="rtl"] .repoioNetCardRows span { font-family: var(--sapFontFamily); letter-spacing: 0; }
+/* the ontology walk: the camera glides to an opened node; a source record's dotted link to its system */
+.repoioNetWorld { transform-origin: 0 0; }
+.repoioNetAnim .repoioNetWorld { transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .repoioNetAnim .repoioNetWorld { transition: none; } }
+.repoioNetGhost { stroke-dasharray: 2 4; stroke-opacity: 0.6; }
+.repoioNetNode-g .repoioNetDot { fill: var(--nc); }
+.repoioNetNode-g .repoioNetLabel, .repoioNetNode-x .repoioNetLabel { font-size: 10.5px; }
+.repoioNetNode-x .repoioNetDot { fill: #fff; stroke: var(--nc); stroke-width: 1.5; }

@@ -16,21 +16,23 @@ capabilities in their turn"), then for a simpler shape than one tab per capabili
   - **Unusual networks (8):** suggestions in Match detection, among the stewards' other reviews (when built; no empty
     section there now).
   - **Ask in Arabic (2):** in the MCP server, for AI agents.
-- **A home view, "Overview" (2026-12-18; the owner's references: a domains overview with a summary panel, then a
-  network of coloured clusters with a hover card — "something like this", in Repo.io's own design):** the page opens
-  on one network. The ontology sits at the centre; each domain is a hub in its own colour joined to it by a moving
-  line; its repositories sit around it and the source systems feeding them on the outside (a source feeding two
-  domains sits between them). A node's size is its golden records; a domain or repository without a published model
-  is dashed. Hovering a node shows its card (type, name and figures); picking it lights its neighbourhood and opens a
-  drawer under the network with its figures and what it connects to (a domain → its repositories and "Show its
-  concepts"; a repository → its sources and "Open golden records"; a source → its last sync and the repositories it
-  feeds). No figures strip over it (removed at the owner's request); the review queue and admin open from the page
-  bar; a
-  legend, zoom and a dock (Overview · Concepts · Records). Every figure is the platform's own (util/live); nothing the
-  platform does not have (no query counts, contributors or usage until the ontology service and the MCP server record
-  them). Arabic and English. `control/DomainNetwork.js` (plain SVG, a small seeded force layout),
-  `view/OntologyHome.fragment.xml`, `controller/OntologyHome.js` (mixin). (A "data river" version was tried the same
-  day and replaced at the owner's request.)
+- **One interactive screen (2026-12-19, the owner's request: "one screen — Customers takes me to its repositories, a
+  repository to its customers, and so on, interactive"):** the page is the network only; the earlier concept explorer
+  (tree, graph, records mode, details panel, time slider, concept panel) is removed. The ontology sits at the centre;
+  each domain is a hub in its own colour joined to it by a moving line; its repositories around it and the source
+  systems feeding them outside. A node's size is its golden records; no published model → dashed. **The walk:**
+  picking a domain moves the camera to it and opens its drawer (golden records, quality, model, its repositories);
+  picking a repository brings in its golden records around it — one page of 12 from `GET /goldenRecords/{domain}`
+  (rule 17, never the whole table) — and the drawer lists them; picking a record brings in its source records (from
+  the record's `sourceKeys`, no extra read), each with a dotted line to its source system, and the drawer offers
+  "Open golden record". One repository and one record are open at a time; nodes already placed stay put and new ones
+  fan out from their parent; the camera glides to what was opened. A breadcrumb (the ontology › domain › repository ›
+  record › source record) walks back. Hovering a node shows its card (type, name, figures). The review queue and admin
+  open from the page bar. Every figure is the platform's own; nothing the platform does not have. The concepts and
+  their definitions, rules, inferences and impact come back on this same screen with the ontology track.
+  `control/DomainNetwork.js` (plain SVG, seeded force layout), `view/OntologyHome.fragment.xml`,
+  `controller/OntologyHome.js`; `Ontology.controller.js` only starts it. (A "data river" and an earlier network with
+  a figures strip were tried on 2026-12-18 and replaced at the owner's request.)
 - No sample data anywhere (CLAUDE.md hard rule 2). Arabic and English, RTL checked.
 
 ## Not in this change

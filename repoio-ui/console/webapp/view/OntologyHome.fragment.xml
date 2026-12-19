@@ -1,8 +1,9 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
-	<!-- Ontology home ("Overview", openspec/changes/ontology-workspaces): Repo.io as one network — the ontology, the
-	     domains around it, their repositories and the source systems feeding them — a card on hover and the picked
-	     node's details in a drawer under it. Real figures only (util/live, the ontology); controller/OntologyHome.js. -->
-	<VBox id="ontoHome" class="repoioOntoHome" renderType="Bare" visible="{= ${view>/onto/mode} === 'domains' }">
+	<!-- The ontology page, one interactive screen (openspec/changes/ontology-workspaces): the ontology, the domains
+	     around it, their repositories and the source systems feeding them; open a repository for its golden records and a
+	     record for its source records. A card on hover, the opened node in a drawer, the path in a breadcrumb. Real
+	     data only (util/live); controller/OntologyHome.js. -->
+	<VBox id="ontoHome" class="repoioOntoHome" renderType="Bare">
 		<HBox class="repoioOntoHomeBar" alignItems="Center" renderType="Bare">
 			<core:Icon src="sap-icon://overview-chart" class="repoioOntoHomeBarIcon"/>
 			<Title text="{= ${view>/onto/name} || ${i18n>onto.home.core} }" level="H1" titleStyle="H4" wrapping="false"/>
@@ -26,17 +27,13 @@
 						<Text text="{= ${view>/onto/prefix} || '—' }" class="repoioOntoHomeMono"/>
 						<Label text="{i18n>onto.version}" class="sapUiSmallMarginTop"/>
 						<Text text="{view>/onto/home/core/sub}"/>
-						<HBox class="sapUiSmallMarginTop" renderType="Bare">
-							<Button text="{i18n>onto.validate}" icon="sap-icon://validate" press=".onValidate" class="sapUiTinyMarginEnd"/>
-							<Button text="{i18n>onto.sparql}" icon="sap-icon://search" press=".onSparql"/>
-						</HBox>
 					</VBox>
 				</ResponsivePopover>
 			</dependents>
 		</HBox>
 
 		<VBox class="repoioRiverWrap" renderType="Bare">
-			<rc:DomainNetwork id="river" river="{view>/onto/home/river}" selected="{view>/onto/home/sel}" query="{view>/onto/home/query}"
+			<rc:DomainNetwork id="river" river="{view>/onto/home/river}" selected="{view>/onto/home/sel}" query="{view>/onto/home/query}" focus="{view>/onto/home/focus}"
 				kinds="{view>/onto/home/kinds}" select=".onHomeSelect" ariaLabel="{i18n>onto.home.aria}"/>
 			<!-- the legend and the zoom, bottom start -->
 			<VBox class="repoioNetLegend" renderType="Bare">
@@ -57,18 +54,12 @@
 				<Button icon="sap-icon://zoom-out" type="Transparent" tooltip="{i18n>onto.zoomOut}" press=".onHomeZoomOut"/>
 				<Button icon="sap-icon://full-screen" type="Transparent" tooltip="{i18n>onto.fit}" press=".onHomeFit"/>
 			</VBox>
-			<!-- the views, bottom centre -->
+			<!-- where we are: the ontology › domain › repository › record › source record -->
 			<HBox class="repoioOntoHomeDock" renderType="Bare" alignItems="Center">
-				<SegmentedButton selectedKey="{path: 'view>/onto/mode', mode: 'OneWay'}" selectionChange=".onMode">
-					<items>
-						<SegmentedButtonItem key="domains" text="{i18n>onto.mode.domains}" icon="sap-icon://overview-chart"/>
-						<SegmentedButtonItem key="schema" text="{i18n>onto.mode.graph}" icon="sap-icon://tree"/>
-						<SegmentedButtonItem key="records" text="{i18n>onto.mode.records}" icon="sap-icon://customer-and-contacts"/>
-					</items>
-				</SegmentedButton>
-				<HBox renderType="Bare" class="repoioOntoDockSep"/>
-				<Button icon="sap-icon://add" type="Transparent" tooltip="{i18n>onto.newConcept}" enabled="{view>/onto/editable}" press=".onNewConcept"/>
-				<Button icon="sap-icon://download" type="Transparent" tooltip="{i18n>onto.export}" press=".onExport"/>
+				<Breadcrumbs links="{view>/onto/home/path}" currentLocationText="{view>/onto/home/here}" separatorStyle="GreaterThan">
+					<Link text="{view>text}" press=".onHomeCrumb"/>
+				</Breadcrumbs>
+				<BusyIndicator size="1rem" visible="{view>/onto/home/busy}" class="sapUiTinyMarginBegin"/>
 			</HBox>
 		</VBox>
 

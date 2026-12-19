@@ -6,6 +6,7 @@
 		"goldenRecords",
 		"goldenRecord",
 		"goldenLineage",
+		"ontology",
 		"openRequests",
 		"request",
 		"users",
@@ -30,10 +31,6 @@
 			"nav": "connections",
 			"milestone": "M9",
 			"text": "p.pending.connections"
-		},
-		"ontology": {
-			"nav": "ontologyExplorer",
-			"milestone": "ontology"
 		},
 		"workflows": {
 			"nav": "workflowsList",
