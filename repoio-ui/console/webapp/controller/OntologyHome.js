@@ -1,6 +1,6 @@
-/* Ontology: the one screen (openspec/changes/ontology-workspaces) — Repo.io as a tree that opens sideways: the
-   ontology, its domains, the opened domain's repositories, the opened repository's golden records (one page from the
-   server, rule 17), the opened record's source records. A card on hover; the side panel shows what was opened. Every
+/* Ontology: the one screen (openspec/changes/ontology-workspaces) — one level at a time as bubbles: the domains; a
+   domain opened, its repositories; a repository opened, its golden records (one page from the server, rule 17); a
+   record opened, its source records. A path at the bottom walks back; the side panel shows what was opened. Every
    figure is the platform's own (util/live: sources, repositories, golden records; the ontology's concepts and
    relationship types). Mixed into Ontology.controller.js (CLAUDE.md rule 18), so `this` is the page's controller. */
 sap.ui.define(["repoio/console/util/live"], function (Live) {
@@ -59,7 +59,7 @@ sap.ui.define(["repoio/console/util/live"], function (Live) {
 			});
 			this._home = { sources: sources, repos: repos, domains: doms, records: [], sourceRecords: [] };
 			m.setProperty("/onto/home", {
-				query: "", sel: "", open: {}, detail: null, core: core, busy: false, tab: "details",
+				query: "", sel: "", open: {}, detail: null, core: core, busy: false, tab: "details", path: [], here: this.text("onto.home.hDomains"), up: "",
 				kpi: {
 					golden: compact.format(total), goldenFull: whole.format(total), live: doms.filter(function (d) { return d.live; }).length, all: doms.length,
 					repos: repos.length, reposLbl: this.text("onto.home.kRepos", [sources.length]),
@@ -144,7 +144,24 @@ sap.ui.define(["repoio/console/util/live"], function (Live) {
 			m.setProperty("/onto/home/detail", this._homeDetail(id));
 			m.setProperty("/onto/home/tab", "details");
 		},
-		_homeOpen: function (open) { this.viewModel().setProperty("/onto/home/open", open); },
+		_homeOpen: function (open) { this.viewModel().setProperty("/onto/home/open", open); this._homePath(open); },
+		/* the path at the bottom: Domains › domain › repository › record; each step opens that level again */
+		_homePath: function (open) {
+			var H = this._home, T = this.text.bind(this), path = [{ id: "c:core", text: T("onto.home.hDomains") }],
+				name = function (list, k) { var x = list.filter(function (y) { return y.key === k; })[0]; return x ? x.name : k; };
+			if (open.d) { path.push({ id: "d:" + open.d, text: name(H.domains, open.d) }); }
+			if (open.r) { path.push({ id: "r:" + open.r, text: name(H.repos, open.r) }); }
+			if (open.g) { path.push({ id: "g:" + open.g, text: name(H.records, open.g) }); }
+			var here = path.pop();
+			this.viewModel().setProperty("/onto/home/path", path);
+			this.viewModel().setProperty("/onto/home/here", here.text);
+			this.viewModel().setProperty("/onto/home/up", path.length ? path[path.length - 1].id : "");
+		},
+		onHomeCrumb: function (e) { this.onHomeSelect(e.getSource().getBindingContext("view").getProperty("id")); },
+		onHomeUp: function () { this.onHomeSelect(this.viewModel().getProperty("/onto/home/up") || ""); },
+		onHomeZoomIn: function () { this.byId("river").zoom(1.2); },
+		onHomeZoomOut: function () { this.byId("river").zoom(1 / 1.2); },
+		onHomeFit: function () { this.byId("river").fit(); },
 		onHomeClear: function () { this.onHomeSelect(""); },
 		onHomeItem: function (e) { this.onHomeSelect(e.getSource().getBindingContext("view").getProperty("id")); },
 		/* drop what is open below a repository or a record (one opened repository and record at a time) */

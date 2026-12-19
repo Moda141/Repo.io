@@ -19,22 +19,22 @@ capabilities in their turn"), then for a simpler shape than one tab per capabili
 - **One interactive screen (2026-12-19/20, the owner's requests: "one screen — Customers takes me to its
   repositories, a repository to its customers, and so on, interactive"; then "no panel at the bottom, an orderly view,
   and the side panel as before"):** the page is a tree and a side panel; the earlier concept explorer (tree,
-  graph, records mode, details panel, time slider, concept panel) is removed. **A tree that opens sideways** (then
-  "is there a better view for the features we added?" — the owner picked this, like Power BI's decomposition tree):
-  one column per step — the ontology, its domains, the opened domain's repositories, the opened repository's golden
-  records (one page of 12 from `GET /goldenRecords/{domain}`, rule 17, and "+N more · open the list" to the golden
-  records page), the opened record's source records (from its `sourceKeys`, no extra read). Only the opened branch
-  carries on, its links drawn strong; a bar under each domain and repository is its golden records, under a record
-  its quality; no published model → dashed; the newest column scrolls into view; mirrored in RTL. Hovering a node
-  shows its card. **The side panel**
+  graph, records mode, details panel, time slider, concept panel) is removed. **One level at a time as floating bubbles** (then "the same perspective as the Databricks reference, apart from
+  the side panel"): the domains as bubbles, the largest in the middle and the rest placed outward where they fit;
+  opening a domain shows its repositories, opening a repository its golden records (one page of 12 from
+  `GET /goldenRecords/{domain}`, rule 17, and a "+N more · open the list" bubble to the golden records page), opening a
+  record its source records (from its `sourceKeys`, no extra read). A bubble's size is its golden records (a record's,
+  its quality); no published model → dotted. The new level grows in; a minimap shows it; zoom and pan; a dock at the
+  bottom goes up one level and shows the path back (Domains › domain › repository › record). Hovering a bubble shows
+  its card. **The side panel**
   (Details · Review queue · Admin): with nothing opened, four figures (golden records; domains with a published
   model; repositories and the source systems feeding them; the ontology's concepts and relationship types) and the
   domains ranked by golden records; with a node opened, what it is, its figures, its action ("Open golden records",
   "Open golden record") and what it connects to, each a link to open it. Every figure is the platform's own; nothing
   the platform does not have. The concepts and their definitions, rules, inferences and impact come back on this same
-  screen with the ontology track. `control/DomainTree.js` (plain SVG), `view/OntologyHome.fragment.xml`,
+  screen with the ontology track. `control/DomainBubbles.js` (plain SVG), `view/OntologyHome.fragment.xml`,
   `controller/OntologyHome.js`; `Ontology.controller.js` only starts it. (A "data river", a force-laid network with a
-  figures strip, a bottom drawer and a ring layout were tried on 2026-12-18/20 and replaced at the owner's request.)
+  figures strip, a bottom drawer, a ring layout and a sideways tree were tried on 2026-12-18/20 and replaced at the owner's request.)
 - No sample data anywhere (CLAUDE.md hard rule 2). Arabic and English, RTL checked.
 
 ## Not in this change
