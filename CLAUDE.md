@@ -9,7 +9,9 @@ The architecture source of truth is `ARCHITECTURE.md` (the Repo.io
 architecture document, originally installed from this kit's
 `README_repoio_openui5.md`). There is no root `README.md`: the owner removed
 it on 2026-12-19 so the public repository page shows nothing about the
-project. Do not add one back unless the owner asks.
+project; the docs-site workflow is disabled for the same reason. Both come
+back when the owner asks: the README from git (`git show 1674037^:README.md`),
+the docs site by enabling the `docs` workflow and publishing GitHub Pages.
 If anything in this file conflicts with ARCHITECTURE.md, ARCHITECTURE.md wins — and you
 must report the conflict so this file can be corrected.
 
