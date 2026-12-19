@@ -150,10 +150,10 @@ async function run(lang) {
   }
   ok(`${PENDING.length} pages without a backend yet keep their layout and name their milestone`);
 
-  // the ontology page is one screen: the network of domains, repositories and sources from the platform's own data
+  // the ontology page is one screen: the tree of domains, repositories and records from the platform's own data
   await go("ontology");
-  await page.locator(".repoioNetNode-d >> visible=true").first().waitFor({ timeout: 30000 }).catch(() => fail("ontology: no domain in the network"));
-  ok("ontology opens on the network of domains");
+  await page.locator(".repoioTreeNode-d >> visible=true").first().waitFor({ timeout: 30000 }).catch(() => fail("ontology: no domain in the tree"));
+  ok("ontology opens on the tree of domains");
   await shot("placeholder");
   await browser.close();
 }
