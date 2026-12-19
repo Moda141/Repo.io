@@ -7,9 +7,9 @@ is short on purpose so that you can.
 
 The architecture source of truth is `ARCHITECTURE.md` (the Repo.io
 architecture document, originally installed from this kit's
-`README_repoio_openui5.md`). The root `README.md` is the project's front
-page on GitHub: a product overview only (no plan, status or milestones),
-with links to the docs site at `docs/site/`.
+`README_repoio_openui5.md`). There is no root `README.md`: the owner removed
+it on 2026-12-19 so the public repository page shows nothing about the
+project. Do not add one back unless the owner asks.
 If anything in this file conflicts with ARCHITECTURE.md, ARCHITECTURE.md wins — and you
 must report the conflict so this file can be corrected.
 
@@ -20,8 +20,8 @@ must report the conflict so this file can be corrected.
 Run through this before writing any code:
 
 1. Read this file fully.
-2. Identify the **current milestone**: check the milestone table in the root
-   README and recent git history. If still ambiguous, ask the user — do not
+2. Identify the **current milestone**: check the milestone table in
+   ARCHITECTURE.md, `docs/milestone-plan.md` and recent git history. If still ambiguous, ask the user — do not
    guess.
 3. Read the acceptance criteria for that milestone in `docs/milestone-plan.md`.
 4. Read the skill file(s) listed for it in the routing table (§5) under
