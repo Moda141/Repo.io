@@ -152,7 +152,7 @@ async function run(lang) {
 
   // the ontology page is one screen: the domains, then repositories, records and source records, from the platform's own data
   await go("ontology");
-  await page.locator(".repoioBubNode-d >> visible=true").first().waitFor({ timeout: 30000 }).catch(() => fail("ontology: no domain shown"));
+  await page.locator(".repoioNetNode-d >> visible=true").first().waitFor({ timeout: 30000 }).catch(() => fail("ontology: no domain shown"));
   ok("ontology opens on the domains");
   await shot("placeholder");
   await browser.close();
