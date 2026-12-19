@@ -739,7 +739,13 @@ base above; each gets its own `openspec/changes/` spec before code; suggested fi
 8. [ ] **Unusual networks:** one phone on many customers, tight rings of linked records; suggestions to stewards only
        (ADR-0013: optimisation suggests, people decide), in Match detection.
 
-Where they show (2026-12-18, openspec/changes/ontology-workspaces): one Ontology Explorer page — the map (1) and the
-concept's panel holding its definition (7), rules (4), inferences (5) and what uses it (6).
+Where they show (owner, 2026-12-20, on the one-screen network, openspec/changes/ontology-workspaces):
+- (1) the knowledge map: relationship lines between golden records on the same network; its **time slider** in the
+  dock at the bottom, beside the path.
+- (7) definition: the side panel's first section when a domain or concept is opened.
+- (4) business rules: a "Rules" section in the side panel, and a small red mark on a node with violations.
+- (5) inferences with "why": a "What follows from it" section in the side panel.
+- (6) impact: a "What uses it" section in the side panel.
+- (8) unusual networks: in Match detection, not on this screen. (2) asking in Arabic: in the MCP server.
 
 **Exit gate:** V1 scope delivered with the benchmark results recorded.

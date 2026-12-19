@@ -32,8 +32,10 @@ capabilities in their turn"), then for a simpler shape than one tab per capabili
   model; repositories and the source systems feeding them; the ontology's concepts and relationship types) and the
   domains ranked by golden records; with a node opened, what it is, its figures, its action ("Open golden records",
   "Open golden record") and what it connects to, each a link to open it. Every figure is the platform's own; nothing
-  the platform does not have. The concepts and their definitions, rules, inferences and impact come back on this same
-  screen with the ontology track. `control/DomainNetwork.js` (plain SVG), `view/OntologyHome.fragment.xml`,
+  the platform does not have. With the ontology track, on this same screen (owner, 2026-12-20):
+  relationship lines between records and a time slider in the bottom dock (1); in the side panel, the definition
+  first (7), then "Rules" with a red mark on nodes with violations (4), "What follows from it" (5) and "What uses it"
+  (6). Unusual networks (8) stay in Match detection; asking in Arabic (2) in the MCP server. `control/DomainNetwork.js` (plain SVG), `view/OntologyHome.fragment.xml`,
   `controller/OntologyHome.js`; `Ontology.controller.js` only starts it. (A "data river", a force-laid network with a
   figures strip, a bottom drawer, a ring layout, a sideways tree and one-level bubbles were tried on 2026-12-18/20 and replaced at the owner's request.)
 - No sample data anywhere (CLAUDE.md hard rule 2). Arabic and English, RTL checked.
