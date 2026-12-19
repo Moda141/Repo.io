@@ -1,7 +1,6 @@
-/* Ontology: the one screen (openspec/changes/ontology-workspaces) — Repo.io as one network you walk through: the
-   ontology, the domains around it, their repositories and the source systems feeding them; opening a repository
-   brings its golden records (one page from the server, rule 17), opening a record brings its source records. A card
-   on hover, the opened node in a drawer, the path in a breadcrumb. Every
+/* Ontology: the one screen (openspec/changes/ontology-workspaces) — Repo.io as a tree that opens sideways: the
+   ontology, its domains, the opened domain's repositories, the opened repository's golden records (one page from the
+   server, rule 17), the opened record's source records. A card on hover; the side panel shows what was opened. Every
    figure is the platform's own (util/live: sources, repositories, golden records; the ontology's concepts and
    relationship types). Mixed into Ontology.controller.js (CLAUDE.md rule 18), so `this` is the page's controller. */
 sap.ui.define(["repoio/console/util/live"], function (Live) {
@@ -60,8 +59,7 @@ sap.ui.define(["repoio/console/util/live"], function (Live) {
 			});
 			this._home = { sources: sources, repos: repos, domains: doms, records: [], sourceRecords: [] };
 			m.setProperty("/onto/home", {
-				query: "", sel: "", focus: "", detail: null, core: core, path: [], busy: false, tab: "details",
-				rings: { d: this.text("onto.home.hDomains"), r: this.text("onto.home.hRepos"), g: this.text("onto.home.fGolden"), s: this.text("onto.home.hSources") },
+				query: "", sel: "", open: {}, detail: null, core: core, busy: false, tab: "details",
 				kpi: {
 					golden: compact.format(total), goldenFull: whole.format(total), live: doms.filter(function (d) { return d.live; }).length, all: doms.length,
 					repos: repos.length, reposLbl: this.text("onto.home.kRepos", [sources.length]),
@@ -72,8 +70,8 @@ sap.ui.define(["repoio/console/util/live"], function (Live) {
 						sub: that.text("onto.home.sub", [d.repoIds.length, srcOf(d.key)]) };
 				}),
 				kinds: { s: this.text("onto.home.hSource"), r: this.text("onto.home.hRepo"), d: this.text("onto.home.hDomain"), c: this.text("onto.home.core"),
-					g: this.text("onto.home.hRecord"), x: this.text("onto.home.hSourceRecord") },
-				legend: doms.map(function (d) { return { name: d.name, color: d.color }; }),
+					g: this.text("onto.home.hRecord"), x: this.text("onto.home.hSourceRecord"),
+					dCol: this.text("onto.home.hDomains"), rCol: this.text("onto.home.hRepos"), gCol: this.text("onto.home.fGolden"), xCol: this.text("onto.home.hSourceRecords") },
 				river: { sources: sources, repos: repos, domains: doms, core: core, records: [], sourceRecords: [] },
 				queue: o.versions.filter(function (v) { return v.state === "review"; }).map(function (v) {
 					return { title: that.text("onto.home.queueVersion", [v.key]), by: v.by || "", date: v.date || "" };
@@ -126,37 +124,40 @@ sap.ui.define(["repoio/console/util/live"], function (Live) {
 				listTitle: T("onto.home.hRepos"), items: fed.map(function (x) { return { id: "r:" + x.key, title: x.name, info: dom(x.domain).name, icon: "sap-icon://database" }; }) };
 		},
 
-		/* the walk: a node opened is picked, the camera goes to it, its children come in (a repository's golden records,
-		   a record's source records), and the path shows how we got there */
+		/* the walk: opening a node opens its column (a domain's repositories, a repository's golden records, a record's
+		   source records); the side panel shows what was opened */
 		onHomeSelect: function (e) {
-			var id = typeof e === "string" ? e : e.getParameter("key"), m = this.viewModel(), kind = id ? id.charAt(0) : "";
-			if (!id) { m.setProperty("/onto/home/sel", ""); m.setProperty("/onto/home/detail", null); this._homePath(""); return; }
-			if (kind === "r" && this._openRepo !== id.slice(2)) { this._homeRecords(id.slice(2)); }
-			if (kind === "g" && this._openRecord !== id.slice(2)) { this._homeSourceRecords(id.slice(2)); }
-			if (kind === "d" || kind === "s") { this._homeTrim(null, null); }
+			var id = typeof e === "string" ? e : e.getParameter("key"), m = this.viewModel(), H = this._home, kind = id ? id.charAt(0) : "", key = id ? id.slice(2) : "",
+				open = Object.assign({}, m.getProperty("/onto/home/open") || {});
+			if (!id || kind === "c") { this._homeTrim(null, null); this._homeOpen({}); m.setProperty("/onto/home/sel", ""); m.setProperty("/onto/home/detail", null); return; }
+			if (kind === "m") { if (open.r) { this.router().navTo("goldenRecords", { repo: open.r }); } return; }
+			if (kind === "d") { if (open.d !== key) { this._homeTrim(null, null); } open = { d: key }; }
+			if (kind === "s") { this._homeTrim(null, null); open = {}; }
+			if (kind === "r") {
+				var r = H.repos.filter(function (x) { return x.key === key; })[0];
+				open = { d: r && r.domain, r: key };
+				if (this._openRepo !== key) { this._homeRecords(key); } else { this._homeTrim(key, null); }
+			}
+			if (kind === "g") { open.g = key; if (this._openRecord !== key) { this._homeSourceRecords(key); } }
+			this._homeOpen(open);
 			m.setProperty("/onto/home/sel", id);
-			m.setProperty("/onto/home/focus", id);
 			m.setProperty("/onto/home/detail", this._homeDetail(id));
 			m.setProperty("/onto/home/tab", "details");
-			this._homePath(id);
 		},
+		_homeOpen: function (open) { this.viewModel().setProperty("/onto/home/open", open); },
 		onHomeClear: function () { this.onHomeSelect(""); },
 		onHomeItem: function (e) { this.onHomeSelect(e.getSource().getBindingContext("view").getProperty("id")); },
-		onHomeCrumb: function (e) {
-			var id = e.getSource().getBindingContext("view").getProperty("id");
-			if (id === "c:core") { this._homeTrim(null, null); this.onHomeSelect(""); this.viewModel().setProperty("/onto/home/focus", "c:core"); this.byId("river").fit(); return; }
-			this.onHomeSelect(id);
-		},
 		/* drop what is open below a repository or a record (one opened repository and record at a time) */
 		_homeTrim: function (repo, record) {
 			var H = this._home;
-			if (!repo) { H.records = []; this._openRepo = null; }
+			if (!repo) { H.records = []; H.recordsTotal = 0; this._openRepo = null; }
 			if (!record) { H.sourceRecords = []; this._openRecord = null; }
 			this._homeRiver();
 		},
 		_homeRiver: function () {
-			var m = this.viewModel(), r = m.getProperty("/onto/home/river"), H = this._home;
-			m.setProperty("/onto/home/river", Object.assign({}, r, { records: H.records.slice(), sourceRecords: H.sourceRecords.slice() }));
+			var m = this.viewModel(), r = m.getProperty("/onto/home/river"), H = this._home, more = (H.recordsTotal || 0) - H.records.length;
+			m.setProperty("/onto/home/river", Object.assign({}, r, { records: H.records.slice(), sourceRecords: H.sourceRecords.slice(),
+				more: { count: more, text: this.text("onto.home.more", [whole.format(Math.max(more, 0))]) } }));
 		},
 		/* one page of the repository's golden records from the server (rule 17: never the whole table) */
 		_homeRecords: function (repo) {
@@ -184,40 +185,17 @@ sap.ui.define(["repoio/console/util/live"], function (Live) {
 		},
 		/* a record's source records: already in its row (sourceKeys), no extra read */
 		_homeSourceRecords: function (id) {
-			var H = this._home, g = H.records.filter(function (x) { return x.key === id; })[0];
+			var T = this.text.bind(this), H = this._home, g = H.records.filter(function (x) { return x.key === id; })[0];
 			if (!g) { return; }
 			this._openRecord = id;
 			H.sourceRecords = g.sourceKeys.map(function (k) {
 				var i = k.indexOf(":"), src = i > 0 ? k.slice(0, i) : k, sid = i > 0 ? k.slice(i + 1) : k;
-				return { key: k, name: sid, record: id, source: src, icon: SOURCE_ICON[src] || "sap-icon://database",
-					card: [{ label: "ID", value: sid }] };
+				var sys = (H.sources.filter(function (x) { return x.key === src; })[0] || {}).name || src;
+				return { key: k, name: sid, record: id, source: src, system: sys, icon: SOURCE_ICON[src] || "sap-icon://database",
+					card: [{ label: "ID", value: sid }, { label: T("onto.home.hSource"), value: sys }] };
 			});
 			this._homeRiver();
 		},
-		/* the breadcrumb: the ontology › domain › repository › record › source record */
-		_homePath: function (id) {
-			var H = this._home, T = this.text.bind(this), path = [{ id: "c:core", text: T("onto.home.core") }];
-			var name = function (list, k) { var x = list.filter(function (y) { return y.key === k; })[0]; return x ? x.name : k; };
-			var kind = id.charAt(0), key = id.slice(2), rec = null, repo = null, dom = null;
-			if (kind === "x") { var x = H.sourceRecords.filter(function (y) { return y.key === key; })[0]; rec = x && x.record; }
-			if (kind === "g") { rec = key; }
-			if (rec) { var g = H.records.filter(function (y) { return y.key === rec; })[0]; repo = g && g.repo; }
-			if (kind === "r") { repo = key; }
-			if (repo) { var r = H.repos.filter(function (y) { return y.key === repo; })[0]; dom = r && r.domain; }
-			if (kind === "d") { dom = key; }
-			if (dom) { path.push({ id: "d:" + dom, text: name(H.domains, dom) }); }
-			if (repo) { path.push({ id: "r:" + repo, text: name(H.repos, repo) }); }
-			if (rec) { path.push({ id: "g:" + rec, text: name(H.records, rec) }); }
-			if (kind === "s") { path.push({ id: id, text: name(H.sources, key) }); }
-			if (kind === "x") { path.push({ id: id, text: key.slice(key.indexOf(":") + 1) }); }
-			// the node open now is the breadcrumb's current place, the rest are links back
-			var last = id ? path.pop() : null;
-			this.viewModel().setProperty("/onto/home/path", path);
-			this.viewModel().setProperty("/onto/home/here", last ? last.text : "");
-		},
-		onHomeZoomIn: function () { this.byId("river").zoom(1.2); },
-		onHomeZoomOut: function () { this.byId("river").zoom(1 / 1.2); },
-		onHomeFit: function () { this.byId("river").fit(); },
 		onHomeFilter: function (e) { this.viewModel().setProperty("/onto/home/query", e.getParameter("newValue") || ""); },
 		// a repository → its golden records list; a record → its page
 		onHomeAction: function () {

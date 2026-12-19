@@ -2406,29 +2406,6 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioOntoHomeBarIcon { font-size: 1.375rem; color: var(--sapBrandColor); }
 .repoioOntoHomeBarEnd { margin-inline-start: auto; display: flex; gap: 0.25rem; }
 .repoioRiverWrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.repoioNet { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; cursor: grab;
-	background-image: radial-gradient(color-mix(in srgb, var(--sapContent_LabelColor, #556b82) 25%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
-.repoioNet.repoioNetPan { cursor: grabbing; }
-.repoioNetStage, .repoioNetSvg { position: absolute; inset: 0; display: block; }
-.repoioNetSvg text { font-family: var(--sapFontFamily); text-anchor: middle; pointer-events: none; }
-.repoioNetEdge { stroke: #b9c3cd; stroke-width: 1.25; transition: opacity 0.2s; }
-.repoioNetSpoke { stroke-width: 2; stroke-opacity: 0.45; stroke-dasharray: 5 5; animation: repoioNetFlow 1.6s linear infinite; }
-@keyframes repoioNetFlow { to { stroke-dashoffset: 20; } }
-@media (prefers-reduced-motion: reduce) { .repoioNetSpoke { animation: none; } }
-.repoioNetNode { cursor: pointer; outline: none; transition: opacity 0.2s; }
-.repoioNetDot { fill: var(--nc); stroke: #fff; stroke-width: 2; }
-.repoioNetNode-r .repoioNetDot { fill: color-mix(in srgb, var(--nc) 55%, #fff); }
-.repoioNetNode-s .repoioNetDot { fill: color-mix(in srgb, var(--nc) 45%, #fff); }
-.repoioNetDraft .repoioNetDot { fill: #fff; stroke: var(--nc); stroke-dasharray: 3 3; }
-.repoioNetRing { fill: none; stroke: var(--nc); stroke-width: 2; opacity: 0; transition: opacity 0.15s; }
-.repoioNetOn .repoioNetRing, .repoioNetNode:focus-visible .repoioNetRing { opacity: 0.9; }
-.repoioNetHalo { fill: color-mix(in srgb, var(--nc) 12%, transparent); }
-.repoioNetGlyph { fill: #fff; font-size: 16px; }
-.repoioNetDraft .repoioNetGlyph { fill: var(--nc); }
-.repoioNetNode-c .repoioNetGlyph { font-size: 22px; }
-.repoioNetLabel { fill: var(--sapTextColor, #1d2d3e); font-size: 11.5px; paint-order: stroke; stroke: var(--sapBackgroundColor, #f5f6f7); stroke-width: 3px; }
-.repoioNetNode-d .repoioNetLabel, .repoioNetNode-c .repoioNetLabel { font-size: 13px; font-weight: 700; }
-.repoioNetDim { opacity: 0.15; }
 .repoioNetCard { display: none; position: absolute; z-index: 2; width: 17rem; pointer-events: none; background: var(--sapGroup_ContentBackground, #fff);
 	border: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); border-radius: 0.75rem; box-shadow: var(--sapContent_Shadow2); padding: 0.875rem 1rem; }
 .repoioNetCardHead { display: flex; gap: 0.75rem; align-items: center; padding-bottom: 0.625rem; }
@@ -2440,32 +2417,14 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioNetCardRows div { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.8125rem; }
 .repoioNetCardRows span { font-family: var(--sapFontFamilyMono, monospace); text-transform: uppercase; letter-spacing: 0.04em; color: var(--sapContent_LabelColor); }
 .repoioNetCardRows b { font-weight: 600; color: var(--sapTextColor); }
-.repoioNetLegend { position: absolute; bottom: 1rem; inset-inline-start: 4.25rem; display: flex; flex-direction: column; gap: 0.375rem; padding: 0.75rem 1rem;
-	background: var(--sapGroup_ContentBackground, #fff); border-radius: 0.75rem; box-shadow: var(--sapContent_Shadow1); }
-.repoioNetLegRow { display: flex; gap: 0.5rem; }
-.repoioNetLegNote.sapMText { font-size: 0.75rem; color: var(--sapContent_LabelColor); margin-top: 0.125rem; }
-.repoioOntoHomeZoom { position: absolute; bottom: 1rem; inset-inline-start: 1rem; background: var(--sapGroup_ContentBackground, #fff);
-	border-radius: 0.75rem; box-shadow: var(--sapContent_Shadow1); padding: 0.25rem; }
-.repoioOntoHomeDock { position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%); display: flex; gap: 0.25rem;
-	background: var(--sapGroup_ContentBackground, #fff); border-radius: 0.75rem; box-shadow: var(--sapContent_Shadow1); padding: 0.375rem 0.5rem; }
 .repoioOntoHomeSub { margin: 0.875rem 0 0.375rem; display: block; }
 .repoioOntoHomeMono.sapMText { font-family: var(--sapFontFamilyMono, monospace); direction: ltr; unicode-bidi: isolate; }
 /* Arabic letters join: no mono font or letter spacing in RTL */
 html[dir="rtl"] .repoioNetCardKind, html[dir="rtl"] .repoioNetCardRows span { font-family: var(--sapFontFamily); letter-spacing: 0; }
-/* the ontology walk: the camera glides to an opened node; a source record's dotted link to its system */
-.repoioNetWorld { transform-origin: 0 0; }
-.repoioNetAnim .repoioNetWorld { transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) { .repoioNetAnim .repoioNetWorld { transition: none; } }
-.repoioNetGhost { stroke-dasharray: 2 4; stroke-opacity: 0.6; }
-.repoioNetNode-g .repoioNetDot { fill: var(--nc); }
-.repoioNetNode-g .repoioNetLabel, .repoioNetNode-x .repoioNetLabel { font-size: 10.5px; }
-.repoioNetNode-x .repoioNetDot { fill: #fff; stroke: var(--nc); stroke-width: 1.5; }
 /* the ontology page: the network beside its side panel */
 .repoioOntoHomeBody { flex: 1 1 auto; display: flex; min-height: 0; }
 .repoioOntoHomeBody > .repoioRiverWrap { flex: 1 1 auto; min-width: 0; }
-.repoioNetRingGuide { fill: none; stroke: color-mix(in srgb, var(--sapContent_LabelColor, #556b82) 22%, transparent); stroke-width: 1; stroke-dasharray: 3 5; }
-.repoioNetRingName { fill: var(--sapContent_LabelColor, #556b82); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-html[dir="rtl"] .repoioNetRingName { letter-spacing: 0; }
 .repoioOntoHomePanel { flex: 0 0 24rem; display: flex; flex-direction: column; min-height: 0; overflow: auto; padding: 0.25rem 1.25rem 1rem;
 	background: var(--sapGroup_ContentBackground, #fff); border-inline-start: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); }
 .repoioOntoHomeTabs .sapMITH { padding-inline: 0; }
@@ -2486,3 +2445,34 @@ html[dir="rtl"] .repoioNetRingName { letter-spacing: 0; }
 .repoioOntoHomeFact { padding: 0.5rem 0; border-bottom: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); }
 .repoioOntoHomeFactVal .sapMObjStatusText { font-weight: 600; }
 .repoioOntoHomeList .sapMLIB { padding-inline: 0; }
+/* the ontology tree (control/DomainTree.js) */
+.repoioTree { flex: 1 1 auto; min-height: 0; position: relative; overflow: auto;
+	background-image: radial-gradient(color-mix(in srgb, var(--sapContent_LabelColor, #556b82) 25%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
+.repoioTreeStage, .repoioTreeSvg { display: block; }
+.repoioTreeSvg text { font-family: var(--sapFontFamily); pointer-events: none; }
+.repoioTreeColName { fill: var(--sapContent_LabelColor, #556b82); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+html[dir="rtl"] .repoioTreeColName { letter-spacing: 0; }
+.repoioTreeLink { fill: none; stroke: #c3ccd5; stroke-width: 1.25; transition: stroke 0.15s; }
+.repoioTreeLinkOn { stroke: var(--sapBrandColor, #5d36ff); stroke-width: 2; }
+.repoioTreeNode { cursor: pointer; outline: none; transition: opacity 0.2s; }
+.repoioTreeBox { fill: var(--sapGroup_ContentBackground, #fff); stroke: var(--sapGroup_ContentBorderColor, #d9d9d9); stroke-width: 1; filter: drop-shadow(0 1px 2px rgba(34, 54, 73, 0.08)); }
+.repoioTreeNode:hover .repoioTreeBox, .repoioTreeNode:focus-visible .repoioTreeBox { stroke: var(--nc); }
+.repoioTreeOpen .repoioTreeBox { fill: color-mix(in srgb, var(--nc) 8%, #fff); stroke: var(--nc); stroke-width: 1.5; }
+.repoioTreeSel .repoioTreeBox { stroke: var(--nc); stroke-width: 2.5; }
+.repoioTreeDraft .repoioTreeBox { stroke-dasharray: 4 3; }
+.repoioTreeEdge { fill: var(--nc); }
+.repoioTreeIcon { fill: var(--nc); font-size: 17px; }
+.repoioTreeName { fill: var(--sapTextColor, #1d2d3e); font-size: 13px; font-weight: 600; }
+.repoioTreeSub { fill: var(--sapContent_LabelColor, #556b82); font-size: 11.5px; }
+.repoioTreeBarBg { fill: color-mix(in srgb, var(--nc) 14%, #fff); }
+.repoioTreeBar { fill: var(--nc); }
+.repoioTreeChev { fill: var(--sapContent_LabelColor, #556b82); font-size: 15px; font-weight: 600; }
+.repoioTreeNode-c .repoioTreeBox { fill: var(--sapBrandColor, #5d36ff); stroke: none; }
+.repoioTreeNode-c .repoioTreeName, .repoioTreeNode-c .repoioTreeIcon, .repoioTreeNode-c .repoioTreeChev { fill: #fff; }
+.repoioTreeNode-c .repoioTreeSub { fill: rgba(255, 255, 255, 0.8); }
+.repoioTreeNode-c .repoioTreeEdge { fill: transparent; }
+.repoioTreeNode-m .repoioTreeBox { fill: transparent; stroke-dasharray: 4 3; }
+.repoioTreeNode-m .repoioTreeName { fill: var(--sapLinkColor, #5d36ff); font-weight: 500; }
+.repoioTreeDim { opacity: 0.25; }
+.repoioTreeBusy { position: absolute; top: 0.75rem; inset-inline-end: 1rem; }
+.repoioRiverWrap { position: relative; }
