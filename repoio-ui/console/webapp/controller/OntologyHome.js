@@ -1,6 +1,7 @@
-/* Ontology: the one screen (openspec/changes/ontology-workspaces) — one level at a time as bubbles: the domains; a
-   domain opened, its repositories; a repository opened, its golden records (one page from the server, rule 17); a
-   record opened, its source records. A path at the bottom walks back; the side panel shows what was opened. Every
+/* Ontology: the one screen (openspec/changes/ontology-workspaces) — one network, each domain a cluster in its colour:
+   its repositories and the sources feeding them; a repository opened brings its golden records (one page from the
+   server, rule 17), a record opened its source records. A path at the bottom walks back; the side panel shows what
+   was opened. Every
    figure is the platform's own (util/live: sources, repositories, golden records; the ontology's concepts and
    relationship types). Mixed into Ontology.controller.js (CLAUDE.md rule 18), so `this` is the page's controller. */
 sap.ui.define(["repoio/console/util/live"], function (Live) {
@@ -59,7 +60,8 @@ sap.ui.define(["repoio/console/util/live"], function (Live) {
 			});
 			this._home = { sources: sources, repos: repos, domains: doms, records: [], sourceRecords: [] };
 			m.setProperty("/onto/home", {
-				query: "", sel: "", open: {}, detail: null, core: core, busy: false, tab: "details", path: [], here: this.text("onto.home.hDomains"), up: "",
+				query: "", sel: "", focus: "", open: {}, detail: null, core: core, busy: false, tab: "details", path: [], here: this.text("onto.home.hDomains"), up: "",
+				legend: doms.map(function (d) { return { name: d.name, color: d.color }; }),
 				kpi: {
 					golden: compact.format(total), goldenFull: whole.format(total), live: doms.filter(function (d) { return d.live; }).length, all: doms.length,
 					repos: repos.length, reposLbl: this.text("onto.home.kRepos", [sources.length]),
@@ -129,7 +131,11 @@ sap.ui.define(["repoio/console/util/live"], function (Live) {
 		onHomeSelect: function (e) {
 			var id = typeof e === "string" ? e : e.getParameter("key"), m = this.viewModel(), H = this._home, kind = id ? id.charAt(0) : "", key = id ? id.slice(2) : "",
 				open = Object.assign({}, m.getProperty("/onto/home/open") || {});
-			if (!id || kind === "c") { this._homeTrim(null, null); this._homeOpen({}); m.setProperty("/onto/home/sel", ""); m.setProperty("/onto/home/detail", null); return; }
+			if (!id || kind === "c") {
+				this._homeTrim(null, null); this._homeOpen({}); m.setProperty("/onto/home/sel", ""); m.setProperty("/onto/home/detail", null);
+				m.setProperty("/onto/home/focus", ""); this.byId("river").fit();
+				return;
+			}
 			if (kind === "m") { if (open.r) { this.router().navTo("goldenRecords", { repo: open.r }); } return; }
 			if (kind === "d") { if (open.d !== key) { this._homeTrim(null, null); } open = { d: key }; }
 			if (kind === "s") { this._homeTrim(null, null); open = {}; }
@@ -141,6 +147,7 @@ sap.ui.define(["repoio/console/util/live"], function (Live) {
 			if (kind === "g") { open.g = key; if (this._openRecord !== key) { this._homeSourceRecords(key); } }
 			this._homeOpen(open);
 			m.setProperty("/onto/home/sel", id);
+			m.setProperty("/onto/home/focus", id);
 			m.setProperty("/onto/home/detail", this._homeDetail(id));
 			m.setProperty("/onto/home/tab", "details");
 		},

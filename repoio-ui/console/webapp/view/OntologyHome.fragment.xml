@@ -1,6 +1,6 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
-	<!-- The ontology page, one interactive screen (openspec/changes/ontology-workspaces): one level at a time as bubbles —
-	     the domains, a domain's repositories, a repository's golden records, a record's source records —
+	<!-- The ontology page, one interactive screen (openspec/changes/ontology-workspaces): one network — each domain a cluster in its
+	     colour: its repositories, an opened repository's golden records, an opened record's source records, the sources —
 	     and the side panel: the figures and the domains, or the opened node's details, with the review queue and admin. Real data only (util/live); controller/OntologyHome.js. -->
 	<VBox id="ontoHome" class="repoioOntoHome" renderType="Bare">
 		<HBox class="repoioOntoHomeBar" alignItems="Center" renderType="Bare">
@@ -14,9 +14,23 @@
 
 		<HBox class="repoioOntoHomeBody" renderType="Bare">
 			<VBox class="repoioRiverWrap" renderType="Bare">
-				<rc:DomainBubbles id="river" river="{view>/onto/home/river}" open="{view>/onto/home/open}" selected="{view>/onto/home/sel}"
-					query="{view>/onto/home/query}" kinds="{view>/onto/home/kinds}" select=".onHomeSelect" ariaLabel="{i18n>onto.home.aria}"/>
+				<rc:DomainNetwork id="river" river="{view>/onto/home/river}" selected="{view>/onto/home/sel}" query="{view>/onto/home/query}" focus="{view>/onto/home/focus}"
+					kinds="{view>/onto/home/kinds}" select=".onHomeSelect" ariaLabel="{i18n>onto.home.aria}"/>
 				<BusyIndicator size="1.25rem" visible="{view>/onto/home/busy}" class="repoioTreeBusy"/>
+				<!-- the legend, bottom end -->
+				<VBox class="repoioNetLegend" renderType="Bare">
+					<VBox renderType="Bare" items="{view>/onto/home/legend}">
+						<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
+							<core:Icon src="sap-icon://circle-task-2" color="{view>color}" size="0.75rem"/>
+							<Text text="{view>name}"/>
+						</HBox>
+					</VBox>
+					<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
+						<core:Icon src="sap-icon://circle-task-2" color="#8396A8" size="0.75rem"/>
+						<Text text="{i18n>onto.home.hSources}"/>
+					</HBox>
+					<Text text="{i18n>onto.home.legSize}" class="repoioNetLegNote"/>
+				</VBox>
 				<!-- zoom, bottom start -->
 				<VBox class="repoioOntoHomeZoom" renderType="Bare">
 					<Button icon="sap-icon://zoom-in" type="Transparent" tooltip="{i18n>onto.zoomIn}" press=".onHomeZoomIn"/>
