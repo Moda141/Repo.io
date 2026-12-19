@@ -30,7 +30,13 @@ sap.ui.define(["repoio/console/util/live"], function (Live) {
 						domain: d.key, live: r.healthKey !== "draft", healthKey: r.healthKey, healthState: r.healthState || "None", sources: (r.sourceIds || []).slice() });
 				});
 			});
-			var sources = Object.keys(used).map(function (k) {
+			var srcOf = function (dk) {
+					var seen = {};
+					repos.forEach(function (r) { if (r.domain === dk) { r.sources.forEach(function (k) { seen[k] = true; }); } });
+					return Object.keys(seen).length;
+				},
+				total = doms.reduce(function (a, d) { return a + d.golden; }, 0),
+				sources = Object.keys(used).map(function (k) {
 					var s = srcAll[k] || {};
 					return { key: k, name: s.name || k, type: s.type || "", icon: SOURCE_ICON[k] || "sap-icon://database", sync: s.sync || "", state: s.state || "None" };
 				}),
@@ -54,7 +60,17 @@ sap.ui.define(["repoio/console/util/live"], function (Live) {
 			});
 			this._home = { sources: sources, repos: repos, domains: doms, records: [], sourceRecords: [] };
 			m.setProperty("/onto/home", {
-				query: "", sel: "", focus: "", detail: null, core: core, path: [], busy: false,
+				query: "", sel: "", focus: "", detail: null, core: core, path: [], busy: false, tab: "details",
+				rings: { d: this.text("onto.home.hDomains"), r: this.text("onto.home.hRepos"), g: this.text("onto.home.fGolden"), s: this.text("onto.home.hSources") },
+				kpi: {
+					golden: compact.format(total), goldenFull: whole.format(total), live: doms.filter(function (d) { return d.live; }).length, all: doms.length,
+					repos: repos.length, reposLbl: this.text("onto.home.kRepos", [sources.length]),
+					concepts: o.concepts.length, conceptsLbl: this.text("onto.home.kConcepts", [o.relations.length])
+				},
+				ranked: doms.slice().sort(function (a, b) { return b.golden - a.golden; }).map(function (d) {
+					return { id: "d:" + d.key, name: d.name, icon: d.icon, count: compact.format(d.golden),
+						sub: that.text("onto.home.sub", [d.repoIds.length, srcOf(d.key)]) };
+				}),
 				kinds: { s: this.text("onto.home.hSource"), r: this.text("onto.home.hRepo"), d: this.text("onto.home.hDomain"), c: this.text("onto.home.core"),
 					g: this.text("onto.home.hRecord"), x: this.text("onto.home.hSourceRecord") },
 				legend: doms.map(function (d) { return { name: d.name, color: d.color }; }),
@@ -121,6 +137,7 @@ sap.ui.define(["repoio/console/util/live"], function (Live) {
 			m.setProperty("/onto/home/sel", id);
 			m.setProperty("/onto/home/focus", id);
 			m.setProperty("/onto/home/detail", this._homeDetail(id));
+			m.setProperty("/onto/home/tab", "details");
 			this._homePath(id);
 		},
 		onHomeClear: function () { this.onHomeSelect(""); },
@@ -202,8 +219,6 @@ sap.ui.define(["repoio/console/util/live"], function (Live) {
 		onHomeZoomOut: function () { this.byId("river").zoom(1 / 1.2); },
 		onHomeFit: function () { this.byId("river").fit(); },
 		onHomeFilter: function (e) { this.viewModel().setProperty("/onto/home/query", e.getParameter("newValue") || ""); },
-		onHomeQueue: function (e) { this.byId("homeQueue").openBy(e.getSource()); },
-		onHomeAdmin: function (e) { this.byId("homeAdmin").openBy(e.getSource()); },
 		// a repository → its golden records list; a record → its page
 		onHomeAction: function () {
 			var det = this.viewModel().getProperty("/onto/home/detail") || {}, key = (det.id || "").slice(2), kind = (det.id || "").charAt(0);

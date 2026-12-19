@@ -16,23 +16,26 @@ capabilities in their turn"), then for a simpler shape than one tab per capabili
   - **Unusual networks (8):** suggestions in Match detection, among the stewards' other reviews (when built; no empty
     section there now).
   - **Ask in Arabic (2):** in the MCP server, for AI agents.
-- **One interactive screen (2026-12-19, the owner's request: "one screen — Customers takes me to its repositories, a
-  repository to its customers, and so on, interactive"):** the page is the network only; the earlier concept explorer
-  (tree, graph, records mode, details panel, time slider, concept panel) is removed. The ontology sits at the centre;
-  each domain is a hub in its own colour joined to it by a moving line; its repositories around it and the source
-  systems feeding them outside. A node's size is its golden records; no published model → dashed. **The walk:**
-  picking a domain moves the camera to it and opens its drawer (golden records, quality, model, its repositories);
-  picking a repository brings in its golden records around it — one page of 12 from `GET /goldenRecords/{domain}`
-  (rule 17, never the whole table) — and the drawer lists them; picking a record brings in its source records (from
-  the record's `sourceKeys`, no extra read), each with a dotted line to its source system, and the drawer offers
-  "Open golden record". One repository and one record are open at a time; nodes already placed stay put and new ones
-  fan out from their parent; the camera glides to what was opened. A breadcrumb (the ontology › domain › repository ›
-  record › source record) walks back. Hovering a node shows its card (type, name, figures). The review queue and admin
-  open from the page bar. Every figure is the platform's own; nothing the platform does not have. The concepts and
-  their definitions, rules, inferences and impact come back on this same screen with the ontology track.
-  `control/DomainNetwork.js` (plain SVG, seeded force layout), `view/OntologyHome.fragment.xml`,
-  `controller/OntologyHome.js`; `Ontology.controller.js` only starts it. (A "data river" and an earlier network with
-  a figures strip were tried on 2026-12-18 and replaced at the owner's request.)
+- **One interactive screen (2026-12-19/20, the owner's requests: "one screen — Customers takes me to its
+  repositories, a repository to its customers, and so on, interactive"; then "no panel at the bottom, an orderly view,
+  and the side panel as before"):** the page is the network and a side panel; the earlier concept explorer (tree,
+  graph, records mode, details panel, time slider, concept panel) is removed. **The network is laid out on rings**, the
+  same every time: the ontology at the centre, then the domains, their repositories, an opened repository's golden
+  records, and the source systems on the outside; each domain owns a sector and everything of that domain sits in it,
+  so nothing overlaps. Faint dashed rings carry their names. A node's size is its golden records; no published model
+  → dashed. **The walk:** picking a domain moves the camera to it; picking a repository brings in its golden records on
+  their ring — one page of 12 from `GET /goldenRecords/{domain}` (rule 17, never the whole table); picking a record
+  brings in its source records (from its `sourceKeys`, no extra read), each with a dotted line to its source system.
+  One repository and one record are open at a time; the camera glides to what was opened; a breadcrumb (the ontology
+  › domain › repository › record › source record) walks back. Hovering a node shows its card. **The side panel**
+  (Details · Review queue · Admin): with nothing opened, four figures (golden records; domains with a published
+  model; repositories and the source systems feeding them; the ontology's concepts and relationship types) and the
+  domains ranked by golden records; with a node opened, what it is, its figures, its action ("Open golden records",
+  "Open golden record") and what it connects to, each a link to open it. Every figure is the platform's own; nothing
+  the platform does not have. The concepts and their definitions, rules, inferences and impact come back on this same
+  screen with the ontology track. `control/DomainNetwork.js` (plain SVG), `view/OntologyHome.fragment.xml`,
+  `controller/OntologyHome.js`; `Ontology.controller.js` only starts it. (A "data river", a force-laid network with a
+  figures strip and a bottom drawer were tried on 2026-12-18/19 and replaced at the owner's request.)
 - No sample data anywhere (CLAUDE.md hard rule 2). Arabic and English, RTL checked.
 
 ## Not in this change

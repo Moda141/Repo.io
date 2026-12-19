@@ -3,7 +3,8 @@
  * The ontology sits at the centre; each domain is a hub in its own colour, its repositories around it, and the source
  * systems feeding them on the outside. Opening a repository brings its golden records in around it, opening a record
  * brings its source records; the camera moves to what was opened. Hovering a node shows its card; picking it lights
- * its neighbourhood. Plain SVG with a small force layout (nodes already placed stay put), on the UI5 lifecycle.
+ * its neighbourhood. Plain SVG on rings (each domain owns a sector, so the picture is orderly and stable), on the UI5
+ * lifecycle.
  *
  * The control draws what it is given: the controller passes the real sources, repositories, domains and counts.
  */
@@ -33,8 +34,10 @@ sap.ui.define([
 				/* the node the camera moves to (the last one opened) */
 				focus: { type: "string", defaultValue: "" },
 				query: { type: "string", defaultValue: "" },
-				/* the card's type labels: { s, r, d, c } */
+				/* the card's type labels: { s, r, d, c, g, x } */
 				kinds: { type: "object", defaultValue: {} },
+				/* the rings' names: { d, r, g, s } */
+				rings: { type: "object", defaultValue: {} },
 				ariaLabel: { type: "string", defaultValue: "" }
 			},
 			events: { select: { parameters: { key: { type: "string" } } } }
@@ -58,7 +61,7 @@ sap.ui.define([
 		onAfterRendering: function () {
 			var that = this, el = this.getDomRef();
 			this._z = this._z || { k: 1, x: 0, y: 0 };
-			if (!this._rh) { this._rh = ResizeHandler.register(this, function () { that._P = null; that._dirty = true; that._draw(); }); }
+			if (!this._rh) { this._rh = ResizeHandler.register(this, function () { that._dirty = true; that._draw(); }); }
 			el.addEventListener("mouseleave", function () { that._hover = ""; that._mark(); that._hideCard(); });
 			el.addEventListener("wheel", function (e) { e.preventDefault(); that.zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12); }, { passive: false });
 			el.addEventListener("pointerdown", function (e) {
@@ -129,76 +132,41 @@ sap.ui.define([
 			return { nodes: nodes, edges: edges, by: by };
 		},
 
-		/* a small force layout, seeded so the same data lands in the same place */
+		/* the rings, from the centre out: the ontology, its domains, their repositories, an opened repository's golden
+		   records (and an opened record's source records), the source systems. Each domain owns a sector; everything of
+		   that domain sits in it, so the picture is the same every time and nothing overlaps. */
 		_layout: function (G, w, h) {
-			var cx = w / 2, cy = h / 2, doms = G.nodes.filter(function (n) { return n.kind === "d"; }), seed = 7, P = this._P,
-				rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-			if (P) { return this._grow(G, P); }
-			G.nodes.forEach(function (n) {
-				if (n.kind === "c") { n.x = cx; n.y = cy; return; }
-				var hub = n.kind === "d" ? null : G.by["d:" + n.dom], i = doms.indexOf(n), a = n.kind === "d" ? -Math.PI / 2 + i * 2 * Math.PI / Math.max(doms.length, 1) : rnd() * 2 * Math.PI;
-				if (n.kind === "d") { n.x = cx + 190 * Math.cos(a); n.y = cy + 190 * Math.sin(a); } else if (hub) { n.x = hub.x + 90 * Math.cos(a); n.y = hub.y + 90 * Math.sin(a); } else { n.x = cx + 320 * Math.cos(a); n.y = cy + 320 * Math.sin(a); }
-				n.vx = 0; n.vy = 0;
+			var cx = w / 2, cy = h / 2 - 10, doms = G.nodes.filter(function (n) { return n.kind === "d"; }), nd = Math.max(doms.length, 1),
+				sector = 2 * Math.PI / nd, open = G.nodes.some(function (n) { return n.kind === "g"; }),
+				R = { d: 150, r: 270, g: 390, x: 470, s: open ? 560 : 400 },
+				scale = Math.max(0.55, Math.min(1.35, (Math.min(w, h) / 2 - 30) / (R.s + 40))),
+				at = function (n, a, r) { n.a = a; n.x = cx + r * scale * Math.cos(a); n.y = cy + r * scale * Math.sin(a); };
+			this._rings = { cx: cx, cy: cy, gap: sector / 2, list: [["d", R.d], ["r", R.r]].concat(open ? [["g", R.g]] : []).concat([["s", R.s]]).map(function (x) { return { k: x[0], r: x[1] * scale }; }) };
+			G.nodes.forEach(function (n) { if (n.kind === "c") { n.x = cx; n.y = cy; n.a = 0; } });
+			doms.forEach(function (d, i) { at(d, -Math.PI / 2 + i * sector, R.d); });
+			// repositories spread inside their domain's sector
+			doms.forEach(function (d) {
+				var rs = G.nodes.filter(function (n) { return n.kind === "r" && n.dom === d.dom; }), span = Math.min(sector * 0.7, 0.32 * (rs.length - 1));
+				rs.forEach(function (r, i) { at(r, d.a - span / 2 + (rs.length > 1 ? span * i / (rs.length - 1) : span / 2), R.r); });
 			});
-			for (var it = 0; it < 320; it++) {
-				var t = 1 - it / 320;
-				for (var i = 0; i < G.nodes.length; i++) {
-					for (var j = i + 1; j < G.nodes.length; j++) {
-						var A = G.nodes[i], B = G.nodes[j], dx = B.x - A.x, dy = B.y - A.y, d2 = dx * dx + dy * dy + 0.01, d = Math.sqrt(d2),
-							f = 5200 / d2 + (d < A.r + B.r + 26 ? 0.6 : 0);
-						A.vx -= f * dx / d; A.vy -= f * dy / d; B.vx += f * dx / d; B.vy += f * dy / d;
-					}
-				}
-				G.edges.forEach(function (e) {
-					if (e.ghost) { return; }
-					var A = G.by[e.a], B = G.by[e.b], dx = B.x - A.x, dy = B.y - A.y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = (d - e.len) * 0.04;
-					A.vx += f * dx / d; A.vy += f * dy / d; B.vx -= f * dx / d; B.vy -= f * dy / d;
-				});
-				G.nodes.forEach(function (n) {
-					if (n.kind === "c") { n.vx = n.vy = 0; return; }
-					n.vx += (cx - n.x) * 0.002; n.vy += (cy - n.y) * 0.002;
-					n.x += Math.max(-20, Math.min(20, n.vx)) * t; n.y += Math.max(-20, Math.min(20, n.vy)) * t; n.vx *= 0.5; n.vy *= 0.5;
-				});
-			}
-			// spread to fill the view (labels kept inside), never past 1.8×
-			var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-			G.nodes.forEach(function (n) { minX = Math.min(minX, n.x - n.r - 60); maxX = Math.max(maxX, n.x + n.r + 60); minY = Math.min(minY, n.y - n.r - 20); maxY = Math.max(maxY, n.y + n.r + 30); });
-			var k = Math.min(1.8, (w * 0.9) / Math.max(maxX - minX, 1), (h * 0.78) / Math.max(maxY - minY, 1)), mx = (minX + maxX) / 2, my = (minY + maxY) / 2;
-			// a little above the middle: the dock sits at the bottom
-			G.nodes.forEach(function (n) { n.x = cx + (n.x - mx) * k; n.y = cy - 28 + (n.y - my) * k; });
-			this._keep(G);
-		},
-		_keep: function (G) { var P = this._P = {}; G.nodes.forEach(function (n) { P[n.id] = { x: n.x, y: n.y }; }); },
-		/* nodes already placed stay put; new ones fan out from their parent, away from the centre, and settle among
-		   each other (the rest only push them) */
-		_grow: function (G, P) {
-			var c = this._c, fresh = [];
-			G.nodes.forEach(function (n) { if (P[n.id]) { n.x = P[n.id].x; n.y = P[n.id].y; n.fixed = true; } else { fresh.push(n); } });
-			var kids = {};
-			fresh.forEach(function (n) { (kids[n.parent] = kids[n.parent] || []).push(n); });
-			Object.keys(kids).forEach(function (pid) {
-				var p = G.by[pid] || { x: c.x, y: c.y }, list = kids[pid], out = Math.atan2(p.y - c.y, p.x - c.x), spread = Math.min(Math.PI * 1.6, 0.42 * list.length),
-					ring = list[0].kind === "x" ? 40 : 70;
-				list.forEach(function (n, i) {
-					var a = out - spread / 2 + (list.length > 1 ? spread * i / (list.length - 1) : 0), rr = ring + (i % 2) * 22;
-					n.x = p.x + rr * Math.cos(a); n.y = p.y + rr * Math.sin(a); n.vx = n.vy = 0;
-				});
+			// an opened repository's records on an arc around its angle, in two rows so their names fit
+			G.nodes.filter(function (n) { return n.kind === "r"; }).forEach(function (r) {
+				var gs = G.nodes.filter(function (n) { return n.kind === "g" && n.parent === r.id; }), step = 0.12, span = Math.min(sector * 0.95, step * (gs.length - 1));
+				gs.forEach(function (g, i) { at(g, r.a - span / 2 + (gs.length > 1 ? span * i / (gs.length - 1) : span / 2), R.g + (i % 2) * 44); });
 			});
-			for (var it = 0; it < 160 && fresh.length; it++) {
-				var t = 1 - it / 160;
-				fresh.forEach(function (A) {
-					G.nodes.forEach(function (B) {
-						if (A === B) { return; }
-						var dx = A.x - B.x, dy = A.y - B.y, d2 = dx * dx + dy * dy + 0.01, d = Math.sqrt(d2), gap = A.r + B.r + 22 - d,
-							f = 900 / d2 + (gap > 0 ? gap * 0.35 : 0);  // overlapping a placed node pushes hard
-						A.vx += f * dx / d; A.vy += f * dy / d;
-					});
-					var p = G.by[A.parent];
-					if (p) { var dx = p.x - A.x, dy = p.y - A.y, d = Math.sqrt(dx * dx + dy * dy) || 1, f = (d - (A.kind === "x" ? 44 : 72)) * 0.05; A.vx += f * dx / d; A.vy += f * dy / d; }
-				});
-				fresh.forEach(function (n) { n.x += Math.max(-12, Math.min(12, n.vx)) * t; n.y += Math.max(-12, Math.min(12, n.vy)) * t; n.vx *= 0.5; n.vy *= 0.5; });
-			}
-			this._keep(G);
+			G.nodes.filter(function (n) { return n.kind === "g"; }).forEach(function (g) {
+				var xs = G.nodes.filter(function (n) { return n.kind === "x" && n.parent === g.id; });
+				xs.forEach(function (x, i) { at(x, g.a + (i - (xs.length - 1) / 2) * 0.07, R.x + 34); });
+			});
+			// a source system at the middle of the repositories it feeds; systems on the same angle step apart
+			var taken = [];
+			G.nodes.filter(function (n) { return n.kind === "s"; }).forEach(function (s) {
+				var feeds = G.edges.filter(function (e) { return e.b === s.id && e.a.charAt(0) === "r"; }).map(function (e) { return G.by[e.a].a; }),
+					a = feeds.length ? Math.atan2(feeds.reduce(function (t, v) { return t + Math.sin(v); }, 0), feeds.reduce(function (t, v) { return t + Math.cos(v); }, 0)) : Math.PI / 2;
+				while (taken.some(function (t) { return Math.abs(Math.atan2(Math.sin(t - a), Math.cos(t - a))) < 0.16; })) { a += 0.17; }
+				taken.push(a);
+				at(s, a, R.s);
+			});
 		},
 
 		_draw: function () {
@@ -209,6 +177,13 @@ sap.ui.define([
 			if (this._dirty || !this._G) { this._G = this._graph(); this._layout(this._G, w, h); this._dirty = false; }
 			var G = this._G, out = [];
 			out.push("<svg xmlns='" + NS + "' width='" + w + "' height='" + h + "' class='repoioNetSvg' direction='ltr'><g class='repoioNetWorld'>");
+			var RG = this._rings, names = this.getRings() || {};
+			RG.list.forEach(function (r) {
+				out.push("<circle cx='" + RG.cx + "' cy='" + RG.cy + "' r='" + r.r + "' class='repoioNetRingGuide'/>");
+				// the ring's name between two domains (each domain sits mid-sector)
+				var la = -Math.PI / 2 + RG.gap;
+				if (names[r.k]) { out.push("<text x='" + (RG.cx + (r.r + 4) * Math.cos(la)) + "' y='" + (RG.cy + (r.r + 4) * Math.sin(la)) + "' class='repoioNetRingName'>" + esc(names[r.k]) + "</text>"); }
+			});
 			G.edges.forEach(function (e) {
 				var A = G.by[e.a], B = G.by[e.b];
 				out.push("<line x1='" + A.x + "' y1='" + A.y + "' x2='" + B.x + "' y2='" + B.y + "' class='repoioNetEdge" + (e.a === "c:core" ? " repoioNetSpoke" : "") + (e.ghost ? " repoioNetGhost" : "") +

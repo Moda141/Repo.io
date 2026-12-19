@@ -1,8 +1,8 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
-	<!-- The ontology page, one interactive screen (openspec/changes/ontology-workspaces): the ontology, the domains
-	     around it, their repositories and the source systems feeding them; open a repository for its golden records and a
-	     record for its source records. A card on hover, the opened node in a drawer, the path in a breadcrumb. Real
-	     data only (util/live); controller/OntologyHome.js. -->
+	<!-- The ontology page, one interactive screen (openspec/changes/ontology-workspaces): the network on rings — the
+	     ontology, its domains, their repositories, the source systems; open a repository for its golden records and a
+	     record for its source records — and the side panel: the figures and the domains, or the opened node's details,
+	     with the review queue and admin. Real data only (util/live); controller/OntologyHome.js. -->
 	<VBox id="ontoHome" class="repoioOntoHome" renderType="Bare">
 		<HBox class="repoioOntoHomeBar" alignItems="Center" renderType="Bare">
 			<core:Icon src="sap-icon://overview-chart" class="repoioOntoHomeBarIcon"/>
@@ -10,83 +10,115 @@
 			<ObjectStatus text="{view>/onto/home/core/sub}" state="Indication06" inverted="true" class="repoioOntoHomeVer"/>
 			<HBox renderType="Bare" class="repoioOntoHomeBarEnd" alignItems="Center">
 				<SearchField value="{view>/onto/home/query}" liveChange=".onHomeFilter" placeholder="{i18n>onto.home.filter}" width="16rem"/>
-				<Button text="{i18n>onto.home.tQueue} ({= ${view>/onto/home/queue}.length })" icon="sap-icon://inbox" type="Transparent" press=".onHomeQueue"/>
-				<Button text="{i18n>onto.home.tAdmin}" icon="sap-icon://action-settings" type="Transparent" press=".onHomeAdmin"/>
 			</HBox>
-			<dependents>
-				<ResponsivePopover id="homeQueue" title="{i18n>onto.home.tQueue}" placement="Bottom" contentWidth="22rem">
-					<List items="{view>/onto/home/queue}" noDataText="{i18n>onto.home.noQueue}">
-						<StandardListItem title="{view>title}" description="{view>by}" info="{view>date}" icon="sap-icon://inbox"/>
-					</List>
-				</ResponsivePopover>
-				<ResponsivePopover id="homeAdmin" title="{i18n>onto.home.tAdmin}" placement="Bottom" contentWidth="22rem">
-					<VBox class="sapUiSmallMargin" renderType="Bare">
-						<Label text="{i18n>onto.home.ns}"/>
-						<Text text="{= ${view>/onto/ns} || '—' }" class="repoioOntoHomeMono"/>
-						<Label text="{i18n>onto.home.prefix}" class="sapUiSmallMarginTop"/>
-						<Text text="{= ${view>/onto/prefix} || '—' }" class="repoioOntoHomeMono"/>
-						<Label text="{i18n>onto.version}" class="sapUiSmallMarginTop"/>
-						<Text text="{view>/onto/home/core/sub}"/>
-					</VBox>
-				</ResponsivePopover>
-			</dependents>
 		</HBox>
 
-		<VBox class="repoioRiverWrap" renderType="Bare">
-			<rc:DomainNetwork id="river" river="{view>/onto/home/river}" selected="{view>/onto/home/sel}" query="{view>/onto/home/query}" focus="{view>/onto/home/focus}"
-				kinds="{view>/onto/home/kinds}" select=".onHomeSelect" ariaLabel="{i18n>onto.home.aria}"/>
-			<!-- the legend and the zoom, bottom start -->
-			<VBox class="repoioNetLegend" renderType="Bare">
-				<VBox renderType="Bare" items="{view>/onto/home/legend}">
+		<HBox class="repoioOntoHomeBody" renderType="Bare">
+			<VBox class="repoioRiverWrap" renderType="Bare">
+				<rc:DomainNetwork id="river" river="{view>/onto/home/river}" selected="{view>/onto/home/sel}" query="{view>/onto/home/query}" focus="{view>/onto/home/focus}"
+					kinds="{view>/onto/home/kinds}" rings="{view>/onto/home/rings}" select=".onHomeSelect" ariaLabel="{i18n>onto.home.aria}"/>
+				<!-- the legend and the zoom, bottom start -->
+				<VBox class="repoioNetLegend" renderType="Bare">
+					<VBox renderType="Bare" items="{view>/onto/home/legend}">
+						<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
+							<core:Icon src="sap-icon://circle-task-2" color="{view>color}" size="0.75rem"/>
+							<Text text="{view>name}"/>
+						</HBox>
+					</VBox>
 					<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
-						<core:Icon src="sap-icon://circle-task-2" color="{view>color}" size="0.75rem"/>
-						<Text text="{view>name}"/>
+						<core:Icon src="sap-icon://circle-task-2" color="#8396A8" size="0.75rem"/>
+						<Text text="{i18n>onto.home.hSources}"/>
 					</HBox>
+					<Text text="{i18n>onto.home.legSize}" class="repoioNetLegNote"/>
 				</VBox>
-				<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
-					<core:Icon src="sap-icon://circle-task-2" color="#8396A8" size="0.75rem"/>
-					<Text text="{i18n>onto.home.hSources}"/>
+				<VBox class="repoioOntoHomeZoom" renderType="Bare">
+					<Button icon="sap-icon://zoom-in" type="Transparent" tooltip="{i18n>onto.zoomIn}" press=".onHomeZoomIn"/>
+					<Button icon="sap-icon://zoom-out" type="Transparent" tooltip="{i18n>onto.zoomOut}" press=".onHomeZoomOut"/>
+					<Button icon="sap-icon://full-screen" type="Transparent" tooltip="{i18n>onto.fit}" press=".onHomeFit"/>
+				</VBox>
+				<!-- where we are: the ontology › domain › repository › record › source record -->
+				<HBox class="repoioOntoHomeDock" renderType="Bare" alignItems="Center" visible="{= !!${view>/onto/home/here} }">
+					<Breadcrumbs links="{view>/onto/home/path}" currentLocationText="{view>/onto/home/here}" separatorStyle="GreaterThan">
+						<Link text="{view>text}" press=".onHomeCrumb"/>
+					</Breadcrumbs>
+					<BusyIndicator size="1rem" visible="{view>/onto/home/busy}" class="sapUiTinyMarginBegin"/>
 				</HBox>
-				<Text text="{i18n>onto.home.legSize}" class="repoioNetLegNote"/>
 			</VBox>
-			<VBox class="repoioOntoHomeZoom" renderType="Bare">
-				<Button icon="sap-icon://zoom-in" type="Transparent" tooltip="{i18n>onto.zoomIn}" press=".onHomeZoomIn"/>
-				<Button icon="sap-icon://zoom-out" type="Transparent" tooltip="{i18n>onto.zoomOut}" press=".onHomeZoomOut"/>
-				<Button icon="sap-icon://full-screen" type="Transparent" tooltip="{i18n>onto.fit}" press=".onHomeFit"/>
-			</VBox>
-			<!-- where we are: the ontology › domain › repository › record › source record -->
-			<HBox class="repoioOntoHomeDock" renderType="Bare" alignItems="Center">
-				<Breadcrumbs links="{view>/onto/home/path}" currentLocationText="{view>/onto/home/here}" separatorStyle="GreaterThan">
-					<Link text="{view>text}" press=".onHomeCrumb"/>
-				</Breadcrumbs>
-				<BusyIndicator size="1rem" visible="{view>/onto/home/busy}" class="sapUiTinyMarginBegin"/>
-			</HBox>
-		</VBox>
 
-		<!-- the picked node, in a drawer under the river -->
-		<VBox class="repoioRiverDrawer" renderType="Bare" visible="{= !!${view>/onto/home/detail} }">
-			<HBox alignItems="Center" class="repoioRiverDrawerHead" renderType="Bare">
-				<core:Icon src="{view>/onto/home/detail/icon}" color="{view>/onto/home/detail/color}" class="repoioRiverDrawerIcon"/>
-				<VBox renderType="Bare">
-					<Title text="{view>/onto/home/detail/title}" level="H2" titleStyle="H5"/>
-					<Text text="{view>/onto/home/detail/kind}" class="repoioRiverHeadSub"/>
-				</VBox>
-				<HBox renderType="Bare" class="repoioOntoHomeBarEnd" alignItems="Center">
-					<Button text="{view>/onto/home/detail/action}" icon="{view>/onto/home/detail/actionIcon}" type="Ghost"
-						visible="{= !!${view>/onto/home/detail/action} }" press=".onHomeAction"/>
-					<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>common.close}" press=".onHomeClear"/>
-				</HBox>
-			</HBox>
-			<HBox class="repoioRiverFacts" renderType="Bare" items="{view>/onto/home/detail/facts}">
-				<VBox renderType="Bare" class="repoioRiverFact">
-					<Text text="{view>label}" class="repoioRiverHeadSub"/>
-					<ObjectStatus text="{view>value}" state="{view>state}" class="repoioRiverFactVal"/>
-				</VBox>
-			</HBox>
-			<Title text="{view>/onto/home/detail/listTitle}" level="H3" titleStyle="H6" class="repoioOntoHomeSub" visible="{= !!${view>/onto/home/detail/listTitle} }"/>
-			<HBox class="repoioRiverChips" renderType="Bare" items="{view>/onto/home/detail/items}">
-				<Button text="{view>title} · {view>info}" icon="{view>icon}" type="Default" press=".onHomeItem" class="repoioRiverChip"/>
-			</HBox>
-		</VBox>
+			<!-- the side panel -->
+			<VBox class="repoioOntoHomePanel" renderType="Bare">
+				<IconTabBar selectedKey="{view>/onto/home/tab}" expandable="false" headerBackgroundDesign="Transparent" backgroundDesign="Transparent"
+					applyContentPadding="false" class="repoioOntoHomeTabs">
+					<items>
+						<IconTabFilter key="details" text="{i18n>onto.home.tDetails}">
+							<!-- nothing opened: the figures and the domains ranked by golden records -->
+							<VBox renderType="Bare" visible="{= !${view>/onto/home/detail} }">
+								<VBox class="repoioOntoKpis" renderType="Bare">
+									<VBox class="repoioOntoKpi" renderType="Bare">
+										<Text text="{view>/onto/home/kpi/golden}" class="repoioOntoKpiNum" tooltip="{view>/onto/home/kpi/goldenFull}"/>
+										<Text text="{i18n>onto.home.kGolden}" class="repoioOntoKpiLbl"/>
+									</VBox>
+									<VBox class="repoioOntoKpi" renderType="Bare">
+										<Text text="{view>/onto/home/kpi/live} / {view>/onto/home/kpi/all}" class="repoioOntoKpiNum"/>
+										<Text text="{i18n>onto.home.kLive}" class="repoioOntoKpiLbl"/>
+									</VBox>
+									<VBox class="repoioOntoKpi" renderType="Bare">
+										<Text text="{view>/onto/home/kpi/repos}" class="repoioOntoKpiNum"/>
+										<Text text="{view>/onto/home/kpi/reposLbl}" class="repoioOntoKpiLbl"/>
+									</VBox>
+									<VBox class="repoioOntoKpi repoioOntoKpiOnto" renderType="Bare">
+										<Text text="{view>/onto/home/kpi/concepts}" class="repoioOntoKpiNum"/>
+										<Text text="{view>/onto/home/kpi/conceptsLbl}" class="repoioOntoKpiLbl"/>
+									</VBox>
+								</VBox>
+								<Title text="{i18n>onto.home.ranked}" level="H3" titleStyle="H6" class="repoioOntoHomeSub"/>
+								<List items="{view>/onto/home/ranked}" showSeparators="Inner" class="repoioOntoHomeList">
+									<StandardListItem title="{view>name}" description="{view>sub}" icon="{view>icon}" info="{view>count}" type="Navigation"
+										press=".onHomeItem"/>
+								</List>
+							</VBox>
+							<!-- a node opened: what it is, its figures and what it connects to -->
+							<VBox renderType="Bare" visible="{= !!${view>/onto/home/detail} }" class="repoioOntoHomeDetail">
+								<HBox alignItems="Center" class="repoioOntoHomeDetailHead" renderType="Bare">
+									<core:Icon src="{view>/onto/home/detail/icon}" color="{view>/onto/home/detail/color}" class="repoioOntoHomeDetailIcon"/>
+									<VBox renderType="Bare" class="repoioOntoHomeDetailText">
+										<Title text="{view>/onto/home/detail/title}" level="H2" titleStyle="H5" wrapping="true"/>
+										<Text text="{view>/onto/home/detail/kind}" class="repoioOntoHomeMuted"/>
+									</VBox>
+									<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>common.close}" press=".onHomeClear"/>
+								</HBox>
+								<VBox class="repoioOntoHomeFacts" renderType="Bare" items="{view>/onto/home/detail/facts}">
+									<HBox renderType="Bare" class="repoioOntoHomeFact" justifyContent="SpaceBetween" alignItems="Center">
+										<Text text="{view>label}" class="repoioOntoHomeMuted"/>
+										<ObjectStatus text="{view>value}" state="{view>state}" class="repoioOntoHomeFactVal"/>
+									</HBox>
+								</VBox>
+								<Button text="{view>/onto/home/detail/action}" icon="{view>/onto/home/detail/actionIcon}" type="Emphasized" width="100%"
+									visible="{= !!${view>/onto/home/detail/action} }" press=".onHomeAction" class="sapUiSmallMarginTop"/>
+								<Title text="{view>/onto/home/detail/listTitle}" level="H3" titleStyle="H6" class="repoioOntoHomeSub" visible="{= !!${view>/onto/home/detail/listTitle} }"/>
+								<List items="{view>/onto/home/detail/items}" showSeparators="Inner" class="repoioOntoHomeList">
+									<StandardListItem title="{view>title}" description="{view>info}" icon="{view>icon}" type="Navigation" press=".onHomeItem"/>
+								</List>
+							</VBox>
+						</IconTabFilter>
+						<IconTabFilter key="queue" text="{i18n>onto.home.tQueue}" count="{= ${view>/onto/home/queue}.length || '' }">
+							<List items="{view>/onto/home/queue}" noDataText="{i18n>onto.home.noQueue}" class="repoioOntoHomeList">
+								<StandardListItem title="{view>title}" description="{view>by}" info="{view>date}" icon="sap-icon://inbox"/>
+							</List>
+						</IconTabFilter>
+						<IconTabFilter key="admin" text="{i18n>onto.home.tAdmin}">
+							<VBox class="sapUiSmallMarginTopBottom" renderType="Bare">
+								<Label text="{i18n>onto.home.ns}"/>
+								<Text text="{= ${view>/onto/ns} || '—' }" class="repoioOntoHomeMono"/>
+								<Label text="{i18n>onto.home.prefix}" class="sapUiSmallMarginTop"/>
+								<Text text="{= ${view>/onto/prefix} || '—' }" class="repoioOntoHomeMono"/>
+								<Label text="{i18n>onto.version}" class="sapUiSmallMarginTop"/>
+								<Text text="{view>/onto/home/core/sub}"/>
+							</VBox>
+						</IconTabFilter>
+					</items>
+				</IconTabBar>
+			</VBox>
+		</HBox>
 	</VBox>
 </core:FragmentDefinition>
