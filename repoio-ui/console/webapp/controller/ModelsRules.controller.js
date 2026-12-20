@@ -18,7 +18,6 @@ sap.ui.define([
 	"sap/ui/core/Item",
 	"sap/ui/core/ListItem",
 	"sap/ui/layout/form/SimpleForm",
-	"repoio/console/util/semantic",
 	"repoio/console/util/optimise",
 	"sap/ui/core/Fragment",
 	"sap/m/List",
@@ -28,16 +27,14 @@ sap.ui.define([
 	"repoio/console/controller/ModelsRulesOptimise",
 	"repoio/console/controller/ModelsRulesMove"
 ], function (BaseController, Audit, MessageToast, MessageBox, Dialog, Button, Label, Select, Input, Text, TextArea, MultiComboBox, MessageStrip,
-	StepInput, CheckBox, Switch, Item, ListItem, SimpleForm, Sem, Opt, Fragment, List, StandardListItem, Runs, Match, Optimise, Move) {
+	StepInput, CheckBox, Switch, Item, ListItem, SimpleForm, Opt, Fragment, List, StandardListItem, Runs, Match, Optimise, Move) {
 	"use strict";
 
 	var DEFAULT_LEVELS = { jw: [0.95, 0.9], lev: [1, 2] },
 		DOMAIN_ICON = { customers: "sap-icon://customer", vendors: "sap-icon://supplier", products: "sap-icon://course-book", authors: "sap-icon://user-edit",
 			employees: "sap-icon://employee", stores: "sap-icon://retail-store" },
 		FIRST_TOKEN = ["name_first_token", "title_first_token"],
-		KEY_COLS = ["customer_id", "partner_id", "school_id", "product_id", "vendor_id", "author_id"],
-		SEG_ICONS = ["sap-icon://group", "sap-icon://education", "sap-icon://retail-store", "sap-icon://call", "sap-icon://family-care", "sap-icon://heart"],
-		LRM = "‎";
+		KEY_COLS = ["customer_id", "partner_id", "school_id", "product_id", "vendor_id", "author_id"];
 
 	/* J5: Models & rules. One match model per repository: shared Splink comparisons, blocking and training; segments (customer
 	   types) with their own thresholds; consolidation into golden records; the change request check; survivorship. The page
@@ -130,16 +127,12 @@ this._show();
 			m.statusIcon = m.dirty ? "sap-icon://edit" : m.pending ? "sap-icon://pending" : m.status === "active" ? "sap-icon://accept" : "sap-icon://document";
 			m.canDelete = m.status === "draft";
 			m.useConsolidate = this.text("mr.use.consolidate", [this._repoText(m.repo)]);
-			m.useRequest = this.text("mr.use.request");
 			m.useSurvive = this.text("mr.use.survive");
 			this._showMatch(m);
 			this._showRules(m);
-			this._showSegments(m);
 			this._showConsolidation(m);
-			this._showRequest(m);
 			this._showSurvivorship(m);
 			vm.setProperty("/mr/m", m);
-			this._samples();
 		},
 
 		/* ---------- re-match (openspec/changes/rematch-with-model) ----------
@@ -196,101 +189,6 @@ this._show();
 		segTitle: function (n) { return this.text("mr.seg.title", [n || 0]); },
 		ruleTitle: function (n) { return this.text("mr.sv.fields", [n || 0]); },
 
-		/* ---------- 2. segments ---------- */
-		_showSegments: function (m) {
-			var that = this, segBy = this._field(m.segmentBy, m);
-			m.codeCols = [{ key: "", text: this.text("mr.seg.byNone") }].concat(this._cols(m).filter(function (c) { return c.kind === "code"; })
-				.map(function (c) { return { key: c.col, text: that._t(c) }; }));
-			m.segCount = (m.segments || []).length;
-			var mark = function (v, own) { return that._n(v) + (own ? "" : " · " + that.text("mr.seg.inherited")); };
-			m.segRows = (m.segments || []).map(function (s) {
-				var own = s.own || {}, exc = (s.exceptions || []).filter(function (e) { return e.on; });
-				return { key: s.key, icon: s.icon || SEG_ICONS[0], text: that._t(s),
-					filterText: segBy.col + " = " + (s.values || []).join(" | "),
-					tplText: (s.templates || []).length ? s.templates.map(function (t) { return that._t(t); }).join(that._and()) : that.text("mr.seg.noTpl"),
-					autoText: m.consolidation.auto ? mark(that._eff(m, s, "autoMerge"), own.autoMerge !== undefined) : that.text("mr.con.off"),
-					reviewText: mark(that._eff(m, s, "review"), own.review !== undefined),
-					requestText: mark(that._eff(m, s, "request"), own.request !== undefined),
-					autoOwn: own.autoMerge !== undefined, reviewOwn: own.review !== undefined, requestOwn: own.request !== undefined,
-					scopeText: that.text(s.scope === "all" ? "mr.seg.scopeAll" : "mr.seg.scopeSame"),
-					excText: exc.map(function (e) { return that.text("mr.exc." + e.key); }).join(that._and()),
-					canDelete: !(s.templates || []).length };
-			});
-		},
-		onAddSeg: function () { this._segDialog(null); },
-		onEditSeg: function (oEvent) {
-			var k = oEvent.getSource().getBindingContext("view").getProperty("key");
-			this._segDialog(this._seg(this._model(), k));
-		},
-		onDelSeg: function (oEvent) {
-			var m = this._model(), s = this._seg(m, oEvent.getSource().getBindingContext("view").getProperty("key"));
-			m.segments.splice(m.segments.indexOf(s), 1);
-			this.onEdit();
-		},
-		_segDialog: function (oSeg) {
-			var that = this, m = this._model(), own = (oSeg && oSeg.own) || {}, hasParent = this._cols(m).some(function (c) { return c.col === "parent_name_std"; }),
-				oEn = new Input({ width: "100%", value: oSeg ? oSeg.en : "" }),
-				oAr = new Input({ width: "100%", value: oSeg ? oSeg.ar : "" }),
-				oVals = new Input({ width: "100%", value: oSeg ? (oSeg.values || []).join(", ") : "", textDirection: "LTR",
-					placeholder: this.text("mr.seg.valuesPh") }),
-				oOwn = new CheckBox({ text: this.text("mr.seg.own"), selected: !!(oSeg && oSeg.own) }),
-				step = function (v) { return new StepInput({ value: v, min: 0.5, max: 0.99, step: 0.01, displayValuePrecision: 2, width: "100%" }); },
-				oAuto = step(this._eff(m, oSeg, "autoMerge")), oRev = step(this._eff(m, oSeg, "review")), oReq = step(this._eff(m, oSeg, "request")),
-				oScope = new Select({ width: "100%", selectedKey: oSeg ? oSeg.scope || "segment" : "segment", items: [
-					new Item({ key: "segment", text: this.text("mr.seg.scopeSame") }), new Item({ key: "all", text: this.text("mr.seg.scopeAll") })] }),
-				oSib = new Switch({ state: !!(oSeg && (oSeg.exceptions || []).some(function (e) { return e.key === "siblings" && e.on; })), customTextOn: " ", customTextOff: " ",
-					enabled: hasParent }),
-				sync = function () { var b = oOwn.getSelected(); [oAuto, oRev, oReq].forEach(function (x) { x.setEnabled(b); }); };
-			oOwn.attachSelect(sync);
-			sync();
-			var oDlg = new Dialog({
-				title: this.text(oSeg ? "mr.seg.editTitle" : "mr.seg.addTitle", [this._t(m)]), contentWidth: "32rem",
-				content: [new SimpleForm({ editable: true, layout: "ResponsiveGridLayout", labelSpanM: 12, labelSpanL: 12, columnsL: 1, columnsM: 1, content: [
-					new Label({ text: this.text("mr.f.nameEn"), required: true }), oEn,
-					new Label({ text: this.text("mr.f.nameAr"), required: true }), oAr,
-					new Label({ text: this.text("mr.seg.values", [this._field(m.segmentBy, m).col]), required: true }), oVals,
-					new Text({ text: this.text("mr.seg.valuesHint") }).addStyleClass("repoioUmMuted"),
-					new Label({ text: this.text("mr.seg.scope") }), oScope,
-					new Text({ text: this.text("mr.seg.scopeHint") }).addStyleClass("repoioUmMuted"),
-					new Label({ text: "" }), oOwn,
-					new Label({ text: this.text("mr.seg.auto") }), oAuto,
-					new Label({ text: this.text("mr.seg.review") }), oRev,
-					new Label({ text: this.text("mr.seg.request") }), oReq,
-					new Label({ text: this.text("mr.exc.siblings") }), oSib,
-					new Text({ text: this.text(hasParent ? "mr.exc.siblings.d" : "mr.exc.needsParent") }).addStyleClass("repoioUmMuted")
-				] })],
-				beginButton: new Button({ text: this.text("common.save"), type: "Emphasized", press: function () {
-					var en = oEn.getValue().trim(), ar = oAr.getValue().trim(), vals = oVals.getValue().split(/[,،|\s]+/).filter(Boolean), bad = false;
-					[[oEn, en], [oAr, ar]].forEach(function (x) { x[0].setValueState(x[1] ? "None" : "Error").setValueStateText(that.text("mr.v.required")); bad = bad || !x[1]; });
-					var taken = (m.segments || []).filter(function (s) { return s !== oSeg; }).reduce(function (a, s) { return a.concat(s.values || []); }, []),
-						clash = vals.filter(function (v) { return taken.indexOf(v) > -1; });
-					oVals.setValueState(!vals.length || clash.length ? "Error" : "None")
-						.setValueStateText(clash.length ? that.text("mr.v.segTaken", [clash.join(", ")]) : that.text("mr.v.required"));
-					bad = bad || !vals.length || clash.length > 0;
-					var a = oAuto.getValue(), r = oRev.getValue(), q = oReq.getValue();
-					if (oOwn.getSelected() && !(r < a && r < q)) {
-						oRev.setValueState("Error").setValueStateText(that.text("mr.v.segBands")); bad = true;
-					} else { oRev.setValueState("None"); }
-					if (bad) { return; }
-					var o = oSeg || { key: en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "segment", templates: [],
-						icon: SEG_ICONS[(m.segments || []).length % SEG_ICONS.length] };
-					o.en = en; o.ar = ar; o.values = vals; o.scope = oScope.getSelectedKey();
-					o.own = oOwn.getSelected() ? { autoMerge: a, review: r, request: q } : null;
-					o.exceptions = hasParent ? [{ key: "siblings", on: oSib.getState() }] : [];
-					if (!oSeg) {
-						while (that._seg(m, o.key)) { o.key += "-2"; }
-						m.segments.push(o);
-					}
-					oDlg.close();
-					that.onEdit();
-				} }),
-				endButton: new Button({ text: this.text("common.cancel"), press: function () { oDlg.close(); } }),
-				afterClose: function () { oDlg.destroy(); }
-			});
-			this.getView().addDependent(oDlg);
-			oDlg.open();
-		},
-
 		/* ---------- 3. consolidation ---------- */
 		_bandsHtml: function (lo, hi, labels, autoOn, cls) {
 			// Three bands over 0.50–1.00 (a picture of the thresholds, nothing is computed here).
@@ -302,77 +200,17 @@ this._show();
 				(autoOn ? seg("repoioMrBandHi", 100 - b, labels[2]) : "") + "</div><div class=\"repoioMrBandAxis\">" + tick(0.5) + tick(lo) +
 				(autoOn ? tick(hi) : "") + tick(1) + "</div></div>";
 		},
-		/* Pairs per band, from the score histogram of the last run (sample), split by segment share. */
-		_conCount: function (m) {
-			var segs = (m.segments || []).length ? m.segments : [null], h = m.stats.pairs, out = { auto: 0, review: 0, distinct: 0 };
-			segs.forEach(function (s) {
-				var share = s ? s.share || 1 / segs.length : 1, a = Math.round(this._eff(m, s, "autoMerge") * 100), r = Math.round(this._eff(m, s, "review") * 100);
-				h.forEach(function (c, i) {
-					var v = 50 + i, k = v >= a && m.consolidation.auto ? "auto" : v >= r ? "review" : "distinct";
-					out[k] += c * share;
-				});
-			}, this);
-			return out;
-		},
 		_showConsolidation: function (m) {
-			var c = m.consolidation, act = this._active(m), T = this.text.bind(this);
-			m.conState = c.auto && c.review >= c.autoMerge ? "Error" : "None";
-			m.conBands = this._bandsHtml(c.review, c.autoMerge, [T("mr.band.distinct"), T("mr.band.review"), T("mr.band.auto")], c.auto);
-			var d = this._conCount(m), a = act ? this._conCount(act) : { auto: 0, review: 0, distinct: 0 }, that = this;
-			m.conEst = [["auto", "Success", "sap-icon://combine"], ["review", "Warning", "sap-icon://inspect"], ["distinct", "None", "sap-icon://split"]].map(function (x) {
-				var dv = Math.round(d[x[0]]), av = Math.round(a[x[0]]), delta = dv - av;
-				return { text: T("mr.band." + x[0]), state: x[1], icon: x[2], activeText: act ? that._int(av) : "—",
-					draftText: that._int(dv) + (act && delta ? " (" + (delta > 0 ? "+" : "") + that._int(delta) + ")" : ""), deltaState: delta ? "Warning" : "None" };
-			});
-			m.conEstNote = this.text("mr.con.estNote", [this._int(m.stats.pairs.reduce(function (s, v) { return s + v; }, 0))]);
-		},
-
-		/* ---------- 4. request check ---------- */
-		_showRequest: function (m) {
-			var that = this, rc = m.requestCheck, fields = this._cols(m).map(function (c) { return c.col; }), T = this.text.bind(this);
-			m.reqState = rc.review >= rc.stop ? "Error" : "None";
-			m.reqBands = this._bandsHtml(rc.review, rc.stop, [T("mr.band.continue"), T("mr.band.flag"), T("mr.band.stop")], true, "repoioMrReq");
-			m.checks = rc.checks.map(function (c) {
-				var cat = that._src.checkCatalog.filter(function (x) { return x.key === c.key; })[0] || {};
-				c.kind = cat.kind;
-				c.text = T("mr.chk." + c.key);
-				c.desc = T("mr.chk." + c.key + ".d");
-				c.againstText = T("mr.against." + cat.against) + (rc.staged && cat.against !== "openCr" ? " · " + T("mr.against.staged") : "");
-				c.bandText = T("mr.gate.byBands", [that._n(rc.review), that._n(rc.stop)]);
-				c.available = !cat.needs || fields.indexOf(cat.needs) > -1;
-				c.unavailable = c.available ? "" : T("mr.chk.needs", [that._t(that._field(cat.needs, m))]);
-				if (!c.available) { c.on = false; }
-				return c;
-			});
-			// Last 30 days of requests, by their highest match probability (sample histogram); number checks come on top.
-			var h = m.stats.requests, st = Math.round(rc.stop * 100), rv = Math.round(rc.review * 100), n = { stop: 0, flag: 0, go: 0 };
-			h.forEach(function (c, i) { var v = 50 + i; n[v >= st ? "stop" : v >= rv ? "flag" : "go"] += c; });
-			m.reqEstText = T("mr.test.est", [this._int(n.stop), this._int(n.flag)]);
+			var c = m.consolidation, T = this.text.bind(this);
+			m.conState = c.review >= c.autoMerge ? "Error" : "None";
+			m.conBands = this._bandsHtml(c.review, c.autoMerge, [T("mr.band.distinct"), T("mr.band.review"), T("mr.band.auto")], true);
 		},
 
 		/* ---------- 5. survivorship ---------- */
-		_ruleItems: function (kind) {
-			var that = this;
-			return this._src.rules.filter(function (r) { return r !== "union" || kind === "array"; }).map(function (r) { return { key: r, text: that.text("mr.rule." + r) }; });
-		},
 		_showSurvivorship: function (m) {
-			var that = this, sv = m.survivorship, p = sv.priority;
+			// the source priority is the rule the survivorship job reads (then the most recent value; steward values win)
+			var that = this, p = m.survivorship.priority;
 			m.prioRows = p.map(function (id, i) { return { key: id, rank: String(i + 1), text: that._srcName(id), canUp: i > 0, canDown: i < p.length - 1 }; });
-			m.groupRows = sv.groups.map(function (g) {
-				g.text = that.text("mr.grp." + g.key);
-				g.colsText = g.cols.map(function (k) { return that._t(that._field(k, m)); }).join(that._and());
-				g.ruleItems = that._ruleItems("text");
-				return g;
-			});
-			m.ruleRows = sv.rules.map(function (r) {
-				var f = that._field(r.col, m);
-				r.fieldText = that._t(f); r.colTech = f.col; r.ruleItems = that._ruleItems(f.kind);
-				r.means = that.text("mr.rule." + r.rule + ".d", [that._srcName(p[0])]);
-				return r;
-			});
-			m.ruleRows.forEach(function (r) { r.col = r.colTech; });
-			m.ruleCount = m.ruleRows.length;
-			this._preview(m);
 		},
 		onPrioUp: function (oEvent) { this._movePrio(oEvent, -1); },
 		onPrioDown: function (oEvent) { this._movePrio(oEvent, 1); },
@@ -382,44 +220,6 @@ this._show();
 			p.splice(j, 0, p.splice(i, 1)[0]);
 			this.onEdit();
 		},
-		/* Preview only: which source value the survivorship job would keep on one golden record under this draft. */
-		_preview: function (m) {
-			var that = this, pv = (this._src.preview || {})[m.repo], sv = m.survivorship, T = this.text.bind(this);
-			if (!pv) { m.preview = []; return; }
-			m.previewTitle = T("mr.sv.previewTitle", [pv.id]);
-			m.preview = pv.values.map(function (row) {
-				var grp = row.col.indexOf("group:") === 0 ? row.col.slice(6) : null, g = grp && sv.groups.filter(function (x) { return x.key === grp; })[0],
-					r = g ? g : sv.rules.filter(function (x) { return x.col === row.col; })[0], rule = r ? r.rule : "sourcePriority",
-					cands = row.v.map(function (v) { return { src: v[0], val: v[1], date: v[2], ok: v[3] }; }),
-					live = cands.filter(function (c) { return c.val && (!sv.dqGate || c.ok); }), win, why;
-				var rank = function (c) { var i = sv.priority.indexOf(c.src); return i < 0 ? 99 : i; },
-					tie = function (a, b) { return sv.tieBreak === "recent" ? (b.date > a.date ? 1 : -1) : rank(a) - rank(b); };
-				if (!live.length) { win = null; why = T("mr.sv.why.none"); }
-				else if (rule === "union") {
-					var vals = [];
-					live.forEach(function (c) { c.val.split(/[،,]\s*/).forEach(function (x) { if (vals.indexOf(x) < 0) { vals.push(x); } }); });
-					win = { val: vals.join("، "), src: live.map(function (c) { return c.src; }).join("+") }; why = T("mr.sv.why.union", [live.length]);
-				} else {
-					live.sort(function (a, b) {
-						if (rule === "recent") { return a.date === b.date ? rank(a) - rank(b) : b.date > a.date ? 1 : -1; }
-						if (rule === "complete") { return b.val.length - a.val.length || tie(a, b); }
-						if (rule === "frequent") {
-							var fa = live.filter(function (x) { return x.val === a.val; }).length, fb = live.filter(function (x) { return x.val === b.val; }).length;
-							return fb - fa || tie(a, b);
-						}
-						return rank(a) - rank(b);
-					});
-					win = live[0];
-					why = T("mr.sv.why." + rule, [that._srcName(win.src), win.date]);
-				}
-				var dropped = cands.filter(function (c) { return c.val && sv.dqGate && !c.ok; }).length;
-				if (dropped) { why += " · " + T("mr.sv.why.dq", [dropped]); }
-				return { fieldText: g ? T("mr.grp." + grp) : that._t(that._field(row.col, m)),
-					candText: cands.map(function (c) { return that._srcName(c.src) + ": " + (c.val ? LRM + c.val + LRM : "—") + " (" + c.date + (c.ok ? "" : ", " + T("mr.sv.dqFail")) + ")"; }).join("\n"),
-					winText: win ? win.val : "—", why: why };
-			});
-		},
-
 		onModel: function (oEvent) {
 			var k = oEvent.getParameter("listItem").getBindingContext("view").getProperty("key");
 			this.router().navTo("models", { model: k }, true);
@@ -781,69 +581,6 @@ survivorship: { priority: ((this._repo(repo) || {}).sourceIds || []).slice(), dq
 			this.onEdit();
 		},
 
-		/* ---------- 6. impact: sample change requests under the active version and this draft ---------- */
-		_reqResult: function (s, m) {
-			var that = this, seg = this._seg(m, s.segment), rc = m.requestCheck, stop = this._eff(m, seg, "request"), worst = "passed", why = [], skipped = [];
-			(s.hits || []).forEach(function (h) {
-				var c = rc.checks.filter(function (x) { return x.key === h.check; })[0], cat = that._src.checkCatalog.filter(function (x) { return x.key === h.check; })[0] || {};
-				if (!c || !c.on) { return; }
-				if (h.exception && seg && (seg.exceptions || []).some(function (e) { return e.key === h.exception && e.on; })) { skipped.push(h); return; }
-				var r = cat.kind === "score" ? (h.score >= stop ? "stopped" : h.score >= rc.review ? "review" : "passed") : c.outcome === "review" ? "review" : "stopped";
-				if (r === "passed") { return; }
-				why.push("• " + that.text("mr.chk." + h.check) + ": " + (that._ar() ? h.ar : h.en));
-				if (r === "stopped" || worst === "passed") { worst = r; }
-			});
-			return { result: worst, why: why, skipped: skipped };
-		},
-		_samples: function () {
-			var that = this, ar = this._ar(), m = this._model(), act = m && this._active(m),
-				meta = Sem.GROUPS.gate;
-			this.viewModel().setProperty("/mr/samples", this._src.samples.filter(function (s) { return m && s.model === m.key; }).map(function (s) {
-				var d = that._reqResult(s, m), a = act ? that._reqResult(s, act) : null, seg = that._seg(m, s.segment);
-				return {
-					id: s.id, by: s.by, name: s.name, phonesText: s.phones.join(" · "), segText: seg ? that._t(seg) : s.template,
-					activeText: a ? that.text("mr.res." + a.result) : "—", activeState: a ? meta[a.result][0] : "None", activeIcon: a ? meta[a.result][1] : "",
-					draftText: that.text("mr.res." + d.result), draftState: meta[d.result][0], draftIcon: meta[d.result][1],
-					changed: !!a && a.result !== d.result, highlight: meta[d.result][0],
-					why: d.why.length ? d.why.join("\n") : that.text("mr.res.none", [Number(s.best).toFixed(2)]),
-					note: d.skipped.length ? (ar ? s.noteAr : s.noteEn) || that.text("mr.res.exception") : ""
-				};
-			}));
-			if (m) { this.viewModel().setProperty("/mr/m/svImpact", this._svImpact(m, act)); }
-		},
-		/* Golden records whose values would change under this draft's survivorship (sample counts from a simulation run). */
-		_svImpact: function (m, act) {
-			if (!act) { return []; }
-			var that = this, sv = m.survivorship, av = act.survivorship, out = [], imp = m.impact || {}, T = this.text.bind(this),
-				ruleOf = function (s, col) { var r = s.rules.filter(function (x) { return x.col === col; })[0]; return r && r.rule; },
-				cnt = function (col, rule) { return (imp[col] || {})[rule] || 0; };
-			sv.rules.forEach(function (r) {
-				var was = ruleOf(av, r.col);
-				if (was && was !== r.rule) {
-					out.push({ text: that._t(that._field(r.col, m)), fromTo: T("mr.imp.ruleChange", [T("mr.rule." + was), T("mr.rule." + r.rule)]), n: cnt(r.col, r.rule) });
-				}
-			});
-			sv.groups.forEach(function (g) {
-				var was = av.groups.filter(function (x) { return x.key === g.key; })[0];
-				if (was && was.rule !== g.rule) {
-					out.push({ text: T("mr.grp." + g.key), fromTo: T("mr.imp.ruleChange", [T("mr.rule." + was.rule), T("mr.rule." + g.rule)]),
-						n: Math.max.apply(null, g.cols.map(function (c) { return cnt(c, g.rule); })) });
-				}
-			});
-			if (sv.priority.join() !== av.priority.join()) {
-				var cols = sv.rules.filter(function (r) { return r.rule === "sourcePriority"; }).map(function (r) { return r.col; });
-				out.push({ text: T("mr.sv.prio"), fromTo: T("mr.imp.ruleChange", [av.priority.map(this._srcName, this).join(" › "), sv.priority.map(this._srcName, this).join(" › ")]),
-					n: cols.reduce(function (s, c) { return s + cnt(c, "sourcePriority"); }, 0) });
-			}
-			if (sv.dqGate !== av.dqGate) { out.push({ text: T("mr.sv.dq"), fromTo: T(sv.dqGate ? "mr.imp.on" : "mr.imp.off"), n: null }); }
-			if (sv.stewardLock !== av.stewardLock) { out.push({ text: T("mr.sv.lock"), fromTo: T(sv.stewardLock ? "mr.imp.on" : "mr.imp.off"), n: null }); }
-			if (sv.tieBreak !== av.tieBreak) { out.push({ text: T("mr.sv.tie"), fromTo: T("mr.imp.ruleChange", [T("mr.rule." + av.tieBreak), T("mr.rule." + sv.tieBreak)]), n: null }); }
-			return out.map(function (o) {
-				o.countText = o.n === null ? T("mr.imp.atRun") : T("mr.imp.count", [that._int(o.n), (o.n / Math.max(1, m.stats.golden) * 100).toFixed(1)]);
-				return o;
-			});
-		},
-
 		/* ---------- draft ---------- */
 		onDiscard: function () {
 			this._reset();
@@ -852,12 +589,10 @@ survivorship: { priority: ((this._repo(repo) || {}).sourceIds || []).slice(), dq
 			this._refresh();
 		},
 		_problem: function (m) {
-			var c = m.consolidation, rc = m.requestCheck;
+			var c = m.consolidation;
 			if (!(m.attributes || []).some(function (a) { return a.type === "name"; })) { return ["attributes", "p.mr.v.noName"]; }
 			if (!m.comparisons.some(function (x) { return x.on; }) || !m.blocking.length) { return ["match", "mr.v.submit"]; }
-			if (c.auto && c.review >= c.autoMerge) { return ["consolidate", "mr.v.bandsSubmit"]; }
-			if (rc.review >= rc.stop) { return ["gate", "mr.v.reqBandsSubmit"]; }
-			if ((m.segments || []).length && !m.segmentBy) { return ["segments", "mr.v.segBy"]; }
+			if (c.review >= c.autoMerge) { return ["consolidate", "mr.v.bandsSubmit"]; }
 			return null;
 		},
 		onSubmit: function () {

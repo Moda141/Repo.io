@@ -260,8 +260,7 @@ sap.ui.define([
 				out.push("#   " + v + ": " + (r && Object.keys(r).length ? "its own roles" : "the model's roles") + (r && Object.keys(r).length ? "\n" + roleLine(plan(r)) : ""));
 			});
 		}
-		out.push("", "# Consolidation: " + (m.consolidation.auto ? "auto-merge >= " + this._n(m.consolidation.autoMerge) + " · " : "no auto-merge · ") + "review >= " + this._n(m.consolidation.review),
-			"# Request check: stop >= " + this._n(m.requestCheck.stop) + " · flag for the approver >= " + this._n(m.requestCheck.review));
+		out.push("", "# Consolidation: auto-merge >= " + this._n(m.consolidation.autoMerge) + " · review >= " + this._n(m.consolidation.review));
 		return out.join("\n");
 	},
 	onSplink: function () {
