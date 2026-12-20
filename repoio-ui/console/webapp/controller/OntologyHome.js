@@ -190,7 +190,13 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 				return;
 			}
 			if (det.level === 0) { show(Object.keys(shared), false); return; }
-			var i = det.key.indexOf(SEP), gov = i < 0 ? det.key : det.key.slice(0, i), city = i < 0 ? null : det.key.slice(i + 1);
+			var i = det.key.indexOf(SEP), gov = i < 0 ? det.key : det.key.slice(0, i), city = i < 0 ? null : det.key.slice(i + 1),
+				ids = Object.keys(shared), placed = ids.length && shared[ids[0]].length >= 4;
+			// the server says where each record sharing a value is: all of the group's own, none read
+			if (placed) {
+				show(ids.filter(function (id) { var e = shared[id]; return String(e[2]) === gov && (city === null || String(e[3]) === city); }), false);
+				return;
+			}
 			this._heliOpen(dom, gov, city).then(function (o) {
 				if (!o) { return; }
 				show(o.records.filter(function (r) { return r.shared; }).map(function (r) { return r.id; }), o.total > o.records.length);

@@ -112,6 +112,7 @@
 										<Button text="{i18n>mr.rr.estimate}" icon="sap-icon://simulate" press=".onRrEstimate" tooltip="{i18n>mr.rr.estimateTip}">
 											<layoutData><OverflowToolbarLayoutData priority="NeverOverflow"/></layoutData>
 										</Button>
+										<Button text="{i18n>mr.results}" icon="sap-icon://popup-window" press=".onRrCost" visible="{= !!(${view>/mr/rr/blocks}.length > 0) }"/>
 									</OverflowToolbar>
 									<Text text="{view>/mr/rr/scopeHint}" class="repoioUmMuted repoioMrFoot"/>
 									<Table items="{view>/mr/rr/rows}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>mr.rr.none}">
@@ -157,28 +158,6 @@
 											</ColumnListItem>
 										</items>
 									</Table>
-									<Table items="{view>/mr/rr/blocks}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= !!(${view>/mr/rr/blocks}.length > 0) }">
-										<headerToolbar>
-											<OverflowToolbar style="Clear"><Title text="{view>/mr/rr/costTitle}" level="H3"/></OverflowToolbar>
-										</headerToolbar>
-										<columns>
-											<Column width="18rem"><Text text="{i18n>mr.rr.key}"/></Column>
-											<Column hAlign="End" width="8rem"><Text text="{i18n>mr.rr.values}"/></Column>
-											<Column hAlign="End" width="8rem"><Text text="{i18n>mr.rr.largest}"/></Column>
-											<Column hAlign="End" width="10rem"><Text text="{i18n>mr.rr.pairs}" tooltip="{i18n>mr.rr.pairsTip}"/></Column>
-											<Column hAlign="End" width="9rem"><Text text="{i18n>mr.rr.over}" tooltip="{i18n>mr.rr.overTip}"/></Column>
-										</columns>
-										<items>
-											<ColumnListItem>
-												<Text text="{view>keyText}"/>
-												<Text text="{view>valuesText}" textDirection="LTR"/>
-												<Text text="{view>largestText}" textDirection="LTR"/>
-												<ObjectNumber number="{view>pairsText}" state="{view>pairsState}" textDirection="LTR"/>
-												<ObjectNumber number="{view>overText}" state="{view>overState}" textDirection="LTR"/>
-											</ColumnListItem>
-										</items>
-									</Table>
-									<Text text="{view>/mr/rr/costNote}" class="repoioUmMuted repoioMrFoot" visible="{= !!${view>/mr/rr/costNote} }"/>
 
 									<!-- Weights learned from the data (openspec/changes/match-training) -->
 									<OverflowToolbar style="Clear" class="repoioMrSec repoioRmBar">
@@ -323,6 +302,32 @@
 		</f:footer>
 		<!-- Training and re-match results open as dialogs over the page (2026-12-16) -->
 		<f:dependents>
+			<!-- what each blocking key would compare, after "Estimate on the data" (2026-12-20, opened like the match results) -->
+			<Dialog id="costDialog" title="{view>/mr/rr/costTitle}" contentWidth="56rem" resizable="true" draggable="true" class="sapUiContentPadding">
+				<content>
+				<MessageStrip text="{i18n>mr.rr.costHelp}" type="Information" showIcon="true" class="sapUiSmallMarginBottom"/>
+				<Table items="{view>/mr/rr/blocks}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" visible="{= !!(${view>/mr/rr/blocks}.length > 0) }">
+					<columns>
+						<Column width="18rem"><Text text="{i18n>mr.rr.key}"/></Column>
+						<Column hAlign="End" width="8rem"><Text text="{i18n>mr.rr.values}"/></Column>
+						<Column hAlign="End" width="8rem"><Text text="{i18n>mr.rr.largest}"/></Column>
+						<Column hAlign="End" width="10rem"><Text text="{i18n>mr.rr.pairs}" tooltip="{i18n>mr.rr.pairsTip}"/></Column>
+						<Column hAlign="End" width="9rem"><Text text="{i18n>mr.rr.over}" tooltip="{i18n>mr.rr.overTip}"/></Column>
+					</columns>
+					<items>
+						<ColumnListItem>
+							<Text text="{view>keyText}"/>
+							<Text text="{view>valuesText}" textDirection="LTR"/>
+							<Text text="{view>largestText}" textDirection="LTR"/>
+							<ObjectNumber number="{view>pairsText}" state="{view>pairsState}" textDirection="LTR"/>
+							<ObjectNumber number="{view>overText}" state="{view>overState}" textDirection="LTR"/>
+						</ColumnListItem>
+					</items>
+				</Table>
+				<Text text="{view>/mr/rr/costNote}" class="repoioUmMuted repoioMrFoot" visible="{= !!${view>/mr/rr/costNote} }"/>
+				</content>
+				<endButton><Button text="{i18n>common.close}" press=".onResultsClose"/></endButton>
+			</Dialog>
 			<Dialog id="trDialog" title="{i18n>mr.tr.title}" contentWidth="62rem" resizable="true" draggable="true" class="sapUiContentPadding">
 				<content>
 				<Text text="{view>/mr/tr/priorText}" visible="{= !!${view>/mr/tr/priorText} }" class="sapUiTinyMarginTop"/>

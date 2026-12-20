@@ -178,8 +178,11 @@ sap.ui.define([
 			vm.setProperty("/mr/rr/costTitle", that.text("mr.rr.costTitle", [that._int(p.total)]));
 			vm.setProperty("/mr/rr/costNote", (p.notes || []).join(" "));
 			that._refresh();
+			that.onRrCost();
 		});
 	},
+	/* the cost of each blocking key opens over the page, like the training and re-match results */
+	onRrCost: function () { this.byId("costDialog").open(); },
 	onRrStop: function (oEvent) {
 		var that = this, row = this._rrRow(oEvent), attr = row.attr;
 		this._rrProfile().then(function (p) {
