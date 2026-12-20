@@ -21,7 +21,9 @@ sap.ui.define([
 	var SP = 2.6, MIN = 0.3, MAX = 40, SEP = "\u001f",
 		COL = { high: "#7fb89a", mid: "#e6c07f", low: "#d98a90", none: "#c9d1da" },
 		SRC = { c4c: "#8c7ae6", erp: "#6f9fd8", s4: "#6f9fd8", excel: "#69b3a8", csv: "#69b3a8", file: "#69b3a8", other: "#b8a99a" },
-		FAINT = "rgba(201,209,218,0.35)", LINK = "rgba(96,132,190,", PIN = "#c76a73";
+		FAINT = "rgba(201,209,218,0.35)",
+		/* a soft colour per group of a domain, so each cluster reads as its own (the nodes keep the quality colours) */
+		HUES = ["#8c7ae6", "#5fa3d9", "#5bb39f", "#e39a5c", "#d47fae", "#8fb85a", "#c9a14a", "#6c8fd6", "#b07cc6", "#4fb3c4"], LINK = "rgba(96,132,190,", PIN = "#c76a73";
 
 	function band(q) { return q === null || q === undefined || q === "" ? "none" : q >= 90 ? "high" : q >= 80 ? "mid" : "low"; }
 	/* spiral packing: the largest first in the middle, each next one at the first place on a spiral where it fits */
@@ -156,6 +158,7 @@ sap.ui.define([
 					g.cities.forEach(function (c) { c.r = cityR(c.p.records); c.gov = g; });
 					g.r = g.cities.length === 1 && g.cities[0].whole ? g.cities[0].r + (g.whole ? 0 : 10) : pack(g.cities, 6) + 14;
 				});
+				D.govs.slice().sort(function (a, b) { return b.p.records - a.p.records; }).forEach(function (g, i) { g.hue = HUES[i % HUES.length]; });
 				D.r = (D.govs.length === 1 ? D.govs[0].r : pack(D.govs, 36)) + 24;
 				if (D.govs.length === 1) { D.govs[0].x = 0; D.govs[0].y = 0; }
 			});
@@ -244,8 +247,10 @@ sap.ui.define([
 					// each group in its own circle (a setting); the picked one dashed in violet
 					if (!g.whole && (sel === gkey || that._on("circles"))) {
 						ctx.beginPath(); ctx.arc(gx, gy, g.r, 0, 2 * Math.PI);
-						ctx.fillStyle = sel === gkey ? "rgba(93,54,255,0.04)" : "rgba(255,255,255,0.75)"; ctx.fill();
-						ctx.lineWidth = (sel === gkey ? 1.2 : 1) / k; ctx.strokeStyle = sel === gkey ? "rgba(93,54,255,0.5)" : "#d5dbe2";
+						var grad = ctx.createRadialGradient(gx, gy, g.r * 0.2, gx, gy, g.r);
+						grad.addColorStop(0, that._tint(g.hue, sel === gkey ? 0.16 : 0.10)); grad.addColorStop(1, that._tint(g.hue, sel === gkey ? 0.06 : 0.03));
+						ctx.fillStyle = grad; ctx.fill();
+						ctx.lineWidth = (sel === gkey ? 2 : 1.4) / k; ctx.strokeStyle = that._tint(g.hue, sel === gkey ? 0.85 : 0.5);
 						if (sel === gkey) { ctx.setLineDash([5 / k, 4 / k]); }
 						ctx.stroke(); ctx.setLineDash([]);
 					}
@@ -257,9 +262,10 @@ sap.ui.define([
 							ctx.beginPath(); ctx.arc(cx, cy, c.r, 0, 2 * Math.PI);
 							ctx.lineWidth = 1.2 / k; ctx.strokeStyle = "rgba(93,54,255,0.5)"; ctx.setLineDash([5 / k, 4 / k]); ctx.stroke(); ctx.setLineDash([]);
 						} else if (!c.whole && that._on("circles")) {
-							// a sub-group's own, lighter circle
+							// a sub-group's own circle, in its group's colour, lighter
 							ctx.beginPath(); ctx.arc(cx, cy, c.r, 0, 2 * Math.PI);
-							ctx.lineWidth = 0.8 / k; ctx.strokeStyle = "#e3e7ec"; ctx.stroke();
+							ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.fill();
+							ctx.lineWidth = 0.9 / k; ctx.strokeStyle = that._tint(g.hue, 0.32); ctx.stroke();
 						}
 						if (isOpen) { that._paintDots(ctx, cx, cy, c.p, k, c.r, op.recs); that._paintRecords(ctx, cx, cy, c.r, D.key, op.recs, k, sel, fam); } else { that._paintDots(ctx, cx, cy, c.p, k, c.r); }
 						// a pin on a group with shared values, its count beside it
@@ -283,7 +289,7 @@ sap.ui.define([
 					if (!that._on("labels")) { return; }
 					if (D.govs.length === 1) { that._chip(ctx, (g.p.key || that._none()) + " · " + g.p.records.toLocaleString("en-US"), D.x + g.x, D.y + g.y - g.r * 0.92, fam, k); return; }
 					that._label(ctx, (g.p.key || that._none()) + " · " + g.p.records.toLocaleString("en-US"), D.x + g.x, D.y + g.y - g.r - 7 / k,
-						"700 " + (k * g.r > 120 ? 14 : 12) / k + "px " + fam, sel === "g:" + D.key + SEP + g.p.key ? "#5D36FF" : "#1d2d3e", k);
+						"700 " + (k * g.r > 120 ? 14 : 12) / k + "px " + fam, sel === "g:" + D.key + SEP + g.p.key ? "#5D36FF" : that._on("circles") ? that._shade(g.hue) : "#1d2d3e", k);
 				});
 			});
 			ctx.globalAlpha = 1;
@@ -344,6 +350,11 @@ sap.ui.define([
 			ctx.font = font; ctx.textAlign = "center"; ctx.lineJoin = "round";
 			ctx.lineWidth = 4 / k; ctx.strokeStyle = "rgba(244,246,250,0.95)"; ctx.strokeText(t, x, y);
 			ctx.fillStyle = color; ctx.fillText(t, x, y);
+		},
+		/* a group colour darkened for its name, so the words stay readable (about 4.5:1 on white) */
+		_shade: function (hex) {
+			var n = parseInt(hex.slice(1), 16), f = 0.55;
+			return "rgb(" + Math.round((n >> 16 & 255) * f) + "," + Math.round((n >> 8 & 255) * f) + "," + Math.round((n & 255) * f) + ")";
 		},
 		_tint: function (hex, a) {
 			var n = parseInt((hex || "#5D36FF").slice(1), 16);
