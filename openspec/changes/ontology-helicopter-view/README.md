@@ -75,6 +75,15 @@ Added the same day: pressing "Records sharing a value" lists them. The map's `sh
 (`[group, size, place1, place2]`: the summary's `sharedAt` rows, `k` = master ID␟place1␟place2, or the live grouping's
 keys), so a group lists all of its own records sharing a value, not only those in the page read.
 
+## 7. Settings (2026-12-20, Mohamed)
+
+A Settings tab in the side panel: colour by quality or source (the source is known for an opened group's records; counted
+nodes stay grey), node size varied or the same, show only low quality / not scored / sharing a value / one source (the
+rest fades; counted nodes know their quality band only), which domains show, and pins, names and the clusters' lines on
+or off. The settings and the groupings the viewer applies are kept in this browser for this viewer (local storage, a
+light per-viewer convenience). Opening the page never re-counts a saved grouping: a strip offers to apply them (rule 17).
+Quality thresholds stay 90 / 80: the counts are made with them.
+
 ## Not in this change
 
 - Positions on a real map (the clusters are a schematic of the governorates, not geography).
