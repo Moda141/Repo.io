@@ -71,6 +71,10 @@ Changed the same day by the owner: links come from governed relationships only. 
 it says there is no relation yet, and the lines appear when the relationship builder (deferred) records relationships.
 `GET /goldenRecords/{domain}/links` stays in the service and the contract, unused by the console.
 
+Added the same day: pressing "Records sharing a value" lists them. The map's `shared` entries carry each record's place
+(`[group, size, place1, place2]`: the summary's `sharedAt` rows, `k` = master ID␟place1␟place2, or the live grouping's
+keys), so a group lists all of its own records sharing a value, not only those in the page read.
+
 ## Not in this change
 
 - Positions on a real map (the clusters are a schematic of the governorates, not geography).
