@@ -1,17 +1,15 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
-	<!-- The ontology page, one screen (openspec/changes/ontology-helicopter-view): a domain from above — every golden
-	     record a dot, governorate then city, coloured by quality, a pin where a mobile is on more than one record; a
-	     search that flies to a record; the side panel: the domain's figures and places, or what was picked, with the
-	     review queue and admin. Real data only (util/goldenMap); controller/OntologyHome.js. -->
+	<!-- The ontology page, one screen (openspec/changes/ontology-helicopter-view): every governed domain from above —
+	     every golden record a dot, in the groups the user picks per domain (by default a customer's governorate then
+	     city), coloured by quality, a pin where a value is on more than one record; a search across the domains that
+	     flies to a record; the side panel: the figures and domains, or what was picked with its grouping, the review
+	     queue and admin. Real data only (util/goldenMap); controller/OntologyHome.js. -->
 	<VBox id="ontoHome" class="repoioOntoHome" renderType="Bare">
 		<HBox class="repoioOntoHomeBar" alignItems="Center" renderType="Bare">
 			<core:Icon src="sap-icon://overview-chart" class="repoioOntoHomeBarIcon"/>
 			<Title text="{= ${view>/onto/name} || ${i18n>onto.home.core} }" level="H1" titleStyle="H4" wrapping="false"/>
 			<ObjectStatus text="{view>/onto/home/core/sub}" state="Indication06" inverted="true" class="repoioOntoHomeVer"/>
 			<HBox renderType="Bare" class="repoioOntoHomeBarEnd" alignItems="Center">
-				<Select selectedKey="{view>/onto/home/domain}" items="{view>/onto/home/domains}" change=".onHomeDomain" class="repoioHeliDomain">
-					<core:Item key="{view>key}" text="{view>text}"/>
-				</Select>
 				<SearchField search=".onHomeSearch" placeholder="{i18n>heli.search}" width="18rem" class="repoioHeliSearch"/>
 			</HBox>
 		</HBox>
@@ -54,7 +52,7 @@
 				</VBox>
 				<!-- no place in the summary: say why, centre -->
 				<MessageStrip text="{i18n>heli.noPlaces}" type="Information" showIcon="true" class="repoioHeliEmpty"
-					visible="{= !${view>/onto/home/busy} &amp;&amp; !(${view>/onto/home/map/places} || []).length }"/>
+					visible="{= !${view>/onto/home/busy} &amp;&amp; !${view>/onto/home/kpi/domains} }"/>
 			</VBox>
 
 			<!-- the side panel -->
@@ -71,8 +69,8 @@
 										<Text text="{i18n>onto.home.kGolden}" class="repoioOntoKpiLbl"/>
 									</VBox>
 									<VBox class="repoioOntoKpi" renderType="Bare">
-										<Text text="{view>/onto/home/kpi/places}" class="repoioOntoKpiNum"/>
-										<Text text="{view>/onto/home/kpi/placesLbl}" class="repoioOntoKpiLbl"/>
+										<Text text="{view>/onto/home/kpi/domains}" class="repoioOntoKpiNum"/>
+										<Text text="{i18n>heli.kDomains}" class="repoioOntoKpiLbl"/>
 									</VBox>
 									<VBox class="repoioOntoKpi" renderType="Bare">
 										<Text text="{view>/onto/home/kpi/low}" class="repoioOntoKpiNum"/>
@@ -80,10 +78,10 @@
 									</VBox>
 									<VBox class="repoioOntoKpi repoioOntoKpiOnto" renderType="Bare">
 										<Text text="{view>/onto/home/kpi/shared}" class="repoioOntoKpiNum"/>
-										<Text text="{view>/onto/home/kpi/sharedLbl}" class="repoioOntoKpiLbl"/>
+										<Text text="{i18n>heli.kShared}" class="repoioOntoKpiLbl"/>
 									</VBox>
 								</VBox>
-								<Title text="{i18n>heli.ranked}" level="H3" titleStyle="H6" class="repoioOntoHomeSub"/>
+								<Title text="{i18n>heli.rankedDomains}" level="H3" titleStyle="H6" class="repoioOntoHomeSub"/>
 								<List items="{view>/onto/home/ranked}" showSeparators="Inner" class="repoioOntoHomeList">
 									<StandardListItem title="{view>title}" description="{view>desc}" icon="{view>icon}" info="{view>info}" type="Navigation"
 										press=".onHomeItem"/>
@@ -105,11 +103,30 @@
 										<ObjectStatus text="{view>value}" state="{view>state}" class="repoioOntoHomeFactVal"/>
 									</HBox>
 								</VBox>
+								<!-- a domain: how its records are grouped and what marks a shared value, as the user picks -->
+								<VBox renderType="Bare" class="repoioHeliGroup" visible="{= !!${view>/onto/home/group} }">
+									<Title text="{i18n>heli.groupTitle}" level="H3" titleStyle="H6" class="repoioOntoHomeSub"/>
+									<Label text="{i18n>heli.groupBy}" labelFor="heliBy1"/>
+									<Select id="heliBy1" width="100%" selectedKey="{view>/onto/home/group/by1}" items="{view>/onto/home/group/groupFields}">
+										<core:Item key="{view>field}" text="{view>text}"/>
+									</Select>
+									<Label text="{i18n>heli.thenBy}" labelFor="heliBy2" class="sapUiTinyMarginTop"/>
+									<Select id="heliBy2" width="100%" selectedKey="{view>/onto/home/group/by2}" items="{view>/onto/home/group/groupFields}"
+										enabled="{= !!${view>/onto/home/group/by1} }">
+										<core:Item key="{view>field}" text="{view>text}"/>
+									</Select>
+									<Label text="{i18n>heli.sharedBy}" labelFor="heliShared" class="sapUiTinyMarginTop"/>
+									<Select id="heliShared" width="100%" selectedKey="{view>/onto/home/group/shared}" items="{view>/onto/home/group/sharedFields}">
+										<core:Item key="{view>field}" text="{view>text}"/>
+									</Select>
+									<Text text="{i18n>heli.groupNote}" class="repoioOntoHomeMuted sapUiTinyMarginTop"/>
+									<Button text="{i18n>heli.apply}" type="Emphasized" width="100%" press=".onHomeGroupApply" class="sapUiTinyMarginTop"/>
+								</VBox>
 								<Button text="{view>/onto/home/detail/action}" icon="sap-icon://action" type="Emphasized" width="100%"
 									visible="{= !!${view>/onto/home/detail/action} }" press=".onHomeAction" class="sapUiSmallMarginTop"/>
 								<Title text="{view>/onto/home/detail/listTitle}" level="H3" titleStyle="H6" class="repoioOntoHomeSub" visible="{= !!${view>/onto/home/detail/listTitle} }"/>
 								<List items="{view>/onto/home/detail/items}" showSeparators="Inner" class="repoioOntoHomeList" visible="{= (${view>/onto/home/detail/items} || []).length > 0 }">
-									<StandardListItem title="{view>title}" description="{view>info}" icon="{view>icon}" type="Navigation" press=".onHomeItem"/>
+									<StandardListItem title="{view>title}" description="{= ${view>desc} || ${view>info} }" info="{= ${view>desc} ? ${view>info} : '' }" icon="{view>icon}" type="Navigation" press=".onHomeItem"/>
 								</List>
 							</VBox>
 						</IconTabFilter>
