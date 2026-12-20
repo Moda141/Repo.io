@@ -13,8 +13,8 @@
   - [`imagery/hero-banner.jpg`](imagery/hero-banner.jpg): the approved hero image,
     with the current logo and tagline. It can be used as a cover image.
   - [`imagery/pattern-violet-layers.webp`](imagery/pattern-violet-layers.webp): the
-    violet layered-glass pattern. It is the background of the sign-in page and of the
-    console's Home banner (p1-trial: the console shows no photographs of people).
+    violet layered-glass pattern. It was the background of the sign-in page and is the background of the
+    console's Home banner. Since 2026-12-20 (Mohamed) the sign-in hero is a photograph of people (`imagery/signin-people.webp`, Unsplash, free licence: David Schultz) under an Ink shade with the headline; the console itself shows no photographs.
 - Source of the logo files: [`source/gen-logo.js`](source/gen-logo.js).
 
 Scope: the brand covers the logo, presentations, documentation, the PDF and PPT
