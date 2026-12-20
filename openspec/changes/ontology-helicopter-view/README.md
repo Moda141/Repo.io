@@ -3,7 +3,8 @@
 Status: in progress (2026-12-20). Asked by the product owner on 2026-12-20: "every customer visible; a search for a
 customer, a product or anything; low quality in a different colour; the relationships between them visible; a mark,
 like a location pin, on a shared mobile; a helicopter view". Grouping chosen by the owner: governorate, then city.
-Timing: now (ahead of the working order).
+Timing: now (ahead of the working order). Widened the same day ("not only customers, every domain"; "the user picks the
+groups in a side panel in the details; the user picks what marks a duplicate too"): §5.
 
 ## What
 
@@ -37,6 +38,23 @@ Timing: now (ahead of the working order).
 - **Console** — a canvas control draws the clusters and dots (hundreds of thousands of dots from the counts, no record
   read), the opened place's records by name, the pins and the lines; zoom, pan, search; Arabic and English.
 
+## 5. Every domain, grouped the way the user picks
+
+- **All domains on one screen.** Each domain with a published model is a cluster in its colour holding its groups; a
+  domain with no grouping is one sunflower of its records (the summary's level 0: `place0`, `placeLow0`, …, the whole
+  domain). The overview figures and the ranked list are per domain. The domain picker is gone.
+- **The user picks the groups.** Picking a domain opens, in the Details panel, *Group by*, *Then by* (attributes of the
+  domain's model that are single valued and not sensitive: their values become group names) and *Mark records sharing
+  the same* (any single-valued attribute: only master IDs and counts come back, never its values). Apply asks
+  `GET /goldenRecords/{domain}/map?custom=true&by=…&by=…&shared=…`, counted live over the active golden records in one
+  scan (`GROUPING SETS`), with the same answer shape and groups of 2 to 50 for shared values (up to 50,000 master IDs
+  listed). That is a read the user starts (rule 17); opening the page still reads the summaries only (customers by
+  governorate and city with a shared mobile, every other domain as a whole). The choice holds for the session.
+- **Search** runs the list search of every domain side by side; a result opens its group (one page) and flies to it,
+  drawn first even when it is past the page.
+- Far out, a group is drawn as its four quality discs (the same picture as its dots) so a domain of a million records
+  draws at once; the dots come back when they are about two pixels apart.
+
 ## Not in this change
 
 - Positions on a real map (the clusters are a schematic of the governorates, not geography).
@@ -46,4 +64,5 @@ Timing: now (ahead of the working order).
 ## Performance
 
 Opening the page reads the summary only (one small table). A place's records are one filtered page. A new read path
-gets a timing in `scripts/e2e-trial.sh` (rule 17): the map answer on 500,000 records.
+gets a timing in `scripts/e2e-trial.sh` (rule 17): the map answer on 500,000 records, and a regrouping counted live
+(guard 5 s; it is a read the user starts).
