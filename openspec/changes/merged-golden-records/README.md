@@ -25,3 +25,13 @@ that moved carries a mark, and its history shows it was merged with another cust
   the status change to Deactivated.
 - The column is read by the service as soon as the stream has added it; the stream adds it at start, so a deploy
   restarts both and the list reads it a moment later.
+
+## Backfill (2026-12-20)
+
+The owner found merged customers without the mark: they were merged before the mark existed (2026-12-17). At stream
+start, `merge_backfill.py` marks each unmarked Deactivated golden record whose source keys (still listed on its row)
+all belong to one other golden record now, and writes the merged_into / merged_from lines in both histories, dated
+when it was retired (rule version `backfill`). A split (keys on several golden records) keeps no mark. Idempotent.
+
+The record page keeps a merged record's lineage section: its journey (created, changes, "Merged into …" opening the
+other record) and, in place of the column lineage, where its source records are now (openspec/changes/customer-journey-lineage).
