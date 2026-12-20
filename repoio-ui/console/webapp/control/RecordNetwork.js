@@ -132,7 +132,7 @@ sap.ui.define([
 			});
 			(this._edges || []).forEach(function (e) { if (e.on && e.kind !== "member") { keep[e.a] = keep[e.b] = true; } });
 			(this._nodes || []).forEach(function (n) {
-				n.on = n.kind === "domain" || (n.kind === "value" ? on.shared : n.kind === "rule" ? on.problem : !!keep[n.id] || (n.kind !== "golden" && n.kind !== "incoming"));
+				n.on = n.kind === "domain" || (n.kind === "value" ? on.shared : n.kind === "rule" ? on.problem : !!keep[n.id] || !!n.pinned || (n.kind !== "golden" && n.kind !== "incoming"));
 			});
 			(this._edges || []).forEach(function (e) { e.on = e.on && e.s.on && e.t.on; });
 			that._nbr = {};

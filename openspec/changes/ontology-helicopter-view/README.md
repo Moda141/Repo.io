@@ -1,6 +1,6 @@
 # The ontology page as a helicopter view of every record
 
-Status: in progress (2026-12-20). Asked by the product owner on 2026-12-20: "every customer visible; a search for a
+Status: in progress (2026-12-20); since the evening of 2026-12-20 the page is the network of §8 only (sections 1–7 describe the map it replaced). Asked by the product owner on 2026-12-20: "every customer visible; a search for a
 customer, a product or anything; low quality in a different colour; the relationships between them visible; a mark,
 like a location pin, on a shared mobile; a helicopter view". Grouping chosen by the owner: governorate, then city.
 Timing: now (ahead of the working order). Widened the same day ("not only customers, every domain"; "the user picks the
@@ -84,10 +84,11 @@ or off. The settings and the groupings the viewer applies are kept in this brows
 light per-viewer convenience). Opening the page never re-counts a saved grouping: a strip offers to apply them (rule 17).
 Quality thresholds stay 90 / 80: the counts are made with them.
 
-## 8. Network view (2026-12-20, Mohamed: "what is duplicated, the problems, and how the customers relate — now, in the new look")
+## 8. Network view — the one screen (2026-12-20, Mohamed: "what is duplicated, the problems, and how the customers relate — now, in the new look")
 
-- **A second view of the same page, and its default:** "Network | Map" in the top bar (the viewer's choice is kept in
-  this browser). The network shows one domain at a time (a domain picker next to it), on white, in the style of the
+- **The page's one screen (owner, 2026-12-20: "keep one screen"):** the map of every domain (sections 1–7 above, the
+  `DomainHelicopter` control, its grouping and settings) is removed; the domain map read stays as the source of shared
+  values. The network shows one domain at a time (a domain picker in the top bar, the choice kept in this browser), on white, in the style of the
   owner's reference: coloured nodes, labelled links, a "Node colours" legend, a toolbar on the end edge.
 - **What it draws, from three page reads side by side when it opens or the domain changes (rule 17):**
   - possible duplicates: the first 150 open pairs of Match review (highest probability first), a dashed link
@@ -107,7 +108,10 @@ Quality thresholds stay 90 / 80: the counts are made with them.
 - **Honest about the page:** the side panel gives the full totals (possible duplicates, records with problems, shared
   values) and says how many of each are drawn. No relationship between records is invented: governed relationships
   join this view when the relationship builder lands.
-- `control/RecordNetwork.js` (canvas), `controller/OntologyNet.js` (mixed into `Ontology.controller.js`).
+- **Search:** a record found in any domain is brought into the network (switching domain when needed), with its shared
+  value when it has one, and picked.
+- `control/RecordNetwork.js` (canvas), `controller/OntologyNet.js` and `controller/OntologyHome.js` (the frame, the
+  search), mixed into `Ontology.controller.js`.
 
 ## Not in this change
 

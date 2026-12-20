@@ -512,7 +512,7 @@ html:root, html:root .sapUiBody {
 /* Floating control pill at the bottom of the canvas */
 .repoioOntoDock { position: absolute; bottom: 0.875rem; left: 50%; transform: translateX(-50%); z-index: 2; gap: 0.125rem; padding: 0.25rem 0.625rem;
 	background: var(--sapGroup_ContentBackground, #fff); border: 1px solid #e3e6ec; border-radius: 0.875rem; box-shadow: 0 4px 14px rgba(17, 24, 39, 0.08); white-space: nowrap; }
-.repoioOntoDockSep { width: 1px; height: 1.25rem; background: #e5e7eb; margin: 0 0.25rem; }
+
 .repoioOntoDock .repoioOntoDockSeg .sapMSegBBtn { min-width: 2rem; }
 .repoioOntoDock .repoioOntoZoom { padding: 0 0.25rem; }
 .repoioOntoZoomPct.sapMText { font-family: var(--sapFontFamily); font-size: 0.75rem; color: #6b7280; min-width: 2.5rem; text-align: end; }
@@ -2420,19 +2420,18 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioRiverWrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .repoioNetCard { display: none; position: absolute; z-index: 2; width: 17rem; pointer-events: none; background: var(--sapGroup_ContentBackground, #fff);
 	border: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); border-radius: 0.75rem; box-shadow: var(--sapContent_Shadow2); padding: 0.875rem 1rem; }
-.repoioNetCardHead { display: flex; gap: 0.75rem; align-items: center; padding-bottom: 0.625rem; }
-.repoioNetCardIcon { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 0.5rem; display: grid; place-items: center; font-size: 1.125rem;
-	color: var(--nc); background: color-mix(in srgb, var(--nc) 12%, #fff); }
-.repoioNetCardKind { display: block; font-family: var(--sapFontFamilyMono, monospace); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sapContent_LabelColor); }
-.repoioNetCardName { display: block; font-size: 1rem; font-weight: 600; color: var(--sapTextColor); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 12rem; }
-.repoioNetCardRows { border-top: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); padding-top: 0.5rem; display: grid; gap: 0.375rem; }
-.repoioNetCardRows div { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.8125rem; }
-.repoioNetCardRows span { font-family: var(--sapFontFamilyMono, monospace); text-transform: uppercase; letter-spacing: 0.04em; color: var(--sapContent_LabelColor); }
-.repoioNetCardRows b { font-weight: 600; color: var(--sapTextColor); }
+
+
+
+
+
+
+
+
 .repoioOntoHomeSub { margin: 0.875rem 0 0.375rem; display: block; }
 .repoioOntoHomeMono.sapMText { font-family: var(--sapFontFamilyMono, monospace); direction: ltr; unicode-bidi: isolate; }
 /* Arabic letters join: no mono font or letter spacing in RTL */
-html[dir="rtl"] .repoioNetCardKind, html[dir="rtl"] .repoioNetCardRows span { font-family: var(--sapFontFamily); letter-spacing: 0; }
+
 /* the ontology page: the network beside its side panel */
 .repoioOntoHomeBody { flex: 1 1 auto; display: flex; min-height: 0; }
 .repoioOntoHomeBody > .repoioRiverWrap { flex: 1 1 auto; min-width: 0; }
@@ -2457,44 +2456,38 @@ html[dir="rtl"] .repoioNetCardKind, html[dir="rtl"] .repoioNetCardRows span { fo
 .repoioOntoHomeFactVal .sapMObjStatusText { font-weight: 600; }
 .repoioOntoHomeList .sapMLIB { padding-inline: 0; }
 /* the ontology helicopter view (control/DomainHelicopter.js): a domain from above, one dot per golden record */
-.repoioHeli { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; cursor: grab; touch-action: none;
-	background-image: radial-gradient(color-mix(in srgb, var(--sapContent_LabelColor, #556b82) 25%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
+
 .repoioNetLegend { position: absolute; bottom: 1rem; inset-inline-start: 4.25rem; display: flex; flex-direction: column; gap: 0.375rem; padding: 0.75rem 1rem;
 	background: var(--sapGroup_ContentBackground, #fff); border-radius: 0.75rem; box-shadow: var(--sapContent_Shadow1); }
 .repoioNetLegRow { display: flex; gap: 0.5rem; }
 .repoioNetLegNote.sapMText { font-size: 0.75rem; color: var(--sapContent_LabelColor); margin-top: 0.125rem; }
-.repoioOntoHomeZoom { position: absolute; bottom: 1rem; inset-inline-start: 1rem; display: flex; flex-direction: column; background: var(--sapGroup_ContentBackground, #fff);
-	border-radius: 0.75rem; box-shadow: var(--sapContent_Shadow1); padding: 0.25rem; }
-.repoioOntoHomeDock { position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%); display: flex; gap: 0.25rem; align-items: center;
-	background: var(--sapGroup_ContentBackground, #fff); border-radius: 0.75rem; box-shadow: var(--sapContent_Shadow1); padding: 0.375rem 0.875rem 0.375rem 0.375rem; }
-.repoioOntoDockSep { width: 1px; height: 1.5rem; background: var(--sapGroup_ContentBorderColor, #e5e5e5); margin: 0 0.375rem; }
+
+
+
 .repoioTreeBusy { position: absolute; top: 0.75rem; inset-inline-end: 1rem; }
 .repoioRiverWrap { position: relative; }
 
-.repoioHeli.repoioHeliPan { cursor: grabbing; }
-.repoioHeliCanvas { position: absolute; inset: 0; display: block; }
+
 .repoioHeliResults { position: absolute; top: 0.75rem; inset-inline-start: 1rem; z-index: 3; width: min(24rem, calc(100% - 2rem)); max-height: 60%; overflow: auto;
 	background: var(--sapGroup_ContentBackground, #fff); border: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); border-radius: 0.5rem; box-shadow: 0 4px 16px rgba(29, 45, 62, 0.12); }
 .repoioHeliResults .sapMLIB { padding-inline: 0.75rem; }
-.repoioHeliEmpty { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); max-width: 28rem; z-index: 2; }
-.repoioHeliDomain { margin-inline-end: 0.5rem; }
-.repoioHeliGroup { margin-top: 0.75rem; display: flex; flex-direction: column; }
+
+
+
 .repoioGlPage .repoioLin { min-height: 24rem; }
 /* a golden record merged into this one (deactivated): dashed and muted, with its badge */
 .repoioLinGone { border-style: dashed !important; background: #fafafa; opacity: 0.85; }
 .repoioLinBadge { display: inline-block; margin-top: 0.25rem; padding: 0 0.375rem; border-radius: 0.5rem; font-size: 0.6875rem; line-height: 1.125rem;
 	background: #fdecea; color: #a3242d; vertical-align: middle; }
-.repoioHeliSettings { padding: 0.5rem 0 1rem; display: flex; flex-direction: column; gap: 0.25rem; }
+
 .repoioHeliLegRows { display: flex; flex-direction: column; gap: 0.375rem; }
 /* the helicopter view's floating panels: frosted glass with a soft shadow (2026-12-20) */
 .repoioRiverWrap .repoioNetLegend, .repoioRiverWrap .repoioOntoHomeZoom, .repoioHeliResults {
 	background: rgba(255, 255, 255, 0.82) !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 	border: 1px solid rgba(29, 45, 62, 0.06) !important; border-radius: 0.875rem !important; box-shadow: 0 8px 24px rgba(29, 45, 62, 0.10) !important; }
-.repoioHeli .repoioNetCard { background: rgba(255, 255, 255, 0.9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-	border: 1px solid rgba(29, 45, 62, 0.06); border-radius: 0.875rem; box-shadow: 0 10px 28px rgba(29, 45, 62, 0.14); }
-.repoioHeli .repoioNetCardKind, .repoioHeli .repoioNetCardRows span { font-family: var(--sapFontFamily) !important; text-transform: none !important; letter-spacing: 0 !important;
-	color: var(--sapContent_LabelColor, #556b82); font-size: 0.75rem; }
-.repoioHeli .repoioNetCardRows b { font-variant-numeric: tabular-nums; }
+
+
+
 
 /* the ontology page's network view (control/RecordNetwork.js, openspec/changes/ontology-helicopter-view §8) */
 .repoioRnet { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; cursor: grab; touch-action: none; background: #fff; }
@@ -2508,5 +2501,4 @@ html[dir="rtl"] .repoioNetCardKind, html[dir="rtl"] .repoioNetCardRows span { fo
 .repoioNetTools .sapMToggleBtn.sapMToggleBtnPressed .sapMBtnInner { background: color-mix(in srgb, var(--sapBrandColor, #5d36ff) 14%, transparent); }
 .repoioNetLegend.repoioNetLegendStart { inset-inline-start: 1rem; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(8px); }
 .repoioNetLegTitle.sapMText { font-weight: 600; font-size: 0.8125rem; margin-bottom: 0.125rem; }
-.repoioOntoMode { margin-inline-end: 0.5rem; }
 .repoioNetDomain { margin-inline-end: 0.5rem; min-width: 9rem; }
