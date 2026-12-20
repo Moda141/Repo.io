@@ -27,7 +27,8 @@ Timing: now (ahead of the working order).
 
 - **Stream** — the domain summary (`golden.<d>_summary`, console-read-path §3) gains counts per place, read from the
   golden table it already caches: `place1` / `place2` (k = governorate, or governorate␟city; n = records, v = average
-  quality), `placeLow1` / `placeLow2` (records below 80), `placeShared1` / `placeShared2` (records with a shared mobile),
+  quality), `placeLow1` / `placeLow2` (records below 80), `placeHigh1` / `placeHigh2` (90 or more), `placeNone1` /
+  `placeNone2` (unscored), `placeShared1` / `placeShared2` (records with a shared mobile),
   and `shared` (k = master ID, n = its group number, v = the group's size). The place and mobile columns are the golden
   table's own (`state_id`|`governorate`|`region`, `city`|`district`|`area`, `mobile_1`|`mobile`|`phone`); none →
   none of these rows. Counts and master IDs only: no place is finer than a city, no mobile number leaves the table.
