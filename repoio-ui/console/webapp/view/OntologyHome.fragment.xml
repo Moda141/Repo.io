@@ -10,23 +10,58 @@
 			<Title text="{= ${view>/onto/name} || ${i18n>onto.home.core} }" level="H1" titleStyle="H4" wrapping="false"/>
 			<ObjectStatus text="{view>/onto/home/core/sub}" state="Indication06" inverted="true" class="repoioOntoHomeVer"/>
 			<HBox renderType="Bare" class="repoioOntoHomeBarEnd" alignItems="Center">
-				<SearchField search=".onHomeSearch" placeholder="{i18n>heli.search}" width="18rem" class="repoioHeliSearch"/>
+				<Select selectedKey="{view>/onto/home/net/domain}" items="{view>/onto/home/net/domains}" change=".onNetDomain" visible="{= ${view>/onto/home/mode} === 'network' }"
+					tooltip="{i18n>net.domain}" class="repoioNetDomain">
+					<core:Item key="{view>key}" text="{view>name}"/>
+				</Select>
+				<SegmentedButton selectedKey="{view>/onto/home/mode}" selectionChange=".onHomeMode" class="repoioOntoMode">
+					<items>
+						<SegmentedButtonItem key="network" icon="sap-icon://overview-chart" text="{i18n>net.mNetwork}"/>
+						<SegmentedButtonItem key="map" icon="sap-icon://map-2" text="{i18n>net.mMap}"/>
+					</items>
+				</SegmentedButton>
+				<SearchField search=".onHomeSearch" placeholder="{i18n>heli.search}" width="18rem" class="repoioHeliSearch" visible="{= ${view>/onto/home/mode} !== 'network' }"/>
 			</HBox>
 		</HBox>
 
 		<HBox class="repoioOntoHomeBody" renderType="Bare">
 			<VBox class="repoioRiverWrap" renderType="Bare">
 				<rc:DomainHelicopter id="river" map="{view>/onto/home/map}" opened="{view>/onto/home/opened}" selected="{view>/onto/home/sel}"
-					select=".onHomeSelect" ariaLabel="{i18n>heli.aria}"/>
-				<BusyIndicator size="1.25rem" visible="{view>/onto/home/busy}" class="repoioTreeBusy"/>
+					select=".onHomeSelect" ariaLabel="{i18n>heli.aria}" visible="{= ${view>/onto/home/mode} !== 'network' }"/>
+				<!-- the network view: duplicates, problems and shared values of one domain (controller/OntologyNet.js) -->
+				<rc:RecordNetwork id="net" select=".onNetSelect" ariaLabel="{i18n>net.aria}" visible="{= ${view>/onto/home/mode} === 'network' }"/>
+				<BusyIndicator size="1.25rem" visible="{= ${view>/onto/home/mode} === 'network' ? ${view>/onto/home/net/busy} : ${view>/onto/home/busy} }" class="repoioTreeBusy"/>
+				<!-- the network's toolbar, on the end edge -->
+				<VBox class="repoioNetTools" renderType="Bare" visible="{= ${view>/onto/home/mode} === 'network' }">
+					<ToggleButton icon="sap-icon://chain-link" pressed="{view>/onto/home/net/set/dup}" press=".onNetSet" tooltip="{i18n>net.tDup}" type="Transparent"/>
+					<ToggleButton icon="sap-icon://warning2" pressed="{view>/onto/home/net/set/problem}" press=".onNetSet" tooltip="{i18n>net.tProblem}" type="Transparent"/>
+					<ToggleButton icon="sap-icon://map" pressed="{view>/onto/home/net/set/shared}" press=".onNetSet" tooltip="{i18n>net.tShared}" type="Transparent"/>
+					<ToggleButton icon="sap-icon://text" pressed="{view>/onto/home/net/set/labels}" press=".onNetSet" tooltip="{i18n>net.tLabels}" type="Transparent"/>
+					<ToolbarSeparator/>
+					<Button icon="sap-icon://zoom-in" type="Transparent" tooltip="{i18n>onto.zoomIn}" press=".onNetZoomIn"/>
+					<Button icon="sap-icon://zoom-out" type="Transparent" tooltip="{i18n>onto.zoomOut}" press=".onNetZoomOut"/>
+					<Button icon="sap-icon://full-screen" type="Transparent" tooltip="{i18n>onto.fit}" press=".onNetFit"/>
+					<Button icon="sap-icon://share-2" type="Transparent" tooltip="{i18n>net.tRelayout}" press=".onNetRelayout"/>
+					<Button icon="sap-icon://refresh" type="Transparent" tooltip="{i18n>net.tReload}" press=".onNetReload"/>
+				</VBox>
+				<!-- the network's legend, bottom start -->
+				<VBox class="repoioNetLegend repoioNetLegendStart" renderType="Bare" visible="{= ${view>/onto/home/mode} === 'network' }">
+					<Text text="{i18n>net.legend}" class="repoioNetLegTitle"/>
+					<VBox renderType="Bare" items="{view>/onto/home/net/legend}" class="repoioHeliLegRows">
+						<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
+							<core:Icon src="{view>icon}" color="{view>color}" size="0.75rem"/><Text text="{view>text}"/>
+						</HBox>
+					</VBox>
+					<Text text="{i18n>net.legNote}" class="repoioNetLegNote"/>
+				</VBox>
 				<!-- search results, top start -->
-				<VBox class="repoioHeliResults" renderType="Bare" visible="{= ${view>/onto/home/results}.length > 0 }">
+				<VBox class="repoioHeliResults" renderType="Bare" visible="{= ${view>/onto/home/mode} !== 'network' &amp;&amp; ${view>/onto/home/results}.length > 0 }">
 					<List items="{view>/onto/home/results}" showSeparators="Inner" class="repoioOntoHomeList" headerText="{i18n>heli.found}">
 						<StandardListItem title="{view>title}" description="{view>desc}" info="{view>info}" icon="{view>icon}" type="Navigation" press=".onHomeFound"/>
 					</List>
 				</VBox>
 				<!-- the legend, bottom end -->
-				<VBox class="repoioNetLegend" renderType="Bare">
+				<VBox class="repoioNetLegend" renderType="Bare" visible="{= ${view>/onto/home/mode} !== 'network' }">
 					<VBox renderType="Bare" items="{view>/onto/home/legend}" class="repoioHeliLegRows">
 						<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
 							<core:Icon src="sap-icon://circle-task-2" color="{view>color}" size="0.75rem"/><Text text="{view>text}"/>
@@ -38,14 +73,14 @@
 					<Text text="{i18n>heli.legNote}" class="repoioNetLegNote"/>
 				</VBox>
 				<!-- zoom, bottom start -->
-				<VBox class="repoioOntoHomeZoom" renderType="Bare">
+				<VBox class="repoioOntoHomeZoom" renderType="Bare" visible="{= ${view>/onto/home/mode} !== 'network' }">
 					<Button icon="sap-icon://zoom-in" type="Transparent" tooltip="{i18n>onto.zoomIn}" press=".onHomeZoomIn"/>
 					<Button icon="sap-icon://zoom-out" type="Transparent" tooltip="{i18n>onto.zoomOut}" press=".onHomeZoomOut"/>
 					<Button icon="sap-icon://full-screen" type="Transparent" tooltip="{i18n>onto.fit}" press=".onHomeFit"/>
 				</VBox>
 				<!-- no place in the summary: say why, centre -->
 				<MessageStrip text="{i18n>heli.noPlaces}" type="Information" showIcon="true" class="repoioHeliEmpty"
-					visible="{= !${view>/onto/home/busy} &amp;&amp; !${view>/onto/home/kpi/domains} }"/>
+					visible="{= ${view>/onto/home/mode} !== 'network' &amp;&amp; !${view>/onto/home/busy} &amp;&amp; !${view>/onto/home/kpi/domains} }"/>
 			</VBox>
 
 			<!-- the side panel -->
@@ -55,7 +90,36 @@
 					<items>
 						<IconTabFilter key="details" text="{i18n>onto.home.tDetails}">
 							<!-- nothing picked: the domain's figures and its places ranked by golden records -->
-							<VBox renderType="Bare" visible="{= !${view>/onto/home/detail} }">
+							<!-- network, nothing picked: what the network shows, from the pages read -->
+							<VBox renderType="Bare" visible="{= ${view>/onto/home/mode} === 'network' &amp;&amp; !${view>/onto/home/detail} }">
+								<VBox class="repoioOntoKpis" renderType="Bare">
+									<VBox class="repoioOntoKpi" renderType="Bare">
+										<Text text="{view>/onto/home/net/kpi/dups}" class="repoioOntoKpiNum"/>
+										<Text text="{i18n>net.kDups}" class="repoioOntoKpiLbl"/>
+									</VBox>
+									<VBox class="repoioOntoKpi" renderType="Bare">
+										<Text text="{view>/onto/home/net/kpi/held}" class="repoioOntoKpiNum"/>
+										<Text text="{i18n>net.kHeld}" class="repoioOntoKpiLbl"/>
+									</VBox>
+									<VBox class="repoioOntoKpi" renderType="Bare">
+										<Text text="{view>/onto/home/net/kpi/groups}" class="repoioOntoKpiNum"/>
+										<Text text="{i18n>net.kGroups}" class="repoioOntoKpiLbl"/>
+									</VBox>
+									<VBox class="repoioOntoKpi repoioOntoKpiOnto" renderType="Bare">
+										<Text text="{view>/onto/home/net/kpi/low}" class="repoioOntoKpiNum"/>
+										<Text text="{i18n>net.kLow}" class="repoioOntoKpiLbl"/>
+									</VBox>
+								</VBox>
+								<Text text="{view>/onto/home/net/kpi/shown}"
+									class="repoioOntoHomeMuted sapUiTinyMarginTop"/>
+								<MessageStrip text="{view>/onto/home/net/kpi/missing}" type="Warning" showIcon="true" visible="{= !!${view>/onto/home/net/kpi/missing} }" class="sapUiSmallMarginTop"/>
+								<Title text="{i18n>net.topRules}" level="H3" titleStyle="H6" class="repoioOntoHomeSub" visible="{= (${view>/onto/home/net/kpi/rules} || []).length > 0 }"/>
+								<List items="{view>/onto/home/net/kpi/rules}" showSeparators="Inner" class="repoioOntoHomeList" visible="{= (${view>/onto/home/net/kpi/rules} || []).length > 0 }">
+									<StandardListItem title="{view>title}" icon="{view>icon}" info="{view>info}" infoState="Error" type="Navigation" press=".onNetItem"/>
+								</List>
+								<Text text="{i18n>net.help}" class="repoioOntoHomeMuted sapUiSmallMarginTop"/>
+							</VBox>
+							<VBox renderType="Bare" visible="{= ${view>/onto/home/mode} !== 'network' &amp;&amp; !${view>/onto/home/detail} }">
 								<MessageStrip text="{i18n>heli.savedText}" type="Information" showIcon="true" visible="{= ${view>/onto/home/saved} > 0 }" class="sapUiSmallMarginBottom">
 									<link><Link text="{i18n>heli.savedApply}" press=".onHomeSavedApply"/></link>
 								</MessageStrip>
@@ -129,7 +193,7 @@
 								</List>
 							</VBox>
 						</IconTabFilter>
-						<IconTabFilter key="settings" text="{i18n>heli.tSettings}">
+						<IconTabFilter key="settings" text="{i18n>heli.tSettings}" visible="{= ${view>/onto/home/mode} !== 'network' }">
 							<VBox renderType="Bare" class="repoioHeliSettings">
 								<Label text="{i18n>heli.sColor}" labelFor="hsColor"/>
 								<SegmentedButton id="hsColor" selectedKey="{view>/onto/home/set/color}" selectionChange=".onHomeSet" width="100%">

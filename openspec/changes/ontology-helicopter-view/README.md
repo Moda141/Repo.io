@@ -84,6 +84,31 @@ or off. The settings and the groupings the viewer applies are kept in this brows
 light per-viewer convenience). Opening the page never re-counts a saved grouping: a strip offers to apply them (rule 17).
 Quality thresholds stay 90 / 80: the counts are made with them.
 
+## 8. Network view (2026-12-20, Mohamed: "what is duplicated, the problems, and how the customers relate — now, in the new look")
+
+- **A second view of the same page, and its default:** "Network | Map" in the top bar (the viewer's choice is kept in
+  this browser). The network shows one domain at a time (a domain picker next to it), on white, in the style of the
+  owner's reference: coloured nodes, labelled links, a "Node colours" legend, a toolbar on the end edge.
+- **What it draws, from three page reads side by side when it opens or the domain changes (rule 17):**
+  - possible duplicates: the first 150 open pairs of Match review (highest probability first), a dashed link
+    "97% duplicate" between the two records;
+  - data problems: a diamond per data-quality rule with its full count (the quarantine's counts per rule) and the first
+    80 held records linked to the rules they fail;
+  - shared values: the 40 largest groups of golden records sharing a value (the domain's map, as on the Map view), a
+    hub "Same mobile #n" linked to up to 12 of its records — the attribute, never the value;
+  - the domain at the centre, every hub linked to it.
+  The same record appears once: a golden record that is both in a pair and in a shared group is one node with both
+  links. A record under 80% quality has a red ring.
+- **Interaction:** a force layout settles over a few frames; drag a node; hover lights its neighbours and shows a card;
+  pick a node to zoom to it and see it in the side panel — its quality, its possible duplicates, shared values and data
+  problems, every link listed with why, and an action: open the golden record, open the pair in Match review, or open
+  the record or the rule in Quarantine. The toolbar shows or hides each kind of link and the link labels, zooms, fits,
+  lays out again and reads again. Labels never overlap (one left out instead).
+- **Honest about the page:** the side panel gives the full totals (possible duplicates, records with problems, shared
+  values) and says how many of each are drawn. No relationship between records is invented: governed relationships
+  join this view when the relationship builder lands.
+- `control/RecordNetwork.js` (canvas), `controller/OntologyNet.js` (mixed into `Ontology.controller.js`).
+
 ## Not in this change
 
 - Positions on a real map (the clusters are a schematic of the governorates, not geography).

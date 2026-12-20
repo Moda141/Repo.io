@@ -39,6 +39,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 				quality: T("heli.quality") });
 			this._heliLoad();
 			this._setApply();
+			this._netInit();
 		},
 
 		/* ---- the viewer's settings (openspec/changes/ontology-helicopter-view §7), kept in this browser for this viewer ---- */
@@ -46,7 +47,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 			try { return JSON.parse(window.localStorage.getItem("repoio.ontology.view") || "{}") || {}; } catch (e) { return {}; }
 		},
 		_viewSave: function () {
-			var m = this.viewModel(), v = { set: m.getProperty("/onto/home/set"), groups: this._saved.groups || {} };
+			var m = this.viewModel(), v = { set: m.getProperty("/onto/home/set"), groups: this._saved.groups || {}, net: this._saved.net || {} };
 			this._saved = v;
 			try { window.localStorage.setItem("repoio.ontology.view", JSON.stringify(v)); } catch (e) { /* no storage here: the settings last this visit */ }
 		},
@@ -138,6 +139,8 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 		/* a domain, group, sub-group or record picked on the map, a list or the search results */
 		onHomeSelect: function (e) {
 			var id = typeof e === "string" ? e : e.getParameter("key"), m = this.viewModel(), heli = this.byId("river");
+			if (id && id.indexOf("n:") === 0) { this.onNetSelect(id.slice(2)); return; }
+			if (!id && m.getProperty("/onto/home/mode") === "network") { this.onNetSelect(""); return; }
 			if (!id) { m.setProperty("/onto/home/sel", ""); m.setProperty("/onto/home/detail", null); m.setProperty("/onto/home/group", null); return; }
 			var kind = id.charAt(0), parts = id.slice(2).split(SEP), dom = parts[0], levels = (this._maps[dom] || {}).levels || [];
 			m.setProperty("/onto/home/sel", id);
@@ -270,6 +273,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 		},
 		onHomeAction: function () {
 			var det = this.viewModel().getProperty("/onto/home/detail") || {}, D = det.recDom && this._D(det.recDom);
+			if (det.net) { this._netAction(); return; }
 			if (det.recId && D && D.repo) { this.router().navTo("goldenRecord", { repo: D.repo, id: det.recId }); }
 		},
 
