@@ -28,7 +28,8 @@ sap.ui.define([
 				var C = that.getOwnerComponent(), acc = Sens.hasAccess(C.getModel("users").getData(), a.repo, C.getModel("templates").getProperty("/me")),
 					mv = function (k, v) { return Sens.view(k, v, acc).text; },
 					d0 = rd.details[rec.id], d = { prov: d0.prov.map(function (p) { return Object.assign({}, p, { value: mv(p.col, p.value) }); }),
-						sourceRows: d0.sourceRows.map(function (s) { var o = {}; Object.keys(s.values || {}).forEach(function (k) { o[k] = mv(k, s.values[k]); }); return Object.assign({}, s, { values: o }); }) },
+						sourceRows: d0.sourceRows.map(function (s) { var o = {}; Object.keys(s.values || {}).forEach(function (k) { o[k] = mv(k, s.values[k]); }); return Object.assign({}, s, { values: o }); }),
+						history: d0.history || [], masterId: rec.id },
 					order = (oR.getProperty("/repoColumns/" + a.repo) || []).map(function (c) { return c.col; }),
 					L = Journey.lineage(Live.domainOfRepo(a.repo), d, that.data().getProperty("/repos/" + a.repo + "/flows"), order.length ? order : d.prov.map(function (p) { return p.col; }),
 						function (s) { var x = (that.data().getProperty("/sources") || {})[s]; return x ? x.name : s; }, rec.ruleVersion),
@@ -52,7 +53,12 @@ sap.ui.define([
 			var n = oEvent.getParameter("node"), home = this.byId("glLineage").getNodes().filter(function (x) { return x.home; })[0];
 			if (n === home.key) { this.viewModel().setProperty("/gl/col", oEvent.getParameter("col")); }
 		},
-		onNode: function (oEvent) { MessageToast.show(this.text("go.t.node", [oEvent.getParameter("node")])); },
+		onNode: function (oEvent) {
+			// a golden record merged into this one opens; any other card says what it is
+			var n = this.byId("glLineage").getNodes().filter(function (x) { return x.key === oEvent.getParameter("node"); })[0];
+			if (n && n.gone) { this.router().navTo("goldenRecord", { repo: this._repo, id: n.gone }); return; }
+			MessageToast.show(this.text("go.t.node", [oEvent.getParameter("node")]));
+		},
 		onList: function () { this.router().navTo("goldenRecords", { repo: this._repo }); },
 		onRecord: function () { this.router().navTo("goldenRecord", { repo: this._repo, id: this._id }); }
 	});

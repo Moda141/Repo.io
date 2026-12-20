@@ -109,11 +109,12 @@ sap.ui.define([
 						onPath = n.cols.filter(function (x) { return P.cols[P.id ? P.id(n.key, x[0]) : ""]; }),
 						shown = exp ? all.slice((pg - 1) * PAGE, pg * PAGE) : onPath,
 						sel = c.getSelected();
-					html = "<div class=\"repoioLinCard" + (n.home ? " repoioLinHome" : "") + (onPath.length ? " repoioLinOnPath" : "") + "\" data-node=\"" + esc(n.key) + "\">";
+					html = "<div class=\"repoioLinCard" + (n.home ? " repoioLinHome" : "") + (n.badge ? " repoioLinGone" : "") + (onPath.length ? " repoioLinOnPath" : "") + "\" data-node=\"" + esc(n.key) + "\">";
 					if (n.home) { html += "<span class=\"repoioLinHomeTag\">" + icon("home") + esc(T("home")) + "</span>"; }
 					html += "<div class=\"repoioLinHead\">" + icon(SYS_ICON[n.system] || ICON[n.type] || "table-view", "repoioLinSys") +
 						"<div class=\"repoioLinHeadTxt\"><div class=\"repoioLinPath\"><span>" + esc(T("type." + n.type)) + "</span><span class=\"repoioLinSep\">|</span><bdi>" +
-						n.path.map(esc).join(" <span class=\"repoioLinChev\">›</span> ") + "</bdi></div><div class=\"repoioLinName\"><bdi>" + esc(n.name) + "</bdi></div></div>" +
+						n.path.map(esc).join(" <span class=\"repoioLinChev\">›</span> ") + "</bdi></div><div class=\"repoioLinName\"><bdi>" + esc(n.name) + "</bdi></div>" +
+						(n.badge ? "<div><span class=\"repoioLinBadge\">" + esc(T("badge." + n.badge)) + "</span></div>" : "") + "</div>" +
 						(n.dq ? "<span class=\"repoioLinDq repoioLinDq-" + n.dq + "\" title=\"" + esc(T("dq." + n.dq)) + "\">" + icon(n.dq === "ok" ? "message-success" : "message-warning") + "</span>" : "") +
 						"<button type=\"button\" class=\"repoioLinBtn\" data-act=\"open\" title=\"" + esc(T("open")) + "\" aria-label=\"" + esc(T("open")) + "\">" + icon("overflow") + "</button></div>";
 					html += "<button type=\"button\" class=\"repoioLinColsBar\" data-act=\"toggle\" aria-expanded=\"" + exp + "\"><span>" + esc(T("columns")) +

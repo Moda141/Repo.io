@@ -152,7 +152,8 @@ sap.ui.define([
 			var sv = function (k, v) { return Sens.view(k, v, access, shown.indexOf(k) > -1); }, mv = function (k, v) { return sv(k, v).text; };
 			// The same rule for every place a value appears on the page: survivorship, source values, history, lineage
 			var dm = this._dm = { prov: d.prov.map(function (p) { return Object.assign({}, p, { value: mv(p.col, p.value) }); }),
-				sourceRows: d.sourceRows.map(function (s) { var o = {}; Object.keys(s.values || {}).forEach(function (k) { o[k] = mv(k, s.values[k]); }); return Object.assign({}, s, { values: o }); }) };
+				sourceRows: d.sourceRows.map(function (s) { var o = {}; Object.keys(s.values || {}).forEach(function (k) { o[k] = mv(k, s.values[k]); }); return Object.assign({}, s, { values: o }); }),
+				history: d.history || [], masterId: rec.id };
 			// Required attributes always show (an empty one as missing); an empty optional one moves under "Show more"
 			var REQ = attrs.filter(function (a) { return a.required; }).map(function (a) { return a.name; })
 				.concat((K.record.required || []).filter(function (k) { return names.indexOf(k) > -1; })), has = function (k) { return !!(P[k] && P[k].value); }, spare = [];
@@ -303,7 +304,14 @@ sap.ui.define([
 			this.router().navTo("goldenLineage", { repo: this._repo, id: this._id, "?query": s ? { col: s.node + "." + s.col } : {} });
 		},
 		onLinSelect: function () { /* the control keeps the selection; nothing else depends on it here */ },
-		onLinNode: function (oEvent) { MessageToast.show(this.text("go.t.node", [oEvent.getParameter("node")])); },
+		onLinNode: function (oEvent) {
+			var n = this.byId("goLineage").getNodes().filter(function (x) { return x.key === oEvent.getParameter("node"); })[0];
+			if (n && n.gone) {
+				if (this._host && this._host._go) { this._host._go(n.gone); } else { this.router().navTo("goldenRecord", { repo: this._repo, id: n.gone }); }
+				return;
+			}
+			MessageToast.show(this.text("go.t.node", [oEvent.getParameter("node")]));
+		},
 		/* "Request a change" opens the Templates catalog with this record: only templates that change a record show (J3) */
 		onRequest: function () { this.router().navTo("catalog", { "?query": { record: this._id } }); },
 		/* Record image: a change request on image_url (util/imageRequest.js); the record changes only after approval. */

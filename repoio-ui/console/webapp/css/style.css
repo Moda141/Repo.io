@@ -2480,3 +2480,7 @@ html[dir="rtl"] .repoioNetCardKind, html[dir="rtl"] .repoioNetCardRows span { fo
 .repoioHeliDomain { margin-inline-end: 0.5rem; }
 .repoioHeliGroup { margin-top: 0.75rem; display: flex; flex-direction: column; }
 .repoioGlPage .repoioLin { min-height: 24rem; }
+/* a golden record merged into this one (deactivated): dashed and muted, with its badge */
+.repoioLinGone { border-style: dashed !important; background: #fafafa; opacity: 0.85; }
+.repoioLinBadge { display: inline-block; margin-top: 0.25rem; padding: 0 0.375rem; border-radius: 0.5rem; font-size: 0.6875rem; line-height: 1.125rem;
+	background: #fdecea; color: #a3242d; vertical-align: middle; }

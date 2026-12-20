@@ -1,13 +1,14 @@
 /* A golden record's lineage and journey, built from the record API's answer and the repository's flows
    (openspec/changes/customer-journey-lineage): no extra read, no sample data.
    - lineage(): per source record, the source system's fields (the flow's mapping) → standardise → its staged record →
-     match and survivorship → the golden record; the shape the ColumnLineage control draws.
+     match and survivorship → the golden record, and the golden records merged into it (deactivated); the shape the
+     ColumnLineage control draws.
    - values(): the values shown under the column names: the staged record's own, and the golden record's.
    - events(): the record's journey in time order, oldest first. */
 sap.ui.define([], function () {
 	"use strict";
 
-	var HOME = "golden",
+	var HOME = "golden", GONE = "gone_",
 		SYSTEM_LINES = { merged_into: "mergedInto", merged_from: "mergedFrom", records_moved_to: "moved", status: "status" },
 		LINK_ICON = { "new": "add", match: "combine", fixed: "locked", steward: "employee-approvals", rematch: "synchronize" };
 
@@ -45,7 +46,24 @@ sap.ui.define([], function () {
 		nodes.push({ key: "t_match", level: -0.5, type: "step", name: "match", engine: "Splink · survivorship" + (ruleVersion ? (/^\d+$/.test(String(ruleVersion)) ? " v" : " ") + ruleVersion : "") });
 		nodes.push({ key: HOME, level: 0, type: "table", system: "iceberg", path: ["Iceberg", "golden." + domain], name: "golden." + domain, home: true,
 			cols: gold.map(function (a) { return [a, "text"]; }) });
+		// golden records merged into this one: deactivated, each a card into the match step (it opens that record)
+		merged(d).forEach(function (id) {
+			var k = GONE + id;
+			nodes.push({ key: k, level: -1, type: "table", system: "iceberg", path: ["Iceberg", "golden." + domain], name: id, badge: "gone", gone: id,
+				cols: [["status", "text"], ["merged_into", "text"]] });
+			if (gold[0]) { edges.push({ from: [k, "merged_into"], to: [HOME, gold[0]], via: "t_match" }); }
+		});
 		return { nodes: nodes, edges: edges, home: HOME, first: gold.indexOf("name") > -1 ? "name" : gold[0] };
+	}
+
+	/* the master IDs merged into this record (its change log's "merged_from" lines), each once */
+	function merged(d) {
+		var out = [];
+		(d.history || []).forEach(function (h) {
+			if (h.col !== "merged_from") { return; }
+			String(h.new || "").split(",").map(function (x) { return x.trim(); }).forEach(function (id) { if (id && out.indexOf(id) < 0) { out.push(id); } });
+		});
+		return out;
 	}
 
 	function values(d) {
@@ -53,6 +71,7 @@ sap.ui.define([], function () {
 		d.prov.forEach(function (p) { g[p.col] = p.value; });
 		out[HOME] = g;
 		d.sourceRows.forEach(function (s, i) { out["stg_" + i] = s.values || {}; });
+		merged(d).forEach(function (id) { out[GONE + id] = { status: "Deactivated", merged_into: d.masterId || "" }; });
 		return out;
 	}
 
