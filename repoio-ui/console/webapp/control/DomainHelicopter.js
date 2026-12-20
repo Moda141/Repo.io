@@ -114,22 +114,26 @@ sap.ui.define([
 			cv.addEventListener("wheel", function (e) {
 				e.preventDefault();
 				var b = cv.getBoundingClientRect();
+				// soft shadows wait until the wheel stops: moving draws flat, so it stays smooth on large domains
+				that._moving = true; clearTimeout(that._still);
+				that._still = setTimeout(function () { that._moving = false; that._paint(); }, 160);
 				that.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - b.left, e.clientY - b.top);
 			}, { passive: false });
 			cv.addEventListener("pointerdown", function (e) {
 				var x0 = e.clientX, y0 = e.clientY, z0 = { x: that._z.x, y: that._z.y }, moved = false;
 				var mv = function (m) {
 					if (Math.abs(m.clientX - x0) + Math.abs(m.clientY - y0) > 3) { moved = true; el.classList.add("repoioHeliPan"); }
-					that._z.x = z0.x + m.clientX - x0; that._z.y = z0.y + m.clientY - y0; that._paint();
+					that._z.x = z0.x + m.clientX - x0; that._z.y = z0.y + m.clientY - y0; that._moving = true; that._paint();
 				};
 				var up = function (u) {
 					window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); el.classList.remove("repoioHeliPan");
+					if (that._moving) { that._moving = false; that._paint(); }
 					if (!moved) { var b = cv.getBoundingClientRect(), hit = that._hit(u.clientX - b.left, u.clientY - b.top); if (hit) { that.fireSelect({ key: hit }); } }
 				};
 				window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
 			});
 			cv.addEventListener("mousemove", function (e) { var b = cv.getBoundingClientRect(); that._hover(e.clientX - b.left, e.clientY - b.top); });
-			cv.addEventListener("mouseleave", function () { that._card(null); });
+			cv.addEventListener("mouseleave", function () { that._card(null); if (that._hotKey) { that._hotKey = ""; that._paint(); } });
 			this._size();
 			this._layout();
 			if (!this._fitted) { this._fit(); }
@@ -187,6 +191,7 @@ sap.ui.define([
 			var step = function (t) {
 				var u = Math.min(1, (t - t0) / 600), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
 				that._z = { k: z0.k + (z1.k - z0.k) * e, x: z0.x + (z1.x - z0.x) * e, y: z0.y + (z1.y - z0.y) * e };
+				that._moving = u < 1;
 				that._paint();
 				if (u < 1) { that._raf = requestAnimationFrame(step); }
 			};
@@ -237,22 +242,27 @@ sap.ui.define([
 			ctx.globalAlpha = this._dim;
 			this._doms.forEach(function (D) {
 				if (!vis(D.x, D.y, D.r)) { return; }
-				// the domain: a tinted disc in its colour
+				// the domain: a soft glow in its colour, fading out at its edge (no ring)
 				ctx.beginPath(); ctx.arc(D.x, D.y, D.r, 0, 2 * Math.PI);
-				ctx.fillStyle = that._tint(D.color, sel === "d:" + D.key ? 0.05 : 0.018); ctx.fill();
-				if (sel === "d:" + D.key) { ctx.lineWidth = 1.5 / k; ctx.strokeStyle = that._tint(D.color, 0.4); ctx.setLineDash([6 / k, 5 / k]); ctx.stroke(); ctx.setLineDash([]); }
+				var glow = ctx.createRadialGradient(D.x, D.y, 0, D.x, D.y, D.r);
+				glow.addColorStop(0, that._tint(D.color, sel === "d:" + D.key ? 0.09 : 0.05)); glow.addColorStop(0.75, that._tint(D.color, sel === "d:" + D.key ? 0.05 : 0.025));
+				glow.addColorStop(1, that._tint(D.color, 0)); ctx.fillStyle = glow; ctx.fill();
 				D.govs.forEach(function (g) {
 					var gx = D.x + g.x, gy = D.y + g.y, gkey = "g:" + D.key + SEP + g.p.key;
 					if (!vis(gx, gy, g.r)) { return; }
 					// each group in its own circle (a setting); the picked one dashed in violet
 					if (!g.whole && (sel === gkey || that._on("circles"))) {
+						var lift = sel === gkey || that._hotKey === gkey;
+						ctx.save();
+						ctx.shadowColor = that._tint(g.hue, lift ? 0.35 : 0.2); ctx.shadowBlur = that._moving ? 0 : (lift ? 34 : 20) * dpr; ctx.shadowOffsetY = (lift ? 8 : 4) * dpr;
 						ctx.beginPath(); ctx.arc(gx, gy, g.r, 0, 2 * Math.PI);
-						var grad = ctx.createRadialGradient(gx, gy, g.r * 0.2, gx, gy, g.r);
-						grad.addColorStop(0, that._tint(g.hue, sel === gkey ? 0.16 : 0.10)); grad.addColorStop(1, that._tint(g.hue, sel === gkey ? 0.06 : 0.03));
-						ctx.fillStyle = grad; ctx.fill();
-						ctx.lineWidth = (sel === gkey ? 2 : 1.4) / k; ctx.strokeStyle = that._tint(g.hue, sel === gkey ? 0.85 : 0.5);
-						if (sel === gkey) { ctx.setLineDash([5 / k, 4 / k]); }
-						ctx.stroke(); ctx.setLineDash([]);
+						ctx.fillStyle = "rgba(255,255,255,0.82)"; ctx.fill();
+						ctx.restore();
+						// a wash of its colour from the top, as light through glass
+						var wash = ctx.createLinearGradient(gx, gy - g.r, gx, gy + g.r);
+						wash.addColorStop(0, that._tint(g.hue, lift ? 0.18 : 0.12)); wash.addColorStop(1, that._tint(g.hue, 0.02));
+						ctx.beginPath(); ctx.arc(gx, gy, g.r, 0, 2 * Math.PI); ctx.fillStyle = wash; ctx.fill();
+						ctx.lineWidth = (lift ? 1.6 : 1) / k; ctx.strokeStyle = that._tint(g.hue, lift ? 0.7 : 0.35); ctx.stroke();
 					}
 					g.cities.forEach(function (c) {
 						var cx = gx + c.x, cy = gy + c.y;
@@ -262,15 +272,19 @@ sap.ui.define([
 							ctx.beginPath(); ctx.arc(cx, cy, c.r, 0, 2 * Math.PI);
 							ctx.lineWidth = 1.2 / k; ctx.strokeStyle = "rgba(93,54,255,0.5)"; ctx.setLineDash([5 / k, 4 / k]); ctx.stroke(); ctx.setLineDash([]);
 						} else if (!c.whole && that._on("circles")) {
-							// a sub-group's own circle, in its group's colour, lighter
+							// a sub-group's own bubble, in its group's colour, lighter; lifted under the pointer
+							var hot = that._hotKey === ckey;
+							ctx.save();
+							ctx.shadowColor = that._tint(g.hue, hot ? 0.3 : 0.12); ctx.shadowBlur = that._moving ? 0 : (hot ? 22 : 10) * dpr; ctx.shadowOffsetY = (hot ? 5 : 2) * dpr;
 							ctx.beginPath(); ctx.arc(cx, cy, c.r, 0, 2 * Math.PI);
-							ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.fill();
-							ctx.lineWidth = 0.9 / k; ctx.strokeStyle = that._tint(g.hue, 0.32); ctx.stroke();
+							ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.fill();
+							ctx.restore();
+							ctx.lineWidth = (hot ? 1.2 : 0.8) / k; ctx.strokeStyle = that._tint(g.hue, hot ? 0.55 : 0.25); ctx.stroke();
 						}
 						if (isOpen) { that._paintDots(ctx, cx, cy, c.p, k, c.r, op.recs); that._paintRecords(ctx, cx, cy, c.r, D.key, op.recs, k, sel, fam); } else { that._paintDots(ctx, cx, cy, c.p, k, c.r); }
 						// a pin on a group with shared values, its count beside it
 						if (c.p.shared > 0 && k * c.r > 10) { that._pin(ctx, cx, cy - c.r, k, c.p.shared); }
-						if (!c.whole && k * c.r > 26 && !isOpen && that._on("labels")) { that._chip(ctx, (c.p.key || that._none()) + " · " + c.p.records.toLocaleString("en-US"), cx, cy, fam, k); }
+						if (!c.whole && k * c.r > 26 && !isOpen && that._on("labels")) { that._chip(ctx, (c.p.key || that._none()) + " · " + c.p.records.toLocaleString("en-US"), cx, cy, fam, k, g.hue); }
 					});
 					if (g.p.shared > 0 && !g.whole && k * g.r < 40) { that._pin(ctx, gx + g.r * 0.7, gy - g.r * 0.7, k, g.p.shared); }
 				});
@@ -281,15 +295,14 @@ sap.ui.define([
 			this._doms.forEach(function (D) {
 				if (!vis(D.x, D.y, D.r + 60 / k)) { return; }
 				var tot = D.places.filter(function (p) { return p.level === 0; })[0];
-				that._label(ctx, D.name + (tot ? " · " + tot.records.toLocaleString("en-US") : ""), D.x, D.y - D.r - 10 / k, "700 " + 16 / k + "px " + fam,
-					sel === "d:" + D.key ? "#5D36FF" : "#3a4a5c", k);
+				that._chip(ctx, D.name + (tot ? " · " + tot.records.toLocaleString("en-US") : ""), D.x, D.y - D.r - 6 / k, fam, k, D.color, true, sel === "d:" + D.key, 1.25);
 				D.govs.forEach(function (g) {
 					// one group filling the domain: its name in a chip inside, never on top of the domain's name
 					if (g.whole || k * g.r < 24 || !vis(D.x + g.x, D.y + g.y, g.r + 40 / k)) { return; }
 					if (!that._on("labels")) { return; }
 					if (D.govs.length === 1) { that._chip(ctx, (g.p.key || that._none()) + " · " + g.p.records.toLocaleString("en-US"), D.x + g.x, D.y + g.y - g.r * 0.92, fam, k); return; }
-					that._label(ctx, (g.p.key || that._none()) + " · " + g.p.records.toLocaleString("en-US"), D.x + g.x, D.y + g.y - g.r - 7 / k,
-						"700 " + (k * g.r > 120 ? 14 : 12) / k + "px " + fam, sel === "g:" + D.key + SEP + g.p.key ? "#5D36FF" : that._on("circles") ? that._shade(g.hue) : "#1d2d3e", k);
+					that._chip(ctx, (g.p.key || that._none()) + " · " + g.p.records.toLocaleString("en-US"), D.x + g.x, D.y + g.y - g.r, fam, k, g.hue, true,
+						sel === "g:" + D.key + SEP + g.p.key);
 				});
 			});
 			ctx.globalAlpha = 1;
@@ -395,14 +408,22 @@ sap.ui.define([
 			}
 			ctx.globalAlpha = this._dim;
 		},
-		/* a label in a white chip with a soft border, at the centre of a cluster */
-		_chip: function (ctx, t, x, y, fam, k) {
-			ctx.font = "600 " + 11 / k + "px " + fam;
-			var w = ctx.measureText(t).width + 12 / k, h = 18 / k, r = 4 / k, x0 = x - w / 2, y0 = y - h / 2;
+		/* a label in a frosted pill with a soft shadow: a colour dot (its group or domain), the words, bold when strong,
+		   violet when picked; scale enlarges it (the domains' names) */
+		_chip: function (ctx, t, x, y, fam, k, dot, strong, on, scale) {
+			var f = scale || 1, fs = 11 * f / k, h = 20 * f / k, pad = 10 * f / k, dr = dot ? 3.5 * f / k : 0, gap = dot ? 6 * f / k : 0, dpr = this._dpr || 1;
+			ctx.font = (strong ? "700 " : "600 ") + fs + "px " + fam;
+			var tw = ctx.measureText(t).width, w = tw + pad * 2 + dr * 2 + gap, x0 = x - w / 2, y0 = y - h / 2, r = h / 2;
+			ctx.save();
+			ctx.shadowColor = "rgba(29,45,62,0.14)"; ctx.shadowBlur = this._moving ? 0 : 10 * dpr; ctx.shadowOffsetY = 2 * dpr;
 			ctx.beginPath(); ctx.moveTo(x0 + r, y0); ctx.arcTo(x0 + w, y0, x0 + w, y0 + h, r); ctx.arcTo(x0 + w, y0 + h, x0, y0 + h, r);
 			ctx.arcTo(x0, y0 + h, x0, y0, r); ctx.arcTo(x0, y0, x0 + w, y0, r); ctx.closePath();
-			ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fill(); ctx.lineWidth = 1 / k; ctx.strokeStyle = "#d5dbe2"; ctx.stroke();
-			ctx.fillStyle = "#32363a"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x, y + 0.5 / k); ctx.textBaseline = "alphabetic";
+			ctx.fillStyle = on ? "#f3efff" : "rgba(255,255,255,0.94)"; ctx.fill();
+			ctx.restore();
+			ctx.lineWidth = 1 / k; ctx.strokeStyle = on ? "rgba(93,54,255,0.6)" : "rgba(29,45,62,0.08)"; ctx.stroke();
+			if (dot) { ctx.beginPath(); ctx.arc(x0 + pad + dr, y, dr, 0, 2 * Math.PI); ctx.fillStyle = dot; ctx.fill(); }
+			ctx.fillStyle = on ? "#5D36FF" : "#1d2d3e"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+			ctx.fillText(t, x0 + pad + dr * 2 + gap, y + 0.5 / k); ctx.textBaseline = "alphabetic"; ctx.textAlign = "center";
 		},
 		/* an opened group's own records: their colour, pins and lines for shared values, names when close */
 		_paintRecords: function (ctx, cx, cy, R, dom, recs, k, sel, font) {
@@ -477,7 +498,8 @@ sap.ui.define([
 		},
 		_hit: function (sx, sy) { var a = this._at(sx, sy); return a && a.key; },
 		_hover: function (sx, sy) {
-			var a = this._at(sx, sy);
+			var a = this._at(sx, sy), hot = a && (a.key.charAt(0) === "g" || a.key.charAt(0) === "p") ? a.key : "";
+			if (hot !== this._hotKey) { this._hotKey = hot; this._paint(); }
 			this.getDomRef().style.cursor = a ? "pointer" : "";
 			this._card(a, sx, sy);
 		},
