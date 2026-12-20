@@ -64,9 +64,17 @@ is and resumes only after the last step above; new ideas that come up go to the 
 - The CI screen-timing check measured three times, taking the fastest (it failed on runner noise on 2026-12-14).
 - A display-size setting in the console (100 / 90 / 80 %): app-side zoom misplaces popups and chart hover, so for now
   browser zoom is the way; building it means fixing each chart and drag control.
-- Keep or remove the per-segment thresholds panel ("not saved yet") on the Segments tab.
+- ~~Keep or remove the per-segment thresholds panel ("not saved yet") on the Segments tab~~ — removed 2026-12-20
+  (Mohamed), with the other parts of Models & rules the platform did not save: the Request check and Test tabs, the
+  auto-merge switch and estimates of Consolidation, the field groups, rules, options and preview of Survivorship.
 - The ontology capabilities (2026-12-18; seven to build, the matching vocabulary removed the same day): see the
   Ontology track — after the working order.
+- The duplicate check engine in the request form (2026-12-20, Mohamed — it replaces the Request check tab): when the
+  template turns the check on (Template Studio, ADR-0015), the form looks for possible duplicates among the golden
+  records once the required fields are filled — names within the template's account type, phone / tax number /
+  national ID across the domain — scored with the model's own Splink weights and its auto-merge / review thresholds
+  (DuckDB, the same model JSON); the requester confirms "not a duplicate" or links to the record. Today an approved
+  create request makes a new golden record without matching. See the M-item "Duplicate check in the request form".
 
 Decided 2026-12-12 (Mohamed): the whole end-to-end cycle (ingest → match → golden → requests and workflows →
 write-back to C4C) is built and tried on the current trial VM, customers first. Notifications go to the console only
