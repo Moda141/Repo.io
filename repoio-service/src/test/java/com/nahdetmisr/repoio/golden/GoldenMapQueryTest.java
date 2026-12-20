@@ -42,7 +42,8 @@ class GoldenMapQueryTest {
     assertThat(sql).contains("GROUPING SETS ((), (k1), (k1, k2))").contains("FROM golden.product")
         .contains("status <> 'Deactivated'").contains("BETWEEN 2 AND 50");
     assertThat(sql.substring(sql.indexOf(" SELECT grouping(k1, k2)"))).doesNotContain("sv");
-    assertThat(q.sharedListSql()).startsWith("WITH a AS").contains("SELECT master_id, grp, size").doesNotContain("SELECT sv");
+    assertThat(q.sharedListSql()).startsWith("WITH a AS").contains("SELECT s.master_id, s.grp, s.size, a.k1, a.k2").doesNotContain("SELECT sv")
+        .contains("coalesce(CAST(product_type AS varchar), '') AS k1");
     assertThat(new GoldenMapQuery(PRODUCT, List.of(), null).groupsSql()).contains("GROUPING SETS (())").contains("3 AS g")
         .doesNotContain("sh AS").doesNotContain("grouping(");
     assertThat(new GoldenMapQuery(PRODUCT, List.of("subject"), null).groupsSql()).contains("GROUPING SETS ((), (k1))")

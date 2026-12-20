@@ -71,17 +71,12 @@ public class GoldenMapResource {
     try {
       rows = store.query("SELECT kind, k, n, v FROM golden." + d.name() + "_summary WHERE kind IN "
           + "('place0', 'place1', 'place2', 'placeLow0', 'placeLow1', 'placeLow2', 'placeHigh0', 'placeHigh1', 'placeHigh2', "
-          + "'placeNone0', 'placeNone1', 'placeNone2', 'placeShared0', 'placeShared1', 'placeShared2', 'shared')");
+          + "'placeNone0', 'placeNone1', 'placeNone2', 'placeShared0', 'placeShared1', 'placeShared2', 'shared', 'sharedAt')");
     } catch (RuntimeException e) {
       rows = M.createArrayNode();  // the stream has not built the summary yet
     }
     out.set("places", places(rows));
-    ObjectNode groups = out.putObject("shared");
-    for (JsonNode r : rows) {
-      if ("shared".equals(r.path("kind").asText())) {
-        groups.putArray(r.path("k").asText()).add(r.path("n").asLong()).add(r.path("v").asLong());
-      }
-    }
+    out.set("shared", shared(rows));
     return out;
   }
 
@@ -99,7 +94,8 @@ public class GoldenMapResource {
     ObjectNode sh = out.putObject("shared");
     if (q.shared != null) {
       for (JsonNode r : store.query(q.sharedListSql())) {
-        sh.putArray(r.path("master_id").asText()).add(r.path("grp").asLong()).add(r.path("size").asLong());
+        sh.putArray(r.path("master_id").asText()).add(r.path("grp").asLong()).add(r.path("size").asLong())
+            .add(r.path("k1").asText("")).add(r.path("k2").asText(""));
       }
     }
     return out;
@@ -118,12 +114,35 @@ public class GoldenMapResource {
     }
   }
 
+  /**
+   * Master ID → [group, size, place1, place2]: the groups of records sharing a value, and where each record is (the
+   * "sharedAt" rows), so a place lists all of its own records sharing a value. Place values are added only when known.
+   */
+  static ObjectNode shared(ArrayNode rows) {
+    ObjectNode out = M.createObjectNode();
+    for (JsonNode r : rows) {
+      if ("shared".equals(r.path("kind").asText())) {
+        out.putArray(r.path("k").asText()).add(r.path("n").asLong()).add(r.path("v").asLong());
+      }
+    }
+    for (JsonNode r : rows) {
+      if ("sharedAt".equals(r.path("kind").asText())) {
+        String[] k = r.path("k").asText().split(SEP, -1);
+        JsonNode a = out.get(k[0]);
+        if (a instanceof ArrayNode arr && k.length >= 3 && arr.size() == 2) {
+          arr.add(k[1]).add(k[2]);
+        }
+      }
+    }
+    return out;
+  }
+
   /** One entry per place: key, its parent (a city's governorate), records, average quality, high / low / unscored, shared. */
   static ArrayNode places(ArrayNode rows) {
     Map<String, ObjectNode> by = new LinkedHashMap<>();
     for (JsonNode r : rows) {
       String kind = r.path("kind").asText();
-      if (kind.equals("shared")) {
+      if (kind.equals("shared") || kind.equals("sharedAt")) {
         continue;
       }
       String level = kind.substring(kind.length() - 1);

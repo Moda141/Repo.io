@@ -93,11 +93,14 @@ final class GoldenMapQuery {
         + "FROM a WHERE length(sv) >= 3) WHERE size BETWEEN 2 AND " + SHARED_MAX;
   }
 
-  /** The groups listed by the shared-value query, as master ID → [group, size]. */
+  /** The groups listed by the shared-value query, as master ID → [group, size, group key 1, group key 2]. */
   String sharedListSql() {
     String act = "(status IS NULL OR status <> 'Deactivated')";
-    return "WITH a AS (SELECT master_id, trim(CAST(" + shared.column() + " AS varchar)) AS sv FROM golden." + d.name() + " WHERE " + act
-        + ") " + sharedSql() + " ORDER BY grp LIMIT " + SHARED_LIMIT;
+    String k1 = by.isEmpty() ? "''" : "coalesce(CAST(" + by.get(0).column() + " AS varchar), '')";
+    String k2 = by.size() < 2 ? "''" : "coalesce(CAST(" + by.get(1).column() + " AS varchar), '')";
+    return "WITH a AS (SELECT master_id, trim(CAST(" + shared.column() + " AS varchar)) AS sv, " + k1 + " AS k1, " + k2 + " AS k2 FROM golden."
+        + d.name() + " WHERE " + act + ") SELECT s.master_id, s.grp, s.size, a.k1, a.k2 FROM (" + sharedSql() + ") s JOIN a ON a.master_id = s.master_id"
+        + " ORDER BY s.grp LIMIT " + SHARED_LIMIT;
   }
 
   /** The query's rows as the places the console draws (the same shape as {@link GoldenMapResource#places}). */

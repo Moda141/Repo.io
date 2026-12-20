@@ -19,6 +19,7 @@ class GoldenMapResourceTest {
     rows.add(SummaryTest.row("placeShared1", "CAI", 2, null, null));
     rows.add(SummaryTest.row("place2", "CAI\u001fNasr City", 2, 82.5, null));
     rows.add(SummaryTest.row("shared", "G1", 1, 2.0, null));
+    rows.add(SummaryTest.row("sharedAt", "G1\u001fCAI\u001fNasr City", 1, null, null));
     ArrayNode places = GoldenMapResource.places(rows);
     assertThat(places).hasSize(2);
     JsonNode cai = places.get(0);
@@ -34,5 +35,10 @@ class GoldenMapResourceTest {
     assertThat(city.path("key").asText()).isEqualTo("Nasr City");
     assertThat(city.path("parent").asText()).isEqualTo("CAI");
     assertThat(city.path("low").asLong()).isZero();
+    // where each record sharing a value is: its place travels with its group
+    JsonNode g1 = GoldenMapResource.shared(rows).path("G1");
+    assertThat(g1.size()).isEqualTo(4);
+    assertThat(g1.get(2).asText()).isEqualTo("CAI");
+    assertThat(g1.get(3).asText()).isEqualTo("Nasr City");
   }
 }
