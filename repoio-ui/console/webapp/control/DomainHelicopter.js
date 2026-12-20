@@ -4,7 +4,9 @@
  * customer's governorate then city), each group its records as a sunflower of dots coloured by quality (high, middle,
  * low, unscored), drawn from the counts — no record is read for that. An opened group shows its records themselves
  * (the page the controller read): their own colour, a pin on a record sharing a value with another golden record and a
- * line to the others, names when close. A pin with a count marks a group with shared values. Canvas, drawn on the UI5
+ * line to the others, names when close. A pin with a count marks a group with shared values. Links the user picks (an
+ * attribute naming another golden record) are blue: a curve between two domains with their number, and in an opened
+ * group a line from a record to the record it names. Canvas, drawn on the UI5
  * lifecycle; zoom, pan, fly to a domain, group or record. Far out, a group's dots become its quality rings (the same
  * picture, drawn in four discs) so a domain of a million records still draws at once.
  *
@@ -17,7 +19,7 @@ sap.ui.define([
 	"use strict";
 
 	var SP = 2.6, DOT = 1.15, GOLD = 137.508 * Math.PI / 180, MIN = 0.3, MAX = 40, SEP = "\u001f",
-		COL = { high: "#7fb89a", mid: "#e6c07f", low: "#d98a90", none: "#c9d1da" };
+		COL = { high: "#7fb89a", mid: "#e6c07f", low: "#d98a90", none: "#c9d1da" }, LINK = "rgba(96,132,190,", PIN = "#c76a73";
 
 	function band(q) { return q === null || q === undefined || q === "" ? "none" : q >= 90 ? "high" : q >= 80 ? "mid" : "low"; }
 	/* spiral packing: the largest first in the middle, each next one at the first place on a spiral where it fits */
@@ -40,9 +42,10 @@ sap.ui.define([
 	return Control.extend("repoio.console.control.DomainHelicopter", {
 		metadata: {
 			properties: {
-				/* { domains: [{ key, name, color, levels: [{ label }], places: [{ level, key, parent, records, high, low, unscored, shared, avgQuality }] }] } */
+				/* { domains: [{ key, name, color, levels: [{ label }], places: [{ level, key, parent, records, high, low, unscored, shared, avgQuality }] }],
+				     links: [{ from, to, n }] — links between the domains' records, by pair of domains } */
 				map: { type: "object", defaultValue: {} },
-				/* the opened group: { domain, gov, city, records: [{ id, name, quality, shared: [group, size] | null }] } */
+				/* the opened group: { domain, gov, city, records: [{ id, name, quality, shared: [group, size] | null, links: [{ dom, id }] }] } */
 				opened: { type: "object", defaultValue: null },
 				/* the picked thing: "d:<domain>", "g:<domain>␟<group>", "p:<domain>␟<group>␟<sub-group>" or "r:<domain>␟<master ID>" */
 				selected: { type: "string", defaultValue: "" },
@@ -229,6 +232,7 @@ sap.ui.define([
 					if (g.p.shared > 0 && !g.whole && k * g.r < 40) { that._pin(ctx, gx + g.r * 0.7, gy - g.r * 0.7, k, g.p.shared); }
 				});
 			});
+			this._paintDomainLinks(ctx, k, fam);
 			// names over everything, with a halo so they read on the dots: the domains, then their groups when big enough
 			this._doms.forEach(function (D) {
 				if (!vis(D.x, D.y, D.r + 60 / k)) { return; }
@@ -240,6 +244,29 @@ sap.ui.define([
 					that._label(ctx, (g.p.key || "—") + " · " + g.p.records.toLocaleString("en-US"), D.x + g.x, D.y + g.y - g.r - 7 / k,
 						"700 " + (k * g.r > 120 ? 14 : 12) / k + "px " + fam, sel === "g:" + D.key + SEP + g.p.key ? "#5D36FF" : "#1d2d3e", k);
 				});
+			});
+		},
+		/* the links between domains: a curve between two domains (a loop on one domain for links inside it), its weight
+		   growing with the number of links, the number on it */
+		_paintDomainLinks: function (ctx, k, fam) {
+			var that = this;
+			((this.getMap() || {}).links || []).forEach(function (L) {
+				var A = that._dom(L.from), B = that._dom(L.to);
+				if (!A || !B) { return; }
+				ctx.lineWidth = (1.2 + Math.log10(L.n + 1)) / k; ctx.strokeStyle = LINK + "0.55)";
+				var mx, my;
+				if (A === B) {
+					var r = Math.min(A.r * 0.14, 60 / k), cx0 = A.x + (A.r + r * 0.6) * 0.7071, cy0 = A.y - (A.r + r * 0.6) * 0.7071;
+					ctx.beginPath(); ctx.arc(cx0, cy0, r, 0, 2 * Math.PI); ctx.stroke();
+					mx = cx0 + r; my = cy0;
+				} else {
+					var dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d,
+						x0 = A.x + ux * A.r, y0 = A.y + uy * A.r, x1 = B.x - ux * B.r, y1 = B.y - uy * B.r,
+						qx = (x0 + x1) / 2 - uy * d * 0.12, qy = (y0 + y1) / 2 + ux * d * 0.12;
+					ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(qx, qy, x1, y1); ctx.stroke();
+					mx = (x0 + 2 * qx + x1) / 4; my = (y0 + 2 * qy + y1) / 4;
+				}
+				that._label(ctx, L.n.toLocaleString("en-US"), mx, my + 4 / k, "700 " + 11 / k + "px " + fam, "#4d6f9f", k);
 			});
 		},
 		_label: function (ctx, t, x, y, font, color, k) {
@@ -294,12 +321,25 @@ sap.ui.define([
 				var gs = groups[gk];
 				for (var i = 1; i < gs.length; i++) { ctx.beginPath(); ctx.moveTo(gs[0].x, gs[0].y); ctx.lineTo(gs[i].x, gs[i].y); ctx.stroke(); }
 			});
+			// the records each names (or is named by): a line to it when it is drawn, else a short dashed line toward its domain
+			ctx.lineWidth = 1.3 / k; ctx.strokeStyle = LINK + "0.6)";
+			recs.forEach(function (r) {
+				var P = that._recPos[dom + SEP + r.id];
+				(r.links || []).forEach(function (l) {
+					var Q = that._recPos[l.dom + SEP + l.id], D = !Q && that._dom(l.dom), tx, ty;
+					if (Q) { tx = Q.x; ty = Q.y; } else {
+						var ax = D && l.dom !== dom ? D.x - P.x : P.x - cx, ay = D && l.dom !== dom ? D.y - P.y : P.y - cy, len = Math.hypot(ax, ay) || 1;
+						tx = P.x + ax / len * 26 / k; ty = P.y + ay / len * 26 / k; ctx.setLineDash([3 / k, 2 / k]);
+					}
+					ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
+				});
+			});
 			var rad = Math.max(1.1, 2.6 / k);
 			recs.forEach(function (r) {
 				var P = that._recPos[dom + SEP + r.id], on = sel === "r:" + dom + SEP + r.id;
 				ctx.beginPath(); ctx.arc(P.x, P.y, on ? rad * 2.2 : rad, 0, 2 * Math.PI);
 				ctx.fillStyle = COL[band(r.quality)]; ctx.fill();
-				if (on) { ctx.lineWidth = 2 / k; ctx.strokeStyle = "#5D36FF"; ctx.stroke(); }
+				if (on) { ctx.lineWidth = 2 / k; ctx.strokeStyle = "#5D36FF"; ctx.stroke(); } else if ((r.links || []).length) { ctx.lineWidth = 1.4 / k; ctx.strokeStyle = LINK + "0.9)"; ctx.stroke(); }
 				if (r.shared) { that._pin(ctx, P.x, P.y - rad, k * 1.6, null); }
 				if (k > 14 || on) {
 					that._label(ctx, r.name || r.id, P.x, P.y + (on ? rad * 2.2 : rad) + (on ? 14 : 10) / k, (on ? "700 " + 13 / k : 10 / k) + "px " + font,
@@ -313,10 +353,10 @@ sap.ui.define([
 			ctx.save(); ctx.translate(x, y);
 			ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-s * 0.9, -s * 0.9, -s * 0.9, -s * 1.9, 0, -s * 1.9);
 			ctx.bezierCurveTo(s * 0.9, -s * 1.9, s * 0.9, -s * 0.9, 0, 0);
-			ctx.fillStyle = "#c76a73"; ctx.fill();
+			ctx.fillStyle = PIN; ctx.fill();
 			ctx.beginPath(); ctx.arc(0, -s * 1.3, s * 0.32, 0, 2 * Math.PI); ctx.fillStyle = "#fff"; ctx.fill();
 			if (count) {
-				ctx.font = "700 " + (10 / k) + "px sans-serif"; ctx.fillStyle = "#c76a73"; ctx.textAlign = "left";
+				ctx.font = "700 " + (10 / k) + "px sans-serif"; ctx.fillStyle = PIN; ctx.textAlign = "left";
 				ctx.fillText(count.toLocaleString("en-US"), s * 0.9, -s * 1.1);
 			}
 			ctx.restore();
@@ -354,7 +394,8 @@ sap.ui.define([
 			if (a.rec) {
 				kind = T.record; name = a.rec.name || a.rec.id;
 				rows = [[T.id, a.rec.id], [T.quality, a.rec.quality === null || a.rec.quality === undefined ? "—" : a.rec.quality + "%"]]
-					.concat(a.rec.shared ? [[T.sharedWith, String(a.rec.shared[1] - 1)]] : []);
+					.concat(a.rec.shared ? [[T.sharedWith, String(a.rec.shared[1] - 1)]] : [])
+					.concat((a.rec.links || []).length ? [[T.linked, String(a.rec.links.length)]] : []);
 			} else {
 				var p = a.place, lv = (a.dom.levels || [])[a.lvl];
 				kind = a.lvl === undefined ? T.domain : lv ? lv.label : T.group;
@@ -368,7 +409,7 @@ sap.ui.define([
 			var x = sx + 16; if (x + card.offsetWidth > el.clientWidth - 8) { x = sx - card.offsetWidth - 16; }
 			card.style.left = Math.max(8, x) + "px"; card.style.top = Math.max(8, Math.min(sy + 10, el.clientHeight - card.offsetHeight - 8)) + "px";
 		},
-		/* the card's words, from the controller: { domain, group, record, records, avg, low, shared, sharedWith, id, quality } */
+		/* the card's words, from the controller: { domain, group, record, records, avg, low, shared, sharedWith, linked, id, quality } */
 		setTexts: function (t) { this._texts = t; }
 	});
 });

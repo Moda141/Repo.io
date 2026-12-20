@@ -21,6 +21,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 				return { key: d.key, name: ar ? d.name : d.en, repo: (d.repoNames[0] || {}).id, color: F.COLOR[d.key] || "#5D36FF" };
 			});
 			this._maps = {};
+			this._links = {};
 			m.setProperty("/onto/home", {
 				core: { sub: ver && ver !== "—" ? "v" + ver : this.text("onto.home.noVersion") },
 				busy: false, sel: "", opened: null, detail: null, tab: "details", results: [], group: null,
@@ -30,7 +31,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 			});
 			var T = this.text.bind(this);
 			this.byId("river").setTexts({ domain: T("heli.domain"), group: T("heli.group"), record: T("onto.home.hRecord"), records: T("onto.home.fGolden"),
-				avg: T("onto.home.quality"), low: T("heli.low"), shared: T("heli.shared"), sharedWith: T("heli.sharedWith"), id: T("onto.home.fId"),
+				avg: T("onto.home.quality"), low: T("heli.low"), shared: T("heli.shared"), sharedWith: T("heli.sharedWith"), linked: T("heli.linked"), id: T("onto.home.fId"),
 				quality: T("heli.quality") });
 			this._heliLoad();
 		},
@@ -38,6 +39,27 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 		_label: function (dom, field) {
 			var f = ((this._maps[dom] || {}).fields || []).filter(function (x) { return x.field === field; })[0];
 			return f ? (this.lang() === "ar" ? f.ar : f.en) : field;
+		},
+
+		/* links per pair of domains, for the overview's lines */
+		_pairs: function () {
+			var by = {}, that = this;
+			Object.keys(this._links).forEach(function (dom) {
+				(that._links[dom].links || []).forEach(function (l) { var k = dom + SEP + l[1]; by[k] = (by[k] || 0) + 1; });
+			});
+			return Object.keys(by).map(function (k) { var p = k.split(SEP); return { from: p[0], to: p[1], n: by[k] }; });
+		},
+		/* a record's links both ways (it names another record, or another names it), as [{ dom, id }] */
+		_linksOf: function (dom, id) {
+			var idx = this._linkIdx;
+			if (!idx) {
+				idx = this._linkIdx = {};
+				var that = this, put = function (k, v) { (idx[k] = idx[k] || []).push(v); };
+				Object.keys(this._links).forEach(function (d) {
+					(that._links[d].links || []).forEach(function (l) { put(d + SEP + l[0], { dom: l[1], id: l[2] }); put(l[1] + SEP + l[2], { dom: d, id: l[0] }); });
+				});
+			}
+			return idx[dom + SEP + id] || [];
 		},
 
 		/* every domain's groups from its summary, side by side (one read each, rule 17) */
@@ -58,7 +80,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 				}),
 				tot = function (d) { return d.places.filter(function (p) { return p.level === 0; })[0] || { records: 0, low: 0, shared: 0 }; },
 				sum = function (k) { return domains.reduce(function (a, d) { return a + (tot(d)[k] || 0); }, 0); };
-			m.setProperty("/onto/home/map", { domains: domains });
+			m.setProperty("/onto/home/map", { domains: domains, links: this._pairs() });
 			m.setProperty("/onto/home/kpi", { records: compact.format(sum("records")), recordsFull: whole.format(sum("records")),
 				domains: domains.filter(function (d) { return d.places.length; }).length, low: compact.format(sum("low")), shared: compact.format(sum("shared")) });
 			m.setProperty("/onto/home/ranked", domains.slice().sort(function (a, b) { return tot(b).records - tot(a).records; }).map(function (d) {
@@ -96,6 +118,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 				return;
 			}
 			if (kind === "r") { heli.flyToRecord(dom, parts[1]); m.setProperty("/onto/home/detail", this._recordDetail(dom, parts[1])); }
+			if (kind === "l") { this._goTo(dom, parts[1]); }
 		},
 		onHomeItem: function (e) { this.onHomeSelect(e.getSource().getBindingContext("view").getProperty("id")); },
 		onHomeClear: function () { this.onHomeSelect(""); },
@@ -110,7 +133,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 			return GM.records(dom, levels, values).then(function (res) {
 				if (seq !== that._openSeq) { return null; }
 				var o = { domain: dom, gov: gov, city: city, total: res.total, records: (res.rows || []).map(function (r) {
-					return { id: r.id, name: r.name, quality: r.quality, shared: shared[r.id] || null };
+					return { id: r.id, name: r.name, quality: r.quality, shared: shared[r.id] || null, links: that._linksOf(dom, r.id) };
 				}) };
 				that._rows = {};
 				(res.rows || []).forEach(function (r) { that._rows[dom + SEP + r.id] = r; });
@@ -144,13 +167,18 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 				}) };
 		},
 		_recordDetail: function (dom, id) {
-			var r = (this._rows || {})[dom + SEP + id] || (this._found || {})[dom + SEP + id], s = ((this._maps[dom] || {}).shared || {})[id], T = this.text.bind(this);
+			var r = (this._rows || {})[dom + SEP + id] || (this._found || {})[dom + SEP + id], s = ((this._maps[dom] || {}).shared || {})[id], T = this.text.bind(this),
+				that = this, links = this._linksOf(dom, id);
 			if (!r) { return null; }
 			return { kind: T("onto.home.hRecord") + " · " + this._D(dom).name, title: r.name + " · " + r.id, icon: "sap-icon://product", recId: r.id, recDom: dom,
 				facts: [{ label: T("onto.home.quality"), value: r.quality === null || r.quality === undefined ? "—" : r.quality + "%", state: "None" },
 					{ label: T("onto.home.fStatus"), value: r.lifecycle || "—", state: "None" },
 					{ label: T("heli.sharedWith"), value: s ? String(s[1] - 1) : "0", state: s ? "Warning" : "None" }],
-				action: T("onto.home.toRecord"), listTitle: "", items: [] };
+				action: T("onto.home.toRecord"), listTitle: links.length ? T("heli.linkedTitle", [whole.format(links.length)]) : "",
+				items: links.slice(0, 100).map(function (l) {
+					var D = that._D(l.dom) || { name: l.dom };
+					return { id: "l:" + l.dom + SEP + l.id, title: l.id, info: D.name, icon: "sap-icon://chain-link" };
+				}) };
 		},
 		onHomeAction: function () {
 			var det = this.viewModel().getProperty("/onto/home/detail") || {}, D = det.recDom && this._D(det.recDom);
@@ -165,7 +193,8 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 				domain: dom,
 				groupFields: [none].concat((map.fields || []).filter(function (f) { return f.group; }).map(opt)),
 				sharedFields: [none].concat((map.fields || []).map(opt)),
-				by1: (lv[0] || {}).field || "", by2: (lv[1] || {}).field || "", shared: map.sharedField || ""
+				by1: (lv[0] || {}).field || "", by2: (lv[1] || {}).field || "", shared: map.sharedField || "",
+				link: (this._links[dom] || {}).field || ""
 			});
 		},
 		onHomeGroupApply: function () {
@@ -174,8 +203,12 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 			var by = [g.by1, g.by2].filter(function (v, i, a) { return v && a.indexOf(v) === i; });
 			m.setProperty("/onto/home/busy", true);
 			m.setProperty("/onto/home/opened", null);
-			GM.map(g.domain, { by: by, shared: g.shared }).then(function (r) {
+			Promise.all([GM.map(g.domain, { by: by, shared: g.shared }),
+				g.link ? GM.links(g.domain, g.link) : Promise.resolve(null)]).then(function (res) {
+				var r = res[0];
 				that._maps[g.domain] = r;
+				if (res[1]) { that._links[g.domain] = res[1]; } else { delete that._links[g.domain]; }
+				that._linkIdx = null;
 				that._heliDraw();
 				m.setProperty("/onto/home/detail", that._groupDetail(g.domain, 0, ""));
 				that._groupForm(g.domain);
@@ -205,21 +238,34 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 			});
 		},
 		onHomeFound: function (e) {
-			var that = this, key = e.getSource().getBindingContext("view").getProperty("id"), r = (this._found || {})[key], dom = key.split(SEP)[0],
-				levels = (this._maps[dom] || {}).levels || [], m = this.viewModel(), heli = this.byId("river");
-			if (!r) { return; }
-			var val = function (l) { var v = r[l.field]; return v === undefined || v === null ? "" : String(v); },
+			var key = e.getSource().getBindingContext("view").getProperty("id"), dom = key.split(SEP)[0], r = (this._found || {})[key];
+			if (r) { this.viewModel().setProperty("/onto/home/results", []); this._show(dom, r); }
+		},
+		/* a record named by ID (a link): found through its domain's list search, then shown */
+		_goTo: function (dom, id) {
+			var that = this;
+			GM.search(dom, id).then(function (res) {
+				var r = (res.rows || []).filter(function (x) { return x.id === id; })[0];
+				if (!r) { MessageToast.show(that.text("heli.linkGone", [id])); return; }
+				that._found = that._found || {};
+				that._found[dom + SEP + id] = r;
+				that._show(dom, r);
+			}, function () { MessageToast.show(that.text("heli.linkGone", [id])); });
+		},
+		/* open the record's group, draw it first if it is past the page read, pick it and fly to it */
+		_show: function (dom, r) {
+			var that = this, levels = (this._maps[dom] || {}).levels || [], m = this.viewModel(), heli = this.byId("river"),
+				val = function (l) { var v = r[l.field]; return v === undefined || v === null ? "" : String(v); },
 				gov = levels[0] ? val(levels[0]) : null, city = levels[1] ? val(levels[1]) : null;
-			m.setProperty("/onto/home/results", []);
 			m.setProperty("/onto/home/group", null);
 			this._heliOpen(dom, gov, city).then(function (o) {
-				// the record found may be past the page read: draw it first so the view can fly to it
 				if (o && !o.records.some(function (x) { return x.id === r.id; })) {
+					that._rows = that._rows || {};
 					that._rows[dom + SEP + r.id] = r;
 					m.setProperty("/onto/home/opened", Object.assign({}, o, { records: [{ id: r.id, name: r.name, quality: r.quality,
-						shared: ((that._maps[dom] || {}).shared || {})[r.id] || null }].concat(o.records.slice(0, -1)) }));
+						shared: ((that._maps[dom] || {}).shared || {})[r.id] || null, links: that._linksOf(dom, r.id) }].concat(o.records.slice(0, -1)) }));
 				}
-				m.setProperty("/onto/home/sel", "r:" + key);
+				m.setProperty("/onto/home/sel", "r:" + dom + SEP + r.id);
 				m.setProperty("/onto/home/detail", that._recordDetail(dom, r.id));
 				heli.flyToPlace(dom, gov, city);
 				setTimeout(function () { heli.flyToRecord(dom, r.id); }, 650);
