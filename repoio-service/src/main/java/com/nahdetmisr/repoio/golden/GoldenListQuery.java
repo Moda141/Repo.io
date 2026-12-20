@@ -106,7 +106,11 @@ final class GoldenListQuery {
     for (String e : eq) {
       int i = e.indexOf('=');
       String name = e.substring(0, i);
-      out.add(new Part("eq:" + name, "CAST(" + field(name).column() + " AS varchar) = ?", List.of(e.substring(i + 1))));
+      String col = field(name).column(), value = e.substring(i + 1);
+      // an empty value means "no value": the column is NULL or empty (a group of the helicopter view with no value)
+      out.add(value.isEmpty()
+          ? new Part("eq:" + name, "(" + col + " IS NULL OR CAST(" + col + " AS varchar) = '')", List.of())
+          : new Part("eq:" + name, "CAST(" + col + " AS varchar) = ?", List.of(value)));
     }
     for (String l : like) {
       int i = l.indexOf('~');
