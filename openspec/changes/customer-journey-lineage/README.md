@@ -37,3 +37,10 @@ Built in the console from what the platform already serves — no new store, no 
 
 No new read: the journey and the column lineage are built from the record answer the page already fetches, and the
 flows the console already holds. `linked_at` comes from the xref row already joined.
+
+## Merged golden records in the lineage (2026-12-20, Mohamed)
+
+A golden record merged into this one (its change log line `merged_from`) shows as its own card beside the staged
+records: `golden.<domain>`, its master ID, the badge "Deactivated · merged into this record", dashed, with a column
+`merged_into` leading into the match step. Pressing its card menu opens that golden record. No extra read: the record
+API already returns the change log.
