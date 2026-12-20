@@ -85,4 +85,5 @@ def test_the_summary_counts_places_and_shared_mobiles_for_the_helicopter_view(sp
     assert {k: (r.n, r.v) for k, r in by["place0"].items()} == {"": (4, pytest.approx(310 / 4))}
     assert by["placeShared0"][""].n == 2 and by["placeLow0"][""].n == 2
     shared = {k: (r.n, r.v) for k, r in by["shared"].items()}
+    assert {k: r.n for k, r in by["sharedAt"].items()} == {"G1\u001fCAI\u001fNasr City": shared["G1"][0], "G2\u001fCAI\u001fNasr City": shared["G2"][0]}
     assert set(shared) == {"G1", "G2"} and shared["G1"] == shared["G2"] and shared["G1"][1] == 2.0

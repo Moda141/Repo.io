@@ -37,6 +37,8 @@ def map_sql(g: str, place1: str | None, place2: str | None, phone: str | None) -
     placeNone1 / placeNone2   k as above                             n = records with no quality score
     placeShared1 / placeShared2  k as above                          n = records whose mobile is on another one
     shared                    k = master ID                          n = its group (one per mobile), v = the group's size
+    sharedAt                  k = master ID␟governorate␟city          n = its group: where each such record is, so a
+                                                                     place lists all of its own, not only a page read
 
     Counts and master IDs only: no place finer than a city, no mobile number."""
     act = "(status IS NULL OR status <> 'Deactivated')"
@@ -48,6 +50,10 @@ def map_sql(g: str, place1: str | None, place2: str | None, phone: str | None) -
                   f"count(*) OVER (PARTITION BY ph) AS size FROM (SELECT master_id, trim(CAST({phone} AS STRING)) AS ph FROM {g} "
                   f"WHERE {act} AND length(trim(CAST({phone} AS STRING))) >= 6)) WHERE size BETWEEN 2 AND {SHARED_MAX})")
         out.append(f"SELECT 'shared' AS kind, master_id AS k, grp AS n, CAST(size AS DOUBLE) AS v, {null} AS at FROM {shared}")
+    if shared and place1:
+        p2 = f"coalesce(CAST(g.{place2} AS STRING), '')" if place2 else "''"
+        out.append(f"SELECT 'sharedAt', concat(s.master_id, '\u001f', coalesce(CAST(g.{place1} AS STRING), ''), '\u001f', {p2}), "
+                   f"s.grp, CAST(NULL AS DOUBLE), {null} FROM {shared} s JOIN {g} g ON g.master_id = s.master_id")
     levels = [("0", "''")]  # the whole domain, so a domain with no place still shows its records and bands
     if place1:
         levels.append(("1", f"coalesce(CAST({place1} AS STRING), '')"))
