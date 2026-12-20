@@ -1288,6 +1288,32 @@ paths:
                   shared: {type: object, additionalProperties: {type: array, items: {type: integer}}}
         '400': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/goldenRecords/{domain}/links:
+    get:
+      tags: [goldenRecords]
+      operationId: goldenRecordLinks
+      description: >-
+        The helicopter view's links (openspec/changes/ontology-helicopter-view §6): the attribute the user picks, whose
+        value names another golden record (its master ID, source key or source ID), resolved to the active golden records
+        of every domain. A read the user starts. Master IDs only, never the attribute's values; at most 50,000 links.
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
+        - {name: field, in: query, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: "links: [from master ID, to domain, to master ID]; byDomain: links per target domain; truncated."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  domain: {type: string}
+                  field: {type: string}
+                  links: {type: array, items: {type: array, items: {type: string}, minItems: 3, maxItems: 3}}
+                  byDomain: {type: object, additionalProperties: {type: integer}}
+                  truncated: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
   /api/v1/goldenRecords/{domain}/{masterId}:
     get:
       tags: [goldenRecords]
