@@ -381,17 +381,22 @@
 					<uxap:ObjectPageSubSection id="ssJourney" title="{i18n>go.ss.journey}" titleUppercase="false">
 						<List id="goJourney" items="{view>/go/journey}" showSeparators="Inner" noDataText="{i18n>jr.empty}" class="repoioJourney">
 							<StandardListItem icon="{view>icon}" title="{view>title}" description="{view>desc}" info="{view>at}" infoState="{view>state}"
+								type="{= ${view>target} ? 'Navigation' : 'Inactive' }" press=".onJourney"
 								wrapping="true" infoTextDirection="LTR"/>
 						</List>
 					</uxap:ObjectPageSubSection>
 					<uxap:ObjectPageSubSection id="ssLineage" title="{i18n>go.ss.columns}" titleUppercase="false">
 						<VBox renderType="Bare">
-							<OverflowToolbar style="Clear" class="repoioGoLinBar">
+							<!-- merged away, or its records moved on: where they live now (openspec/changes/customer-journey-lineage) -->
+							<MessageStrip visible="{= !!${view>/go/linGone} }" text="{view>/go/linGoneText}" type="Information" showIcon="true" class="sapUiSmallMarginBottom">
+								<link><Link text="{i18n>go.lin.openThere}" visible="{= !!${view>/go/linGoneTo} }" press=".onMerged"/></link>
+							</MessageStrip>
+							<OverflowToolbar style="Clear" class="repoioGoLinBar" visible="{= !${view>/go/linGone} }">
 								<Text text="{view>/go/linNote}" class="repoioUmMuted"/>
 								<ToolbarSpacer/>
 								<Button text="{i18n>go.a.fullLineage}" icon="sap-icon://full-screen" type="Transparent" press=".onLineage"/>
 							</OverflowToolbar>
-							<rc:ColumnLineage id="goLineage" height="34rem" select=".onLinSelect" nodePress=".onLinNode"/>
+							<rc:ColumnLineage id="goLineage" height="34rem" select=".onLinSelect" nodePress=".onLinNode" visible="{= !${view>/go/linGone} }"/>
 						</VBox>
 					</uxap:ObjectPageSubSection>
 				</uxap:subSections>

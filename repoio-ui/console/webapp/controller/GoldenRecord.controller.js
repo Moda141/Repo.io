@@ -176,7 +176,7 @@ sap.ui.define([
 			vm.setProperty("/go", {
 				rec: Object.assign({}, rec, { name: cust || this._ar() ? rec.name : (rec.nameEn || rec.name) }), repoName: repo ? repo.name : this._repo,
 				icon: rec.image || K.icon, color: K.color,
-				segIcon: K.icon, hasImage: !!rec.image, imgBanner: this._imgBanner(rec.id), hasLineage: d.sourceRows.length > 0,
+				segIcon: K.icon, hasImage: !!rec.image, imgBanner: this._imgBanner(rec.id), hasLineage: d.sourceRows.length > 0 || d.history.length > 0 || !!rec.mergedInto,
 				stars: rec.rating ? rec.rating.stars : 0, ratingText: rec.rating ? this.text("rt.tip", [rec.rating.stars, rec.rating.score]) : "",
 				snapped: heads.map(function (h) { return h.value; }).join(" · "),
 				facet1: heads,
@@ -243,9 +243,15 @@ sap.ui.define([
 		   (openspec/changes/customer-journey-lineage); values as shown on the rest of the page (masked without access) */
 		_journey: function (rec, d) {
 			var that = this, vm = this.viewModel(), dm = this._dm || d, lin = this.byId("goLineage");
-			if (!d.sourceRows.length) { return; }
 			vm.setProperty("/go/journey", Journey.events(rec, d, { text: this.text.bind(this), srcName: this._srcName.bind(this), col: this._col.bind(this),
 				crStatus: function (st) { return that.label("go.crs.", String(st || "").replace(/\s+/g, "").toLowerCase()); } }));
+			// a record merged away (or whose records moved on) keeps its journey; its source records now live elsewhere
+			var moved = d.history.filter(function (h) { return h.col === "records_moved_to"; })[0];
+			vm.setProperty("/go/linGone", !d.sourceRows.length);
+			vm.setProperty("/go/linGoneTo", rec.mergedInto || "");
+			vm.setProperty("/go/linGoneText", rec.mergedInto ? this.text("go.lin.mergedAway", [rec.mergedInto])
+				: moved ? this.text("go.lin.movedAway", [moved.new]) : this.text("go.lin.noSources"));
+			if (!d.sourceRows.length) { return; }
 			var L = Journey.lineage(Live.domainOfRepo(this._repo), dm, this.data().getProperty("/repos/" + this._repo + "/flows"),
 				this._attrOrder && this._attrOrder.length ? this._attrOrder : dm.prov.map(function (p) { return p.col; }), this._srcName.bind(this), rec.ruleVersion);
 			lin.setNodes(L.nodes); lin.setEdges(L.edges); lin.setTexts(Lin.texts(this));
@@ -343,6 +349,11 @@ sap.ui.define([
 			// The open change request on this record, or the queue when the sample has no request for it
 			var id = (this._d.requests[0] || {}).id, R = this.getOwnerComponent().getModel("requests").getProperty("/requests") || [];
 			if (id && R.some(function (r) { return r.id === id; })) { this.router().navTo("request", { id: id }); } else { this.router().navTo("openRequests"); }
+		},
+		onJourney: function (oEvent) {
+			var id = oEvent.getSource().getBindingContext("view").getProperty("target");
+			if (!id) { return; }
+			if (this._host && this._host._go) { this._host._go(id); } else { this.router().navTo("goldenRecord", { repo: this._repo, id: id }); }
 		},
 		onMerged: function () {
 			var id = this._rec && this._rec.mergedInto;

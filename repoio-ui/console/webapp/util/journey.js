@@ -76,7 +76,9 @@ sap.ui.define([], function () {
 			var kind = SYSTEM_LINES[h.col];
 			if (h.col === "*") { return; }
 			if (kind === "mergedInto" || kind === "mergedFrom" || kind === "moved") {
-				out.push({ at: h.at, order: 3, icon: "sap-icon://combine", title: T("jr." + kind, [h.new || h.old]), desc: "", state: "Information" });
+				// one golden record on the other side: the line opens it
+				var other = String(h.new || h.old || ""), one = other && other.indexOf(",") < 0 ? other.trim() : "";
+				out.push({ at: h.at, order: 3, icon: "sap-icon://combine", title: T("jr." + kind, [other]), desc: one ? T("jr.open") : "", state: "Information", target: one });
 				return;
 			}
 			if (kind === "status") {
