@@ -1240,19 +1240,36 @@ paths:
       operationId: goldenRecordMap
       parameters:
         - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
+        - name: by
+          in: query
+          description: "Up to two attributes to group by (not sensitive, single valued), in order. Given, or with shared or custom, the groups are counted live: a read the user starts."
+          schema: {type: array, maxItems: 2, items: {type: string}}
+        - name: shared
+          in: query
+          description: "The attribute shared values are found on (empty: none). Only master IDs and counts come back."
+          schema: {type: string}
+        - name: custom
+          in: query
+          description: "The user's own choice, even with no group and no shared attribute: counted live, not from the summary."
+          schema: {type: boolean, default: false}
       responses:
         '200':
           description: >-
-            The helicopter view (openspec/changes/ontology-helicopter-view), from the domain summary only: the place
-            columns (levels, each with the field a list filter takes), the golden records per governorate and city with
-            their average quality, low and shared-mobile counts, and the groups of golden records sharing a mobile
-            (shared, master ID to [group, size]). Counts and master IDs only.
+            The helicopter view (openspec/changes/ontology-helicopter-view). Without by or shared, from the domain summary
+            only: the place columns (levels, each with the field a list filter takes), the golden records of the whole
+            domain (level 0) and per governorate and city with their average quality, low and shared-mobile counts, and
+            the groups of golden records sharing a mobile (shared, master ID to [group, size]). With them, the same
+            shape for the groups the user chose. fields lists what may be picked. Counts and master IDs only.
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   domain: {type: string}
+                  fields:
+                    type: array
+                    items: {type: object, properties: {field: {type: string}, column: {type: string}, group: {type: boolean}, en: {type: string}, ar: {type: string}}}
+                  sharedField: {type: [string, "null"]}
                   levels: {type: array, items: {type: object, properties: {column: {type: string}, field: {type: string}}}}
                   places:
                     type: array
@@ -1269,6 +1286,7 @@ paths:
                         shared: {type: integer}
                         avgQuality: {type: [number, "null"]}
                   shared: {type: object, additionalProperties: {type: array, items: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
   /api/v1/goldenRecords/{domain}/{masterId}:
     get:
