@@ -150,10 +150,12 @@ async function run(lang) {
   }
   ok(`${PENDING.length} pages without a backend yet keep their layout and name their milestone`);
 
-  // the ontology page is one screen: the domains, then repositories, records and source records, from the platform's own data
+  // the ontology page is one screen: a domain from above, its places from the domain summary (openspec/changes/ontology-helicopter-view)
   await go("ontology");
-  await page.locator(".repoioNetNode-d >> visible=true").first().waitFor({ timeout: 30000 }).catch(() => fail("ontology: no domain shown"));
-  ok("ontology opens on the domains");
+  await page.locator(".repoioHeliCanvas >> visible=true").first().waitFor({ timeout: 30000 }).catch(() => fail("ontology: no map shown"));
+  await page.locator(".repoioOntoHomePanel .repoioOntoHomeList .sapMLIB >> visible=true, .repoioHeliEmpty >> visible=true").first()
+    .waitFor({ timeout: 30000 }).catch(() => fail("ontology: neither places nor the empty note"));
+  ok("ontology opens on the domain from above");
   await shot("placeholder");
   await browser.close();
 }
