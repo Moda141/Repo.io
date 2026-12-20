@@ -150,12 +150,12 @@ async function run(lang) {
   }
   ok(`${PENDING.length} pages without a backend yet keep their layout and name their milestone`);
 
-  // the ontology page is one screen: a domain from above, its places from the domain summary (openspec/changes/ontology-helicopter-view)
+  // the ontology page is one screen: a domain's records as a network (openspec/changes/ontology-helicopter-view §8)
   await go("ontology");
-  await page.locator(".repoioHeliCanvas >> visible=true").first().waitFor({ timeout: 30000 }).catch(() => fail("ontology: no map shown"));
-  await page.locator(".repoioOntoHomePanel .repoioOntoHomeList .sapMLIB >> visible=true, .repoioHeliEmpty >> visible=true").first()
-    .waitFor({ timeout: 30000 }).catch(() => fail("ontology: neither places nor the empty note"));
-  ok("ontology opens on the domain from above");
+  await page.locator(".repoioRnet canvas >> visible=true").first().waitFor({ timeout: 30000 }).catch(() => fail("ontology: no network shown"));
+  await page.waitForFunction(() => [...document.querySelectorAll(".repoioOntoHomePanel .repoioOntoKpiNum")].some((e) => e.offsetParent && /\d/.test(e.textContent)),
+    null, { timeout: 30000 }).catch(() => fail("ontology: the network's figures did not come"));
+  ok("ontology opens on the domain's network with its figures");
   await shot("placeholder");
   await browser.close();
 }
