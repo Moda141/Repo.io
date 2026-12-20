@@ -212,6 +212,9 @@ sap.ui.define([
 			var vx0 = (-w / 2 - z.x) / k, vx1 = (w / 2 - z.x) / k, vy0 = (-h / 2 - z.y) / k, vy1 = (h / 2 - z.y) / k,
 				vis = function (x, y, r) { return x + r > vx0 && x - r < vx1 && y + r > vy0 && y - r < vy1; };
 			this._recPos = {};
+			// a record picked: everything else fades so the record and what it is tied to stand out (no noise)
+			this._dim = sel.indexOf("r:") === 0 ? 0.12 : 1;
+			ctx.globalAlpha = this._dim;
 			this._doms.forEach(function (D) {
 				if (!vis(D.x, D.y, D.r)) { return; }
 				// the domain: a tinted disc in its colour
@@ -242,6 +245,7 @@ sap.ui.define([
 					if (g.p.shared > 0 && !g.whole && k * g.r < 40) { that._pin(ctx, gx + g.r * 0.7, gy - g.r * 0.7, k, g.p.shared); }
 				});
 			});
+			ctx.globalAlpha = this._dim;
 			this._paintDomainLinks(ctx, k, fam);
 			// names over everything, with a halo so they read on the dots: the domains, then their groups when big enough
 			this._doms.forEach(function (D) {
@@ -255,6 +259,36 @@ sap.ui.define([
 						"700 " + (k * g.r > 120 ? 14 : 12) / k + "px " + fam, sel === "g:" + D.key + SEP + g.p.key ? "#5D36FF" : "#1d2d3e", k);
 				});
 			});
+			ctx.globalAlpha = 1;
+			this._paintFocus(ctx, k, sel, fam);
+		},
+		/* the picked record over the faded screen: the records tied to it (sharing a value, or linked) at full strength with
+		   their lines, then the record itself — larger, ringed, with its name in a chip */
+		_paintFocus: function (ctx, k, sel, fam) {
+			if (sel.indexOf("r:") !== 0) { return; }
+			var P = this._recPos[sel.slice(2)], that = this;
+			if (!P) { return; }
+			var r = P.r, ties = [];
+			Object.keys(this._recPos).forEach(function (key) {
+				var Q = that._recPos[key];
+				if (Q === P) { return; }
+				var shared = r.shared && Q.r.shared && Q.r.shared[0] === r.shared[0] && Q.dom === P.dom,
+					linked = (r.links || []).some(function (l) { return l.dom === Q.dom && l.id === Q.r.id; });
+				if (shared || linked) { ties.push({ Q: Q, linked: linked }); }
+			});
+			ties.forEach(function (t) {
+				ctx.lineWidth = 1.8 / k; ctx.strokeStyle = t.linked ? LINK + "0.85)" : "rgba(199,106,115,0.8)";
+				ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(t.Q.x, t.Q.y); ctx.stroke();
+				var qr = (3 + t.Q.s) / k;
+				ctx.beginPath(); ctx.arc(t.Q.x, t.Q.y, qr, 0, 2 * Math.PI); ctx.fillStyle = COL[band(t.Q.r.quality)]; ctx.fill();
+				ctx.lineWidth = 1.5 / k; ctx.strokeStyle = "#fff"; ctx.stroke();
+				that._label(ctx, t.Q.r.name || t.Q.r.id, t.Q.x, t.Q.y + qr + 11 / k, "600 " + 11 / k + "px " + fam, "#32363a", k);
+			});
+			var rad = (6 + 2 * P.s) / k;
+			ctx.beginPath(); ctx.arc(P.x, P.y, rad * 2.2, 0, 2 * Math.PI); ctx.fillStyle = "rgba(93,54,255,0.12)"; ctx.fill();
+			ctx.beginPath(); ctx.arc(P.x, P.y, rad, 0, 2 * Math.PI); ctx.fillStyle = COL[band(r.quality)]; ctx.fill();
+			ctx.lineWidth = 3 / k; ctx.strokeStyle = "#5D36FF"; ctx.stroke();
+			this._chip(ctx, (r.name || r.id) + " · " + r.id, P.x, P.y - rad * 2.2 - 12 / k, fam, k);
 		},
 		/* the links between domains: a curve between two domains, its weight growing with the number of links, the number on
 		   it; links inside one domain as their number under its name */
@@ -309,14 +343,14 @@ sap.ui.define([
 				var q = spot(from + Math.floor(w * step), R, cx, cy); ctx.moveTo(cx, cy); ctx.lineTo(q.x, q.y);
 			}
 			ctx.stroke();
-			ctx.globalAlpha = shown ? 0.3 : 0.9;
+			ctx.globalAlpha = (shown ? 0.3 : 0.9) * this._dim;
 			var round = unit * k > 1.2 && m < 8000;
 			for (var j = 0; j < m; j++) {
 				var idx = Math.floor(j * step), P = spot(from + idx, R, cx, cy), rr = unit * size(from + idx);
 				ctx.fillStyle = colOf(idx);
 				if (round) { ctx.beginPath(); ctx.arc(P.x, P.y, rr, 0, 2 * Math.PI); ctx.fill(); } else { ctx.fillRect(P.x - rr, P.y - rr, 2 * rr, 2 * rr); }
 			}
-			ctx.globalAlpha = 1;
+			ctx.globalAlpha = this._dim;
 		},
 		/* a label in a white chip with a soft border, at the centre of a cluster */
 		_chip: function (ctx, t, x, y, fam, k) {
