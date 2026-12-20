@@ -28,19 +28,19 @@
 				<!-- the legend, bottom end -->
 				<VBox class="repoioNetLegend" renderType="Bare">
 					<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
-						<core:Icon src="sap-icon://circle-task-2" color="#2f9e5b" size="0.75rem"/><Text text="{i18n>heli.legHigh}"/>
+						<core:Icon src="sap-icon://circle-task-2" color="#7fb89a" size="0.75rem"/><Text text="{i18n>heli.legHigh}"/>
 					</HBox>
 					<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
-						<core:Icon src="sap-icon://circle-task-2" color="#e9a23b" size="0.75rem"/><Text text="{i18n>heli.legMid}"/>
+						<core:Icon src="sap-icon://circle-task-2" color="#e6c07f" size="0.75rem"/><Text text="{i18n>heli.legMid}"/>
 					</HBox>
 					<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
-						<core:Icon src="sap-icon://circle-task-2" color="#d9364c" size="0.75rem"/><Text text="{i18n>heli.legLow}"/>
+						<core:Icon src="sap-icon://circle-task-2" color="#d98a90" size="0.75rem"/><Text text="{i18n>heli.legLow}"/>
 					</HBox>
 					<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
-						<core:Icon src="sap-icon://circle-task-2" color="#a7b4c2" size="0.75rem"/><Text text="{i18n>heli.legNone}"/>
+						<core:Icon src="sap-icon://circle-task-2" color="#c9d1da" size="0.75rem"/><Text text="{i18n>heli.legNone}"/>
 					</HBox>
 					<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
-						<core:Icon src="sap-icon://map" color="#d9364c" size="0.75rem"/><Text text="{i18n>heli.legPin}"/>
+						<core:Icon src="sap-icon://map" color="#c76a73" size="0.75rem"/><Text text="{i18n>heli.legPin}"/>
 					</HBox>
 					<Text text="{i18n>heli.legNote}" class="repoioNetLegNote"/>
 				</VBox>

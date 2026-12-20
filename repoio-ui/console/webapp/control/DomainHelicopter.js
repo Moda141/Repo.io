@@ -17,7 +17,7 @@ sap.ui.define([
 	"use strict";
 
 	var SP = 2.6, DOT = 1.15, GOLD = 137.508 * Math.PI / 180, MIN = 0.3, MAX = 40, SEP = "\u001f",
-		COL = { high: "#2f9e5b", mid: "#e9a23b", low: "#d9364c", none: "#a7b4c2" };
+		COL = { high: "#7fb89a", mid: "#e6c07f", low: "#d98a90", none: "#c9d1da" };
 
 	function band(q) { return q === null || q === undefined || q === "" ? "none" : q >= 90 ? "high" : q >= 80 ? "mid" : "low"; }
 	/* spiral packing: the largest first in the middle, each next one at the first place on a spiral where it fits */
@@ -203,8 +203,8 @@ sap.ui.define([
 				if (!vis(D.x, D.y, D.r)) { return; }
 				// the domain: a tinted disc in its colour
 				ctx.beginPath(); ctx.arc(D.x, D.y, D.r, 0, 2 * Math.PI);
-				ctx.fillStyle = that._tint(D.color, sel === "d:" + D.key ? 0.10 : 0.05); ctx.fill();
-				ctx.lineWidth = (sel === "d:" + D.key ? 2.5 : 1.5) / k; ctx.strokeStyle = that._tint(D.color, 0.6); ctx.setLineDash([6 / k, 5 / k]); ctx.stroke(); ctx.setLineDash([]);
+				ctx.fillStyle = that._tint(D.color, sel === "d:" + D.key ? 0.07 : 0.03); ctx.fill();
+				ctx.lineWidth = (sel === "d:" + D.key ? 2.5 : 1.5) / k; ctx.strokeStyle = that._tint(D.color, 0.35); ctx.setLineDash([6 / k, 5 / k]); ctx.stroke(); ctx.setLineDash([]);
 				D.govs.forEach(function (g) {
 					var gx = D.x + g.x, gy = D.y + g.y, gkey = "g:" + D.key + SEP + g.p.key;
 					if (!vis(gx, gy, g.r)) { return; }
@@ -234,7 +234,7 @@ sap.ui.define([
 				if (!vis(D.x, D.y, D.r + 60 / k)) { return; }
 				var tot = D.places.filter(function (p) { return p.level === 0; })[0];
 				that._label(ctx, D.name + (tot ? " · " + tot.records.toLocaleString("en-US") : ""), D.x, D.y - D.r - 10 / k, "700 " + 16 / k + "px " + fam,
-					sel === "d:" + D.key ? "#5D36FF" : D.color, k);
+					sel === "d:" + D.key ? "#5D36FF" : "#3a4a5c", k);
 				D.govs.forEach(function (g) {
 					if (g.whole || k * g.r < 24 || !vis(D.x + g.x, D.y + g.y, g.r + 40 / k)) { return; }
 					that._label(ctx, (g.p.key || "—") + " · " + g.p.records.toLocaleString("en-US"), D.x + g.x, D.y + g.y - g.r - 7 / k,
@@ -289,7 +289,7 @@ sap.ui.define([
 				if (r.shared) { (groups[r.shared[0]] = groups[r.shared[0]] || []).push(P); }
 			});
 			// the records sharing a value, joined
-			ctx.lineWidth = 1.2 / k; ctx.strokeStyle = "rgba(217,54,76,0.55)";
+			ctx.lineWidth = 1.2 / k; ctx.strokeStyle = "rgba(201,110,118,0.45)";
 			Object.keys(groups).forEach(function (gk) {
 				var gs = groups[gk];
 				for (var i = 1; i < gs.length; i++) { ctx.beginPath(); ctx.moveTo(gs[0].x, gs[0].y); ctx.lineTo(gs[i].x, gs[i].y); ctx.stroke(); }
@@ -313,10 +313,10 @@ sap.ui.define([
 			ctx.save(); ctx.translate(x, y);
 			ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-s * 0.9, -s * 0.9, -s * 0.9, -s * 1.9, 0, -s * 1.9);
 			ctx.bezierCurveTo(s * 0.9, -s * 1.9, s * 0.9, -s * 0.9, 0, 0);
-			ctx.fillStyle = "#d9364c"; ctx.fill();
+			ctx.fillStyle = "#c76a73"; ctx.fill();
 			ctx.beginPath(); ctx.arc(0, -s * 1.3, s * 0.32, 0, 2 * Math.PI); ctx.fillStyle = "#fff"; ctx.fill();
 			if (count) {
-				ctx.font = "700 " + (10 / k) + "px sans-serif"; ctx.fillStyle = "#d9364c"; ctx.textAlign = "left";
+				ctx.font = "700 " + (10 / k) + "px sans-serif"; ctx.fillStyle = "#c76a73"; ctx.textAlign = "left";
 				ctx.fillText(count.toLocaleString("en-US"), s * 0.9, -s * 1.1);
 			}
 			ctx.restore();
