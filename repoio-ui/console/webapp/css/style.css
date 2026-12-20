@@ -2479,3 +2479,4 @@ html[dir="rtl"] .repoioNetCardKind, html[dir="rtl"] .repoioNetCardRows span { fo
 .repoioHeliEmpty { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); max-width: 28rem; z-index: 2; }
 .repoioHeliDomain { margin-inline-end: 0.5rem; }
 .repoioHeliGroup { margin-top: 0.75rem; display: flex; flex-direction: column; }
+.repoioGlPage .repoioLin { min-height: 24rem; }

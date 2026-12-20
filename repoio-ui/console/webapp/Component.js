@@ -123,7 +123,9 @@ sap.ui.define([
 		_fitPages: function (oView) {
 			if (!oView) { return; }
 			oView.findAggregatedObjects(true, function (o) { return o.isA("sap.f.DynamicPage"); }).forEach(function (oPage) {
-				if (oPage._repoioFit) { return; }
+				// a page whose content is a full-height canvas (lineage) has its own height: watching it only flips the
+				// page's scrolling mode, and with it the canvas's height, back and forth
+				if (oPage._repoioFit || oPage.hasStyleClass("repoioNoFit")) { return; }
 				oPage._repoioFit = true;
 				var watch = function () {
 					var oContent = oPage.getContent(), oDom = oContent && oContent.getDomRef();
