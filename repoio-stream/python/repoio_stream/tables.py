@@ -5,6 +5,7 @@ from pyspark.sql import DataFrame
 from pyspark.sql import SparkSession
 import pandas as pd
 
+from .merge_backfill import backfill
 from .domain import Domain
 from .settings import FORMAT_VERSION, PROPS
 
@@ -63,6 +64,11 @@ USING iceberg TBLPROPERTIES ({props})""")
     s.sql(f"""CREATE TABLE IF NOT EXISTS lake.golden.{n}_change_log (
   change_id STRING, master_id STRING, field STRING, old_value STRING, new_value STRING, source_key STRING,
   rule_version STRING, changed_at TIMESTAMP) USING iceberg PARTITIONED BY (days(changed_at)) TBLPROPERTIES ({props})""")
+    # merges from before the mark existed get it once (openspec/changes/merged-golden-records); never stops the start
+    try:
+        backfill(s, n)
+    except Exception as e:  # noqa: BLE001 - the stream starts anyway; the next start tries again
+        print(f"repoio: {n} merge mark backfill skipped: {str(e).splitlines()[0][:300] if str(e) else type(e).__name__}", flush=True)
 
 
 def _df(s: SparkSession, rows: list[dict], table: str) -> DataFrame:
