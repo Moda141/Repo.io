@@ -19,7 +19,9 @@ sap.ui.define([
 	"use strict";
 
 	var SP = 2.6, MIN = 0.3, MAX = 40, SEP = "\u001f",
-		COL = { high: "#7fb89a", mid: "#e6c07f", low: "#d98a90", none: "#c9d1da" }, LINK = "rgba(96,132,190,", PIN = "#c76a73";
+		COL = { high: "#7fb89a", mid: "#e6c07f", low: "#d98a90", none: "#c9d1da" },
+		SRC = { c4c: "#8c7ae6", erp: "#6f9fd8", s4: "#6f9fd8", excel: "#69b3a8", csv: "#69b3a8", file: "#69b3a8", other: "#b8a99a" },
+		FAINT = "rgba(201,209,218,0.35)", LINK = "rgba(96,132,190,", PIN = "#c76a73";
 
 	function band(q) { return q === null || q === undefined || q === "" ? "none" : q >= 90 ? "high" : q >= 80 ? "mid" : "low"; }
 	/* spiral packing: the largest first in the middle, each next one at the first place on a spiral where it fits */
@@ -59,6 +61,9 @@ sap.ui.define([
 				opened: { type: "object", defaultValue: null },
 				/* the picked thing: "d:<domain>", "g:<domain>␟<group>", "p:<domain>␟<group>␟<sub-group>" or "r:<domain>␟<master ID>" */
 				selected: { type: "string", defaultValue: "" },
+				/* the viewer's settings: { color: "quality"|"source", size: "varied"|"same", focus: "all"|"low"|"none"|"shared"|"source",
+				   source: system, domains: { key: false to hide }, pins, labels, web } (booleans, default true) */
+				settings: { type: "object", defaultValue: {} },
 				ariaLabel: { type: "string", defaultValue: "" }
 			},
 			events: { select: { parameters: { key: { type: "string" } } } }
@@ -82,6 +87,18 @@ sap.ui.define([
 		},
 		setOpened: function (v) { this.setProperty("opened", v, true); this._paint(); return this; },
 		setSelected: function (v) { this.setProperty("selected", v, true); this._paint(); return this; },
+		setSettings: function (v) { var hide = JSON.stringify((v || {}).domains || {}) !== JSON.stringify(this._set().domains || {}); this.setProperty("settings", v, true); this._layout(); if (hide) { this._fit(); } this._paint(); return this; },
+		_set: function () { return this.getProperty("settings") || {}; },
+		_on: function (k) { return this._set()[k] !== false; },
+		_sz: function (i) { return this._set().size === "same" ? 1 : size(i); },
+		/* a record's colour: its quality band, or its source system */
+		_colRec: function (r) { return this._set().color === "source" ? (SRC[r.source] || SRC.other) : COL[band(r.quality)]; },
+		/* does a record match the focus (the others fade) */
+		_match: function (r) {
+			var f = this._set().focus || "all";
+			return f === "all" || (f === "low" && band(r.quality) === "low") || (f === "none" && band(r.quality) === "none") ||
+				(f === "shared" && !!r.shared) || (f === "source" && r.source === this._set().source);
+		},
 		/* the same domains as before: a regrouped domain keeps the view where it is */
 		_sameShape: function (v) {
 			var a = (this._doms || []).map(function (d) { return d.key; }), b = ((v || {}).domains || []).filter(function (d) { return (d.places || []).length; });
@@ -128,7 +145,7 @@ sap.ui.define([
 
 		/* domains as clusters of their groups, each group of its sub-groups, each sub-group a network cluster of its records' dots */
 		_layout: function () {
-			var doms = ((this.getMap() || {}).domains || []).filter(function (d) { return (d.places || []).length; });
+			var hide = this._set().domains || {}, doms = ((this.getMap() || {}).domains || []).filter(function (d) { return (d.places || []).length && hide[d.key] !== false; });
 			doms.forEach(function (D) {
 				var P = D.places, top = P.filter(function (p) { return p.level === 1; }), all = P.filter(function (p) { return p.level === 0; })[0], govs = {};
 				D.govs = top.length ? top.map(function (p) { return (govs[p.key] = { p: p, cities: [], dom: D }); })
@@ -240,7 +257,7 @@ sap.ui.define([
 						if (isOpen) { that._paintDots(ctx, cx, cy, c.p, k, c.r, op.recs); that._paintRecords(ctx, cx, cy, c.r, D.key, op.recs, k, sel, fam); } else { that._paintDots(ctx, cx, cy, c.p, k, c.r); }
 						// a pin on a group with shared values, its count beside it
 						if (c.p.shared > 0 && k * c.r > 10) { that._pin(ctx, cx, cy - c.r, k, c.p.shared); }
-						if (!c.whole && k * c.r > 26 && !isOpen) { that._chip(ctx, (c.p.key || that._none()) + " · " + c.p.records.toLocaleString("en-US"), cx, cy, fam, k); }
+						if (!c.whole && k * c.r > 26 && !isOpen && that._on("labels")) { that._chip(ctx, (c.p.key || that._none()) + " · " + c.p.records.toLocaleString("en-US"), cx, cy, fam, k); }
 					});
 					if (g.p.shared > 0 && !g.whole && k * g.r < 40) { that._pin(ctx, gx + g.r * 0.7, gy - g.r * 0.7, k, g.p.shared); }
 				});
@@ -256,6 +273,7 @@ sap.ui.define([
 				D.govs.forEach(function (g) {
 					// one group filling the domain: its name in a chip inside, never on top of the domain's name
 					if (g.whole || k * g.r < 24 || !vis(D.x + g.x, D.y + g.y, g.r + 40 / k)) { return; }
+					if (!that._on("labels")) { return; }
 					if (D.govs.length === 1) { that._chip(ctx, (g.p.key || that._none()) + " · " + g.p.records.toLocaleString("en-US"), D.x + g.x, D.y + g.y - g.r * 0.92, fam, k); return; }
 					that._label(ctx, (g.p.key || that._none()) + " · " + g.p.records.toLocaleString("en-US"), D.x + g.x, D.y + g.y - g.r - 7 / k,
 						"700 " + (k * g.r > 120 ? 14 : 12) / k + "px " + fam, sel === "g:" + D.key + SEP + g.p.key ? "#5D36FF" : "#1d2d3e", k);
@@ -282,13 +300,13 @@ sap.ui.define([
 				ctx.lineWidth = 1.8 / k; ctx.strokeStyle = t.linked ? LINK + "0.85)" : "rgba(199,106,115,0.8)";
 				ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(t.Q.x, t.Q.y); ctx.stroke();
 				var qr = (3 + t.Q.s) / k;
-				ctx.beginPath(); ctx.arc(t.Q.x, t.Q.y, qr, 0, 2 * Math.PI); ctx.fillStyle = COL[band(t.Q.r.quality)]; ctx.fill();
+				ctx.beginPath(); ctx.arc(t.Q.x, t.Q.y, qr, 0, 2 * Math.PI); ctx.fillStyle = that._colRec(t.Q.r); ctx.fill();
 				ctx.lineWidth = 1.5 / k; ctx.strokeStyle = "#fff"; ctx.stroke();
 				that._label(ctx, t.Q.r.name || t.Q.r.id, t.Q.x, t.Q.y + qr + 11 / k, "600 " + 11 / k + "px " + fam, "#32363a", k);
 			});
 			var rad = (6 + 2 * P.s) / k;
 			ctx.beginPath(); ctx.arc(P.x, P.y, rad * 2.2, 0, 2 * Math.PI); ctx.fillStyle = "rgba(93,54,255,0.12)"; ctx.fill();
-			ctx.beginPath(); ctx.arc(P.x, P.y, rad, 0, 2 * Math.PI); ctx.fillStyle = COL[band(r.quality)]; ctx.fill();
+			ctx.beginPath(); ctx.arc(P.x, P.y, rad, 0, 2 * Math.PI); ctx.fillStyle = this._colRec(r); ctx.fill();
 			ctx.lineWidth = 3 / k; ctx.strokeStyle = "#5D36FF"; ctx.stroke();
 			this._chip(ctx, (r.name || r.id) + " · " + r.id, P.x, P.y - rad * 2.2 - 12 / k, fam, k);
 		},
@@ -340,16 +358,21 @@ sap.ui.define([
 				far = k * SP < 2.2 && !shown, m = far ? Math.min(rest, 260) : rest, step = m ? rest / m : 1, unit = far ? 2 / k : Math.max(0.6 / k, 1.25);
 			if (!m) { return; }
 			// faint lines from a sample of the nodes to the centre: the cluster's web
-			ctx.lineWidth = 0.6 / k; ctx.strokeStyle = "rgba(120,135,155,0.22)"; ctx.beginPath();
-			for (var w = 0; w < Math.min(m, 90); w++) {
-				var q = spot(from + Math.floor(w * step), R, cx, cy); ctx.moveTo(cx, cy); ctx.lineTo(q.x, q.y);
+			if (this._on("web")) {
+				ctx.lineWidth = 0.6 / k; ctx.strokeStyle = "rgba(120,135,155,0.22)"; ctx.beginPath();
+				for (var w = 0; w < Math.min(m, 90); w++) {
+					var q = spot(from + Math.floor(w * step), R, cx, cy); ctx.moveTo(cx, cy); ctx.lineTo(q.x, q.y);
+				}
+				ctx.stroke();
 			}
-			ctx.stroke();
+			// counts know each node's quality band only: colour by source or a focus on shared / one source fades them all
+			var set = this._set(), focus = set.focus || "all", bySrc = set.color === "source",
+				keep = function (c) { return focus === "all" ? true : focus === "low" ? c === cols[2] : focus === "none" ? c === cols[3] : false; };
 			ctx.globalAlpha = (shown ? 0.3 : 0.9) * this._dim;
 			var round = unit * k > 1.2 && m < 8000;
 			for (var j = 0; j < m; j++) {
-				var idx = Math.floor(j * step), P = spot(from + idx, R, cx, cy), rr = unit * size(from + idx);
-				ctx.fillStyle = colOf(idx);
+				var idx = Math.floor(j * step), P = spot(from + idx, R, cx, cy), rr = unit * this._sz(from + idx), c0 = colOf(idx);
+				ctx.fillStyle = !keep(c0) ? FAINT : bySrc ? COL.none : c0;
 				if (round) { ctx.beginPath(); ctx.arc(P.x, P.y, rr, 0, 2 * Math.PI); ctx.fill(); } else { ctx.fillRect(P.x - rr, P.y - rr, 2 * rr, 2 * rr); }
 			}
 			ctx.globalAlpha = this._dim;
@@ -367,7 +390,7 @@ sap.ui.define([
 		_paintRecords: function (ctx, cx, cy, R, dom, recs, k, sel, font) {
 			var that = this, groups = {};
 			recs.forEach(function (r, i) {
-				var S = spot(i, R, cx, cy), P = { x: S.x, y: S.y, r: r, dom: dom, s: size(i) };
+				var S = spot(i, R, cx, cy), P = { x: S.x, y: S.y, r: r, dom: dom, s: that._sz(i) };
 				that._recPos[dom + SEP + r.id] = P;
 				if (r.shared) { (groups[r.shared[0]] = groups[r.shared[0]] || []).push(P); }
 			});
@@ -393,10 +416,10 @@ sap.ui.define([
 			recs.forEach(function (r) {
 				var P = that._recPos[dom + SEP + r.id], on = sel === "r:" + dom + SEP + r.id, rad = Math.max(0.9 * P.s, 2.2 * P.s / k);
 				ctx.beginPath(); ctx.arc(P.x, P.y, on ? rad * 2.2 : rad, 0, 2 * Math.PI);
-				ctx.fillStyle = COL[band(r.quality)]; ctx.fill();
+				ctx.fillStyle = on || that._match(r) ? that._colRec(r) : FAINT; ctx.fill();
 				if (on) { ctx.lineWidth = 2 / k; ctx.strokeStyle = "#5D36FF"; ctx.stroke(); } else if ((r.links || []).length) { ctx.lineWidth = 1.4 / k; ctx.strokeStyle = LINK + "0.9)"; ctx.stroke(); }
 				if (r.shared) { that._pin(ctx, P.x, P.y - rad, k * 1.6, null); }
-				if (k > 14 || on) {
+				if ((k > 14 && that._on("labels") && that._match(r)) || on) {
 					that._label(ctx, r.name || r.id, P.x, P.y + (on ? rad * 2.2 : rad) + (on ? 14 : 10) / k, (on ? "700 " + 13 / k : 10 / k) + "px " + font,
 						on ? "#5D36FF" : "#32363a", k * (on ? 1 : 1.3));
 				}
@@ -404,6 +427,7 @@ sap.ui.define([
 		},
 		/* a location pin (a shared value), with a count when given */
 		_pin: function (ctx, x, y, k, count) {
+			if (!this._on("pins")) { return; }
 			var s = 9 / k;
 			ctx.save(); ctx.translate(x, y);
 			ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-s * 0.9, -s * 0.9, -s * 0.9, -s * 1.9, 0, -s * 1.9);

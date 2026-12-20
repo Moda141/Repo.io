@@ -21,11 +21,14 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 				return { key: d.key, name: ar ? d.name : d.en, repo: (d.repoNames[0] || {}).id, color: F.COLOR[d.key] || "#5D36FF" };
 			});
 			this._maps = {};
+			this._saved = this._viewLoad();
 			// links between records: governed relationships fill this when they exist (relationship builder, deferred)
 			this._links = {};
 			m.setProperty("/onto/home", {
 				core: { sub: ver && ver !== "—" ? "v" + ver : this.text("onto.home.noVersion") },
 				busy: false, sel: "", opened: null, detail: null, tab: "details", results: [], group: null,
+				set: Object.assign({ color: "quality", size: "varied", focus: "all", source: "", pins: true, labels: true, web: true, domains: {} }, this._saved.set || {}),
+				saved: Object.keys(this._saved.groups || {}).length,
 				map: { domains: [] }, kpi: {}, ranked: [], queue: o.versions.filter(function (v) { return v.state === "review"; }).map(function (v) {
 					return { title: that.text("onto.home.queueVersion", [v.key]), by: v.by || "", date: v.date || "" };
 				})
@@ -35,6 +38,47 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 				avg: T("onto.home.quality"), low: T("heli.low"), shared: T("heli.shared"), sharedWith: T("heli.sharedWith"), linked: T("heli.linked"), none: T("heli.noValue"), inside: T("heli.linksInside"), id: T("onto.home.fId"),
 				quality: T("heli.quality") });
 			this._heliLoad();
+			this._setApply();
+		},
+
+		/* ---- the viewer's settings (openspec/changes/ontology-helicopter-view §7), kept in this browser for this viewer ---- */
+		_viewLoad: function () {
+			try { return JSON.parse(window.localStorage.getItem("repoio.ontology.view") || "{}") || {}; } catch (e) { return {}; }
+		},
+		_viewSave: function () {
+			var m = this.viewModel(), v = { set: m.getProperty("/onto/home/set"), groups: this._saved.groups || {} };
+			this._saved = v;
+			try { window.localStorage.setItem("repoio.ontology.view", JSON.stringify(v)); } catch (e) { /* no storage here: the settings last this visit */ }
+		},
+		/* the settings to the map, the legend and the domain switches */
+		_setApply: function () {
+			var m = this.viewModel(), set = m.getProperty("/onto/home/set"), T = this.text.bind(this), that = this;
+			this.byId("river").setSettings(Object.assign({}, set, { domains: Object.assign({}, set.domains) }));
+			m.setProperty("/onto/home/setDomains", this._doms.map(function (d) { return { key: d.key, name: d.name, on: set.domains[d.key] !== false }; }));
+			var srcNames = this.data().getProperty("/sources") || {}, srcs = ["c4c", "erp", "excel"].concat(Object.keys(srcNames)).filter(function (x, i, a) { return a.indexOf(x) === i; });
+			m.setProperty("/onto/home/setSources", srcs.map(function (k) { return { key: k, text: (srcNames[k] || {}).name || k.toUpperCase() }; }));
+			m.setProperty("/onto/home/legend", set.color === "source"
+				? srcs.slice(0, 4).map(function (k) { return { color: { c4c: "#8c7ae6", erp: "#6f9fd8", excel: "#69b3a8" }[k] || "#b8a99a", text: (srcNames[k] || {}).name || k.toUpperCase() }; })
+					.concat([{ color: "#c9d1da", text: T("heli.legCounted") }])
+				: ["High", "Mid", "Low", "None"].map(function (b) { return { color: { High: "#7fb89a", Mid: "#e6c07f", Low: "#d98a90", None: "#c9d1da" }[b], text: that.text("heli.leg" + b) }; }));
+		},
+		onHomeSet: function () { this._setApply(); this._viewSave(); },
+		onHomeSetDomain: function (e) {
+			var m = this.viewModel(), c = e.getSource().getBindingContext("view"), on = e.getParameter("state");
+			m.setProperty("/onto/home/set/domains/" + c.getProperty("key"), on);
+			this.onHomeSet();
+		},
+		onHomeSetReset: function () {
+			this.viewModel().setProperty("/onto/home/set", { color: "quality", size: "varied", focus: "all", source: "", pins: true, labels: true, web: true, domains: {} });
+			this.onHomeSet();
+		},
+		/* the groupings saved last time: counted again only when the viewer asks (a read the user starts, rule 17) */
+		onHomeSavedApply: function () {
+			var that = this, m = this.viewModel(), G = this._saved.groups || {};
+			m.setProperty("/onto/home/busy", true);
+			Promise.all(Object.keys(G).filter(function (d) { return that._D(d); }).map(function (d) {
+				return GM.map(d, G[d]).then(function (r) { that._maps[d] = r; }, function () { return null; });
+			})).then(function () { that._heliDraw(); m.setProperty("/onto/home/busy", false); m.setProperty("/onto/home/saved", 0); });
 		},
 		_D: function (key) { return this._doms.filter(function (d) { return d.key === key; })[0]; },
 		_label: function (dom, field) {
@@ -134,7 +178,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 			return GM.records(dom, levels, values).then(function (res) {
 				if (seq !== that._openSeq) { return null; }
 				var o = { domain: dom, gov: gov, city: city, total: res.total, records: (res.rows || []).map(function (r) {
-					return { id: r.id, name: r.name, quality: r.quality, shared: shared[r.id] || null, links: that._linksOf(dom, r.id) };
+					return { id: r.id, name: r.name, quality: r.quality, shared: shared[r.id] || null, links: that._linksOf(dom, r.id), source: (r.sources || [])[0] || "" };
 				}) };
 				that._rows = {};
 				(res.rows || []).forEach(function (r) { that._rows[dom + SEP + r.id] = r; });
@@ -248,6 +292,9 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 			m.setProperty("/onto/home/opened", null);
 			GM.map(g.domain, { by: by, shared: g.shared }).then(function (r) {
 				that._maps[g.domain] = r;
+				that._saved.groups = that._saved.groups || {};
+				that._saved.groups[g.domain] = { by: by, shared: g.shared };
+				that._viewSave();
 				that._heliDraw();
 				m.setProperty("/onto/home/detail", that._groupDetail(g.domain, 0, ""));
 				that._groupForm(g.domain);
