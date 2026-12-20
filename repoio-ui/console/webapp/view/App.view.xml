@@ -9,7 +9,14 @@
 	<!-- Sign-in (ADR-0026): local accounts in the prototype and local Docker; Entra ID sign-in is added in M5. The shell stays
 	     hidden until the session is signed in; after sign-in the user lands on the page in the address bar. -->
 	<VBox id="signIn" renderType="Bare" visible="{= !!(!${view>/shell/signedIn}) }" class="repoioSignIn">
-		<VBox renderType="Bare" class="repoioSignInHero"/>
+		<VBox renderType="Bare" class="repoioSignInHero">
+			<VBox renderType="Bare" class="repoioSignInHeroText">
+				<HBox renderType="Bare" class="repoioSignInHeroBar"/>
+				<Title text="{i18n>signin.heroTitle}" level="H1" wrapping="true" class="repoioSignInHeroTitle"/>
+				<Text text="{i18n>signin.heroSub}" class="repoioSignInHeroSub"/>
+				<Text text="{i18n>signin.heroLine}" class="repoioSignInHeroLine"/>
+			</VBox>
+		</VBox>
 		<VBox renderType="Bare" alignItems="Center" class="repoioSignInBody">
 			<VBox renderType="Bare" width="20rem" class="repoioSignInForm">
 				<Image src="img/logo-tagline.svg" height="3.25rem" alt="repo.io · Trusted Layer" decorative="false" class="repoioSignInLogo"/>

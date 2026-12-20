@@ -240,7 +240,7 @@ sap.ui.define([
 						if (isOpen) { that._paintDots(ctx, cx, cy, c.p, k, c.r, op.recs); that._paintRecords(ctx, cx, cy, c.r, D.key, op.recs, k, sel, fam); } else { that._paintDots(ctx, cx, cy, c.p, k, c.r); }
 						// a pin on a group with shared values, its count beside it
 						if (c.p.shared > 0 && k * c.r > 10) { that._pin(ctx, cx, cy - c.r, k, c.p.shared); }
-						if (!c.whole && k * c.r > 26 && !isOpen) { that._chip(ctx, (c.p.key || "—") + " · " + c.p.records.toLocaleString("en-US"), cx, cy, fam, k); }
+						if (!c.whole && k * c.r > 26 && !isOpen) { that._chip(ctx, (c.p.key || that._none()) + " · " + c.p.records.toLocaleString("en-US"), cx, cy, fam, k); }
 					});
 					if (g.p.shared > 0 && !g.whole && k * g.r < 40) { that._pin(ctx, gx + g.r * 0.7, gy - g.r * 0.7, k, g.p.shared); }
 				});
@@ -254,8 +254,10 @@ sap.ui.define([
 				that._label(ctx, D.name + (tot ? " · " + tot.records.toLocaleString("en-US") : ""), D.x, D.y - D.r - 10 / k, "700 " + 16 / k + "px " + fam,
 					sel === "d:" + D.key ? "#5D36FF" : "#3a4a5c", k);
 				D.govs.forEach(function (g) {
+					// one group filling the domain: its name in a chip inside, never on top of the domain's name
 					if (g.whole || k * g.r < 24 || !vis(D.x + g.x, D.y + g.y, g.r + 40 / k)) { return; }
-					that._label(ctx, (g.p.key || "—") + " · " + g.p.records.toLocaleString("en-US"), D.x + g.x, D.y + g.y - g.r - 7 / k,
+					if (D.govs.length === 1) { that._chip(ctx, (g.p.key || that._none()) + " · " + g.p.records.toLocaleString("en-US"), D.x + g.x, D.y + g.y - g.r * 0.92, fam, k); return; }
+					that._label(ctx, (g.p.key || that._none()) + " · " + g.p.records.toLocaleString("en-US"), D.x + g.x, D.y + g.y - g.r - 7 / k,
 						"700 " + (k * g.r > 120 ? 14 : 12) / k + "px " + fam, sel === "g:" + D.key + SEP + g.p.key ? "#5D36FF" : "#1d2d3e", k);
 				});
 			});
@@ -301,7 +303,7 @@ sap.ui.define([
 				var mx, my;
 				if (A === B) {
 					// links inside one domain: their number under its name, no curve to cross the other domains
-					that._label(ctx, "⟲ " + L.n.toLocaleString("en-US"), A.x, A.y - A.r + 14 / k, "700 " + 11 / k + "px " + fam, "#4d6f9f", k);
+					that._label(ctx, ((that._texts || {}).inside || "") + " " + L.n.toLocaleString("en-US"), A.x, A.y - A.r + 16 / k, "700 " + 11 / k + "px " + fam, "#4d6f9f", k);
 					return;
 				} else {
 					var dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d,
@@ -452,7 +454,7 @@ sap.ui.define([
 			} else {
 				var p = a.place, lv = (a.dom.levels || [])[a.lvl];
 				kind = a.lvl === undefined ? T.domain : lv ? lv.label : T.group;
-				name = a.lvl === undefined ? a.dom.name : (p.key || "—") + (a.gov ? " · " + (a.gov.key || "—") : "");
+				name = a.lvl === undefined ? a.dom.name : (p.key || this._none()) + (a.gov ? " · " + (a.gov.key || this._none()) : "");
 				rows = [[T.records, p.records.toLocaleString("en-US")], [T.avg, p.avgQuality === null || p.avgQuality === undefined ? "—" : Math.round(p.avgQuality) + "%"],
 					[T.low, p.low.toLocaleString("en-US")], [T.shared, p.shared.toLocaleString("en-US")]];
 			}
@@ -463,6 +465,8 @@ sap.ui.define([
 			card.style.left = Math.max(8, x) + "px"; card.style.top = Math.max(8, Math.min(sy + 10, el.clientHeight - card.offsetHeight - 8)) + "px";
 		},
 		/* the card's words, from the controller: { domain, group, record, records, avg, low, shared, sharedWith, linked, id, quality } */
-		setTexts: function (t) { this._texts = t; }
+		setTexts: function (t) { this._texts = t; },
+		/* the name of a group of records with no value in the grouping attribute */
+		_none: function () { return (this._texts || {}).none || "—"; }
 	});
 });

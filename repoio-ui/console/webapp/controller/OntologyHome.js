@@ -31,7 +31,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 			});
 			var T = this.text.bind(this);
 			this.byId("river").setTexts({ domain: T("heli.domain"), group: T("heli.group"), record: T("onto.home.hRecord"), records: T("onto.home.fGolden"),
-				avg: T("onto.home.quality"), low: T("heli.low"), shared: T("heli.shared"), sharedWith: T("heli.sharedWith"), linked: T("heli.linked"), id: T("onto.home.fId"),
+				avg: T("onto.home.quality"), low: T("heli.low"), shared: T("heli.shared"), sharedWith: T("heli.sharedWith"), linked: T("heli.linked"), none: T("heli.noValue"), inside: T("heli.linksInside"), id: T("onto.home.fId"),
 				quality: T("heli.quality") });
 			this._heliLoad();
 		},
@@ -170,15 +170,23 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 			var r = (this._rows || {})[dom + SEP + id] || (this._found || {})[dom + SEP + id], s = ((this._maps[dom] || {}).shared || {})[id], T = this.text.bind(this),
 				that = this, links = this._linksOf(dom, id);
 			if (!r) { return null; }
+			// the records sharing its value (a group of the map's shared values), then the records it is linked to
+			var map = this._maps[dom] || {}, mates = !s ? [] : Object.keys(map.shared || {}).filter(function (m) { return m !== id && map.shared[m][0] === s[0]; }),
+				fieldName = map.sharedField ? this._label(dom, map.sharedField) : T("heli.value"),
+				items = mates.slice(0, 50).map(function (m) {
+					var row = (that._rows || {})[dom + SEP + m] || (that._found || {})[dom + SEP + m];
+					return { id: "l:" + dom + SEP + m, title: row ? row.name : m, info: row ? m : "", desc: T("heli.sameValue", [fieldName]), icon: "sap-icon://map" };
+				}).concat(links.slice(0, 100).map(function (l) {
+					var D = that._D(l.dom) || { name: l.dom };
+					return { id: "l:" + l.dom + SEP + l.id, title: l.id, info: D.name, desc: T("heli.linked"), icon: "sap-icon://chain-link" };
+				}));
 			return { kind: T("onto.home.hRecord") + " · " + this._D(dom).name, title: r.name + " · " + r.id, icon: "sap-icon://product", recId: r.id, recDom: dom,
 				facts: [{ label: T("onto.home.quality"), value: r.quality === null || r.quality === undefined ? "—" : r.quality + "%", state: "None" },
 					{ label: T("onto.home.fStatus"), value: r.lifecycle || "—", state: "None" },
 					{ label: T("heli.sharedWith"), value: s ? String(s[1] - 1) : "0", state: s ? "Warning" : "None" }],
-				action: T("onto.home.toRecord"), listTitle: links.length ? T("heli.linkedTitle", [whole.format(links.length)]) : "",
-				items: links.slice(0, 100).map(function (l) {
-					var D = that._D(l.dom) || { name: l.dom };
-					return { id: "l:" + l.dom + SEP + l.id, title: l.id, info: D.name, icon: "sap-icon://chain-link" };
-				}) };
+				action: T("onto.home.toRecord"),
+				listTitle: items.length ? T("heli.tiesTitle", [whole.format(mates.length + links.length)]) : "",
+				items: items };
 		},
 		onHomeAction: function () {
 			var det = this.viewModel().getProperty("/onto/home/detail") || {}, D = det.recDom && this._D(det.recDom);
