@@ -67,6 +67,10 @@ group draws a line from a record to the record it names when that one is drawn, 
 when not, and a blue ring on linked records; a record's panel lists its links both ways and opens them. Governed
 relationships join the same lines when the builder exists.
 
+Changed the same day by the owner: links come from governed relationships only. The panel's *Link by* picker is gone;
+it says there is no relation yet, and the lines appear when the relationship builder (deferred) records relationships.
+`GET /goldenRecords/{domain}/links` stays in the service and the contract, unused by the console.
+
 ## Not in this change
 
 - Positions on a real map (the clusters are a schematic of the governorates, not geography).
