@@ -1234,6 +1234,42 @@ paths:
             application/json:
               schema: {type: object}
         '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/goldenRecords/{domain}/map:
+    get:
+      tags: [goldenRecords]
+      operationId: goldenRecordMap
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
+      responses:
+        '200':
+          description: >-
+            The helicopter view (openspec/changes/ontology-helicopter-view), from the domain summary only: the place
+            columns (levels, each with the field a list filter takes), the golden records per governorate and city with
+            their average quality, low and shared-mobile counts, and the groups of golden records sharing a mobile
+            (shared, master ID to [group, size]). Counts and master IDs only.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  domain: {type: string}
+                  levels: {type: array, items: {type: object, properties: {column: {type: string}, field: {type: string}}}}
+                  places:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        level: {type: integer}
+                        key: {type: string}
+                        parent: {type: [string, "null"]}
+                        records: {type: integer}
+                        high: {type: integer}
+                        low: {type: integer}
+                        unscored: {type: integer}
+                        shared: {type: integer}
+                        avgQuality: {type: [number, "null"]}
+                  shared: {type: object, additionalProperties: {type: array, items: {type: integer}}}
+        '503': {$ref: '#/components/responses/Problem'}
   /api/v1/goldenRecords/{domain}/{masterId}:
     get:
       tags: [goldenRecords]
