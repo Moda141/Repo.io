@@ -464,6 +464,10 @@ for t in "list $T_LIST" "statistics $T_STATS" "record $T_REC" "map $T_MAP"; do
   [ "$2" -le 1000 ] || { echo "FAILED: the $1 took $2 ms on the median (CI guard 1000 ms)"; exit 1; }
 done
 [ "$T_GROUP" -le 5000 ] || { echo "FAILED: a regrouping took $T_GROUP ms on the median (CI guard 5000 ms)"; exit 1; }
+# links the user picks (an attribute naming another golden record), resolved over every domain: a read the user starts
+T_LINKS=$(for k in 1 2 3 4 5; do ms "$BASE/api/v1/goldenRecords/customer/links?field=account_type&n=$k"; done | median)
+echo "   links resolved over every domain: ${T_LINKS} ms (median of five)"
+[ "$T_LINKS" -le 5000 ] || { echo "FAILED: links took $T_LINKS ms on the median (CI guard 5000 ms)"; exit 1; }
 echo "   ok: no slowdown on 500,000 records"
 
 echo "trial e2e OK"
