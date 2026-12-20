@@ -30,8 +30,9 @@ def counted(name: str) -> list[str]:
 def map_sql(g: str, place1: str | None, place2: str | None, phone: str | None) -> list[str]:
     """The helicopter view's rows (openspec/changes/ontology-helicopter-view), over the active golden records:
 
+    place0                    k = '' (the whole domain)              n = records, v = average quality
     place1 / place2           k = governorate, or governorate␟city   n = records, v = average quality
-    placeLow1 / placeLow2     k as above                             n = records below 80 (the list's low band)
+    placeLow0..2              k as above                             n = records below 80 (the list's low band)
     placeHigh1 / placeHigh2   k as above                             n = records at 90 or more (the high band)
     placeNone1 / placeNone2   k as above                             n = records with no quality score
     placeShared1 / placeShared2  k as above                          n = records whose mobile is on another one
@@ -47,19 +48,20 @@ def map_sql(g: str, place1: str | None, place2: str | None, phone: str | None) -
                   f"count(*) OVER (PARTITION BY ph) AS size FROM (SELECT master_id, trim(CAST({phone} AS STRING)) AS ph FROM {g} "
                   f"WHERE {act} AND length(trim(CAST({phone} AS STRING))) >= 6)) WHERE size BETWEEN 2 AND {SHARED_MAX})")
         out.append(f"SELECT 'shared' AS kind, master_id AS k, grp AS n, CAST(size AS DOUBLE) AS v, {null} AS at FROM {shared}")
-    levels = []
+    levels = [("0", "''")]  # the whole domain, so a domain with no place still shows its records and bands
     if place1:
         levels.append(("1", f"coalesce(CAST({place1} AS STRING), '')"))
         if place2:
             levels.append(("2", f"concat(coalesce(CAST({place1} AS STRING), ''), '\u001f', coalesce(CAST({place2} AS STRING), ''))"))
     for lvl, key in levels:
-        out.append(f"SELECT 'place{lvl}', {key}, count(*), avg(quality_score), {null} FROM {g} WHERE {act} GROUP BY {key}")
+        by = "" if lvl == "0" else f" GROUP BY {key}"
+        out.append(f"SELECT 'place{lvl}', {key}, count(*), avg(quality_score), {null} FROM {g} WHERE {act}{by}")
         for kind, cond in (("Low", "quality_score < 80"), ("High", "quality_score >= 90"), ("None", "quality_score IS NULL")):
             out.append(f"SELECT 'place{kind}{lvl}', {key}, count_if({cond}), CAST(NULL AS DOUBLE), {null} FROM {g} "
-                       f"WHERE {act} GROUP BY {key}")
+                       f"WHERE {act}{by}")
         if shared:
             out.append(f"SELECT 'placeShared{lvl}', {key}, count(*), CAST(NULL AS DOUBLE), {null} FROM {g} "
-                       f"WHERE {act} AND master_id IN (SELECT master_id FROM {shared}) GROUP BY {key}")
+                       f"WHERE {act} AND master_id IN (SELECT master_id FROM {shared}) {by}")
     return out
 
 
