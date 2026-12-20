@@ -55,6 +55,18 @@ groups in a side panel in the details; the user picks what marks a duplicate too
 - Far out, a group is drawn as its four quality discs (the same picture as its dots) so a domain of a million records
   draws at once; the dots come back when they are about two pixels apart.
 
+## 6. Links between records, as the user picks
+
+Asked the same day: "if there are relationships between customers, vendors or employees, show them". Governed
+relationships (the relationship type catalog and builder) are still deferred, so the links shown today come from the
+data: in the same panel the user picks *Link by*, an attribute whose value names another golden record — its master ID,
+its source key (`c4c:1001`) or the source system's own ID (`1001`) — and `GET /goldenRecords/{domain}/links?field=…`
+resolves it to the active golden records of every domain (master IDs only, at most 50,000; a read the user starts).
+The overview draws a blue curve between two domains (a loop for links inside one) with the number of links; an opened
+group draws a line from a record to the record it names when that one is drawn, a short dashed line toward its domain
+when not, and a blue ring on linked records; a record's panel lists its links both ways and opens them. Governed
+relationships join the same lines when the builder exists.
+
 ## Not in this change
 
 - Positions on a real map (the clusters are a schematic of the governorates, not geography).
