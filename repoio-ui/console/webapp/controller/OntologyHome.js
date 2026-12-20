@@ -21,6 +21,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 				return { key: d.key, name: ar ? d.name : d.en, repo: (d.repoNames[0] || {}).id, color: F.COLOR[d.key] || "#5D36FF" };
 			});
 			this._maps = {};
+			// links between records: governed relationships fill this when they exist (relationship builder, deferred)
 			this._links = {};
 			m.setProperty("/onto/home", {
 				core: { sub: ver && ver !== "—" ? "v" + ver : this.text("onto.home.noVersion") },
@@ -201,8 +202,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 				domain: dom,
 				groupFields: [none].concat((map.fields || []).filter(function (f) { return f.group; }).map(opt)),
 				sharedFields: [none].concat((map.fields || []).map(opt)),
-				by1: (lv[0] || {}).field || "", by2: (lv[1] || {}).field || "", shared: map.sharedField || "",
-				link: (this._links[dom] || {}).field || ""
+				by1: (lv[0] || {}).field || "", by2: (lv[1] || {}).field || "", shared: map.sharedField || ""
 			});
 		},
 		onHomeGroupApply: function () {
@@ -211,12 +211,8 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 			var by = [g.by1, g.by2].filter(function (v, i, a) { return v && a.indexOf(v) === i; });
 			m.setProperty("/onto/home/busy", true);
 			m.setProperty("/onto/home/opened", null);
-			Promise.all([GM.map(g.domain, { by: by, shared: g.shared }),
-				g.link ? GM.links(g.domain, g.link) : Promise.resolve(null)]).then(function (res) {
-				var r = res[0];
+			GM.map(g.domain, { by: by, shared: g.shared }).then(function (r) {
 				that._maps[g.domain] = r;
-				if (res[1]) { that._links[g.domain] = res[1]; } else { delete that._links[g.domain]; }
-				that._linkIdx = null;
 				that._heliDraw();
 				m.setProperty("/onto/home/detail", that._groupDetail(g.domain, 0, ""));
 				that._groupForm(g.domain);

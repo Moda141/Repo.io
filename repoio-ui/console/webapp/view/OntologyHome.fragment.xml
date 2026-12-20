@@ -42,9 +42,6 @@
 					<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
 						<core:Icon src="sap-icon://map" color="#c76a73" size="0.75rem"/><Text text="{i18n>heli.legPin}"/>
 					</HBox>
-					<HBox renderType="Bare" alignItems="Center" class="repoioNetLegRow">
-						<core:Icon src="sap-icon://chain-link" color="#6084be" size="0.75rem"/><Text text="{i18n>heli.legLink}"/>
-					</HBox>
 					<Text text="{i18n>heli.legNote}" class="repoioNetLegNote"/>
 				</VBox>
 				<!-- zoom, bottom start -->
@@ -122,10 +119,8 @@
 									<Select id="heliShared" width="100%" selectedKey="{view>/onto/home/group/shared}" items="{view>/onto/home/group/sharedFields}">
 										<core:Item key="{view>field}" text="{view>text}"/>
 									</Select>
-									<Label text="{i18n>heli.linkBy}" labelFor="heliLink" class="sapUiTinyMarginTop"/>
-									<Select id="heliLink" width="100%" selectedKey="{view>/onto/home/group/link}" items="{view>/onto/home/group/sharedFields}">
-										<core:Item key="{view>field}" text="{view>text}"/>
-									</Select>
+									<Label text="{i18n>heli.relations}" class="sapUiTinyMarginTop"/>
+									<Text text="{i18n>heli.noRelations}" class="repoioOntoHomeMuted"/>
 									<Text text="{i18n>heli.groupNote}" class="repoioOntoHomeMuted sapUiTinyMarginTop"/>
 									<Button text="{i18n>heli.apply}" type="Emphasized" width="100%" press=".onHomeGroupApply" class="sapUiTinyMarginTop"/>
 								</VBox>
