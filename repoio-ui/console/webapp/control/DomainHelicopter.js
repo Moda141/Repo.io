@@ -1,14 +1,14 @@
 /*
  * DomainHelicopter — the ontology page (openspec/changes/ontology-helicopter-view): every governed domain from above,
  * one dot per golden record. Each domain is a cluster in its colour; inside it the groups the user chose (by default a
- * customer's governorate then city), each group its records as a sunflower of dots coloured by quality (high, middle,
- * low, unscored), drawn from the counts — no record is read for that. An opened group shows its records themselves
+ * customer's governorate then city), each group a network cluster of its records — nodes scattered around a few cores,
+ * most small and a few large — coloured by quality (high, middle, low, unscored), drawn from the counts — no record is read for that. An opened group shows its records themselves
  * (the page the controller read): their own colour, a pin on a record sharing a value with another golden record and a
  * line to the others, names when close. A pin with a count marks a group with shared values. Links the user picks (an
  * attribute naming another golden record) are blue: a curve between two domains with their number, and in an opened
  * group a line from a record to the record it names. Canvas, drawn on the UI5
- * lifecycle; zoom, pan, fly to a domain, group or record. Far out, a group's dots become its quality rings (the same
- * picture, drawn in four discs) so a domain of a million records still draws at once.
+ * lifecycle; zoom, pan, fly to a domain, group or record. Far out, a cluster draws a sample of its nodes at a readable
+ * size (its chip keeps the real count) so a domain of a million records still draws at once. White background.
  *
  * The control draws what it is given; the controller reads the API (util/goldenMap).
  */
@@ -18,7 +18,7 @@ sap.ui.define([
 ], function (Control, ResizeHandler) {
 	"use strict";
 
-	var SP = 2.6, DOT = 1.15, GOLD = 137.508 * Math.PI / 180, MIN = 0.3, MAX = 40, SEP = "\u001f",
+	var SP = 2.6, MIN = 0.3, MAX = 40, SEP = "\u001f",
 		COL = { high: "#7fb89a", mid: "#e6c07f", low: "#d98a90", none: "#c9d1da" }, LINK = "rgba(96,132,190,", PIN = "#c76a73";
 
 	function band(q) { return q === null || q === undefined || q === "" ? "none" : q >= 90 ? "high" : q >= 80 ? "mid" : "low"; }
@@ -38,6 +38,16 @@ sap.ui.define([
 		return R;
 	}
 	function cityR(n) { return Math.max(6, SP * Math.sqrt(n || 0) + 4); }
+	/* a fixed pseudo-random number in [0, 1) for a record's place in its cluster: the same picture on every draw */
+	function hash(i, s) { var x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return x - Math.floor(x); }
+	/* where the i-th record of a cluster of radius R sits: scattered, a little clumped around three cores like a network */
+	function spot(i, R, cx, cy) {
+		var a = 2 * Math.PI * hash(i, 1), d = R * 0.8 * Math.sqrt(hash(i, 2)), sub = Math.floor(hash(i, 3) * 3), sa = sub * 2.094 + 0.6,
+			x = d * Math.cos(a), y = d * Math.sin(a);
+		return { x: cx + x * 0.62 + Math.cos(sa) * R * 0.3, y: cy + y * 0.62 + Math.sin(sa) * R * 0.3 };
+	}
+	/* a node's size: most small, a few large, as in a network drawing */
+	function size(i) { return 0.55 + 2.2 * Math.pow(hash(i, 4), 5); }
 
 	return Control.extend("repoio.console.control.DomainHelicopter", {
 		metadata: {
@@ -116,7 +126,7 @@ sap.ui.define([
 			this._dpr = dpr;
 		},
 
-		/* domains as clusters of their groups, each group of its sub-groups, each sub-group a sunflower of its records' dots */
+		/* domains as clusters of their groups, each group of its sub-groups, each sub-group a network cluster of its records' dots */
 		_layout: function () {
 			var doms = ((this.getMap() || {}).domains || []).filter(function (d) { return (d.places || []).length; });
 			doms.forEach(function (D) {
@@ -129,7 +139,7 @@ sap.ui.define([
 					g.cities.forEach(function (c) { c.r = cityR(c.p.records); c.gov = g; });
 					g.r = g.cities.length === 1 && g.cities[0].whole ? g.cities[0].r + (g.whole ? 0 : 10) : pack(g.cities, 6) + 14;
 				});
-				D.r = (D.govs.length === 1 ? D.govs[0].r : pack(D.govs, 70)) + 34;
+				D.r = (D.govs.length === 1 ? D.govs[0].r : pack(D.govs, 36)) + 24;
 				if (D.govs.length === 1) { D.govs[0].x = 0; D.govs[0].y = 0; }
 			});
 			this._R = doms.length ? pack(doms, 140) : 0;
@@ -206,28 +216,28 @@ sap.ui.define([
 				if (!vis(D.x, D.y, D.r)) { return; }
 				// the domain: a tinted disc in its colour
 				ctx.beginPath(); ctx.arc(D.x, D.y, D.r, 0, 2 * Math.PI);
-				ctx.fillStyle = that._tint(D.color, sel === "d:" + D.key ? 0.07 : 0.03); ctx.fill();
-				ctx.lineWidth = (sel === "d:" + D.key ? 2.5 : 1.5) / k; ctx.strokeStyle = that._tint(D.color, 0.35); ctx.setLineDash([6 / k, 5 / k]); ctx.stroke(); ctx.setLineDash([]);
+				ctx.fillStyle = that._tint(D.color, sel === "d:" + D.key ? 0.05 : 0.018); ctx.fill();
+				if (sel === "d:" + D.key) { ctx.lineWidth = 1.5 / k; ctx.strokeStyle = that._tint(D.color, 0.4); ctx.setLineDash([6 / k, 5 / k]); ctx.stroke(); ctx.setLineDash([]); }
 				D.govs.forEach(function (g) {
 					var gx = D.x + g.x, gy = D.y + g.y, gkey = "g:" + D.key + SEP + g.p.key;
 					if (!vis(gx, gy, g.r)) { return; }
-					if (!g.whole) {
+					if (!g.whole && sel === gkey) {
 						ctx.beginPath(); ctx.arc(gx, gy, g.r, 0, 2 * Math.PI);
-						ctx.fillStyle = sel === gkey ? "rgba(93,54,255,0.10)" : "rgba(255,255,255,0.8)"; ctx.fill();
-						ctx.lineWidth = (sel === gkey ? 2 : 1.1) / k; ctx.strokeStyle = sel === gkey ? "#5D36FF" : "#d5dbe2"; ctx.stroke();
+						ctx.fillStyle = "rgba(93,54,255,0.04)"; ctx.fill();
+						ctx.lineWidth = 1.2 / k; ctx.strokeStyle = "rgba(93,54,255,0.5)"; ctx.setLineDash([5 / k, 4 / k]); ctx.stroke(); ctx.setLineDash([]);
 					}
 					g.cities.forEach(function (c) {
 						var cx = gx + c.x, cy = gy + c.y;
 						if (!vis(cx, cy, c.r)) { return; }
 						var isOpen = op && op.c === c, ckey = that._key(D, g, c);
-						if ((k * c.r > 18 && !c.whole) || isOpen) {
+						if ((sel === ckey && !c.whole) || isOpen) {
 							ctx.beginPath(); ctx.arc(cx, cy, c.r, 0, 2 * Math.PI);
-							ctx.lineWidth = (sel === ckey || isOpen ? 2 : 0.8) / k; ctx.strokeStyle = sel === ckey || isOpen ? "#5D36FF" : "#e3e7ec"; ctx.stroke();
+							ctx.lineWidth = 1.2 / k; ctx.strokeStyle = "rgba(93,54,255,0.5)"; ctx.setLineDash([5 / k, 4 / k]); ctx.stroke(); ctx.setLineDash([]);
 						}
-						if (isOpen) { that._paintDots(ctx, cx, cy, c.p, k, op.recs); that._paintRecords(ctx, cx, cy, D.key, op.recs, k, sel, fam); } else { that._paintDots(ctx, cx, cy, c.p, k); }
+						if (isOpen) { that._paintDots(ctx, cx, cy, c.p, k, c.r, op.recs); that._paintRecords(ctx, cx, cy, c.r, D.key, op.recs, k, sel, fam); } else { that._paintDots(ctx, cx, cy, c.p, k, c.r); }
 						// a pin on a group with shared values, its count beside it
 						if (c.p.shared > 0 && k * c.r > 10) { that._pin(ctx, cx, cy - c.r, k, c.p.shared); }
-						if (!c.whole && k * c.r > 34) { that._label(ctx, (c.p.key || "—") + " · " + c.p.records.toLocaleString("en-US"), cx, cy + c.r + 13 / k, "600 " + 11 / k + "px " + fam, "#32363a", k); }
+						if (!c.whole && k * c.r > 26 && !isOpen) { that._chip(ctx, (c.p.key || "—") + " · " + c.p.records.toLocaleString("en-US"), cx, cy, fam, k); }
 					});
 					if (g.p.shared > 0 && !g.whole && k * g.r < 40) { that._pin(ctx, gx + g.r * 0.7, gy - g.r * 0.7, k, g.p.shared); }
 				});
@@ -278,40 +288,50 @@ sap.ui.define([
 			var n = parseInt((hex || "#5D36FF").slice(1), 16);
 			return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
 		},
-		/* a group's records drawn from its counts: high, middle, low, unscored, from the centre out. Far out (dots under
-		   about two pixels apart) the same picture in four discs. With `shown` (an opened group's records read), the rest
-		   after them, faded: what the page did not read. */
-		_paintDots: function (ctx, cx, cy, p, k, shown) {
-			var n = p.records || 0, hi = p.high || 0, lo = p.low || 0, no = p.unscored || 0, i = 0;
+		/* a group's records drawn from its counts as a network cluster: each record a node scattered around the cluster's
+		   cores, most small and a few large, coloured by its quality band (high, middle, low, unscored), with faint lines
+		   to the cluster's centre (it belongs there). Far out (nodes under about two pixels apart) a sample of the cluster
+		   is drawn at a readable size; its chip still gives the real count. With `shown` (an opened group's records read),
+		   the rest after them, faded: what the page did not read. */
+		_paintDots: function (ctx, cx, cy, p, k, R, shown) {
+			var n = p.records || 0, hi = p.high || 0, lo = p.low || 0, no = p.unscored || 0, from = 0;
 			if (shown) {
 				shown.forEach(function (r) { var b = band(r.quality); if (b === "high") { hi--; } else if (b === "low") { lo--; } else if (b === "none") { no--; } });
-				hi = Math.max(0, hi); lo = Math.max(0, lo); no = Math.max(0, no); i = shown.length;
-				ctx.globalAlpha = 0.35;
+				hi = Math.max(0, hi); lo = Math.max(0, lo); no = Math.max(0, no); from = shown.length;
 			}
-			var mid = Math.max(0, n - i - hi - lo - no), cuts = [[hi, COL.high], [mid, COL.mid], [lo, COL.low], [no, COL.none]];
-			if (k * SP < 2.2 && !shown) {
-				var acc = [hi, hi + mid, hi + mid + lo, n];
-				for (var j = 3; j >= 0; j--) {
-					if (!acc[j]) { continue; }
-					ctx.beginPath(); ctx.arc(cx, cy, SP * Math.sqrt(acc[j]), 0, 2 * Math.PI); ctx.fillStyle = cuts[j][1]; ctx.fill();
-				}
-				return;
+			var rest = n - from, mid = Math.max(0, rest - hi - lo - no), ends = [hi, hi + mid, hi + mid + lo, rest], cols = [COL.high, COL.mid, COL.low, COL.none],
+				colOf = function (j) { return j < ends[0] ? cols[0] : j < ends[1] ? cols[1] : j < ends[2] ? cols[2] : cols[3]; },
+				far = k * SP < 2.2 && !shown, m = far ? Math.min(rest, 260) : rest, step = m ? rest / m : 1, unit = far ? 2 / k : Math.max(0.6 / k, 1.25);
+			if (!m) { return; }
+			// faint lines from a sample of the nodes to the centre: the cluster's web
+			ctx.lineWidth = 0.6 / k; ctx.strokeStyle = "rgba(120,135,155,0.22)"; ctx.beginPath();
+			for (var w = 0; w < Math.min(m, 90); w++) {
+				var q = spot(from + Math.floor(w * step), R, cx, cy); ctx.moveTo(cx, cy); ctx.lineTo(q.x, q.y);
 			}
-			var s = Math.max(DOT, 0.9 / k);
-			cuts.forEach(function (cu) {
-				ctx.fillStyle = cu[1];
-				for (var j = 0; j < cu[0]; j++, i++) {
-					var r = SP * Math.sqrt(i + 0.5), a = i * GOLD;
-					ctx.fillRect(cx + r * Math.cos(a) - s / 2, cy + r * Math.sin(a) - s / 2, s, s);
-				}
-			});
+			ctx.stroke();
+			ctx.globalAlpha = shown ? 0.3 : 0.9;
+			var round = unit * k > 1.2 && m < 8000;
+			for (var j = 0; j < m; j++) {
+				var idx = Math.floor(j * step), P = spot(from + idx, R, cx, cy), rr = unit * size(from + idx);
+				ctx.fillStyle = colOf(idx);
+				if (round) { ctx.beginPath(); ctx.arc(P.x, P.y, rr, 0, 2 * Math.PI); ctx.fill(); } else { ctx.fillRect(P.x - rr, P.y - rr, 2 * rr, 2 * rr); }
+			}
 			ctx.globalAlpha = 1;
 		},
+		/* a label in a white chip with a soft border, at the centre of a cluster */
+		_chip: function (ctx, t, x, y, fam, k) {
+			ctx.font = "600 " + 11 / k + "px " + fam;
+			var w = ctx.measureText(t).width + 12 / k, h = 18 / k, r = 4 / k, x0 = x - w / 2, y0 = y - h / 2;
+			ctx.beginPath(); ctx.moveTo(x0 + r, y0); ctx.arcTo(x0 + w, y0, x0 + w, y0 + h, r); ctx.arcTo(x0 + w, y0 + h, x0, y0 + h, r);
+			ctx.arcTo(x0, y0 + h, x0, y0, r); ctx.arcTo(x0, y0, x0 + w, y0, r); ctx.closePath();
+			ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.fill(); ctx.lineWidth = 1 / k; ctx.strokeStyle = "#d5dbe2"; ctx.stroke();
+			ctx.fillStyle = "#32363a"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t, x, y + 0.5 / k); ctx.textBaseline = "alphabetic";
+		},
 		/* an opened group's own records: their colour, pins and lines for shared values, names when close */
-		_paintRecords: function (ctx, cx, cy, dom, recs, k, sel, font) {
+		_paintRecords: function (ctx, cx, cy, R, dom, recs, k, sel, font) {
 			var that = this, groups = {};
 			recs.forEach(function (r, i) {
-				var d = SP * Math.sqrt(i + 0.5), a = i * GOLD, P = { x: cx + d * Math.cos(a), y: cy + d * Math.sin(a), r: r, dom: dom };
+				var S = spot(i, R, cx, cy), P = { x: S.x, y: S.y, r: r, dom: dom, s: size(i) };
 				that._recPos[dom + SEP + r.id] = P;
 				if (r.shared) { (groups[r.shared[0]] = groups[r.shared[0]] || []).push(P); }
 			});
@@ -334,9 +354,8 @@ sap.ui.define([
 					ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
 				});
 			});
-			var rad = Math.max(1.1, 2.6 / k);
 			recs.forEach(function (r) {
-				var P = that._recPos[dom + SEP + r.id], on = sel === "r:" + dom + SEP + r.id;
+				var P = that._recPos[dom + SEP + r.id], on = sel === "r:" + dom + SEP + r.id, rad = Math.max(0.9 * P.s, 2.2 * P.s / k);
 				ctx.beginPath(); ctx.arc(P.x, P.y, on ? rad * 2.2 : rad, 0, 2 * Math.PI);
 				ctx.fillStyle = COL[band(r.quality)]; ctx.fill();
 				if (on) { ctx.lineWidth = 2 / k; ctx.strokeStyle = "#5D36FF"; ctx.stroke(); } else if ((r.links || []).length) { ctx.lineWidth = 1.4 / k; ctx.strokeStyle = LINK + "0.9)"; ctx.stroke(); }
