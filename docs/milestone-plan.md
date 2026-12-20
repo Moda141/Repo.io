@@ -75,6 +75,10 @@ is and resumes only after the last step above; new ideas that come up go to the 
   national ID across the domain — scored with the model's own Splink weights and its auto-merge / review thresholds
   (DuckDB, the same model JSON); the requester confirms "not a duplicate" or links to the record. Today an approved
   create request makes a new golden record without matching. See the M-item "Duplicate check in the request form".
+- Helicopter view suggestions (2026-12-20, offered, not yet chosen by Mohamed): the full list of a group's records
+  sharing a value from the server (today: among the page read); quick filters on the map (low quality only, shared
+  only); a path back in the side panel (domain › group › sub-group); send a shared group to Match detection as a review;
+  download a shared list to Excel.
 
 Decided 2026-12-12 (Mohamed): the whole end-to-end cycle (ingest → match → golden → requests and workflows →
 write-back to C4C) is built and tried on the current trial VM, customers first. Notifications go to the console only
