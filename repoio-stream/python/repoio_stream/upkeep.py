@@ -14,7 +14,7 @@ from .maintenance import tables as maintained_tables
 from .settings import ENV, now
 from .state import D, GOLDEN_LOCK, RAW_LOCK
 from .summary import counted as summary_counted
-from .summary import summary_sql
+from .summary import map_columns, summary_sql
 
 def _count(s: SparkSession, table: str, meta: str) -> int:
     return s.sql(f"SELECT count(*) AS n FROM lake.{table}.{meta}").collect()[0].n
@@ -66,10 +66,13 @@ def summarize(s: SparkSession, name: str) -> bool:
     if SUMMARY_SEEN.get(name) == seen:
         return False
     t0 = time.monotonic()
-    golden = s.table(f"lake.golden.{name}").select("master_id", "status", "quality_score", "changed_at", "source_keys").cache()
+    table = s.table(f"lake.golden.{name}")
+    mc = map_columns(table.columns)  # the helicopter view's place and mobile columns, when the table has them
+    golden = table.select("master_id", "status", "quality_score", "changed_at", "source_keys",
+                          *sorted({c for c in mc.values() if c})).cache()
     try:
         golden.createOrReplaceTempView(f"summary_golden_{name}")
-        rows = s.sql(summary_sql(name, f"summary_golden_{name}")).withColumn("built_at", F.current_timestamp())
+        rows = s.sql(summary_sql(name, f"summary_golden_{name}", **mc)).withColumn("built_at", F.current_timestamp())
         rows.writeTo(f"lake.golden.{name}_summary").overwritePartitions()
     finally:
         golden.unpersist()
