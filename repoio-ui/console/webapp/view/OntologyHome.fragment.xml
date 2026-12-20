@@ -169,6 +169,7 @@
 								<Title text="{i18n>heli.sShow}" level="H3" titleStyle="H6" class="repoioOntoHomeSub"/>
 								<CheckBox text="{i18n>heli.sPins}" selected="{view>/onto/home/set/pins}" select=".onHomeSet"/>
 								<CheckBox text="{i18n>heli.sLabels}" selected="{view>/onto/home/set/labels}" select=".onHomeSet"/>
+								<CheckBox text="{i18n>heli.sCircles}" selected="{view>/onto/home/set/circles}" select=".onHomeSet"/>
 								<CheckBox text="{i18n>heli.sWeb}" selected="{view>/onto/home/set/web}" select=".onHomeSet"/>
 								<Text text="{i18n>heli.sSaved}" class="repoioOntoHomeMuted sapUiSmallMarginTop"/>
 								<Button text="{i18n>heli.sReset}" icon="sap-icon://reset" type="Transparent" press=".onHomeSetReset" class="sapUiTinyMarginTop"/>

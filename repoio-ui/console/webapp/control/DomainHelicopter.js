@@ -62,7 +62,7 @@ sap.ui.define([
 				/* the picked thing: "d:<domain>", "g:<domain>␟<group>", "p:<domain>␟<group>␟<sub-group>" or "r:<domain>␟<master ID>" */
 				selected: { type: "string", defaultValue: "" },
 				/* the viewer's settings: { color: "quality"|"source", size: "varied"|"same", focus: "all"|"low"|"none"|"shared"|"source",
-				   source: system, domains: { key: false to hide }, pins, labels, web } (booleans, default true) */
+				   source: system, domains: { key: false to hide }, pins, labels, web, circles } (booleans, default true) */
 				settings: { type: "object", defaultValue: {} },
 				ariaLabel: { type: "string", defaultValue: "" }
 			},
@@ -241,10 +241,13 @@ sap.ui.define([
 				D.govs.forEach(function (g) {
 					var gx = D.x + g.x, gy = D.y + g.y, gkey = "g:" + D.key + SEP + g.p.key;
 					if (!vis(gx, gy, g.r)) { return; }
-					if (!g.whole && sel === gkey) {
+					// each group in its own circle (a setting); the picked one dashed in violet
+					if (!g.whole && (sel === gkey || that._on("circles"))) {
 						ctx.beginPath(); ctx.arc(gx, gy, g.r, 0, 2 * Math.PI);
-						ctx.fillStyle = "rgba(93,54,255,0.04)"; ctx.fill();
-						ctx.lineWidth = 1.2 / k; ctx.strokeStyle = "rgba(93,54,255,0.5)"; ctx.setLineDash([5 / k, 4 / k]); ctx.stroke(); ctx.setLineDash([]);
+						ctx.fillStyle = sel === gkey ? "rgba(93,54,255,0.04)" : "rgba(255,255,255,0.75)"; ctx.fill();
+						ctx.lineWidth = (sel === gkey ? 1.2 : 1) / k; ctx.strokeStyle = sel === gkey ? "rgba(93,54,255,0.5)" : "#d5dbe2";
+						if (sel === gkey) { ctx.setLineDash([5 / k, 4 / k]); }
+						ctx.stroke(); ctx.setLineDash([]);
 					}
 					g.cities.forEach(function (c) {
 						var cx = gx + c.x, cy = gy + c.y;
@@ -253,6 +256,10 @@ sap.ui.define([
 						if ((sel === ckey && !c.whole) || isOpen) {
 							ctx.beginPath(); ctx.arc(cx, cy, c.r, 0, 2 * Math.PI);
 							ctx.lineWidth = 1.2 / k; ctx.strokeStyle = "rgba(93,54,255,0.5)"; ctx.setLineDash([5 / k, 4 / k]); ctx.stroke(); ctx.setLineDash([]);
+						} else if (!c.whole && that._on("circles")) {
+							// a sub-group's own, lighter circle
+							ctx.beginPath(); ctx.arc(cx, cy, c.r, 0, 2 * Math.PI);
+							ctx.lineWidth = 0.8 / k; ctx.strokeStyle = "#e3e7ec"; ctx.stroke();
 						}
 						if (isOpen) { that._paintDots(ctx, cx, cy, c.p, k, c.r, op.recs); that._paintRecords(ctx, cx, cy, c.r, D.key, op.recs, k, sel, fam); } else { that._paintDots(ctx, cx, cy, c.p, k, c.r); }
 						// a pin on a group with shared values, its count beside it

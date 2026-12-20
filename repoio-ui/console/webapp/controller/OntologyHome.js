@@ -27,7 +27,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 			m.setProperty("/onto/home", {
 				core: { sub: ver && ver !== "—" ? "v" + ver : this.text("onto.home.noVersion") },
 				busy: false, sel: "", opened: null, detail: null, tab: "details", results: [], group: null,
-				set: Object.assign({ color: "quality", size: "varied", focus: "all", source: "", pins: true, labels: true, web: true, domains: {} }, this._saved.set || {}),
+				set: Object.assign({ color: "quality", size: "varied", focus: "all", source: "", pins: true, labels: true, web: true, circles: true, domains: {} }, this._saved.set || {}),
 				saved: Object.keys(this._saved.groups || {}).length,
 				map: { domains: [] }, kpi: {}, ranked: [], queue: o.versions.filter(function (v) { return v.state === "review"; }).map(function (v) {
 					return { title: that.text("onto.home.queueVersion", [v.key]), by: v.by || "", date: v.date || "" };
@@ -69,7 +69,7 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 			this.onHomeSet();
 		},
 		onHomeSetReset: function () {
-			this.viewModel().setProperty("/onto/home/set", { color: "quality", size: "varied", focus: "all", source: "", pins: true, labels: true, web: true, domains: {} });
+			this.viewModel().setProperty("/onto/home/set", { color: "quality", size: "varied", focus: "all", source: "", pins: true, labels: true, web: true, circles: true, domains: {} });
 			this.onHomeSet();
 		},
 		/* the groupings saved last time: counted again only when the viewer asks (a read the user starts, rule 17) */
