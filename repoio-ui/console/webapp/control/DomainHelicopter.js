@@ -246,8 +246,8 @@ sap.ui.define([
 				});
 			});
 		},
-		/* the links between domains: a curve between two domains (a loop on one domain for links inside it), its weight
-		   growing with the number of links, the number on it */
+		/* the links between domains: a curve between two domains, its weight growing with the number of links, the number on
+		   it; links inside one domain as their number under its name */
 		_paintDomainLinks: function (ctx, k, fam) {
 			var that = this;
 			((this.getMap() || {}).links || []).forEach(function (L) {
@@ -256,9 +256,9 @@ sap.ui.define([
 				ctx.lineWidth = (1.2 + Math.log10(L.n + 1)) / k; ctx.strokeStyle = LINK + "0.55)";
 				var mx, my;
 				if (A === B) {
-					var r = Math.min(A.r * 0.14, 60 / k), cx0 = A.x + (A.r + r * 0.6) * 0.7071, cy0 = A.y - (A.r + r * 0.6) * 0.7071;
-					ctx.beginPath(); ctx.arc(cx0, cy0, r, 0, 2 * Math.PI); ctx.stroke();
-					mx = cx0 + r; my = cy0;
+					// links inside one domain: their number under its name, no curve to cross the other domains
+					that._label(ctx, "⟲ " + L.n.toLocaleString("en-US"), A.x, A.y - A.r + 14 / k, "700 " + 11 / k + "px " + fam, "#4d6f9f", k);
+					return;
 				} else {
 					var dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d,
 						x0 = A.x + ux * A.r, y0 = A.y + uy * A.r, x1 = B.x - ux * B.r, y1 = B.y - uy * B.r,
