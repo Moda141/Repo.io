@@ -454,8 +454,10 @@ median() { sort -n | sed -n 3p | python3 -c 'import sys; print(round(float(sys.s
 T_LIST=$(for k in 50 49 48 47 46; do ms "$BASE/api/v1/goldenRecords/customer?limit=$k"; done | median)
 T_STATS=$(for k in 1 2 3 4 5; do ms "$BASE/api/v1/goldenRecords/customer/stats"; done | median)
 T_REC=$(for k in 100001 200002 300003 400004 250000; do ms "$BASE/api/v1/goldenRecords/customer/GR-C-9$(printf %06d $k)"; done | median)
-echo "   median of five uncached reads: list ${T_LIST} ms, statistics ${T_STATS} ms, a record ${T_REC} ms"
-for t in "list $T_LIST" "statistics $T_STATS" "record $T_REC"; do
+# the helicopter view (openspec/changes/ontology-helicopter-view): from the summary only
+T_MAP=$(for k in 1 2 3 4 5; do ms "$BASE/api/v1/goldenRecords/customer/map"; done | median)
+echo "   median of five uncached reads: list ${T_LIST} ms, statistics ${T_STATS} ms, a record ${T_REC} ms, the map ${T_MAP} ms"
+for t in "list $T_LIST" "statistics $T_STATS" "record $T_REC" "map $T_MAP"; do
   set -- $t
   [ "$2" -le 1000 ] || { echo "FAILED: the $1 took $2 ms on the median (CI guard 1000 ms)"; exit 1; }
 done
