@@ -100,7 +100,8 @@
 								<VBox class="repoioOntoHomeFacts" renderType="Bare" items="{view>/onto/home/detail/facts}">
 									<HBox renderType="Bare" class="repoioOntoHomeFact" justifyContent="SpaceBetween" alignItems="Center">
 										<Text text="{view>label}" class="repoioOntoHomeMuted"/>
-										<ObjectStatus text="{view>value}" state="{view>state}" class="repoioOntoHomeFactVal"/>
+										<ObjectStatus text="{view>value}" state="{view>state}" active="{= !!${view>act} }" press=".onHomeFact" class="repoioOntoHomeFactVal"
+											tooltip="{= ${view>act} ? ${i18n>heli.sharedPress} : '' }"/>
 									</HBox>
 								</VBox>
 								<!-- a domain: how its records are grouped and what marks a shared value, as the user picks -->

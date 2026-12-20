@@ -160,12 +160,41 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 				title: level === 0 ? D.name : p.key || "—", icon: level === 0 ? "sap-icon://database" : "sap-icon://group-2",
 				facts: [{ label: T("onto.home.fGolden"), value: whole.format(p.records), state: "None" }, { label: T("onto.home.quality"), value: pct(p.avgQuality), state: "None" },
 					{ label: T("heli.low"), value: whole.format(p.low), state: p.low ? "Error" : "None" },
-					{ label: T("heli.shared"), value: whole.format(p.shared), state: p.shared ? "Warning" : "None" }],
-				action: "", listTitle: kids.length ? T("heli.groupsIn", [this._label(dom, ((map.levels || [])[level] || {}).field)]) : "",
+					{ label: T("heli.shared"), value: whole.format(p.shared), state: p.shared ? "Warning" : "None", act: p.shared ? "shared" : "" }],
+				dom: dom, key: key, action: "", listTitle: kids.length ? T("heli.groupsIn", [this._label(dom, ((map.levels || [])[level] || {}).field)]) : "",
 				items: kids.sort(function (a, b) { return b.records - a.records; }).slice(0, 100).map(function (c) {
 					return { id: (level === 0 ? "g:" + dom + SEP : "p:" + dom + SEP + key + SEP) + c.key, title: c.key || "—", info: compact.format(c.records),
 						icon: c.shared ? "sap-icon://map" : "sap-icon://group-2", desc: that.text("heli.rankDesc", [pct(c.avgQuality), whole.format(c.low), whole.format(c.shared)]) };
 				}) };
+		},
+		/* a figure pressed: "Records sharing a value" lists them, grouped by the value they share (never the value itself).
+		   A domain lists its groups from the map; a group lists those among its records read (one page, rule 17). */
+		onHomeFact: function (e) {
+			var that = this, m = this.viewModel(), act = e.getSource().getBindingContext("view").getProperty("act"), det = m.getProperty("/onto/home/detail");
+			if (act !== "shared" || !det) { return; }
+			var dom = det.dom, map = this._maps[dom] || {}, shared = map.shared || {}, T = this.text.bind(this),
+				field = map.sharedField ? this._label(dom, map.sharedField) : T("heli.value"),
+				show = function (ids, partial) {
+					ids.sort(function (a, b) { return shared[a][0] - shared[b][0] || (a < b ? -1 : 1); });
+					var gno = {}, n = 0;
+					ids.forEach(function (id) { if (!gno[shared[id][0]]) { gno[shared[id][0]] = ++n; } });
+					m.setProperty("/onto/home/detail/listTitle", T(partial ? "heli.sharedListPage" : "heli.sharedList", [whole.format(ids.length), field]));
+					m.setProperty("/onto/home/detail/items", ids.slice(0, 200).map(function (id) {
+						var row = (that._rows || {})[dom + SEP + id];
+						return { id: (row ? "r:" : "l:") + dom + SEP + id, title: row ? row.name : id, info: row ? id : "",
+							desc: T("heli.sharedGroup", [gno[shared[id][0]], shared[id][1]]), icon: "sap-icon://map" };
+					}));
+				};
+			if (det.level === 0 && !(map.levels || []).length) {
+				this._heliOpen(dom, null, null).then(function () { show(Object.keys(shared), false); });
+				return;
+			}
+			if (det.level === 0) { show(Object.keys(shared), false); return; }
+			var i = det.key.indexOf(SEP), gov = i < 0 ? det.key : det.key.slice(0, i), city = i < 0 ? null : det.key.slice(i + 1);
+			this._heliOpen(dom, gov, city).then(function (o) {
+				if (!o) { return; }
+				show(o.records.filter(function (r) { return r.shared; }).map(function (r) { return r.id; }), o.total > o.records.length);
+			});
 		},
 		_recordDetail: function (dom, id) {
 			var r = (this._rows || {})[dom + SEP + id] || (this._found || {})[dom + SEP + id], s = ((this._maps[dom] || {}).shared || {})[id], T = this.text.bind(this),
