@@ -456,11 +456,14 @@ T_STATS=$(for k in 1 2 3 4 5; do ms "$BASE/api/v1/goldenRecords/customer/stats";
 T_REC=$(for k in 100001 200002 300003 400004 250000; do ms "$BASE/api/v1/goldenRecords/customer/GR-C-9$(printf %06d $k)"; done | median)
 # the helicopter view (openspec/changes/ontology-helicopter-view): from the summary only
 T_MAP=$(for k in 1 2 3 4 5; do ms "$BASE/api/v1/goldenRecords/customer/map"; done | median)
-echo "   median of five uncached reads: list ${T_LIST} ms, statistics ${T_STATS} ms, a record ${T_REC} ms, the map ${T_MAP} ms"
+# a grouping the user picks is counted live over the golden table (a read the user starts): its own, wider guard
+T_GROUP=$(for k in 1 2 3 4 5; do ms "$BASE/api/v1/goldenRecords/customer/map?custom=true&by=state_id&by=city&shared=mobile1&n=$k"; done | median)
+echo "   median of five uncached reads: list ${T_LIST} ms, statistics ${T_STATS} ms, a record ${T_REC} ms, the map ${T_MAP} ms, a regrouping ${T_GROUP} ms"
 for t in "list $T_LIST" "statistics $T_STATS" "record $T_REC" "map $T_MAP"; do
   set -- $t
   [ "$2" -le 1000 ] || { echo "FAILED: the $1 took $2 ms on the median (CI guard 1000 ms)"; exit 1; }
 done
+[ "$T_GROUP" -le 5000 ] || { echo "FAILED: a regrouping took $T_GROUP ms on the median (CI guard 5000 ms)"; exit 1; }
 echo "   ok: no slowdown on 500,000 records"
 
 echo "trial e2e OK"
