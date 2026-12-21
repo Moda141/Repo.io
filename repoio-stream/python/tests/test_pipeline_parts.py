@@ -268,3 +268,16 @@ def test_a_shared_name_key_over_the_limit_does_not_block_but_the_phone_still_pai
     within = stop_values(new, counts, C.cfg, limit=500)
     assert not within["name_block"]  # under the limit the name key still blocks
     assert len(score(new, golden, C.cfg, within)) >= 1
+
+
+def test_the_rules_a_held_record_can_fail_name_their_columns_and_severity():
+    # match-rules-in-model §5: the console names what a held record failed from the rules the stream applies
+    from repoio_stream.control import dq_rules
+    rules = {r["id"]: r for r in dq_rules(C, effective(C, dict(MODEL, match={"holdFindings": True})))}
+    assert rules["contactable"]["columns"] and set(rules["contactable"]["columns"]) <= set(C.phone_cols) | {"email"}
+    assert "mobile1" in rules["contactable"]["columns"] and rules["contactable"]["expected"].startswith("at least one of")
+    assert all(r["severity"] == "hold" for r in rules.values())
+    flagged = {r["id"]: r for r in dq_rules(C, effective(C, MODEL))}
+    assert flagged["name_required"]["severity"] == "hold" if "name_required" in flagged else True
+    assert any(r["severity"] == "flag" for r in flagged.values())
+    assert all(r["columns"] == [r["column"]] for r in flagged.values() if r["column"] not in ("has_contact",) and not r["column"].endswith("_count"))

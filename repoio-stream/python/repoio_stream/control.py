@@ -46,6 +46,40 @@ def read_setup() -> dict[str, dict]:
     return out
 
 
+def dq_rules(d: Domain, cfg: dict) -> list[dict]:
+    """The data-quality rules a domain's stream applies, as the console shows them on a held record: the columns a
+    rule reads (a derived column names the ones it is made of: being contactable is the phones and the e-mail), what
+    it expects, and whether it holds or flags (openspec/changes/match-rules-in-model §5)."""
+    contact = list(d.phone_cols) + [f["column"] for f in d.scalars if f.get("kind") == "email"]
+    out = []
+    for e in cfg["dq"]["expectations"]:
+        col, kind, value = e["column"], e["kind"], e.get("value")
+        cols = contact if col == "has_contact" else [col[:-len("_count")]] if col.endswith("_count") else [col]
+        expected = {"not_null": "a value", "equals_true": "at least one of " + ", ".join(cols),
+                    "regex": f"matches {value}", "min": f"at least {value}", "max": f"at most {value}"}.get(kind, kind if value is None else f"{kind} {value}")
+        out.append({"id": e["id"], "column": col, "kind": kind, "severity": e["severity"], "columns": cols, "expected": expected})
+    return out
+
+
+def write_dq_rules(domain: str, rules: list[dict], version: str | None) -> None:
+    """Replaces the domain's rules in the control plane in one transaction (the stream is their only writer)."""
+    import psycopg
+    with psycopg.connect(DB_DSN) as conn, conn.transaction():
+        conn.execute("DELETE FROM dq_rule WHERE domain = %s", (domain,))
+        for r in rules:
+            conn.execute("INSERT INTO dq_rule (domain, rule_id, column_name, kind, severity, columns, expected, model_version) "
+                         "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+                         (domain, r["id"], r["column"], r["kind"], r["severity"], r["columns"], r["expected"], version))
+
+
+def publish_dq_rules(name: str, d: Domain, cfg: dict) -> None:
+    """Writes what a held record can fail, for the console; never stops the stream (it tries again at the next model)."""
+    try:
+        write_dq_rules(name, dq_rules(d, cfg), cfg.get("version"))
+    except Exception as e:  # noqa: BLE001
+        print(f"repoio: {name} data-quality rules not written: {str(e).splitlines()[0][:300] if str(e) else type(e).__name__}", flush=True)
+
+
 def _model_row(model_id) -> dict:
     with _db() as c:
         mname, ver, attrs, req, cmp_, auto, rev, prio, rules, weights = c.execute(

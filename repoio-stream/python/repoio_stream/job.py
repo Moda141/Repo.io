@@ -9,16 +9,14 @@ and one timer query that applies approved change requests of every domain (stewa
 marks them Deployed. One writer per golden table (ADR-0020): only this job writes golden tables.
 
 The stages live in their own modules (openspec/changes/solid-refactor): ingest_stage, master_stage, requests_stage,
-upkeep, apply_rematch; the heavy runs (preview, train_job) in the runs worker (runs.py)."""
+upkeep, apply_rematch, rematch_tick; the heavy runs (preview, train_job) in the runs worker (runs.py)."""
 from __future__ import annotations
 
 import time
 
-from pyspark.sql import DataFrame
 from pyspark.sql import SparkSession
 
-from .apply_rematch import rematch_apply
-from .control import _db, read_setup
+from .control import _db, publish_dq_rules, read_setup
 from .domain import DOMAINS
 from .domain import Domain
 from .ingest_stage import ingest, reprocess
@@ -28,9 +26,10 @@ from .model import attributes
 from .model import effective
 from .model import extend
 from .model import names as attribute_names
-from . import runs
+from .rematch_tick import rematch_tick
 from .requests_stage import apply_requests, apply_steward_actions
 from .restage import stage_stamp
+from . import runs
 from .settings import CHECKPOINTS, CONFIG_DIR, DB_DSN, ENV, HEAVY_RUNS, KAFKA
 from .state import D, GOLDEN_LOCK, RAW_LOCK, SETUP
 from .tables import ddl, evolve
@@ -75,6 +74,7 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
                     print(f"repoio: {name} tables gained columns {', '.join(added)}", flush=True)
                 new["cfg"] = effective(D[name], new["model"])
                 new["attributes"] = attribute_names(new["cfg"]["attributes"])
+                publish_dq_rules(name, D[name], new["cfg"])
             if new.get("cfg"):
                 new["stage_stamps"] = {src: stage_stamp(new["cfg"], f.get("mapping")) for src, f in new["flows"].items()}
             if new.get("stamp") != old.get("stamp"):
@@ -91,32 +91,6 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
                 maintain(s, name)
             last_maint = time.monotonic()
         s.streams.awaitAnyTermination(timeout=20)
-
-
-def rematch_tick(batch: DataFrame, _batch_id: int) -> None:
-    """Applies a published preview, one at a time (it writes golden tables, ADR-0020). With REPOIO_HEAVY_RUNS=stream it
-    also runs training and previews here (runs.run_next) and expires old previews; with "worker" the repoio-runs
-    container does those."""
-    if not DB_DSN:
-        return
-    s = batch.sparkSession
-    if HEAVY_RUNS != "worker":
-        runs.expire(s, D)
-        if runs.run_next(s, list(D)):
-            return
-    with _db() as c:
-        row = c.execute("SELECT id, domain, model_id FROM rematch_run WHERE status = 'apply_requested' AND domain = ANY(%s) "
-                        "ORDER BY requested_at LIMIT 1", (list(D),)).fetchone()
-    if not row:
-        return
-    run_id, name, model_id = row
-    try:
-        rematch_apply(s, name, run_id, model_id)
-    except Exception as e:  # noqa: BLE001 - recorded on the run for its owner; the stream carries on
-        print(f"repoio: {name} re-match apply_requested failed: {e}", flush=True)
-        with _db() as c:
-            c.execute("UPDATE rematch_run SET status = 'failed', finished_at = now(), error = %s WHERE id = %s",
-                      (str(e)[:2000], run_id))
 
 
 def main() -> None:
