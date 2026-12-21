@@ -109,14 +109,19 @@ sap.ui.define([
 				};
 			if (m) {
 				if (toHash[m[2]] !== undefined) { fire(toHash[m[2]]); return; }
-				// a link opened from elsewhere: read its route, then open it
-				api.get("api/v1/app-states/" + m[2]).then(function (r) {
-					remember(r.hash, m[2]);
-					if (hasher.getHash() === sNew) { fire(r.hash); }
-				}, function () {
-					MessageToast.show(expiredText);
-					if (hasher.getHash() === sNew) { fire(m[1]); }
-				});
+				// a link opened from elsewhere: read its route, then open it. A link copied the moment it was made can be
+				// read before the other tab has saved it, so "not found" is asked again (0.5, 1, 2 s) before it counts
+				var read = function (wait) {
+					api.get("api/v1/app-states/" + m[2]).then(function (r) {
+						remember(r.hash, m[2]);
+						if (hasher.getHash() === sNew) { fire(r.hash); }
+					}, function (e) {
+						if (e && e.status === 404 && wait <= 2000 && hasher.getHash() === sNew) { setTimeout(function () { read(wait * 2); }, wait); return; }
+						MessageToast.show(expiredText);
+						if (hasher.getHash() === sNew) { fire(m[1]); }
+					});
+				};
+				read(500);
 				return;
 			}
 			// a readable route (an in-app link, an old bookmark): shown in its opaque form before the page opens

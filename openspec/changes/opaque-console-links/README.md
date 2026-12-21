@@ -38,6 +38,10 @@ are replaced by a random key stored on the server (an app state), so there is no
 - A CI check scans the console's network calls in the e2e run for query strings carrying the test fixtures' phones,
   e-mails and names.
 
+- **A link opened the moment it was made (2026-12-21):** the tab that made the key saves it in the background, so another
+  tab can ask for it first. "Not found" is asked again after 0.5, 1 and 2 seconds before the link counts as expired
+  (`util/links.js`); found in CI, where the record link opened in a second session failed now and then.
+
 ## Out of scope
 - Encrypting API paths (master IDs in `/api/v1/goldenRecords/...` are not personal data and the calls are made by the
   console, not typed by users).
