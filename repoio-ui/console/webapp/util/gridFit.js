@@ -32,10 +32,10 @@ sap.ui.define([], function () {
 			// the room (that would recount for ever)
 			chrome = Math.max(0, d.offsetHeight - mode.getRowCount() * rowH) + hsbH,
 			sc = scroller(d), top = d.getBoundingClientRect().top + (sc ? sc.scrollTop : 0),
-			// what the page shows under the table (its pager) keeps its room: a page that fills its column and does not
-			// scroll (the split screens) would otherwise push the pager out of sight
+			// what the page shows under the table (its pager) keeps its room on a page that fills its column and does not
+			// scroll (the split screens), which would otherwise push the pager out of sight; a page that scrolls is as before
 			below = 0;
-		for (var e = d.nextElementSibling; e; e = e.nextElementSibling) { below += e.offsetHeight || 0; }
+		if (!sc) { for (var e = d.nextElementSibling; e; e = e.nextElementSibling) { below += e.offsetHeight || 0; } }
 		var space = window.innerHeight - top - chrome - below - 16;
 		if (space < 6 * rowH) { space = (sc ? sc.clientHeight : window.innerHeight) - chrome - below - 24; }
 		return Math.max(5, Math.floor(space / rowH));

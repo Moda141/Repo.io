@@ -139,13 +139,14 @@ sap.ui.define([
 					stop();
 					if (oDom && typeof oPage._toggleScrollingStyles === "function") {
 						oPage._repoioFitId = ResizeHandler.register(oDom, function () {
-							clearTimeout(timer);
-							timer = setTimeout(function () {
-								var now = Date.now();
-								flips = flips.filter(function (t) { return now - t < 3000; }).concat([now]);
+							var now = Date.now(), toggle = function () {
+								flips = flips.filter(function (t) { return Date.now() - t < 3000; }).concat([Date.now()]);
 								if (flips.length > 4) { stop(); return; }
 								oPage._toggleScrollingStyles();
-							}, 150);
+							};
+							clearTimeout(timer);
+							// at once as before when the page is calm; only a page already moving waits for it to settle
+							if (!flips.length || now - flips[flips.length - 1] > 500) { toggle(); } else { timer = setTimeout(toggle, 150); }
 						});
 					}
 				};
