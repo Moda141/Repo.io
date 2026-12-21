@@ -115,12 +115,21 @@
 										<Button text="{i18n>mr.results}" icon="sap-icon://popup-window" press=".onRrCost" visible="{= !!(${view>/mr/rr/blocks}.length > 0) }"/>
 									</OverflowToolbar>
 									<Text text="{view>/mr/rr/scopeHint}" class="repoioUmMuted repoioMrFoot"/>
+									<!-- a record with any data-quality finding is held, not compared (match-rules-in-model §5) -->
+									<HBox alignItems="Center" class="repoioMrSec" renderType="Bare">
+										<Switch state="{view>/mr/rr/holdFindings}" change=".onRrHold" customTextOn=" " customTextOff=" " ariaLabelledBy="rrHoldLbl"/>
+										<VBox renderType="Bare" class="sapUiTinyMarginBegin">
+											<Label id="rrHoldLbl" text="{i18n>mr.rr.hold}" design="Bold"/>
+											<Text text="{i18n>mr.rr.holdHint}" class="repoioUmMuted"/>
+										</VBox>
+									</HBox>
 									<Table items="{view>/mr/rr/rows}" class="repoioDenseTable repoioMrTable repoioRrTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>mr.rr.none}">
 										<columns>
 											<Column width="18rem"><Text text="{i18n>mr.rr.attr}"/></Column>
 											<Column width="12rem"><Text text="{i18n>mr.rr.role}"/></Column>
 											<Column width="10rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>mr.rr.compare}"/></Column>
 											<Column width="6rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>mr.rr.sep}" tooltip="{i18n>mr.rr.sepTip}"/></Column>
+											<Column width="9rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>mr.rr.gate}" tooltip="{i18n>mr.rr.gateTip}"/></Column>
 										</columns>
 										<items>
 											<ColumnListItem>
@@ -137,6 +146,9 @@
 												</Select>
 												<Input value="{view>separator}" width="100%" change=".onRrSep" visible="{= !!(${view>compare} === 'overlap') }" maxLength="3"
 													placeholder="/" textAlign="Center" valueState="{= ${view>compare} === 'overlap' &amp;&amp; !${view>separator} ? 'Error' : 'None' }"/>
+												<Input value="{view>gate}" width="100%" type="Number" change=".onRrGate" visible="{= ${view>role} === 'similar' }" placeholder="{i18n>mr.rr.gateNone}"
+													description="%" textAlign="End" tooltip="{i18n>mr.rr.gateTip}"
+													valueState="{= ${view>gate} !== '' &amp;&amp; (+${view>gate} &lt; 50 || +${view>gate} &gt; 100) ? 'Error' : 'None' }" valueStateText="{i18n>mr.rr.gateRange}"/>
 											</ColumnListItem>
 										</items>
 									</Table>

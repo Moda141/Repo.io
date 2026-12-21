@@ -28,7 +28,7 @@ sap.ui.define([
 		if (this._rrScope && !segs[this._rrScope]) { this._rrScope = ""; }
 		var scope = this._rrScope, own = scope ? (segs[scope] || {}).roles : null, roles = own && Object.keys(own).length ? own : mt.roles || {};
 		vm.setProperty("/mr/rr", {
-			segBy: mt.segmentBy || "", scope: scope,
+			segBy: mt.segmentBy || "", scope: scope, holdFindings: !!mt.holdFindings,
 			segByItems: [{ key: "", text: this.text("mr.rr.segNone") }].concat(attrs.filter(function (a) { return a.type === "code" || a.type === "text"; })
 				.map(function (a) { return { key: a.name, text: that._attrLabel(a) }; })),
 			scopes: [{ key: "", text: this.text("mr.rr.scopeModel") }].concat(Object.keys(segs).sort().map(function (v) { return { key: v, text: v }; })),
@@ -38,7 +38,8 @@ sap.ui.define([
 			rows: attrs.map(function (a) {
 				var r = roles[a.name] || {}, role = r.role || "none";
 				return { attr: a.name, label: that._attrLabel(a), tech: a.name + " · " + that.text("p.mr.type." + a.type), role: role,
-					compare: r.compare || "exact", separator: r.separator || "", canCompare: role === "agree" || role === "evidence" };
+					compare: r.compare || "exact", separator: r.separator || "", canCompare: role === "agree" || role === "evidence",
+					gate: r.minSimilarity === undefined || r.minSimilarity === null ? "" : String(r.minSimilarity) };
 			}),
 			stop: attrs.filter(function (a) { return that._rrSimilar(mt, a.name); }).map(function (a) {
 				var w = (mt.stopwords || {})[a.name] || [];
@@ -118,6 +119,7 @@ sap.ui.define([
 			var r = roles[row.attr] || {};
 			r.role = role;
 			if (role !== "agree" && role !== "evidence") { delete r.compare; delete r.separator; }
+			if (role !== "similar") { delete r.minSimilarity; }
 			roles[row.attr] = r;
 		}
 		this._rrChanged();
@@ -131,6 +133,19 @@ sap.ui.define([
 	onRrSep: function (oEvent) {
 		var row = this._rrRow(oEvent), roles = this._rrRoles(), r = roles[row.attr] || (roles[row.attr] = { role: row.role, compare: "overlap" });
 		r.separator = oEvent.getParameter("value");
+		this._rrChanged();
+	},
+	/* §5: the least similarity two values need to be compared at all (similar text), empty = none; the server checks 50–100 */
+	onRrGate: function (oEvent) {
+		var row = this._rrRow(oEvent), roles = this._rrRoles(), r = roles[row.attr] || (roles[row.attr] = { role: row.role }),
+			v = String(oEvent.getParameter("value") || "").trim();
+		if (v === "") { delete r.minSimilarity; } else { r.minSimilarity = Number(v); }
+		this._rrChanged();
+	},
+	/* §5: every data-quality rule holds, so a record with a finding waits in Quarantine instead of being compared */
+	onRrHold: function (oEvent) {
+		var mt = this._model().match;
+		if (oEvent.getParameter("state")) { mt.holdFindings = true; } else { delete mt.holdFindings; }
 		this._rrChanged();
 	},
 	/* The rules are read from the saved model, so an edited one is saved as the draft first */
