@@ -164,6 +164,10 @@ def effective(d: Domain, model: dict) -> dict:
     for e in exps:
         if e["column"] in required and e["kind"] == "not_null":
             e["severity"] = "hold"
+    # the owner's match rules can hold every record with a finding: not compared, not mastered until fixed (§5)
+    if (model.get("match") or {}).get("holdFindings"):
+        for e in exps:
+            e["severity"] = "hold"
     cfg["dq"]["expectations"] = exps
     allowed = comparisons_for(d, defs)
     on = set(model.get("comparisons") or [c["column"] for c in allowed])

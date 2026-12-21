@@ -40,6 +40,7 @@ class Plan:
     evidence: list[tuple[str, str]] = field(default_factory=list)  # (attribute, compare): score only
     stopwords: dict[str, set] = field(default_factory=dict)
     separators: dict[str, str] = field(default_factory=dict)  # overlap: attribute → the separator its values use
+    min_similar: dict[str, float] = field(default_factory=dict)  # similar text: attribute → least Jaro-Winkler to compare
 
     @property
     def columns(self) -> list[str]:
@@ -63,6 +64,13 @@ def plan(match: dict, types: dict[str, str], segment: str | None = None) -> Plan
             if types.get(attr) not in ("name", "text"):
                 raise ValueError(f"{attr} is compared by similarity, which needs a name or text attribute")
             p.similar.append(attr)
+        gate = r.get("minSimilarity")
+        if gate is not None:
+            if role != "similar":
+                raise ValueError(f"{attr} has a minimum similarity, which is for similar-text attributes only")
+            if not isinstance(gate, (int, float)) or not 50 <= gate <= 100:
+                raise ValueError(f"{attr}: the minimum similarity is a percentage from 50 to 100")
+            p.min_similar[attr] = float(gate) / 100
         elif role == "agree":
             p.agree.append((attr, compare))
         elif role == "evidence":
@@ -135,6 +143,13 @@ def keys(df: pd.DataFrame, p: Plan, segment_col: str | None = None) -> pd.DataFr
     return out
 
 
+def _gate_sql(p: Plan) -> str:
+    """The owner's minimum similarity (§5): two records whose normalised values are less alike are not compared; equal
+    or missing values pass. AND-ed after a blocking rule's equality join, so it filters the join's pairs, never widens it."""
+    return "".join(f" AND (l.nm_{a} IS NULL OR r.nm_{a} IS NULL OR l.nm_{a} = r.nm_{a} "
+                   f"OR jaro_winkler_similarity(l.nm_{a}, r.nm_{a}) >= {g:.4f})" for a, g in sorted(p.min_similar.items()))
+
+
 def _agree_sql(p: Plan) -> str:
     """Must agree: equal, or empty on either side (an empty value agrees with every value, decided 2026-12-10)."""
     parts = [f"l.{SEG} = r.{SEG}"]
@@ -154,7 +169,7 @@ def blocking_rules(p: Plan, cross: bool = False, blocked: tuple = ()) -> list:
     for pairs in different segments — a teacher's mobile is checked against every customer, a name never leaves its
     segment (openspec/changes/match-rules-in-model §1). blocked: identifiers that block on their blk_ copy (shared
     values left out)."""
-    cond = f"l.{SEG} <> r.{SEG}" if cross else _agree_sql(p)
+    cond = (f"l.{SEG} <> r.{SEG}" if cross else _agree_sql(p)) + _gate_sql(p)
     col = lambda a: f"blk_{a}" if a in blocked else a
     rules = [CustomRule(f"l.{col(a)} = r.{col(a)} AND {cond}") for a in p.identifiers]
     if p.phones:
@@ -311,7 +326,7 @@ def cross_plan(p: Plan) -> Plan:
     """The identifier pass across segments: the model's identifiers and phone set, scored with its similar-text
     attributes, nothing that only makes sense inside a segment (must agree, evidence)."""
     return Plan(identifiers=list(p.identifiers), phones=list(p.phones), similar=list(p.similar),
-                stopwords=dict(p.stopwords))
+                stopwords=dict(p.stopwords), min_similar=dict(p.min_similar))
 
 
 def score_domain(new: pd.DataFrame, golden: pd.DataFrame, match: dict, types: dict[str, str], prior: float,

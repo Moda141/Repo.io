@@ -129,6 +129,13 @@ def test_effective_config_follows_the_model():
     assert cfg["match"]["auto_merge_threshold"] == 0.9 and cfg["survivorship"]["source_priority"] == {"steward": 0, "c4c": 1, "excel": 2}
 
 
+def test_holding_findings_makes_every_data_quality_rule_hold():
+    # match-rules-in-model §5: a record with any finding is held, not compared
+    cfg = effective(C, dict(MODEL, match={"holdFindings": True}))
+    assert cfg["dq"]["expectations"] and all(e["severity"] == "hold" for e in cfg["dq"]["expectations"])
+    assert any(e["severity"] == "flag" for e in effective(C, MODEL)["dq"]["expectations"])
+
+
 def test_a_raw_c4c_record_becomes_the_models_record():
     raw = {"ObjectID": "00163E", "Name": "مكتبة الشروق", "Mobile": "01001234567", "StateCode": "01", "Fax": "x", "Email": "a@b.co"}
     mapping = {"name": "Name", "mobile1": "Mobile", "address.stateId": "StateCode", "email": "Email"}  # a flow saved by path

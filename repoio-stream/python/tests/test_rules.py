@@ -145,3 +145,38 @@ def test_problems_match_the_services_checks():
     assert "needs the separator" in got or "needs a name or text attribute" in got
     assert "Segment retailer: a model or segment matches on at least one identifier or similar-text attribute" in got
     assert R.problems(MATCH, TYPES) == []
+
+
+GATED = {**MATCH, "roles": {**MATCH["roles"], "name": {"role": "similar", "minSimilarity": 96},
+                            "stage": {"role": "agree", "compare": "exact"}}}
+
+
+def test_names_less_alike_than_the_minimum_are_never_compared_even_on_a_shared_phone():
+    # §5, from the trial: two teachers, one mobile, different names; and one name inside the other (about 94 %)
+    a = rec("n:1", name="سناء احمد محمد دويدار", state="الاسكندرية", mobile1="+201001234504")
+    b = rec("g:GR-1", name="سناء محمود مهدي", state="الاسكندرية", mobile1="+201001234504")
+    c = rec("g:GR-2", name="محمد محمود", state="الاسكندرية", mobile1="+201009999999")
+    d = rec("n:2", name="محمد محمود محمد", state="الاسكندرية", mobile1="+201009999999")
+    assert ("g:GR-1", "n:1") in pairs(run([a], [b])) and ("g:GR-1", "n:1") not in pairs(run([a], [b], match=GATED))
+    assert ("g:GR-2", "n:2") not in pairs(run([d], [c], match=GATED))
+
+
+def test_the_gate_keeps_equal_names_and_an_exact_stage_must_agree():
+    a = rec("n:1", name="عزيزه محمد", state="الاسكندرية", stage="إعدادى", mobile1="+201001234567")
+    b = rec("g:GR-1", name="عزيزه محمد", state="الاسكندرية", stage="إعدادى", mobile1="+201001234567")
+    c = rec("g:GR-2", name="عزيزه محمد", state="الاسكندرية", stage="ابتدائي", mobile1="+201001234567")
+    got = pairs(run([a], [b, c], match=GATED))
+    assert ("g:GR-1", "n:1") in got and ("g:GR-2", "n:1") not in got
+
+
+def test_the_gate_holds_across_segments_too():
+    a = rec("n:1", name="مكتبة الشروق", segment="retailer", mobile1="+201001234567")
+    b = rec("g:GR-1", name="سناء محمود مهدي", segment="teacher", mobile1="+201001234567")
+    assert ("g:GR-1", "n:1") not in pairs(run_domain([a], [b], match=GATED))
+
+
+def test_a_minimum_similarity_is_for_similar_text_and_a_percentage():
+    bad = {"roles": {"name": {"role": "similar", "minSimilarity": 120}, "mobile1": {"role": "identifier", "minSimilarity": 90}}}
+    got = " ".join(R.problems(bad, TYPES))
+    assert "percentage from 50 to 100" in got or "similar-text attributes only" in got
+    assert R.problems(GATED, TYPES) == []
