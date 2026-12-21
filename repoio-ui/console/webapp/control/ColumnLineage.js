@@ -8,8 +8,9 @@
  */
 sap.ui.define([
 	"sap/ui/core/Control",
-	"sap/ui/core/IconPool"
-], function (Control, IconPool) {
+	"sap/ui/core/IconPool",
+	"repoio/console/control/lineagePlay"
+], function (Control, IconPool, Play) {
 	"use strict";
 
 	var CARD_W = 300, STEP_W = 44, GAP_X = 64, GAP_Y = 22, PAGE = 10, PAD = 40,
@@ -37,6 +38,9 @@ sap.ui.define([
 				texts: { type: "object", defaultValue: {} },
 				height: { type: "sap.ui.core.CSSSize", defaultValue: "36rem" },
 				upLevels: { type: "int", defaultValue: 2 },
+				/* the journey at one step (control/lineagePlay.js), or null: { shown: [keys], lit: [keys], flow: [[from, to]],
+				   values: { column: value } of the golden record then, changed: { column: { old, new } }, by } */
+				play: { type: "object", defaultValue: null },
 				downLevels: { type: "int", defaultValue: 1 }
 			},
 			events: {
@@ -206,6 +210,7 @@ sap.ui.define([
 			this._drawEdges(stage.querySelector(".repoioLinEdges"), el);
 			this._wire(dom);
 			if (!this._view) { this._fit(); } else { this._apply(); }
+			Play.apply(this);
 			if (this._refocus) {
 				var inp = stage.querySelector("[data-node=\"" + this._refocus + "\"] input");
 				if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
@@ -235,13 +240,15 @@ sap.ui.define([
 					return "M" + p1.x + " " + p1.y + " C" + (p1.x + dx) + " " + p1.y + " " + (p2.x - dx) + " " + p2.y + " " + p2.x + " " + p2.y;
 				},
 				stepPt = function (k, side) { var p = pos[k]; return { x: side > 0 ? p.x + p.w : p.x, y: p.y + p.h / 2 - 8 }; },
+				// each piece names the cards it joins (data-f, data-t), for the journey's flow (control/lineagePlay.js)
+				ft = function (f, t) { return " data-f=\"" + esc(f) + "\" data-t=\"" + esc(t) + "\""; },
 				seg = function (cls, a, ac, b, bc, via, marker) {
 					var p1 = that._anchor(a, ac, outSide, el), p2 = that._anchor(b, bc, inSide, el);
 					if (via) {
-						out.push("<path class=\"" + cls + "\" d=\"" + curve(p1, stepPt(via, inSide)) + "\"/>");
-						out.push("<path class=\"" + cls + "\" d=\"" + curve(stepPt(via, outSide), p2) + "\"" + (marker ? " marker-end=\"url(#" + marker + ")\"" : "") + "/>");
+						out.push("<path class=\"" + cls + "\"" + ft(a, via) + " d=\"" + curve(p1, stepPt(via, inSide)) + "\"/>");
+						out.push("<path class=\"" + cls + "\"" + ft(via, b) + " d=\"" + curve(stepPt(via, outSide), p2) + "\"" + (marker ? " marker-end=\"url(#" + marker + ")\"" : "") + "/>");
 					} else {
-						out.push("<path class=\"" + cls + "\" d=\"" + curve(p1, p2) + "\"" + (marker ? " marker-end=\"url(#" + marker + ")\"" : "") + "/>");
+						out.push("<path class=\"" + cls + "\"" + ft(a, b) + " d=\"" + curve(p1, p2) + "\"" + (marker ? " marker-end=\"url(#" + marker + ")\"" : "") + "/>");
 					}
 				},
 				mk = this.getId() + "-arr";
@@ -363,6 +370,7 @@ sap.ui.define([
 		},
 		/* Changing the selection or the levels re-renders but keeps the current pan and zoom. */
 		setSelected: function (v) { this.setProperty("selected", v); return this; },
-		resetView: function () { this._view = null; this.invalidate(); }
+		resetView: function () { this._view = null; this.invalidate(); },
+		setPlay: function (v) { this.setProperty("play", v, true); Play.apply(this); return this; }
 	});
 });

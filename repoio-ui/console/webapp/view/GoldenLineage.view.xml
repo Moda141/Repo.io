@@ -31,10 +31,32 @@
 					</VBox>
 					<Text text="{i18n>gl.hint}" class="repoioUmMuted repoioGlHint"/>
 				</FlexBox>
+				<!-- the record's journey played on the lineage (openspec/changes/customer-journey-lineage §Play) -->
+				<HBox class="repoioJp" alignItems="Center" renderType="Bare" visible="{= ${view>/gl/jp/n} > 0 }">
+					<Button icon="{= ${view>/gl/jp/playing} ? 'sap-icon://media-pause' : 'sap-icon://media-play' }" type="Emphasized" press=".onJpPlay"
+						text="{= ${view>/gl/jp/playing} ? ${i18n>jp.pause} : ${i18n>jp.play} }" class="repoioJpPlay"/>
+					<Button icon="sap-icon://close-command-field" type="Transparent" tooltip="{i18n>jp.prev}" press=".onJpPrev"/>
+					<Button icon="sap-icon://open-command-field" type="Transparent" tooltip="{i18n>jp.next}" press=".onJpNext"/>
+					<Slider min="0" max="{view>/gl/jp/max}" step="1" value="{view>/gl/jp/i}" liveChange=".onJpSlide" enableTickmarks="true" width="14rem"
+						class="repoioJpSlider" enabled="{= ${view>/gl/jp/n} > 1 }"/>
+					<HBox renderType="Bare" alignItems="Center" class="repoioJpStep" visible="{view>/gl/jp/on}">
+						<core:Icon src="{view>/gl/jp/step/icon}" class="repoioJpIcon"/>
+						<VBox renderType="Bare">
+							<HBox renderType="Bare" alignItems="Center" class="repoioJpHead">
+								<Text text="{view>/gl/jp/step/at}" class="repoioJpAt"/>
+								<ObjectStatus text="{view>/gl/jp/step/title}" state="{view>/gl/jp/step/state}" class="repoioJpTitle"/>
+							</HBox>
+							<Text text="{view>/gl/jp/step/desc}" class="repoioUmMuted" visible="{= !!${view>/gl/jp/step/desc} }"/>
+						</VBox>
+						<Text text="{view>/gl/jp/step/pos}" class="repoioJpPos"/>
+					</HBox>
+					<Text text="{i18n>jp.hint}" class="repoioUmMuted" visible="{= !${view>/gl/jp/on} }"/>
+					<Button text="{i18n>jp.now}" icon="sap-icon://history" type="Transparent" press=".onJpNow" visible="{view>/gl/jp/on}"/>
+				</HBox>
 			</f:DynamicPageHeader>
 		</f:header>
 		<f:content>
-			<rc:ColumnLineage id="glLineage" height="calc(100vh - 16.5rem)" select=".onSelect" nodePress=".onNode"/>
+			<rc:ColumnLineage id="glLineage" height="calc(100vh - 20rem)" select=".onSelect" nodePress=".onNode"/>
 		</f:content>
 	</f:DynamicPage>
 </mvc:View>

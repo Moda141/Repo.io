@@ -27,6 +27,22 @@ Built in the console from what the platform already serves — no new store, no 
 - **Service:** each source row of `GET /api/v1/goldenRecords/{domain}/{masterId}` also carries `linkedAt`
   (`golden.<d>_xref.linked_at`, read in the same query). Contract description updated.
 
+## Play the journey (2026-12-21, Mohamed: "the record's journey from the moment it came into the repo until now, with its changes, on the lineage")
+
+- **Where:** the full-screen lineage page, a bar under the column picker: play / pause, previous and next step, a
+  slider over the steps, the step's card (time, what happened, details, "step n of m") and "Back to today".
+- **Steps,** oldest first, from the record's answer the page already holds (no extra read, no new store):
+  each source record coming in (its source card, standardise and its staged card light, dots flow along the links;
+  its data-quality findings named); its link to the golden record (staged → match → golden, with how: new, match,
+  steward, re-match); the golden record created; each field change by moment and origin (the platform from a source,
+  or a change request); each golden record merged into it (its deactivated card appears then); change requests.
+- **On the lineage:** the cards not yet in the journey fade; the step's cards light; the golden record's columns show
+  the values of that moment — today's values with the later changes undone — and a changed column shows its old
+  value struck through and its new one beside it. Values are masked as the page masks today's (the record API masks
+  the change log too, ADR-0022). Motion stops for readers who ask for reduced motion.
+- `util/journeyPlay.js` (the steps, the values at a moment), `control/lineagePlay.js` (drawn on the control's own DOM,
+  so a step never lays the cards out again), `controller/GoldenLineage.controller.js`.
+
 ## Not in this change
 
 - Downstream consumers (data platforms, write-back targets) on the column lineage: the record API does not say who
