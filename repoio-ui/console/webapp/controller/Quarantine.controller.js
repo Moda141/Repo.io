@@ -60,7 +60,17 @@ sap.ui.define([
 		_ar: function () { return this.lang() === "ar"; },
 		_t: function (o) { return o ? (this._ar() ? o.ar || o.en : o.en || o.ar) : ""; },
 		_me: function () { return this._cfg.me; },
-		_rule: function (k) { return (this._cfg.rules || []).filter(function (r) { return r.key === k; })[0] || { key: k, col: "" }; },
+		_rule: function (k, d) {
+			var all = (this._cfg.rules || []).filter(function (r) { return r.key === k; });
+			return all.filter(function (r) { return !d || r.domain === d; })[0] || all[0] || { key: k, col: "", cols: [] };
+		},
+		/* the columns a rule reads, and the held record's values of them (masked by the service) */
+		_ruleCols: function (r) { return (r.cols && r.cols.length ? r.cols : [r.col]).filter(Boolean); },
+		_ruleVal: function (x, r) {
+			var v = this._ruleCols(r).map(function (c) { var y = (x.values || {})[c]; return y === null || y === undefined || y === "" ? "" : (r.cols.length > 1 ? c + ": " : "") + y; })
+				.filter(Boolean).join(" · ");
+			return v || this.text("qa.empty");
+		},
 		_srcName: function (id) { var s = (this.data().getProperty("/sources") || {})[id]; return s ? s.name : id; },
 		_repoName: function (id) { var r = (this.data().getProperty("/repos") || {})[id]; return r ? r.name : id; },
 		_col: function (repo, k) {
@@ -75,12 +85,12 @@ sap.ui.define([
 		_refresh: function () {
 			var that = this, f = this.viewModel().getProperty("/qa/f"), T = this.text.bind(this), checked = this._checked || {};
 			var rows = this._q.filter(function (x) { return that._match(x); }).map(function (x) {
-				var r = that._rule(x.rule), st = that._status(x);
+				var r = that._rule(x.rule, x.domain), st = that._status(x);
 				return { id: x.id, name: x.record.name || T("qa.noName"), src: that._srcName(x.source) + " · " + x.sourceKey + " · " + that._repoName(x.repo),
-					ruleText: that.getOwnerComponent().bundle.hasText("go.dq." + x.rule) ? T("go.dq." + x.rule) : x.rule, more: x.also.length ? T("qa.more", [x.also.length]) : "", col: r.col, value: x.record[r.col] || T("qa.empty"),
+					ruleText: that.getOwnerComponent().bundle.hasText("go.dq." + x.rule) ? T("go.dq." + x.rule) : x.rule, more: x.also.length ? T("qa.more", [x.also.length]) : "", col: that._ruleCols(r).join(", "), value: that._ruleVal(x, r),
 					run: x.run, statusText: T("qa.st." + x.status), statusState: st[0], statusIcon: st[1], held: T("qa.heldAt", [x.held]),
 					highlight: x.status === "held" ? "None" : st[0], checked: !!checked[x.id], navigated: x.id === that._openId,
-					short: that.label("go.dq.", x.rule) + " · " + (x.record[r.col] || T("qa.empty")), statusShort: T("qa.stShort." + that._statusKey(x)) };
+					short: that.label("go.dq.", x.rule) + " · " + that._ruleVal(x, r), statusShort: T("qa.stShort." + that._statusKey(x)) };
 			});
 			this._header(rows, f, T);
 		},
@@ -109,7 +119,11 @@ sap.ui.define([
 				});
 				if (!doms.length) { return []; }
 				return Promise.all((calls.length ? calls : [{ d: doms[0], from: 0, take: size }]).map(function (x) {
-					return Live.quarantinePage(x.d, x.from, x.take, params).then(function (r) { return { d: x.d, r: r }; });
+					return Live.quarantinePage(x.d, x.from, x.take, params).then(function (r) {
+						var others = (that._cfg.rules || []).filter(function (y) { return y.domain !== x.d; });
+						if ((r.rules || []).length) { that._cfg.rules = others.concat(r.rules); }
+						return { d: x.d, r: r };
+					});
 				})).then(function (got) {
 					var qt = {};
 					doms.forEach(function (d, i) { if (c) { qt[d] = c[i].totals; } });
@@ -154,8 +168,8 @@ sap.ui.define([
 		_statusKey: function (x) { return this._pending(x) ? "pending" : x.status; },
 		/* skip: the dimension a visual filter card counts, so each card shows the other filters applied (ALP behaviour). */
 		_match: function (x, skip) {
-			var f = this.viewModel().getProperty("/qa/f"), q = (f.q || "").trim().toLowerCase(), r = this._rule(x.rule);
-			if (q && [x.id, x.record.name, x.sourceKey, x.record[r.col] || ""].join(" ").toLowerCase().indexOf(q) < 0) { return false; }
+			var f = this.viewModel().getProperty("/qa/f"), q = (f.q || "").trim().toLowerCase(), r = this._rule(x.rule, x.domain);
+			if (q && [x.id, x.record.name, x.sourceKey, this._ruleVal(x, r)].join(" ").toLowerCase().indexOf(q) < 0) { return false; }
 			if (f.repo && x.repo !== f.repo) { return false; }
 			if (skip !== "src" && f.src.length && f.src.indexOf(x.source) < 0) { return false; }
 			if (skip !== "status" && f.status.length && f.status.indexOf(this._statusKey(x)) < 0) { return false; }
@@ -266,7 +280,8 @@ sap.ui.define([
 			this._refresh();
 		},
 		_show: function (x) {
-			var that = this, T = this.text.bind(this), me = this._me(), rules = [x.rule].concat(x.also), bad = rules.map(function (k) { return that._rule(k).col; }),
+			var that = this, T = this.text.bind(this), me = this._me(), rules = [x.rule].concat(x.also),
+				bad = rules.reduce(function (a, k) { return a.concat(that._ruleCols(that._rule(k, x.domain))); }, []), seen = Object.assign({}, x.values || {}, x.record),
 				st = this._status(x), pending = this._pending(x), canSecond = pending && x.first.by !== me;
 			var history = [{ icon: "sap-icon://locked", text: T("qa.h.held", [this.label("go.dq.", x.rule), x.run]), at: x.held }];
 			if (x.attempts > 1) { history.push({ icon: "sap-icon://synchronize", text: T("qa.h.attempts", [x.attempts - 1]), at: "" }); }
@@ -280,11 +295,12 @@ sap.ui.define([
 				strip: pending ? T(x.first.by === me ? "qa.strip.own" : "qa.strip.second", [x.first.by, T("qa.st." + x.status)]) : x.status === "ready" ? T("qa.strip.ready") : T("qa.strip.held"),
 				stripType: pending ? "Warning" : x.status === "ready" ? "Success" : "Information",
 				checks: rules.map(function (k) {
-					var r = that._rule(k);
-					return { text: that.label("go.dq.", k), ge: r.ge, col: r.col, value: x.record[r.col] || T("qa.empty"), expect: r.expect, severity: r.severity, sevText: T("qa.sev." + r.severity) };
+					var r = that._rule(k, x.domain);
+					return { text: that.label("go.dq.", k), ge: r.ge, col: that._ruleCols(r).join(", "), value: that._ruleVal(x, r), expect: r.expect, severity: r.severity,
+						sevText: r.severity ? T("qa.sev." + r.severity) : "" };
 				}),
-				fields: Object.keys(x.record).filter(function (k) { return ["source", "id"].indexOf(k) < 0 && (x.record[k] || bad.indexOf(k) > -1); }).map(function (k) {
-					return { col: k, label: k === "changed" ? T("md.changedInSource") : that._col(x.repo, k), value: x.record[k] || T("qa.empty"), bad: bad.indexOf(k) > -1,
+				fields: Object.keys(seen).concat(bad.filter(function (k) { return !(k in seen); })).filter(function (k) { return ["source", "id"].indexOf(k) < 0 && (seen[k] || bad.indexOf(k) > -1); }).map(function (k) {
+					return { col: k, label: k === "changed" ? T("md.changedInSource") : that._col(x.repo, k), value: seen[k] || T("qa.empty"), bad: bad.indexOf(k) > -1,
 						dir: LTR.indexOf(k) > -1 ? "LTR" : "Inherit" };
 				}),
 				history: history,

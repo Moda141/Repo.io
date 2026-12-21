@@ -416,14 +416,15 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 					return Promise.all([api.get("api/v1/stewardship/" + d + "/pairs").catch(function () { return { items: [] }; }),
 						api.get("api/v1/stewardship/" + d + "/quarantine", { limit: QPAGE }).catch(function () { return { items: [] }; })]);
 				})).then(function (r) {
-					var pairs = [], quarantine = [], qTotals = {}, pTotals = {};
+					var pairs = [], quarantine = [], qTotals = {}, pTotals = {}, rules = [];
 					DOMAINS.forEach(function (d, i) {
 						pairs = pairs.concat((r[i][0].items || []).map(function (p) { return pair(d, p); }));
 						pTotals[d] = { total: typeof r[i][0].total === "number" ? r[i][0].total : (r[i][0].items || []).length, repo: repoName(d) };
 						quarantine = quarantine.concat((r[i][1].items || []).map(function (q) { return held(d, q); }));
 						qTotals[d] = qTotal(r[i][1], d);
+						rules = rules.concat(dqRules(d, r[i][1].rules));
 					});
-					setData("stewardship", { me: m ? m.user.displayName || m.user.username : "", pairs: pairs, pairsTotals: pTotals, quarantine: quarantine, quarantineTotals: qTotals });
+					setData("stewardship", { me: m ? m.user.displayName || m.user.username : "", pairs: pairs, pairsTotals: pTotals, quarantine: quarantine, quarantineTotals: qTotals, rules: rules });
 				});
 			});
 		},
@@ -583,11 +584,20 @@ survivorship: { priority: (m.sourcePriority || []).slice(), dqGate: true, stewar
 		return { total: r && typeof r.total === "number" ? r.total : items.length, byRule: (r && r.byRule) || {}, bySource: (r && r.bySource) || {},
 			oldest: (r && r.oldest) || "", repo: repoName(d) };
 	}
+	/* The data-quality rules a domain's stream applies, as the quarantine page reads them (match-rules-in-model §5):
+	   a hold is shown as an error, a flag as a warning */
+	function dqRules(d, list) {
+		return (list || []).map(function (r) {
+			return { key: r.id, domain: d, col: r.column, cols: r.columns && r.columns.length ? r.columns : [r.column], expect: r.expected || "",
+				severity: r.severity === "hold" ? "error" : "warning", ge: r.kind };
+		});
+	}
 	function held(d, q) {
 		var fails = Array.isArray(q.dqFailures) ? q.dqFailures : [];
 		return { id: q.sourceKey, repo: repoName(d), domain: d, source: q.sourceSystem, sourceKey: q.sourceKey, rule: fails[0] || "", also: fails.slice(1),
 			record: { id: "", source: q.sourceSystem, name: q.name || q.sourceId, changed: day(q.receivedAt) }, run: q.batchId ? String(q.batchId).slice(0, 8).toUpperCase() : "",
-			held: minute(q.receivedAt), status: q.pendingAction ? (q.pendingAction === "discard" ? "pendingDiscard" : "pendingWaive") : "held", attempts: 1, pending: q.pendingAction || "" };
+			held: minute(q.receivedAt), status: q.pendingAction ? (q.pendingAction === "discard" ? "pendingDiscard" : "pendingWaive") : "held", attempts: 1, pending: q.pendingAction || "",
+			values: q.values || {} };
 	}
 
 	/* ---------------- the golden record page: one record with its sources and change log ---------------- */
@@ -701,7 +711,7 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 		/* The next page of a domain's held records, after the ones already shown. */
 		quarantinePage: function (domain, offset, limit, filters) {
 			return api.get("api/v1/stewardship/" + domain + "/quarantine", Object.assign({ limit: limit || QPAGE, offset: offset }, filters || {})).then(function (r) {
-				return { items: (r.items || []).map(function (q) { return held(domain, q); }), totals: qTotal(r, domain) };
+				return { items: (r.items || []).map(function (q) { return held(domain, q); }), totals: qTotal(r, domain), rules: dqRules(domain, r.rules) };
 			});
 		},
 		/* Create the shared models (config from the manifest merged into the empty shapes) and make dataLoaded() wait for the APIs;
