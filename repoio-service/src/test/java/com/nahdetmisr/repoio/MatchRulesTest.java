@@ -35,6 +35,22 @@ class MatchRulesTest {
   }
 
   @Test
+  void theGatesRoundTripAndAreChecked() throws Exception {
+    // openspec/changes/match-rules-in-model §5
+    com.fasterxml.jackson.databind.ObjectMapper m = new com.fasterxml.jackson.databind.ObjectMapper();
+    MatchRules ok = new MatchRules(null, Map.of("full_name", new Role("similar", null, null, 96.0),
+        "mobile1", new Role("identifier", null, null)), null, null, true);
+    assertThat(m.readValue(m.writeValueAsString(ok), MatchRules.class)).isEqualTo(ok);
+    assertThat(m.writeValueAsString(ok)).contains("\"minSimilarity\":96.0").contains("\"holdFindings\":true");
+    assertThat(ok.problems(DEFS)).isEmpty();
+    MatchRules bad = new MatchRules(null, Map.of("full_name", new Role("similar", null, null, 120.0),
+        "mobile1", new Role("identifier", null, null, 90.0)), null, null, null);
+    assertThat(String.join(" ", bad.problems(DEFS)))
+        .contains("full_name: the minimum similarity is a percentage from 50 to 100")
+        .contains("mobile1 has a minimum similarity, which is for similar-text attributes only");
+  }
+
+  @Test
   void goodRulesPass() {
     MatchRules m = new MatchRules("account_type",
         Map.of("full_name", new Role("similar", null, null), "mobile1", new Role("identifier", null, null),

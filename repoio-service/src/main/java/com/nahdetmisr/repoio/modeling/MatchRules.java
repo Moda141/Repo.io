@@ -1,5 +1,6 @@
 package com.nahdetmisr.repoio.modeling;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -19,14 +20,35 @@ import java.util.Set;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record MatchRules(String segmentBy, Map<String, Role> roles, Map<String, Segment> segments,
-    Map<String, List<String>> stopwords) {
+    Map<String, List<String>> stopwords, Boolean holdFindings) {
+
+  /** The canonical constructor is the one JSON reads (the shorter one keeps earlier callers). */
+  @JsonCreator
+  public MatchRules {
+  }
 
   public static final Set<String> ROLES = Set.of("identifier", "similar", "agree", "evidence", "none");
   public static final Set<String> COMPARES = Set.of("exact", "overlap", "similar");
 
-  /** One attribute's part in matching; separator splits its values for an overlap comparison ("/" or "-"). */
+  /** Rules saved before the gates (openspec/changes/match-rules-in-model §5): nothing is held for its findings. */
+  public MatchRules(String segmentBy, Map<String, Role> roles, Map<String, Segment> segments, Map<String, List<String>> stopwords) {
+    this(segmentBy, roles, segments, stopwords, null);
+  }
+
+  /**
+   * One attribute's part in matching; separator splits its values for an overlap comparison ("/" or "-");
+   * minSimilarity (similar text only, 50-100 %) keeps records whose values are less alike from being compared (§5).
+   */
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record Role(String role, String compare, String separator) {}
+  public record Role(String role, String compare, String separator, Double minSimilarity) {
+    @JsonCreator
+    public Role {
+    }
+
+    public Role(String role, String compare, String separator) {
+      this(role, compare, separator, null);
+    }
+  }
 
   /** A segment's own roles; a segment without roles uses the model's. */
   public record Segment(Map<String, Role> roles) {}
@@ -109,6 +131,13 @@ public record MatchRules(String segmentBy, Map<String, Role> roles, Map<String, 
       }
       if ("overlap".equals(compare) && (r.separator() == null || r.separator().isEmpty())) {
         out.add(where + ": " + a + " compares by overlap and needs the separator its values use (for example / or -).");
+      }
+      if (r != null && r.minSimilarity() != null) {
+        if (!"similar".equals(role)) {
+          out.add(where + ": " + a + " has a minimum similarity, which is for similar-text attributes only.");
+        } else if (r.minSimilarity() < 50 || r.minSimilarity() > 100) {
+          out.add(where + ": " + a + ": the minimum similarity is a percentage from 50 to 100.");
+        }
       }
       if ("similar".equals(role) && !Set.of("name", "text").contains(types.get(a))) {
         out.add(where + ": " + a + " is compared by similarity, which needs a name or text attribute.");
