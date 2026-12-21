@@ -1658,6 +1658,7 @@ components:
         the domain's configuration. Names compare within a segment; identifiers across the whole domain.
       properties:
         segmentBy: {type: string, description: Attribute whose values are the segments (for example account_type).}
+        holdFindings: {type: boolean, description: 'Every data-quality rule holds: a record with any finding goes to Quarantine, is not compared and is not mastered until fixed (match-rules-in-model §5).'}
         roles:
           type: object
           additionalProperties: {$ref: '#/components/schemas/MatchRole'}
@@ -1811,6 +1812,7 @@ components:
         role: {type: string, enum: [identifier, similar, agree, evidence, none]}
         compare: {type: string, enum: [exact, overlap, similar], default: exact}
         separator: {type: string, description: 'Overlap only: what separates the values (for example / or -).'}
+        minSimilarity: {type: number, minimum: 50, maximum: 100, description: 'Similar text only: records whose normalised values are less alike (Jaro-Winkler, %) are never compared.'}
     DataModel:
       allOf:
         - {$ref: '#/components/schemas/DataModelInput'}
