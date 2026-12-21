@@ -127,11 +127,26 @@ sap.ui.define([
 				// page's scrolling mode, and with it the canvas's height, back and forth
 				if (oPage._repoioFit || oPage.hasStyleClass("repoioNoFit")) { return; }
 				oPage._repoioFit = true;
+				// a page whose content changes height when its scrolling mode does (a table that fills what is left, in a
+				// split screen) would flip back and forth on some screens (2026-12-21, the quarantine list on a 1904×962
+				// window): the mode is looked at again only once things settle, and a page that keeps flipping is left
+				// as it is
+				var flips = [], timer = null, stop = function () {
+					if (oPage._repoioFitId) { ResizeHandler.deregister(oPage._repoioFitId); oPage._repoioFitId = null; }
+				};
 				var watch = function () {
 					var oContent = oPage.getContent(), oDom = oContent && oContent.getDomRef();
-					if (oPage._repoioFitId) { ResizeHandler.deregister(oPage._repoioFitId); oPage._repoioFitId = null; }
+					stop();
 					if (oDom && typeof oPage._toggleScrollingStyles === "function") {
-						oPage._repoioFitId = ResizeHandler.register(oDom, function () { oPage._toggleScrollingStyles(); });
+						oPage._repoioFitId = ResizeHandler.register(oDom, function () {
+							clearTimeout(timer);
+							timer = setTimeout(function () {
+								var now = Date.now();
+								flips = flips.filter(function (t) { return now - t < 3000; }).concat([now]);
+								if (flips.length > 4) { stop(); return; }
+								oPage._toggleScrollingStyles();
+							}, 150);
+						});
 					}
 				};
 				oPage.addEventDelegate({ onAfterRendering: watch });
