@@ -112,6 +112,10 @@ proposed as one customer. The owner can now say what must hold before two record
   subject) is the data-quality rules' business: the owner's rule editor is feature 26 (M4, not built yet); until then
   the rules are the domain's and the model's required attributes. The switch acts on records as they come in; records
   already mastered stay as they are until a re-stage or re-match.
+- **What a held record failed, named (2026-12-21):** the stream writes the rules it applies (`dq_rule` in the control
+  plane: rule, the columns it reads — being contactable is the phones and the e-mail —, what it expects, hold or flag)
+  whenever it takes a published model; the quarantine API answers them with each held record's values of those columns,
+  masked for the caller. Before, the page knew a rule's name only ("qa.sev.undefined", "(empty)").
 - Contract: `MatchRole.minSimilarity` (number, 50–100), `MatchRules.holdFindings` (boolean). Checked by the service
   and the stream alike (similar-text roles only; within 50–100).
 
