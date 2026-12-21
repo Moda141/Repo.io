@@ -81,6 +81,11 @@ public final class GoldenMasking {
     return M.getNodeFactory().textNode("••••");
   }
 
+  /** A value masked for the caller, for pages outside the golden record API (the quarantine detail). */
+  public static JsonNode maskValue(JsonNode v, String classification, String rule, boolean privileged) {
+    return mask(v, classification, rule, privileged);
+  }
+
   public static String maskText(String s, String rule) {
     switch (rule) {
       case "last4":

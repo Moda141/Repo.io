@@ -281,15 +281,19 @@ public class StewardshipResource {
   @Path("/quarantine")
   public ObjectNode quarantine(@PathParam("domain") String domain, @QueryParam("status") @DefaultValue("open") String status,
       @QueryParam("limit") @DefaultValue("50") int limit, @QueryParam("offset") @DefaultValue("0") int offset,
-      @QueryParam("rule") List<String> rules, @QueryParam("source") List<String> sources, @QueryParam("q") String q) {
+      @QueryParam("rule") List<String> rules, @QueryParam("source") List<String> sources, @QueryParam("q") String q,
+      @Context SecurityContext sc) {
     Domains.Domain d = attributes.golden(domain);  // the name attribute is the model's (ADR-0028)
+    DqRules dq = DqRules.of(jdbi, d.name());  // what a held record failed, with the values it was held for
+    StringBuilder ruleCols = new StringBuilder();
+    dq.columns(d).forEach(c -> ruleCols.append(", CAST(\"").append(c).append("\" AS varchar) AS \"v_").append(c).append('"'));
     // One page, filtered on the server; the counts per rule and per source apply the other filters (each card counts
     // what the other filters leave), and total applies all of them.
     Filter all = filter(d, status, rules, sources, q);
     // the page, its total and the two filter cards are independent reads: run side by side (performance-baseline)
     var rowsF = store.async("SELECT source_key, source_system, source_id, batch_id, CAST(received_at AS varchar) AS received_at, "
         + d.nameColumn() + " AS name, json_format(CAST(dq_failures AS JSON)) AS dq_failures, quality_score, status, "
-        + "CAST(resolved_at AS varchar) AS resolved_at, resolved_by FROM quarantine." + d.name() + all.where
+        + "CAST(resolved_at AS varchar) AS resolved_at, resolved_by" + ruleCols + " FROM quarantine." + d.name() + all.where
         + " ORDER BY received_at DESC, source_key OFFSET " + Math.max(0, offset) + " LIMIT " + Math.max(1, Math.min(limit, 500)),
         all.params.toArray());
     // the total, the oldest and both cards from one read: each card leaves out its own filter (performance-baseline)
@@ -319,7 +323,10 @@ public class StewardshipResource {
     c.card("bySource", "source_system", List.of(), both.contains("rule") ? List.of("rule") : List.of(), 500);
     var countsF = c.async(store);
     Map<String, String> waiting = pending(d.name(), "quarantine");
+    UserPrincipal me = (UserPrincipal) sc.getUserPrincipal();
+    boolean privileged = me != null && (me.has(com.nahdetmisr.repoio.auth.Role.STEWARD) || me.has(com.nahdetmisr.repoio.auth.Role.ADMIN));
     ObjectNode out = M.createObjectNode();
+    out.set("rules", dq.json());
     ArrayNode items = out.putArray("items");
     GoldenStore.get(rowsF).forEach(r -> {
       ObjectNode it = items.addObject();
@@ -333,6 +340,7 @@ public class StewardshipResource {
       it.set("quality", r.path("quality_score"));
       it.put("status", r.path("status").asText());
       it.put("pendingAction", waiting.get(r.path("source_key").asText()));
+      it.set("values", dq.values(d, r, r.path("dq_failures"), privileged));
     });
     Counts.Answer a = Counts.Answer.of(countsF);
     ObjectNode byRule = out.putObject("byRule");
