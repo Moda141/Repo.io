@@ -93,6 +93,28 @@ suggests; it never changes the model (ADR-0013: optimisation suggests, people de
 Shared values over `REPOIO_MATCH_MAX_BLOCK` do not block and batches over the budget are split, so a wide rule makes
 the stream slower, never down.
 
+### 5. Gates before a pair is scored (Mohamed, 2026-12-21)
+
+From the trial's re-match preview: two teachers with different names, or the same name and a different subject, were
+proposed as one customer. The owner can now say what must hold before two records are compared at all:
+
+- **Minimum similarity of a similar-text attribute** (a field next to the role, in %, 50–100, empty = none): two
+  records whose normalised values (the name) are less alike than that are never compared — not within a segment, not
+  across segments on a shared phone or ID. Jaro-Winkler on the normalised value; equal values always pass; a record
+  with no value passes. 96 % means "محمد محمود" and "محمد محمود محمد" (one containing the other, about 94 %) are not
+  compared. Applied in every blocking rule after its equality join (the join stays an equality join, ADR-0011), so it
+  costs no extra comparisons.
+- **An exact stage** is the existing Must agree role with the Exact comparison (§1, §1b); a subject the same way, as
+  the owner chooses per segment.
+- **Records with a data-quality finding are held** (a switch on the model's match rules, `holdFindings`): every data
+  quality rule of the model holds instead of flags, so a record with any finding goes to Quarantine, is not compared
+  and does not become a golden record until a steward fixes it there. Which values are findings ("غير محدد" as a
+  subject) is the data-quality rules' business: the owner's rule editor is feature 26 (M4, not built yet); until then
+  the rules are the domain's and the model's required attributes. The switch acts on records as they come in; records
+  already mastered stay as they are until a re-stage or re-match.
+- Contract: `MatchRole.minSimilarity` (number, 50–100), `MatchRules.holdFindings` (boolean). Checked by the service
+  and the stream alike (similar-text roles only; within 50–100).
+
 ## Out of scope
 
 - Estimating Splink's m/u weights from the data and from steward decisions (later change, with the M3
