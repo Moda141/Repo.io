@@ -64,7 +64,8 @@ and deployment. The copy outside the server waits: he is still trying the tool o
    (`request-comments-notifications`, built 2026-12-22) → announcements and
    feeds (`feeds-announcements`, built 2026-12-22) → test cases (`data-quality-tests-m3`, built 2026-12-22; Python tests in
    M8, alerts in M6) → global search (`global-search`, built 2026-12-22).
-2. **M5** — Entra ID sign-in, roles and domain grants, MCP server with `prompt_shield`, API tokens and rate limits.
+2. **M5** (`identity-and-access`, proposed 2026-12-23) — roles per domain, custom roles, Entra ID sign-in, API tokens and
+   rate limits, MCP server with `prompt_shield`, OPA.
 3. **M6** — health, metrics and alerts first (they serve the trial VM too); Helm on AKS when there is a cluster.
 4. **M7** — Flowable behind its adapter, the designer saving and publishing, delegation and send back.
 5. **M8** — isolated Python workers for Script steps.
@@ -77,8 +78,8 @@ draft at once; a data quality test that holds records written and approved by tw
 VM's customers (CI measures 500,000 made-up records); the search over the VM's
 customers and what OpenSearch takes of its memory (1 GB heap within 2 GB).
 
-Needed from outside before each can finish: an Entra ID app registration (M5), an AKS staging cluster (M6), a C4C test
-tenant with a user allowed to write (M9).
+**The code first (Mohamed, 2026-12-23):** M5 to M9 are written without waiting for anyone outside; what they need is listed
+in `docs/external-needs.md` and arranged together once the code is done.
 
 **Deferred until after the working order (decided 2026-12-14, Mohamed):** work started out of order stays where it
 is and resumes only after the last step above; new ideas that come up go to the end of this list, not into the order.
