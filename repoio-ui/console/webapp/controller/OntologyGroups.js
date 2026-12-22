@@ -1,8 +1,8 @@
-/* Ontology: every golden record, opened step by step (openspec/changes/ontology-helicopter-view §9) — the domains; a
-   domain pressed shows its repositories; a repository pressed its groups (one or two attributes the user picks, with
-   their full counts) and newest golden records; a group pressed its own records. Pressed again, a node closes. Opening
-   the page reads nothing from the lake; records are read a page at a time, so every one can be reached (CLAUDE.md
-   rule 17). One repository is open at a time. What needs a steward
+/* Ontology: every golden record, one step at a time (openspec/changes/ontology-helicopter-view §9) — the domains; a
+   domain pressed gives way to its repositories; a repository to its golden records, in the groups the user picks (one or
+   two attributes, with their full counts); a group to its own records. Back, and the path over the network, return.
+   Opening the page reads nothing from the lake; records are read a page at a time, so every one can be reached
+   (CLAUDE.md rule 17). What needs a steward
    (duplicates, data problems, shared values) is OntologyNet's, drawn over these when the user turns it on. Mixed into
    Ontology.controller.js. */
 sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "repoio/console/util/live", "sap/m/MessageToast"], function (api, GM, Live, MessageToast) {
@@ -26,11 +26,12 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "repo
 			return map;
 		},
 		_grpStart: function (D, map, first) {
-			this._grp = { dom: D.key, D: D, map: map, levels: map.levels || [], opened: {}, order: [], extra: {}, loose: {}, shut: {}, repo: (this._domRepos(D.key).filter(function (r) { return r.live; })[0] || {}).id,
+			this._grp = { dom: D.key, D: D, map: map, levels: map.levels || [], opened: {}, order: [], extra: {}, loose: {}, repo: (this._domRepos(D.key).filter(function (r) { return r.live; })[0] || {}).id,
 				first: ((first || {}).rows || []).filter(function (r) { return r.lifecycle !== "Deactivated"; }) };
 			var that = this, ar = this.lang() === "ar", fields = (map.fields || []).filter(function (f) { return f.group; }).map(function (f) { return { key: f.column, name: ar ? f.ar : f.en }; })
 				.sort(function (a, b) { return a.name.localeCompare(b.name); }), m = this.viewModel();
 			m.setProperty("/onto/home/net/open", true);
+			this._at.dom = D.key;
 			m.setProperty("/onto/home/net/fields", [{ key: "", name: this.text("heli.none") }].concat(fields));
 			["by1", "by2"].forEach(function (k, i) { m.setProperty("/onto/home/net/" + k, (that._grp.levels[i] || {}).column || ""); });
 		},
@@ -54,51 +55,76 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "repo
 			// the domain's golden table is its published repository's
 			return names.map(function (n) { return { id: n.id, name: n.name, live: !!live && live.id === n.id, golden: live && live.id === n.id ? (repos[n.id] || {}).golden || 0 : 0 }; });
 		},
+		/* where the user is: _at = { dom, groups: [ids] }, and the opened repository (_grp) */
 		_walkBuild: function (add, edges) {
-			var that = this, T = this.text.bind(this), G = this._grp, X = this._exp = this._exp || {};
+			var that = this, T = this.text.bind(this), at = this._at;
+			if (this._grp) { return; }
+			if (at.dom) {
+				this._domRepos(at.dom).forEach(function (r) {
+					add({ id: "r:" + r.id, kind: "repo", label: r.name, n: r.golden, short: r.golden ? compact.format(r.golden) : "", dom: at.dom, repo: r.id, live: r.live,
+						sub: T("grp.repo") + " · " + (r.live ? T("net.dSub", [whole.format(r.golden)]) : T("grp.noModel")) });
+				});
+				return;
+			}
 			add({ id: "root", kind: "root", label: "Repo.io", sub: T("grp.root") });
 			(this._doms || []).forEach(function (D) {
 				var rs = that._domRepos(D.key), n = rs.reduce(function (s, r) { return s + r.golden; }, 0), id = "d:" + D.key;
-				add({ id: id, kind: "domain", label: D.name, n: n, short: n ? compact.format(n) : "", color: D.color, near: "root", dom: D.key, open: !!X[D.key],
+				add({ id: id, kind: "domain", label: D.name, n: n, short: n ? compact.format(n) : "", color: D.color, near: "root", dom: D.key,
 					sub: T("grp.nRepos", [whole.format(rs.length)]) + " · " + T("net.dSub", [whole.format(n)]) });
 				edges.push({ a: id, b: "root", kind: "member" });
-				if (!X[D.key]) { return; }
-				rs.forEach(function (r) {
-					var total = G && G.repo === r.id ? (that._grpPlaces(0)[0] || {}).records || r.golden : r.golden;
-					add({ id: "r:" + r.id, kind: "repo", label: r.name, n: total, short: total ? compact.format(total) : "", near: id, dom: D.key, repo: r.id, live: r.live,
-						sub: T("grp.repo") + " · " + (r.live ? T("net.dSub", [whole.format(total)]) : T("grp.noModel")) });
-					edges.push({ a: "r:" + r.id, b: id, kind: "member" });
-				});
 			});
 		},
-		/* a node pressed opens the next step, or closes it; answers whether it did */
+		/* a node pressed gives way to what is in it; answers whether it did */
 		_walk: function (n) {
-			var X = this._exp, G = this._grp, m = this.viewModel(), that = this;
-			if (n.kind === "domain") {
-				X[n.dom] = !X[n.dom];
-				if (!X[n.dom] && G && G.dom === n.dom) { this._grpClose(); }
+			var at = this._at;
+			if (n.kind === "domain") { at.dom = n.dom; this._walked(); return true; }
+			if (n.kind === "repo" && n.live) {
+				this.viewModel().setProperty("/onto/home/net/domain", n.dom);
+				at.groups = [];
+				this._walked(true);
+				this._netLoad();
+				return true;
+			}
+			if (n.kind === "group" && n.place && at.groups[at.groups.length - 1] !== n.id) {
+				at.groups = at.groups.concat([n.id]);
 				this._netDraw();
-				return true;
-			}
-			if (n.kind === "repo") {
-				if (G && G.repo === n.repo) { this._grpClose(); this._netDraw(); return true; }
-				if (!n.live) { return false; }
-				m.setProperty("/onto/home/net/domain", n.dom);
-				this._netLoad().then(function () { that._detailAgain(n.id); });
-				return true;
-			}
-			if (n.kind === "group" && n.place) {
-				if (G.opened[n.id] && G.order.indexOf(n.id) > -1) {
-					delete G.opened[n.id];
-					G.order = G.order.filter(function (x) { return x !== n.id && x.indexOf(n.id + SEP) !== 0; });
-					Object.keys(G.opened).forEach(function (x) { if (x.indexOf(n.id + SEP) === 0) { delete G.opened[x]; } });
-					G.shut[n.id] = true;
-					this._netDraw();
-				} else { delete G.shut[n.id]; this._grpMore(n.id); }
-				return true;
+				this._crumbs();
+				if (!this._grp.opened[n.id]) { this._grpMore(n.id); }
+				return false;  // the group stays, at the heart of its records
 			}
 			return false;
 		},
+		/* a new step: nothing is picked on it yet */
+		_walked: function (wait) {
+			var m = this.viewModel();
+			m.setProperty("/onto/home/sel", "");
+			m.setProperty("/onto/home/detail", null);
+			this.byId("net").setSelected("");
+			if (!wait) { this._netDraw(); }
+			this._crumbs();
+		},
+		/* the path over the network: All domains / Customer / its repository / a group */
+		_crumbs: function () {
+			var that = this, at = this._at, G = this._grp, m = this.viewModel(), path = [{ text: this.text("grp.root"), to: 0 }];
+			if (at.dom) { path.push({ text: (this._D(at.dom) || {}).name || at.dom, to: 1 }); }
+			if (G) {
+				path.push({ text: ((this._domRepos(at.dom).filter(function (r) { return r.id === G.repo; })[0]) || {}).name || G.repo, to: 2 });
+				at.groups.forEach(function (id, i) { path.push({ text: that._grpName(id.slice(2).split(SEP).pop()), to: 3 + i }); });
+			}
+			m.setProperty("/onto/home/net/here", path.pop().text);
+			m.setProperty("/onto/home/net/path", path);
+		},
+		_goTo: function (step) {
+			var at = this._at;
+			if (step < 2) { this._grpClose(); }
+			if (step < 1) { at.dom = ""; }
+			at.groups = step > 2 ? at.groups.slice(0, step - 2) : [];
+			this._walked();
+			var id = at.groups[at.groups.length - 1];
+			if (id) { this.viewModel().setProperty("/onto/home/sel", "n:" + id); this._detailAgain(id); }
+		},
+		onNetBack: function () { var p = this.viewModel().getProperty("/onto/home/net/path"); if (p.length) { this._goTo(p[p.length - 1].to); } },
+		onNetCrumb: function (e) { this._goTo(e.getSource().getBindingContext("view").getProperty("to")); },
 		_grpClose: function () {
 			this._grp = null;
 			this._over = {};
@@ -122,7 +148,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "repo
 		/* ---------- the opened repository: its groups and golden records ---------- */
 		_grpBuild: function (add, edges) {
 			var that = this, G = this._grp, D = G.D, T = this.text.bind(this), q = function (p) { return p.avgQuality === null || p.avgQuality === undefined ? null : Math.round(p.avgQuality); },
-				hubs = {}, home = "r:" + G.repo;
+				hubs = {}, inside = this._at.groups[this._at.groups.length - 1] || "";
 			var group = function (p, level, parentId) {
 				var id = "p:" + (level === 2 ? (p.parent || "") + SEP : "") + p.key, avg = q(p);
 				hubs[id] = true;
@@ -137,24 +163,28 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "repo
 				add({ id: id, kind: "group", rest: left, label: T("grp.more", [whole.format(left.length)]), n: n, short: compact.format(n), near: parentId, sub: T("net.dSub", [whole.format(n)]) });
 				edges.push({ a: id, b: parentId, kind: "member" });
 			}, level1 = G.levels.length ? this._grpPlaces(1) : [];
-			var drawn = level1.filter(function (p, i) { return i < TOP || G.extra["p:" + p.key]; });
-			drawn.forEach(function (p) {
-				var id = group(p, 1, home);
-				if (!G.opened[id] || G.levels.length < 2) { return; }
-				var subs = that._grpPlaces(2, p.key), shown = subs.filter(function (s, i) { return i < TOP2 || G.extra["p:" + p.key + SEP + s.key]; });
-				shown.forEach(function (s) { group(s, 2, id); });
-				rest("m:" + p.key, subs.filter(function (s) { return shown.indexOf(s) < 0; }), id);
-			});
-			rest("m:", level1.filter(function (p) { return drawn.indexOf(p) < 0; }), home);
+			if (inside) {
+				// one group: itself, its groups when there is a second attribute, and its records
+				var k = inside.slice(2).split(SEP), p0 = k.length > 1 ? this._grpPlaces(2, k[0]).filter(function (p) { return p.key === k[1]; })[0] : level1.filter(function (p) { return p.key === k[0]; })[0];
+				if (p0) { group(p0, k.length, ""); }
+				if (k.length === 1 && G.levels.length > 1) {
+					var subs = this._grpPlaces(2, k[0]), shown = subs.filter(function (s, i) { return i < TOP2 || G.extra["p:" + k[0] + SEP + s.key]; });
+					shown.forEach(function (s) { group(s, 2, inside); });
+					rest("m:" + k[0], subs.filter(function (s) { return shown.indexOf(s) < 0; }), inside);
+				}
+			} else {
+				var drawn = level1.filter(function (p, i) { return i < TOP || G.extra["p:" + p.key]; });
+				drawn.forEach(function (p) { group(p, 1, ""); });
+				rest("m:", level1.filter(function (p) { return drawn.indexOf(p) < 0; }), "");
+			}
 			// the records read so far, each under the closest of its groups that is drawn
 			var put = function (r) {
-				var k1 = that._grpValue(r, 0), k2 = that._grpValue(r, 1);
-				if (G.shut["p:" + k1] || G.shut["p:" + k1 + SEP + k2]) { return; }  // its group was closed
-				var id = "g:" + r.id,
-					hub = ["p:" + k1 + SEP + k2, "p:" + k1, "m:"].filter(function (h) { return hubs[h]; })[0] || home, qv = r.quality === null || r.quality === undefined || r.quality === "" ? null : Math.round(r.quality);
-				if (G.opened["p:" + k1] && hubs["m:" + k1] && !hubs["p:" + k1 + SEP + k2]) { hub = "m:" + k1; }
-				add({ id: id, kind: "golden", label: r.name || r.id, q: qv, masterId: r.id, near: hub, sub: T("net.lGolden") + (qv === null ? "" : " · " + T("onto.home.quality") + " " + qv + "%") });
-				if (!put.seen[id]) { put.seen[id] = true; edges.push({ a: id, b: hub, kind: "in" }); }
+				var k1 = that._grpValue(r, 0), k2 = that._grpValue(r, 1), id = "g:" + r.id, qv = r.quality === null || r.quality === undefined || r.quality === "" ? null : Math.round(r.quality),
+					hub = ["p:" + k1 + SEP + k2, "m:" + k1, "p:" + k1, inside ? "" : "m:"].filter(function (h) { return hubs[h]; })[0];
+				if (put.seen[id] || (inside && !hub)) { return; }  // not in the group the user is in
+				put.seen[id] = true;
+				add({ id: id, kind: "golden", label: r.name || r.id, q: qv, masterId: r.id, near: hub, pinned: !hub, sub: T("net.lGolden") + (qv === null ? "" : " · " + T("onto.home.quality") + " " + qv + "%") });
+				if (hub) { edges.push({ a: id, b: hub, kind: "in" }); }
 			};
 			put.seen = {};
 			G.first.forEach(put);
@@ -177,7 +207,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "repo
 				G.order = G.order.filter(function (x) { return x !== id; }).concat([id]);
 				// the drawing stays light: past its limit the group read longest ago gives its place
 				var sum = function () { return G.first.length + G.order.reduce(function (s, x) { return s + G.opened[x].rows.length; }, 0); };
-				while (sum() > DRAWN && (G.first.length || G.order.length > 1)) { if (G.first.length) { G.first = []; } else { G.opened[G.order.shift()].rows = []; } }
+				while (sum() > DRAWN && (G.first.length || G.order.length > 1)) { if (G.order.length > 1) { delete G.opened[G.order.shift()]; } else { G.first = []; } }
 				m.setProperty("/onto/home/net/busy", false);
 				that._netDraw();
 			}, function (e) {
@@ -215,6 +245,11 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "repo
 		/* the side panel with nothing picked: the domain's figures and its groups by size */
 		_grpKpi: function () {
 			var that = this, G = this._grp, T = this.text.bind(this);
+			if (!G && this._at.dom) {
+				var rs0 = this._domRepos(this._at.dom);
+				return { t1: whole.format(rs0.length), l1: T("grp.kRepos"), t2: whole.format(rs0.reduce(function (s, r) { return s + r.golden; }, 0)), l2: T("onto.home.fGolden"), t3: "", l3: "", t4: "", l4: "",
+					groupsTitle: T("grp.kRepos"), list: rs0.map(function (r) { return { id: "r:" + r.id, title: r.name, info: r.live ? whole.format(r.golden) : "", desc: r.live ? T("grp.repo") : T("grp.noModel"), icon: "sap-icon://folder-full" }; }) };
+			}
 			if (!G) {
 				var ds = (this._doms || []).map(function (D) { var rs = that._domRepos(D.key); return { D: D, repos: rs.length, n: rs.reduce(function (s, r) { return s + r.golden; }, 0) }; }),
 					sum = function (k) { return ds.reduce(function (s, d) { return s + d[k]; }, 0); };

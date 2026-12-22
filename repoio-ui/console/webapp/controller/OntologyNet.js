@@ -15,10 +15,11 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 	return {
 		_netInit: function () {
 			var m = this.viewModel(), saved = (this._saved = this._saved || {}).net = (this._saved || {}).net || {};
-			this._exp = {};
+			this._at = { dom: "", groups: [] };
 			this._grp = null;
 			this._over = {};
-			m.setProperty("/onto/home/net", { domain: "", open: false, set: Object.assign({ dup: false, shared: false, problem: false, labels: true }, saved.set || {}), kpi: null, fields: [], by1: "", by2: "", legend: this._netLegend(), busy: false });
+			m.setProperty("/onto/home/net", { domain: "", open: false, set: Object.assign({ dup: false, shared: false, problem: false, labels: true }, saved.set || {}), kpi: null, fields: [], by1: "", by2: "", legend: this._netLegend(), busy: false, path: [], here: "" });
+			this._crumbs();
 			this.byId("net").setTexts({ links: this.text("net.links") });
 			this._netSet();
 			this._netDraw();
@@ -57,7 +58,9 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 				if (seq !== that._netSeq) { return null; }
 				that._grpStart(D, r[0] || {}, r[1]);
 				that._over = {};
+				that._at.groups = [];
 				that._netDraw();
+				that._crumbs();
 				m.setProperty("/onto/home/net/busy", false);
 				return that._netOver();
 			});
@@ -84,7 +87,6 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 		_netShowRecord: function (dom, r) {
 			var that = this, m = this.viewModel(), ready = Promise.resolve();
 			if (!this._grp || this._grp.dom !== dom) {
-				this._exp[dom] = true;
 				m.setProperty("/onto/home/net/domain", dom);
 				m.setProperty("/onto/home/detail", null);
 				ready = this._netLoad();
@@ -92,6 +94,8 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 			ready.then(function () {
 				if (!that._grp || that._grp.dom !== dom) { return; }
 				that._grp.loose[r.id] = r;
+				that._at.groups = [];
+				that._crumbs();
 				that._rows = that._rows || {}; that._rows[dom + "\u001f" + r.id] = r;
 				that._netDraw();
 				setTimeout(function () { that.onNetSelect("g:" + r.id); }, 400);
@@ -109,22 +113,23 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 						sub: (golden ? T("net.lGolden") : T("net.lIncoming") + (side.sourceSystem ? " · " + side.sourceSystem.toUpperCase() : "")) + (q === null ? "" : " · " + T("onto.home.quality") + " " + q + "%") });
 				};
 			this._walkBuild(add, edges);
-			var hubTo = this._grp ? "r:" + this._grp.repo : "root";
+			var hubTo = this._grp ? "" : "root", inside = this._at.groups.length > 0;
 			if (this._grp) { this._grpBuild(add, edges); }
 			// possible duplicates
 			((pairs || {}).items || []).forEach(function (p) {
 				if (!p.left || !p.right) { return; }
+				if (inside && !nodes["g:" + p.left.masterId] && !nodes["g:" + p.right.masterId]) { return; }  // only what touches the group the user is in
 				var a = rec(p.left), b = rec(p.right), pr = p.probability === null || p.probability === undefined ? null : Math.round(p.probability * 100);
 				edges.push({ a: a.id, b: b.id, kind: "dup", label: pr === null ? T("net.eDup") : T("net.eDupP", [pr]), pairId: p.pairId });
 			});
 			// data quality problems: a hub per rule with its full count, the page's held records around it
-			var byRule = (held || {}).byRule || {};
+			var byRule = inside ? {} : (held || {}).byRule || {};
 			Object.keys(byRule).forEach(function (k) {
 				if (!k || !byRule[k]) { return; }
 				add({ id: "q:" + k, kind: "rule", label: that._ruleText(k), n: byRule[k], short: compact.format(byRule[k]), rule: k, sub: T("net.qSub", [whole.format(byRule[k])]) });
 				edges.push({ a: "q:" + k, b: hubTo, kind: "member" });
 			});
-			((held || {}).items || []).forEach(function (h) {
+			(inside ? [] : (held || {}).items || []).forEach(function (h) {
 				var fails = Array.isArray(h.dqFailures) ? h.dqFailures : [];
 				var n = rec({ kind: "source", sourceKey: h.sourceKey, sourceSystem: h.sourceSystem, name: h.name || h.sourceId, quality: h.quality });
 				n.held = true;
@@ -140,7 +145,9 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 			var shared = map.shared || {}, field = map.sharedField ? this._label(dom, map.sharedField) : T("heli.value"), groups = {};
 			Object.keys(shared).forEach(function (id) { var g = shared[id][0]; (groups[g] = groups[g] || { size: shared[id][1], ids: [] }).ids.push(id); });
 			Object.keys(groups).sort(function (a, b) { return groups[b].size - groups[a].size || (+a - +b); }).slice(0, GROUPS).forEach(function (g, i) {
-				var G = groups[g], hub = add({ id: "v:" + g, kind: "value", label: T("net.vLabel", [field, i + 1]), n: G.size, short: String(G.size), field: field,
+				var G = groups[g];
+				if (inside && !G.ids.some(function (mid) { return nodes["g:" + mid]; })) { return; }
+				var hub = add({ id: "v:" + g, kind: "value", label: T("net.vLabel", [field, i + 1]), n: G.size, short: String(G.size), field: field,
 					sub: T("net.vSub", [whole.format(G.size), field]) });
 				edges.push({ a: hub.id, b: hubTo, kind: "member" });
 				G.ids.sort().slice(0, PER_GROUP).forEach(function (mid) {
@@ -176,8 +183,9 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 			var n = net.node(id);
 			if (!n) { return; }
 			m.setProperty("/onto/home/detail", this._netDetail(n));
-			// a step down (or back up); the view then fits what is drawn, else it glides to the node
-			if (this._walk(n)) { this._detailAgain(id); } else { net.flyToNode(id); }
+			// a step further: the node gives way to what is in it; else the view glides to the node
+			if (this._walk(n)) { return; }
+			if (n.kind === "group") { this._detailAgain(id); } else { net.flyToNode(id); }
 			// a golden record known only by its ID: read its name and quality once (the list search, one row)
 			if (n.kind === "golden" && n.label === n.masterId) {
 				var that = this, dom = (this._netGraph || {}).dom;
@@ -201,7 +209,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 		},
 		_grpMore: function (id) {
 			var that = this;
-			this._grpOpen(id).then(function () { that._detailAgain(id); setTimeout(function () { if (that.byId("net").node(id)) { that.byId("net").flyToNode(id); } }, 700); });
+			this._grpOpen(id).then(function () { that._detailAgain(id); });
 		},
 		_netDetail: function (n) {
 			if (n.kind === "group") { return this._grpDetail(n); }

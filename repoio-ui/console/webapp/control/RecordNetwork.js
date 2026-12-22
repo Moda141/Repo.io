@@ -129,6 +129,7 @@ sap.ui.define([
 				return x;
 			});
 			this._idx = idx; this._nodes = nodes; this._edges = edges;
+			if (this._hot && !idx[this._hot]) { this._hot = null; this._card(null); }  // the node under the pointer gave way to others
 			this._visible();
 		},
 		/* which nodes and links show: a hidden kind of link hides it, and nodes left with no shown link */

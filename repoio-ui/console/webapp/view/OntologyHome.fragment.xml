@@ -1,6 +1,6 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
 	<!-- The ontology page, one screen (openspec/changes/ontology-helicopter-view §8): a domain's records as a network —
-	     the domains, a domain's repositories, a repository's groups and golden records, each opened by a press; possible duplicates, data problems and
+	     the domains, a domain's repositories, a repository's groups and golden records, each step in place of the one before; possible duplicates, data problems and
 	     shared values over them when turned on; a search across the domains that
 	     brings a record into the network; the side panel: the network's figures, or the node picked with its links, the
 	     review queue and admin. Real data only; controller/OntologyHome.js and controller/OntologyNet.js. -->
@@ -27,6 +27,13 @@
 				<!-- the network view: duplicates, problems and shared values of one domain (controller/OntologyNet.js) -->
 				<rc:RecordNetwork id="net" select=".onNetSelect" ariaLabel="{i18n>net.aria}"/>
 				<BusyIndicator size="1.25rem" visible="{view>/onto/home/net/busy}" class="repoioTreeBusy"/>
+				<!-- where the user is, and the way back -->
+				<HBox class="repoioNetPath" alignItems="Center" renderType="Bare" visible="{= (${view>/onto/home/net/path} || []).length > 0 }">
+					<Button id="netBack" text="{i18n>grp.back}" icon="{= ${view>/onto/rtl} ? 'sap-icon://navigation-right-arrow' : 'sap-icon://navigation-left-arrow' }" press=".onNetBack"/>
+					<Breadcrumbs links="{path: 'view>/onto/home/net/path', templateShareable: false}" currentLocationText="{view>/onto/home/net/here}">
+						<links><Link text="{view>text}" press=".onNetCrumb"/></links>
+					</Breadcrumbs>
+				</HBox>
 				<!-- the network's toolbar, on the end edge -->
 				<VBox class="repoioNetTools" renderType="Bare">
 					<ToggleButton icon="sap-icon://chain-link" pressed="{view>/onto/home/net/set/dup}" enabled="{view>/onto/home/net/open}" press=".onNetSet" tooltip="{i18n>net.tDup}" type="Transparent"/>
@@ -77,7 +84,7 @@
 										<Text text="{view>/onto/home/net/kpi/t2}" class="repoioOntoKpiNum"/>
 										<Text text="{view>/onto/home/net/kpi/l2}" class="repoioOntoKpiLbl"/>
 									</VBox>
-									<VBox class="repoioOntoKpi" renderType="Bare">
+									<VBox class="repoioOntoKpi" renderType="Bare" visible="{= !!${view>/onto/home/net/kpi/l3} }">
 										<Text text="{view>/onto/home/net/kpi/t3}" class="repoioOntoKpiNum"/>
 										<Text text="{view>/onto/home/net/kpi/l3}" class="repoioOntoKpiLbl"/>
 									</VBox>
