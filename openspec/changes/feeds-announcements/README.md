@@ -27,8 +27,10 @@ Status: built 2026-12-22, in the working order M4 → M9. Implements ARCHITECTUR
 
 ARCHITECTURE.md §2.7 names an `activity` table filled by a projection. This reads the tables that already hold the events
 instead, like the tray: nothing to keep in step and no second copy. If the read gets slow, the table can be added behind the
-same API. Field-level golden record changes are not in the stream yet: they are in the lake, hundreds of thousands after a
-load, and need a choice of which ones people want to see.
+same API. Mohamed asked which is better (2026-12-22); recommended: the direct read. His answer is open.
+
+**Decided (Mohamed, 2026-12-22):** field-level golden record changes show only for the records a person follows, never for
+all of them (a load changes hundreds of thousands). To build next.
 
 ## Acceptance
 
