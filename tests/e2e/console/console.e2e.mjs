@@ -173,7 +173,7 @@ async function run(lang) {
   // the data quality test of step 29: listed with its result, and its page with the results and what it holds
   await go("data-quality/tests");
   await seen(page, word(/E2E mobile/, /موبايل مصري/)).click();
-  await page.locator("[id$='---dqTest--dqtChart'] canvas >> visible=true").first().waitFor({ timeout: 30000 });
+  await page.locator("[id$='---dqTest--dqtChart'] svg >> visible=true").first().waitFor({ timeout: 30000 });
   await seen(page, word(/Held now/, /محجوز الآن/)).waitFor({ timeout: 20000 });
   await shot("dq-test");
   await go("data-quality/tests/new/edit");
