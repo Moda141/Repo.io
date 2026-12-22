@@ -38,3 +38,15 @@ Requesters receive published versions only.
 - The author cannot approve; a published version cannot be edited; a requester never receives a draft.
 - A request with a value outside its list, a missing required field or a field not on the template is refused.
 - An approved create reaches the golden record under the model's attribute names (`scripts/e2e-trial.sh`).
+
+## Console (built with this change)
+
+- `util/templatesLive.js` is the only place that calls the registry; `util/templateLife.js` holds the steps of a version's
+  life; the studio, the list, the catalog and the request form show what the registry answers.
+- The studio's fields are the attributes of the domain's published model. An attribute or a request field may be bound to a
+  reference list that serves the domain and the target system. Attachments, tables and a custom field in the duplicate
+  check are not offered until their backends exist.
+- `POST /{id}/check` checks a filled form against the published version; with `draft=true` a steward tests the version
+  being written.
+- A read-only field fixes its default: a request may not send another value, and a change template shows the record's own.
+- `scripts/e2e-trial.sh` step 27 runs the whole journey and times the duplicate check on 500,000 records.

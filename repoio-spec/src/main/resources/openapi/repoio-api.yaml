@@ -655,9 +655,11 @@ paths:
       tags: [templates]
       operationId: checkTemplate
       description: >-
-        A filled form against the published version: its errors and the records it may repeat. Creates nothing.
+        A filled form against the published version: its errors and the records it may repeat. With draft=true, a steward's test of the version
+        being written. Creates nothing.
       parameters:
         - {name: id, in: path, required: true, schema: {type: string}}
+        - {name: draft, in: query, schema: {type: boolean, default: false}}
       requestBody:
         required: true
         content:
