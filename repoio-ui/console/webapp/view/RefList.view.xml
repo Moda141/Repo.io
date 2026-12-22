@@ -33,8 +33,7 @@
 									<core:Icon src="{= ${rl>/origin} === 'source' ? 'sap-icon://connected' : 'sap-icon://excel-attachment' }" class="repoioRlIcon"/>
 									<Text text="{rl>/originText}" class="repoioTsHeadVal"/>
 								</HBox>
-								<Text text="{= ${rl>/origin} === 'source' ? ${rl>/seedText} : ${rl>/lastText} }" class="repoioUmMuted repoioDqTh" textDirection="{= ${rl>/origin} === 'source' ? 'LTR' : 'Inherit' }"/>
-								<Text text="{rl>/lastText}" class="repoioUmMuted repoioDqTh" visible="{= !!(${rl>/origin} === 'source') }"/>
+								<Text text="{= ${rl>/lastText} }" class="repoioUmMuted repoioDqTh" />
 							</VBox>
 					</FlexBox>
 					<!-- The hierarchy this list sits in: parent list → this list → child lists, or its own levels -->
@@ -48,9 +47,9 @@
 					<IconTabFilter key="values" text="{i18n>rd.tab.values}" count="{rl>/valueCount}">
 						<VBox renderType="Bare">
 							<MessageStrip text="{rl>/treeHint}" type="Information" showIcon="true" class="repoioRlStrip"/>
-								<MessageStrip text="{rl>/approverHint}" type="Warning" showIcon="true" class="repoioRlStrip" visible="{= !!${rl>/approverHint} &amp;&amp; ${rl>/waiting} > 0 }"/>
+								<MessageStrip text="{rl>/approverHint}" type="Warning" showIcon="true" class="repoioRlStrip" visible="{= !!${rl>/approverHint} }"/>
 							<t:TreeTable id="rlTree" rows="{path: 'rl>/tree', parameters: {arrayNames: ['nodes'], numberOfExpandedLevels: 1}}"
-								selectionMode="MultiToggle" rowSelectionChange=".onRowSelect" visibleRowCountMode="Auto" minAutoRowCount="14"
+								selectionMode="Single" rowSelectionChange=".onRowSelect" visibleRowCountMode="Auto" minAutoRowCount="14"
 								enableColumnReordering="false" class="repoioRlTree">
 								<t:extension>
 									<OverflowToolbar style="Clear">
@@ -65,12 +64,10 @@
 										</SegmentedButton>
 										<SearchField value="{rl>/q}" liveChange=".onSearch" width="14rem" placeholder="{i18n>common.search}"/>
 										<ToolbarSeparator/>
-										<Button text="{i18n>rd.sync}" icon="sap-icon://synchronize" type="Transparent" press=".onSync" visible="{= !!(${rl>/origin} === 'source') }"/>
-											<Button text="{i18n>rd.src.addBtn}" icon="sap-icon://add" type="Transparent" press=".onAddSource" visible="{= !!(${rl>/origin} === 'source') }"/>
 											<Button text="{i18n>rd.x.download}" icon="sap-icon://download" type="Transparent" press=".onDownload"/>
 											<Button text="{i18n>rd.upload}" icon="sap-icon://excel-attachment" type="Transparent" press=".onUpload"/>
-										<Button text="{i18n>ts.approve}" icon="sap-icon://accept" type="Transparent" enabled="{rl>/can/approve}" press=".onApprove"/>
-										<Button text="{i18n>rd.reject}" icon="sap-icon://decline" type="Transparent" enabled="{rl>/can/approve}" press=".onReject"/>
+										<Button text="{i18n>ts.approve}" icon="sap-icon://accept" type="Transparent" visible="{= !!${rl>/can/decide} }" press=".onApprove"/>
+										<Button text="{i18n>rd.reject}" icon="sap-icon://decline" type="Transparent" visible="{= !!${rl>/can/decide} }" press=".onReject"/>
 										<Button text="{i18n>rd.retire}" icon="sap-icon://past" type="Transparent" enabled="{rl>/can/retire}" press=".onRetire"/>
 									</OverflowToolbar>
 								</t:extension>
@@ -79,19 +76,13 @@
 										<Label text="{i18n>rd.c.value}"/>
 										<t:template>
 											<HBox alignItems="Center" renderType="Bare">
-												<core:Icon src="{rl>icon}" class="repoioRlIcon" color="{rl>iconColor}"/>
+												<core:Icon src="{rl>icon}" class="repoioRlIcon" />
 												<Text text="{rl>name}" wrapping="false" class="{= ${rl>ctx} ? 'repoioRlCtx' : ''}"/>
 											</HBox>
 										</t:template>
 									</t:Column>
 									<t:Column width="7rem"><Label text="{i18n>rd.c.master}"/><t:template><Text text="{rl>code}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
-									<t:Column width="6.5rem" visible="{= !!${rl>/sys/c4c} }"><Label text="SAP C4C"/><t:template><Text text="{rl>c4c}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
-									<t:Column width="6.5rem" visible="{= !!${rl>/sys/erp} }"><Label text="SAP ERP"/><t:template><Text text="{rl>erp}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
-									<t:Column width="7.5rem" visible="{= !!${rl>/sys/org} }"><Label text="Orgarise"/><t:template><Text text="{rl>org}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
-									<t:Column width="7.5rem" visible="{= !!${rl>/sys/sf} }"><Label text="SuccessFactors"/><t:template><Text text="{rl>sf}" class="repoioMono" textDirection="LTR" wrapping="false"/></t:template></t:Column>
 									<t:Column width="11rem"><Label text="{i18n>tl.c.status}"/><t:template><ObjectStatus text="{rl>statusText}" state="{rl>statusState}" icon="{rl>statusIcon}"/></t:template></t:Column>
-									<t:Column width="8rem" hAlign="End"><Label text="{i18n>rd.c.found}"/><t:template><Text text="{rl>found}" wrapping="false"/></t:template></t:Column>
-									<t:Column width="10rem"><Label text="{i18n>rd.c.children}"/><t:template><Text text="{rl>childText}" wrapping="false"/></t:template></t:Column>
 									<t:Column minWidth="180"><Label text="{i18n>rd.c.note}"/><t:template><Text text="{rl>note}" wrapping="false"/></t:template></t:Column>
 								</t:columns>
 							</t:TreeTable>

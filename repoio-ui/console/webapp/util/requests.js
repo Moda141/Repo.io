@@ -31,6 +31,8 @@ sap.ui.define([], function () {
 		addHours: function (s, h) { return fmt(new Date(parse(s).getTime() + h * 36e5)); },
 
 		template: function (T, id) { return T.templates.filter(function (t) { return t.id === id; })[0]; },
+		/* The template a request shows with: its own, or every attribute of the model when it was made without one */
+		templateOf: function (T, r) { return this.template(T, r.template) || (T.fallback || {})[r.domain + ":" + r.tplType]; },
 		/* The workflow a request from this template runs: the published workflow whose Template step names it (ADR-0015 §1e).
 		   Workflows not yet published are returned apart, so the catalog can say why a template cannot be used yet. */
 		workflow: function (T, W, tplId) {

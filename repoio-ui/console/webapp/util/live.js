@@ -5,8 +5,9 @@ sap.ui.define([
 	"repoio/console/util/settle",
 	"repoio/console/util/liveFormat",
 	"repoio/console/util/liveRuns",
-	"repoio/console/util/sourceLogo"
-], function (JSONModel, api, Sens, Settle, F, R, SourceLogo) {
+	"repoio/console/util/sourceLogo",
+	"repoio/console/util/templatesLive"
+], function (JSONModel, api, Sens, Settle, F, R, SourceLogo, Tpls) {
 	"use strict";
 	/* The console's data layer (M4). The approved prototype's pages read shared models (data, golden, requests, users, …);
 	   here those models are filled from the platform's APIs, in the shapes the pages expect, and nothing else: no sample
@@ -19,6 +20,9 @@ sap.ui.define([
 		run = R.run, merge = R.merge, airflowRun = R.airflowRun, jobId = R.jobId, dagJobId = R.dagJobId,
 		jobs = function (list, dagList) { return R.jobs(list, dagList, repoName); },
 		STALE_MS = 15000;
+
+	/* Request-only fields an author can define; attachments and tables follow with their own slices */
+	var CUSTOM_TYPES = ["text", "longtext", "number", "date", "bool", "ref"];
 
 	/* Empty shapes: every list empty, every lookup empty — what the pages read before (or without) data */
 	var SHAPES = {
@@ -311,39 +315,23 @@ var r = lists[i], name = repoName(d), prev = repos[name] || {}, s = (dataRepos[n
 				g.setProperty("/repos", repos);
 			});
 		},
-		/* Until the template studio slice ships authored templates (ADR-0015), every domain offers the requests its model allows
-		   (create, change, deactivate), with every schema field on the form; the API validates them. Role → domain grants
-		   come with M5: until then every signed-in user sees every domain, as the API does. */
+		/* Templates stewards wrote and published (openspec/changes/request-templates); the fields come from each published model */
 		templates: function () {
-			return Promise.all([session(), C.bundleReady, C.getModel("golden").dataLoaded()].concat(DOMAINS.map(function (d) {
-				return api.get("api/v1/schemas/" + d, { resolved: true }).catch(function () { return null; });
-			}))).then(function (r) {
-				var m = r[0], B = r[1], schema = {}, templates = [], records = {}, label = function (k) { return B.hasText("p.f." + k) ? B.getText("p.f." + k) : k; },
-					ar = {}, en = {};
-				DOMAINS.forEach(function (d, i) {
-					var sc = r[i + 3];
-					if (!sc) { return; }
-					var groups = schemaGroups(sc, label, B);
-					schema[PLURAL(d)] = groups;
-					var all = [].concat.apply([], groups.map(function (g) { return g.fields; }));
-					en[d] = B.getText("nav." + NAV[d]); ar[d] = en[d];
-					[["create", "Create"], ["change", "Change"], ["status", "Deactivate"]].forEach(function (t) {
-						// A change starts from the record's current values (prefill); only the fields that differ are sent
-						var fields = t[0] === "status" ? [{ path: "c:reason", required: true }] : all.map(function (f) { return t[0] === "change" ? { path: f.path, prefill: true } : { path: f.path }; });
-						templates.push({ id: tplId(d, t[0]), domain: PLURAL(d), type: t[0], target: "", accountType: "", origin: "model", status: "published", version: 1,
-							en: B.getText("p.tpl." + t[0], [en[d]]), ar: B.getText("p.tpl." + t[0], [en[d]]), descEn: B.getText("p.tpl.desc"), descAr: B.getText("p.tpl.desc"),
-							owner: "Repo.io", approver: "", updated: "", usage: { requests: 0, rejected: 0, weeks: [] }, sections: [{ id: "s1", en: en[d], ar: en[d], fields: fields }],
-							settings: { matchCheck: false, matchFields: [] },
-							customFields: t[0] === "status" ? [{ key: "reason", en: B.getText("p.rf.reasonDeactivate"), ar: B.getText("p.rf.reasonDeactivate"), type: "longtext" }] : [] });
+			return Promise.all([session(), C.bundleReady, C.getModel("golden").dataLoaded(), C.getModel("data").dataLoaded()]).then(function (r) {
+				var m = r[0], repos = {}, D = C.getModel("data").getProperty("/repos") || {}, old = C.getModel("templates").getData();
+				DOMAINS.forEach(function (d) { var n = repoName(d); if (n && D[n] && D[n].modelVersion !== 0) { repos[d] = n; } });
+				return Tpls.load(m ? m.user.username : "", m ? m.roles || [] : [], DOMAINS, repos, old.systems || {}, r[1]).then(function (t) {
+					var records = {};
+					DOMAINS.forEach(function (d) {
+						var fields = [].concat.apply([], (t.schema[PLURAL(d)] || []).map(function (g) { return g.fields; }));
+						records[PLURAL(d)] = ((C.getModel("golden").getProperty("/repos/" + repoName(d)) || {}).rows || []).map(function (x) {
+							return Object.assign(Tpls.record(x._api || {}, fields), { id: x.id, name: x.name, nameEn: x.nameEn });
+						});
 					});
-					records[PLURAL(d)] = ((C.getModel("golden").getProperty("/repos/" + repoName(d)) || {}).rows || []).map(function (x) {
-						var o = flat(x._api || {}); o.id = x.id; o.name = x.name; o.nameEn = x.nameEn; return o;
-					});
+					setData("templates", Object.assign(t, { grants: DOMAINS.map(PLURAL), records: records, starters: {}, scope: {}, scopeSystems: [], attachKinds: [], attachList: "", visibility: {}, requestValues: {},
+						customTypes: CUSTOM_TYPES, types: (old.types || []).filter(function (x) { return ["create", "change", "status"].indexOf(x.key) > -1; }).map(function (x) { return Object.assign({}, x, { needs: [], allRequired: x.key === "create" }); }),
+						workflows: [{ id: FLOW, en: "Data steward approval", ar: "موافقة أمين البيانات", version: "v1", status: "published", writeback: "", templates: t.templates.map(function (x) { return x.id; }).concat([""]) }] }));
 				});
-				var wf = [{ id: FLOW, en: "Data steward approval", ar: "موافقة أمين البيانات", version: "v1", status: "published", writeback: "",
-					templates: templates.map(function (t) { return t.id; }) }];
-				setData("templates", { me: m ? m.user.displayName || m.user.username : "", grants: DOMAINS.map(PLURAL), schema: schema, templates: templates,
-					workflows: wf, records: records, attachKinds: [], attachList: [], visibility: {}, requestValues: {}, customTypes: [] });
 			});
 		},
 		requests: function () {
@@ -523,13 +511,15 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 	function request(cr) {
 		var p = cr.payload || {}, u = cr.requester || {}, nf = nameField(cr.domain), status = CR_STATUS[cr.state] || cr.state,
 			who = u.displayName || u.username || "";
-		var r = { id: cr.crNumber, uuid: cr.id, version: cr.version, apiState: cr.state, template: tplId(cr.domain, CR_TYPE[cr.type]), tplVersion: 1,
+		var r = { id: cr.crNumber, uuid: cr.id, version: cr.version, apiState: cr.state, template: cr.template || "", tplVersion: cr.templateVersion || 0, tplType: CR_TYPE[cr.type], custom: cr.custom || {}, notDuplicate: cr.notDuplicate || "",
 			workflow: FLOW, wfVersion: "v1", domain: PLURAL(cr.domain), repo: cr.repository, record: cr.masterId || null,
 			name: p[nf] || cr.masterId || cr.crNumber, nameEn: p[nf + "En"] || p[nf] || cr.masterId || cr.crNumber,
 			requester: who, requesterId: u.id, submitted: minute(cr.createdAt), status: status, step: status === "applying" || status === "applied" ? 1 : 0,
 			stepStarted: minute(cr.updatedAt), priority: PRIO[cr.priority] || "normal", reason: cr.reason || "", assignee: "",
 			match: { state: "none" }, history: [{ at: minute(cr.createdAt), who: who, ev: "submitted" }], closed: OPEN_API.indexOf(cr.state) < 0 ? minute(cr.updatedAt) : "" };
-		if (cr.type === "Create") { r.values = flat(p); } else { r.changes = Object.keys(flat(p)).map(function (k) { return { path: k, from: null, to: flat(p)[k] }; }); }
+		var extra = {};
+		Object.keys(cr.custom || {}).forEach(function (k) { extra["c:" + k] = cr.custom[k]; });
+		if (cr.type === "Create") { r.values = Object.assign(flat(p), extra); } else { r.changes = Object.keys(flat(p)).map(function (k) { return { path: k, from: null, to: flat(p)[k] }; }).concat(Object.keys(extra).map(function (k) { return { path: k, from: null, to: extra[k] }; })); }
 		return r;
 	}
 	var OPEN_API = ["Draft", "Submitted", "In approval", "Approved"];
@@ -688,9 +678,8 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 		formRecord: function (domain, id) {
 			var d = String(domain).replace(/s$/, "");
 			return api.get("api/v1/goldenRecords/" + d + "/" + encodeURIComponent(id)).then(function (x) {
-				var r = row(d, x.record, openByRecord()), o = flat(x.record || {});
-				o.id = r.id; o.name = r.name; o.nameEn = r.nameEn;
-				return o;
+				var r = row(d, x.record, openByRecord()), fields = [].concat.apply([], (C.getModel("templates").getProperty("/schema/" + domain) || []).map(function (g) { return g.fields; }));
+				return Object.assign(Tpls.record(x.record || {}, fields), { id: r.id, name: r.name, nameEn: r.nameEn });
 			});
 		},
 		/* One page of a domain's review pairs, filtered on the server. */
@@ -739,16 +728,16 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 		reload: function (name) { return load(name, true); },
 		record: function (domain, id) { return record(domain, id); },
 		/* A request from a template form (util/templates values) → POST /api/v1/changeRequests, then submit */
-		createRequest: function (tpl, values, recordId, submit) {
-			var d = String(tpl.domain).replace(/s$/, ""), type = { create: "Create", change: "Change", status: "Deactivate" }[tpl.type] || "Create",
-body = { type: type, repository: repoName(d), priority: "Medium", payload: type === "Deactivate" ? {} : nest(values) };
+		createRequest: function (tpl, values, recordId, notDuplicate) {
+			var d = String(tpl.domain).replace(/s$/, ""), type = { create: "Create", change: "Change", status: "Deactivate" }[tpl.type], v = Tpls.split(values),
+				body = { type: type, repository: repoName(d), priority: "Medium", template: tpl.id, payload: v.payload, custom: v.custom };
 			if (!body.repository) { return Promise.reject({ detail: C.bundle.getText("p.noRepo") }); }
 			if (recordId) { body.masterId = recordId; }
-			if (type === "Deactivate") { body.reason = values["c:reason"] || ""; }
+			if (notDuplicate) { body.notDuplicate = notDuplicate; }
+			if (type === "Deactivate") { body.reason = v.custom.reason || ""; body.payload = {}; }
 			return api.post("api/v1/changeRequests", body).then(function (r) {
 				var cr = r.body;
-				return (submit === false ? Promise.resolve() : api.post("api/v1/changeRequests/" + cr.id + "/submit", {}, api.ifMatch(cr.version)))
-					.then(function () { return load("requests", true); }).then(function () { return cr; });
+				return api.post("api/v1/changeRequests/" + cr.id + "/submit", {}, api.ifMatch(cr.version)).then(function () { return load("requests", true); }).then(function () { return cr; });
 			});
 		},
 /* One file to /ingest/v1/{domain}/files as it is: the source system's name and the column that identifies a record */

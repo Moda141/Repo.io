@@ -5,8 +5,8 @@
 	     - Canvas: sections with ordered fields; Design shows widgets, rules and problems, Preview renders the request form
 	       in Arabic or English for C4C or ERP, with conditions, cascades and tables live, and a test submit;
 	     - Properties: the selected field or section, or the template's settings when nothing is selected.
-	     The checks and the test submit stand in for the template registry on the server; the page owns no rule. -->
-	<f:DynamicPage id="tsPage" headerExpanded="true" toggleHeaderOnTitleClick="false" showFooter="true" class="repoioEdge repoioTs">
+	     The registry on the server checks again on every step; the page shows what it answers. -->
+	<f:DynamicPage id="tsPage" busy="{= !!${ts>/busy} }" busyIndicatorDelay="300" headerExpanded="true" toggleHeaderOnTitleClick="false" showFooter="true" class="repoioEdge repoioTs">
 		<f:title>
 			<f:DynamicPageTitle>
 				<f:breadcrumbs>
@@ -97,6 +97,7 @@
 				<Button id="tsChecks" text="{ts>/checksText}" icon="{ts>/checksIcon}" type="{ts>/checksType}" press=".onChecks"/>
 				<ToolbarSpacer/>
 				<Button text="{i18n>ts.archive}" icon="sap-icon://inbox" press=".onArchive" visible="{= !!${ts>/can/archive} }"/>
+				<Button text="{i18n>ts.restore}" icon="sap-icon://undo" press=".onRestore" visible="{= !!${ts>/can/restore} }"/>
 				<Button text="{i18n>ts.newVersion}" icon="sap-icon://write-new-document" press=".onNewVersion" visible="{= !!${ts>/can/newVersion} }"/>
 				<Button text="{i18n>ts.discard}" press=".onDiscard" visible="{= !!${ts>/can/discard} }"/>
 				<Button id="tsSave" text="{i18n>ts.save}" press=".onSave" visible="{= !!${ts>/editable} }" enabled="{ts>/dirty}"/>

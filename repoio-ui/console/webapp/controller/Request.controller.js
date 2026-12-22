@@ -5,8 +5,9 @@ sap.ui.define([
 	"repoio/console/util/requests",
 	"sap/ui/model/json/JSONModel",
 	"sap/m/MessageToast",
-	"sap/m/Dialog", "sap/m/Button", "sap/m/TextArea", "sap/m/Text", "sap/m/Label", "sap/m/VBox", "sap/m/Select", "sap/ui/core/Item"
-], function (Live, BaseController, Tpl, Req, JSONModel, MessageToast, Dialog, Button, TextArea, Text, Label, VBox, Select, Item) {
+	"sap/m/Dialog", "sap/m/Button", "sap/m/TextArea", "sap/m/Text", "sap/m/Label", "sap/m/VBox", "sap/m/Select", "sap/ui/core/Item",
+	"repoio/console/util/templatesLive"
+], function (Live, BaseController, Tpl, Req, JSONModel, MessageToast, Dialog, Button, TextArea, Text, Label, VBox, Select, Item, Tpls) {
 	"use strict";
 
 	var SLA = { onTrack: ["Success", "sap-icon://time-entry-request"], dueSoon: ["Warning", "sap-icon://alarm"], overdue: ["Error", "sap-icon://alert"], none: ["None", ""] },
@@ -28,11 +29,13 @@ sap.ui.define([
 		_onMatched: function (oEvent) {
 			var that = this, id = oEvent.getParameter("arguments").id, C = this.getOwnerComponent();
 			Promise.all([C.getModel("templates").dataLoaded(), C.getModel("workflows").dataLoaded(), C.getModel("requests").dataLoaded(), this.data().dataLoaded(), C.bundleReady]).then(function () {
-				var r = that._D().requests.filter(function (x) { return x.id === id; })[0], T = that._T(), t = r && Req.template(T, r.template);
+				var r = that._D().requests.filter(function (x) { return x.id === id; })[0], T = that._T(), t = r && Req.templateOf(T, r);
 				// The API answers only for granted domains
 				if (!r || !t || T.grants.indexOf(t.domain) < 0) { that.router().navTo("openRequests", {}, true); return; }
 				that._id = id;
 				that._render();
+				// the names of the coded values, from the template's reference lists
+				Tpls.values(T, Tpls.listsOf(t), t.domain, t.target).then(function (x) { if (x.length && that._id === id) { that._render(); } });
 				// The request's append-only history from GET /api/v1/changeRequests/{id}/history
 				Live.history(id).then(function () { if (that._id === id) { that._render(); } });
 				that.byId("rqOp").setSelectedSection(null);
@@ -65,12 +68,12 @@ sap.ui.define([
 		},
 		_render: function () {
 			var that = this, T = this._T(), D = this._D(), ar = this.lang() === "ar", me = T.me, r = D.requests.filter(function (x) { return x.id === that._id; })[0],
-				t = Req.template(T, r.template), wf = (T.workflows || []).filter(function (w) { return w.id === r.workflow; })[0] || { id: r.workflow, en: r.workflow, ar: r.workflow, writeback: "" },
+				t = Req.templateOf(T, r) || { domain: r.domain, type: r.tplType, sections: [], settings: {}, customFields: [] }, wf = (T.workflows || []).filter(function (w) { return w.id === r.workflow; })[0] || { id: r.workflow, en: r.workflow, ar: r.workflow, writeback: "" },
 				W = (this.getOwnerComponent().getModel("workflows").getProperty("/workflows") || []).filter(function (w) { return w.id === r.workflow; })[0] || {},
 				steps = Req.steps(D, t, wf), h = Req.holder(r, steps), sla = Req.sla(r, steps, D.now), st = Req.STATUS[r.status], ss = SLA[sla.state],
 				S = new Tpl.Studio(T, t.domain), type = T.types.filter(function (x) { return x.key === t.type; })[0] || {}, d = (this.data().getProperty("/domains") || []).filter(function (x) { return x.id === t.domain; })[0],
 				TT = this.text.bind(this), sys = this._sysName(wf.writeback || t.target), open = Req.isOpen(r);
-			S.setCustom(t.customFields);
+			S.setCustom(t.customFields, t.sections);
 			this._r = r; this._steps = steps;
 			var m = this.getView().getModel("rq"), holderMe = h.person === me, sod = holderMe && r.requester === me && r.status === "inApproval";
 			// Steps: done, current, to come (the request's own history says who did each one and when)
@@ -245,7 +248,7 @@ sap.ui.define([
 				T = this._T(), load = {};
 			(D.requests || []).forEach(function (q) {
 				if (!Req.isOpen(q)) { return; }
-				var t2 = Req.template(T, q.template), w2 = t2 && (T.workflows || []).filter(function (w) { return w.id === q.workflow; })[0];
+				var t2 = Req.templateOf(T, q), w2 = t2 && (T.workflows || []).filter(function (w) { return w.id === q.workflow; })[0];
 				if (!w2) { return; }
 				var hp = Req.holder(q, Req.steps(D, t2, w2)).person; if (hp) { load[hp] = (load[hp] || 0) + 1; }
 			});

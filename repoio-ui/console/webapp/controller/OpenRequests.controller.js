@@ -46,7 +46,7 @@ sap.ui.define([
 		_sysName: function (k) { return k ? (this._T().systemNames || {})[k] || k : this.text("p.noTarget"); },
 		/* One request, with everything the list and the filters look at */
 		_view: function (r) {
-			var T = this._T(), D = this._D(), ar = this.lang() === "ar", t = Req.template(T, r.template) || {},
+			var T = this._T(), D = this._D(), ar = this.lang() === "ar", t = Req.templateOf(T, r) || {},
 				wf = (T.workflows || []).filter(function (w) { return w.id === r.workflow; })[0] || { id: r.workflow, writeback: "" },
 				steps = Req.steps(D, t, wf), s = steps[r.step] || {}, h = Req.holder(r, steps), sla = Req.sla(r, steps, D.now), me = T.me;
 			return { r: r, t: t, wf: wf, steps: steps, step: s, holder: h, sla: sla,
@@ -89,7 +89,7 @@ sap.ui.define([
 			var that = this, T = this._T(), D = this._D(), m = this.getView().getModel("or"), ar = this.lang() === "ar", f = m.getProperty("/f"),
 				num = function (n) { return n.toLocaleString("en-US"); };
 			// What the change request API returns for this user: the requests of the granted domains
-			var all = D.requests.filter(function (r) { var t = Req.template(T, r.template); return t && T.grants.indexOf(t.domain) >= 0; }).map(function (r) { return that._view(r); });
+			var all = D.requests.filter(function (r) { var t = Req.templateOf(T, r); return t && T.grants.indexOf(t.domain) >= 0; }).map(function (r) { return that._view(r); });
 			this._all = all;
 			var open = all.filter(function (v) { return Req.isOpen(v.r); }), base = all.filter(function (v) { return that._match(v, null, true); }),
 				count = function (tab) {

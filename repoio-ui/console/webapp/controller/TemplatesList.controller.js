@@ -6,9 +6,10 @@ sap.ui.define([
 	"repoio/console/util/visualFilter",
 	"sap/m/MessageToast",
 	"sap/m/MessageBox",
-	"repoio/console/util/access",
+	"repoio/console/util/templatesLive",
+	"repoio/console/util/live",
 	"repoio/console/util/views"
-], function (BaseController, Tpl, JSONModel, Fragment, VF, MessageToast, MessageBox, Access, Views) {
+], function (BaseController, Tpl, JSONModel, Fragment, VF, MessageToast, MessageBox, Tpls, Live, Views) {
 	"use strict";
 
 	var DIMS = ["status", "types", "scopes", "systems", "domains", "owners"],
@@ -21,9 +22,7 @@ sap.ui.define([
 		},
 		TABS = { all: null, published: ["published"], work: ["draft", "inReview", "approved"], archived: ["archived"] };
 
-	/* Template authoring (J6, ADR-0015), in the analytical list layout of Test cases. In the product the list comes from the
-	   templates API, filtered by role→domain grants on the server; new templates and versions are stored in the control
-	   plane. The prototype keeps changes in the page's model for the session. */
+	/* Template authoring (J6, ADR-0015), in the analytical list layout of Test cases: the templates of the registry. */
 	return BaseController.extend("repoio.console.controller.TemplatesList", {
 		STATUS: STATUS,
 		onInit: function () {
@@ -58,12 +57,6 @@ sap.ui.define([
 			var w = t.draft || t, tg = w.target || t.target, scoped = (this._T().scopeSystems || []).indexOf(tg) >= 0;
 			return { rej: this._rej(t).key, types: t.type, scopes: scoped && w.accountType ? tg + ":" + w.accountType : "all", systems: tg, domains: t.domain, owners: t.owner,
 				status: (t.draft || t).status };
-		},
-		_canAuthor: function () {
-			var d = this.getOwnerComponent().getModel("users").getData(), me = this._T().me;
-			if (!d || !d.users) { return false; }
-			var e = d.employees.filter(function (x) { return x.name === me; })[0], u = e && d.users.filter(function (x) { return x.employee === e.id; })[0];
-			return !!u && Access.access(d, Access.index(d.org), u, e).some(function (a) { return a.perm === "tpl.author"; });
 		},
 		_scopeName: function (k, domain) {
 			if (k === "all") { return this.text("ts.scopeAll"); }
@@ -109,9 +102,8 @@ sap.ui.define([
 				scopes[k.scopes] = that._scopeName(k.scopes, t.domain);
 				owners[t.owner] = that.personLabel(t.owner);
 			});
-			// Everyone with the page sees the templates of the domains their role grants; creating and changing templates needs
-			// the template-author permission in that domain (tpl.author). In the product the RBAC API answers this.
-			m.setProperty("/canAuthor", this._canAuthor());
+			// Data stewards write and publish templates; the API checks it again
+			m.setProperty("/canAuthor", !!T.canAuthor);
 			m.setProperty("/summary", this.text("tl.summary3", [all.length, review]));
 			void high; void requests; void fmt;
 			m.setProperty("/opts", {
@@ -194,33 +186,27 @@ sap.ui.define([
 			this.getView().getModel("tl").setProperty("/can", { newVersion: pub, archive: pub,
 				delete: au && s.length > 0 && s.every(function (t) { return (t.status === "draft") || (t.draft && t.draft.status === "draft"); }) });
 		},
-		onNewVersions: function () {
-			var s = this._selected(), me = this._T().me, now = (this.getOwnerComponent().getModel("users").getProperty("/now") || "").replace("T", " ").slice(0, 16), that = this;
-			s.forEach(function (t) {
-				var w = {};
-				["en", "ar", "descEn", "descAr", "sections", "settings", "target", "accountType"].forEach(function (k) { w[k] = JSON.parse(JSON.stringify(t[k] === undefined ? "" : t[k])); });
-				t.draft = Object.assign(w, { status: "draft", version: t.version + 1, owner: me, approver: "", updated: now });
+		/* One call per selected template, all at once; what was refused is told, the rest is done */
+		_each: function (list, call, toast) {
+			var that = this, bad = [];
+			return Promise.all(list.map(function (t) { return call(t).catch(function (e) { bad.push(t.id + ": " + (e.detail || "")); }); })).then(function () { return Live.reload("templates"); }).then(function () {
+				that._apply();
+				if (bad.length) { MessageBox.error(bad.join("\n")); } else if (toast) { MessageToast.show(toast); }
+				return !bad.length;
 			});
-			if (s.length === 1) { this.router().navTo("template", { id: s[0].id }); return; }
-			MessageToast.show(that.text("tl.versionsOpened", [s.length]));
-			this._apply();
 		},
-		onArchive: function () {
+		onNewVersions: function () {
 			var s = this._selected(), that = this;
-			MessageBox.confirm(this.text("tl.archiveQ", [s.length]), { onClose: function (a) {
-				if (a !== MessageBox.Action.OK) { return; }
-				s.forEach(function (t) { t.status = "archived"; });
-				that._apply();
-			} });
+			this._each(s, function (t) { return Tpls.openDraft(t.id); }, s.length > 1 ? this.text("tl.versionsOpened", [s.length]) : "").then(function (ok) {
+				if (ok && s.length === 1) { that.router().navTo("template", { id: s[0].id }); }
+			});
 		},
-		onDelete: function () {
-			var s = this._selected(), T = this._T(), that = this;
-			MessageBox.confirm(this.text("tl.deleteQ", [s.length]), { onClose: function (a) {
-				if (a !== MessageBox.Action.OK) { return; }
-				s.forEach(function (t) { if (t.draft) { t.draft = null; } else { T.templates.splice(T.templates.indexOf(t), 1); } });
-				that._apply();
-			} });
+		_confirmEach: function (key, call) {
+			var s = this._selected(), that = this;
+			MessageBox.confirm(this.text(key, [s.length]), { onClose: function (a) { if (a === MessageBox.Action.OK) { that._each(s, call); } } });
 		},
+		onArchive: function () { this._confirmEach("tl.archiveQ", function (t) { return Tpls.archive(t.id, true); }); },
+		onDelete: function () { this._confirmEach("tl.deleteQ", function (t) { return Tpls.discard(t.id); }); },
 		_scopeList: function (domain, sys) { var T = this._T(), f = (T.scope[domain] || {})[sys], l; (T.schema[domain] || []).forEach(function (g) { g.fields.forEach(function (x) { if (x.path === f) { l = x.list; } }); }); return l; },
 		_valText: function (list, code) {
 			var v = ((this._T().refLists[list] || {}).values || []).filter(function (x) { return x.code === code; })[0];
@@ -238,10 +224,12 @@ sap.ui.define([
 
 		/* New template: domain, request type, names. The starter layout for the type comes from the registry. */
 		onNew: function () {
-			var that = this, T = this._T();
+			// only a domain whose model is published has fields to put on a form
+			var that = this, T = this._T(), mine = T.grants.filter(function (g) { return (T.schema[g] || []).length; });
+			if (!mine.length) { MessageBox.information(this.text("nt.noModel")); return; }
 			var m = new JSONModel({
-				domain: T.grants[0], type: "", ar: "", en: "", target: "c4c", systems: [], origin: "source", hint: this.text("nt.hint"),
-				domains: T.grants.map(function (g) { return { key: g, text: that._domainText(g) }; }),
+				domain: mine[0], type: "", ar: "", en: "", target: "", systems: [], hint: this.text("nt.hint"),
+				domains: mine.map(function (g) { return { key: g, text: that._domainText(g) }; }),
 				types: T.types.map(function (t) { return { key: t.key, icon: t.icon, text: that.text("ts.type." + t.key), desc: that.text("ts.typeDesc." + t.key), selected: false }; })
 			});
 			(this._pNew || (this._pNew = Fragment.load({ id: this.getView().getId(), name: "repoio.console.fragment.NewTemplate", controller: this }).then(function (d) {
@@ -254,7 +242,7 @@ sap.ui.define([
 			var T = this._T(), m = this.byId("ntDialog").getModel("nt"), d = m.getData(), sys = T.systems[d.domain] || ["c4c", "erp"];
 			m.setProperty("/systems", sys.map(function (k) { return { key: k, text: this._sysName(k) }; }, this));
 			if (sys.indexOf(d.target) < 0) { m.setProperty("/target", sys[0]); }
-			m.setProperty("/scopeNote", (T.scopeSystems || []).indexOf(m.getProperty("/target")) >= 0 ? this.text("nt.scopeHint") : this.text("nt.scopeHintGen", [this._sysName(m.getProperty("/target"))]));
+			m.setProperty("/scopeNote", this.text("nt.scopeHintGen", [this._sysName(m.getProperty("/target"))]));
 		},
 		onNewType: function (oEvent) {
 			var m = this.byId("ntDialog").getModel("nt"), o = oEvent.getParameter("listItem").getBindingContext("nt").getObject();
@@ -265,24 +253,11 @@ sap.ui.define([
 		onNewCancel: function () { this.byId("ntDialog").close(); },
 		onNewClosed: function () {},
 		onNewCreate: function () {
-			var T = this._T(), m = this.byId("ntDialog").getModel("nt"), d = m.getData(), S = new Tpl.Studio(T, d.domain),
-				type = T.types.filter(function (t) { return t.key === d.type; })[0], n = 1, id;
-			do { id = "TPL_" + d.domain.replace(/s$/, "").toUpperCase() + "_" + d.type.toUpperCase() + (n > 1 ? "_" + n : ""); n++; } while (T.templates.some(function (t) { return t.id === id; }));
-			// The starter keeps only the fields the source system has a column for; a create starter gets the system's
-			// account-type field first (C4C: its value is set on the field in the studio; ERP: a choice on the form)
-			// A custom template starts empty: the author defines its fields (ADR-0015 §1c)
-			var custom = d.origin === "custom", starter = custom ? [{ id: "s1", en: "Details", ar: "التفاصيل", fields: [] }] : S.starter(d.type), field = S.scopeField(d.target);
-			starter.forEach(function (sec) { sec.fields = sec.fields.filter(function (f) { return S.available(f.path, d.target); }); });
-			if (!custom && d.type === "create" && field && starter.length && !S.onForm({ sections: starter })[field]) { starter[0].fields.unshift({ path: field }); }
-			T.templates.unshift({
-				id: id, domain: d.domain, type: d.type, target: d.target, accountType: "", origin: custom ? "custom" : "source", customFields: [], en: d.en, ar: d.ar, descEn: "", descAr: "", status: "draft", version: 1, owner: T.me, approver: "",
-				updated: this.getOwnerComponent().getModel("users").getProperty("/now") ? this.getOwnerComponent().getModel("users").getProperty("/now").replace("T", " ").slice(0, 16) : "",
-				sections: starter,
-				settings: { matchCheck: !!type.matchDefault || custom, matchFields: type.matchDefault && !custom ? ["name", "mobile"].filter(function (p) { return S.available(p, d.target); }) : [], attachments: type.secondApproval ? [d.domain === "vendors" ? "bank" : "tax"] : [] },
-				usage: { requests: 0, rejected: 0, corrected: [] }, history: [], isNew: true
-			});
-			this.byId("ntDialog").close();
-			this.router().navTo("template", { id: id });
+			var that = this, dlg = this.byId("ntDialog"), d = dlg.getModel("nt").getData();
+			dlg.setBusy(true);
+			Tpls.create(d.domain, d.type, Tpls.starter(this._T(), d)).then(function (id) {
+				return Live.reload("templates").then(function () { dlg.setBusy(false); dlg.close(); that.router().navTo("template", { id: id }); });
+			}).catch(function (e) { dlg.setBusy(false); MessageBox.error(e.detail || ""); });
 		}
 	});
 });

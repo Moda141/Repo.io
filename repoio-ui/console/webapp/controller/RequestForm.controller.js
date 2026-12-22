@@ -8,9 +8,10 @@ sap.ui.define([
 	"sap/m/MessageBox",
 	"sap/m/VBox", "sap/m/HBox", "sap/m/Title", "sap/m/Text", "sap/m/Label", "sap/m/Input", "sap/m/Button", "sap/m/Dialog",
 	"sap/m/ObjectStatus", "sap/m/MessagePopover", "sap/m/MessageItem", "sap/ui/core/Icon",
-	"sap/ui/layout/Grid", "sap/ui/layout/GridData"
+	"sap/ui/layout/Grid", "sap/ui/layout/GridData",
+	"repoio/console/util/templatesLive"
 ], function (Live, TemplateStudio, Tpl, Req, JSONModel, MessageToast, MessageBox, VBox, HBox, Title, Text, Label, Input, Button, Dialog,
-	ObjectStatus, MessagePopover, MessageItem, Icon, Grid, GridData) {
+	ObjectStatus, MessagePopover, MessageItem, Icon, Grid, GridData, Tpls) {
 	"use strict";
 
 	var bare = function (o) { return Object.assign({ renderType: "Bare" }, o || {}); },
@@ -34,7 +35,8 @@ sap.ui.define([
 				var T = that._T(), t = Req.template(T, a.id), wf = t && Req.workflow(T, C.getModel("workflows").getData(), t.id).use;
 				// Only a published template with a published workflow can be requested from (J3 edge case: the catalog explains why not)
 				if (!t || t.status !== "published" || !wf || T.grants.indexOf(t.domain) < 0) { that.router().navTo("catalog", {}, true); return; }
-				that._open(t, wf, q.record);
+				// the choices of the form's lists, for the template's domain and system
+				Tpls.values(T, Tpls.listsOf(t), t.domain, t.target).then(function () { that._open(t, wf, q.record); });
 			});
 		},
 		_open: function (t, wf, recId) {
@@ -43,7 +45,7 @@ sap.ui.define([
 			w.customFields = w.customFields || [];
 			this._t = t; this._w = w; this._wf = wf;
 			this.S = new Tpl.Studio(T, t.domain);
-			this.S.setCustom(w.customFields);
+			this.S.setCustom(w.customFields, w.sections);
 			this._m.setProperty("/pLang", this.lang());
 			this._resetValues();
 			this._rec = null;
@@ -51,8 +53,8 @@ sap.ui.define([
 				sf = this._scopeField(), m = this._rf();
 			m.setData({
 				name: ar ? t.ar : t.en, desc: ar ? t.descAr : t.descEn, typeIcon: type.icon, errors: [], errCount: "",
-				dupOn: !!t.settings.matchCheck, dup: { state: "idle" },
-				dupScope: this.text("rf.dup.scope", [this.S.scoped(w) && w.accountType ? this._valText(this._scopeList(), w.accountType) : this.text("rf.dup.scopeForm")]),
+				dupOn: t.type === "create" && !!t.settings.matchCheck, dup: { state: "idle" },
+				dupScope: this.text("ts.p.matchScope2"),
 				wfText: this.text("rf.flow.sub", [ar ? wf.ar : wf.en, wf.version]),
 				facts: (d ? this.domainName(d) : t.domain) + " · " + this.text("ts.type." + t.type) + " · " + this._sysName(t.target),
 				head: [
@@ -101,7 +103,7 @@ sap.ui.define([
 			m.setProperty("/leftText", left ? this.text(left === 1 ? "rf.left1" : "rf.left", [left]) : this.text("rf.leftNone"));
 			m.setProperty("/dupWait", this.text(left === 1 ? "rf.dup.wait1" : "rf.dup.wait", [left]));
 			clearTimeout(this._dupT);
-			if (this._w.settings.matchCheck && !left && m.getProperty("/dup/state") === "idle") {
+			if (this._rf().getProperty("/dupOn") && !left && m.getProperty("/dup/state") === "idle") {
 				this._dupT = setTimeout(function () { if (!that._rf().getProperty("/left") && that._rf().getProperty("/dup/state") === "idle") { that._dup(); } }, 400);
 			}
 			if (!noSave) {
@@ -124,6 +126,7 @@ sap.ui.define([
 		/* Any change makes an earlier duplicate check stale */
 		_set: function (path, v) {
 			TemplateStudio.prototype._set.apply(this, arguments);
+			this._turn = (this._turn || 0) + 1;
 			if (this._rf().getProperty("/dup/state") !== "idle") { this._rf().setProperty("/dup", { state: "idle" }); }
 			this._progress();
 		},
@@ -171,23 +174,26 @@ sap.ui.define([
 		},
 
 		/* ---------- duplicate check ---------- */
+		/* The registry compares the chosen fields with the golden records (server side); an answer for older values is dropped */
 		_dup: function () {
-			var that = this, T = this._T(), res = this.S.testSubmit(this._w, this._pv, this._rec), m = this._rf(), ar = this.lang() === "ar";
-			if (!this._w.settings.matchCheck) { return res; }
-			if (!res.matches.length) { m.setProperty("/dup", { state: "none" }); return res; }
-			var gold = res.matches.filter(function (x) { return !x.request; }), sf = this._scopeField();
-			m.setProperty("/dup", {
-				state: "found", choice: -1, reason: "", reasonState: "None", resolved: false, canChange: gold.length > 0, target: gold.length ? gold[0].id : "",
-				headText: this.text("rf.dup.found", [res.matches.length]),
-				sameText: gold.length ? this.text("rf.dup.same", [gold[0].id]) : this.text("rf.dup.sameNone"),
-				items: res.matches.map(function (x) {
-					var r = !x.request && (T.records[that._t.domain] || []).filter(function (o) { return o.id === x.id; })[0];
-					return { id: x.id, request: !!x.request, name: r ? (ar ? r.name : (r.nameEn || r.name)) : x.name,
-						whyText: that.text("rf.dup.why", [x.why.map(function (k) { return that.L(k); }).join(ar ? "، " : ", ")]),
-						sub: x.request ? that.text("ts.tr.earlierRequest", [x.id, x.date]) : (x.other && sf ? that.text("rf.dup.otherType", [that._valText(that._scopeList(), x.kind)]) : "") };
-				})
-			});
-			return res;
+			var that = this, m = this._rf(), ar = this.lang() === "ar", d = this._t.domain, turn = this._turn = (this._turn || 0) + 1;
+			return Tpls.check(this._t.id, this._values()).then(function (o) {
+				return Promise.all(o.matches.map(function (x) {
+					return Live.formRecord(d, x.masterId).catch(function () { return { id: x.masterId, name: x.masterId }; });
+				})).then(function (recs) {
+					if (that._turn !== turn) { return; }
+					if (o.errors.length) { that._showErrors(o.errors.map(function (e) { return that.L(e.path) + ": " + (ar ? e.messageAr : e.message); })); }
+					if (!o.matches.length) { m.setProperty("/dup", { state: o.duplicatesChecked ? "none" : "off" }); return; }
+					m.setProperty("/dup", {
+						state: "found", choice: -1, reason: "", reasonState: "None", resolved: false, canChange: true, target: recs[0].id,
+						headText: that.text("rf.dup.found", [recs.length]), sameText: that.text("rf.dup.same", [recs[0].id]),
+						items: recs.map(function (r, i) {
+							return { id: r.id, request: false, name: ar ? r.name : (r.nameEn || r.name), sub: "",
+								whyText: that.text("rf.dup.why", [o.matches[i].fields.map(function (k) { return that.L(k); }).join(ar ? "، " : ", ")]) };
+						})
+					});
+				});
+			}).catch(function (e) { m.setProperty("/dup", { state: "off" }); MessageToast.show(e.detail || that.text("p.rf.failed")); });
 		},
 		onDupCheck: function () { this._dup(); },
 		onDupChoice: function (oEvent) {
@@ -226,43 +232,41 @@ sap.ui.define([
 				errs = res.errors.map(function (e) { return that._msg(e); });
 			m.setProperty("/errors", errs);
 			m.setProperty("/errCount", String(errs.length));
-			if (errs.length) {
-				MessageToast.show(this.text("rf.t.errors", [errs.length]));
-				this.onErrors({ getSource: function () { return that.byId("rfPage").getFooter().getContent()[0]; } });
-				return;
-			}
-			// The duplicate check runs on every submit; a flagged match must be resolved first (J3 step 4)
-			if (this._w.settings.matchCheck) {
-				var st = m.getProperty("/dup/state");
-				if (st === "idle") { this._dup(); st = m.getProperty("/dup/state"); }
-				if (st === "found" && !m.getProperty("/dup/resolved")) { MessageToast.show(this.text("rf.t.dupFirst")); return; }
-			}
-			this._create();
+			if (errs.length) { MessageToast.show(this.text("rf.t.errors", [errs.length])); this._showErrors(errs); return; }
+			// The duplicate check runs before every submit; a flagged match must be resolved first (J3 step 4)
+			var ready = !m.getProperty("/dupOn") || m.getProperty("/dup/state") !== "idle" ? Promise.resolve() : this._dup();
+			ready.then(function () {
+				if (m.getProperty("/dup/state") === "found" && !m.getProperty("/dup/resolved")) { MessageToast.show(that.text("rf.t.dupFirst")); return; }
+				that._create();
+			});
+		},
+		/* What the request carries: everything filled in; for a change or a deactivation only what differs from the record */
+		_values: function () {
+			var pv = Tpl.clone(this._pv || {}), rec = this._rec, out = {}, none = function (v) { return v === undefined || v === null || v === ""; };
+			Object.keys(pv).forEach(function (k) {
+				if (!rec || rec[k] === undefined && !none(pv[k]) || rec[k] !== undefined && String(pv[k]) !== String(rec[k]) && !(none(pv[k]) && none(rec[k]))) { out[k] = pv[k]; }
+			});
+			return out;
+		},
+		_showErrors: function (errs) {
+			var that = this, m = this._rf();
+			m.setProperty("/errors", errs);
+			m.setProperty("/errCount", String(errs.length));
+			this.onErrors({ getSource: function () { return that.byId("rfPage").getFooter().getContent()[0]; } });
 		},
 		_create: function () {
-			var that = this, D = this._D(), T = this._T(), t = this._t, wf = this._wf, now = D.now, me = T.me, rec = this._rec, m = this._rf(),
-				type = this.S.type[t.type] || {}, pv = Tpl.clone(this._pv || {}), dup = m.getProperty("/dup");
-			Object.keys(pv).forEach(function (k) { if (Array.isArray(pv[k])) { pv[k] = pv[k].filter(function (r) { return !r || typeof r !== "object" || !r._block; }).map(function (r) { if (r && typeof r === "object") { delete r._existing; } return r; }); } });
-			if (this.S.scoped(this._w) && this._w.accountType) { pv[this._scopeField()] = this._w.accountType; }
-			// The request goes to the change request API (created and submitted); the API validates every value
-			var vals = pv;
-			if (type.target && rec) {
-				vals = {};
-				Object.keys(pv).forEach(function (k) { if (JSON.stringify(pv[k]) !== JSON.stringify(rec[k] === undefined ? null : rec[k]) && !(pv[k] === "" && (rec[k] === undefined || rec[k] === null || rec[k] === ""))) { vals[k] = pv[k]; } });
-			}
+			var that = this, t = this._t, wf = this._wf, rec = this._rec, m = this._rf();
 			m.setProperty("/busy", true);
-			Live.createRequest(t, vals, rec ? rec.id : null).then(function (cr) {
+			Live.createRequest(t, this._values(), rec ? rec.id : null, m.getProperty("/dup/resolved") ? m.getProperty("/dup/reason").trim() : "").then(function (cr) {
 				m.setProperty("/busy", false);
 				that.onDraftDiscard();
 				that._done(cr.crNumber, t, wf);
 			}).catch(function (e) {
 				m.setProperty("/busy", false);
-				var errs = [e.detail || that.text("p.rf.failed")].concat((e.errors || []).map(function (x) { return x.path + ": " + (that.lang() === "ar" && x.messageAr ? x.messageAr : x.message); }));
-				m.setProperty("/errors", errs);
-				m.setProperty("/errCount", String(errs.length));
-				that.onErrors({ getSource: function () { return that.byId("rfPage").getFooter().getContent()[0]; } });
+				// someone added the same record since the form's check: show it and let the requester decide
+				if (e.code === "possible_duplicate") { that._dup(); }
+				that._showErrors([e.detail || that.text("p.rf.failed")].concat((e.errors || []).map(function (x) { return that.L(x.path) + ": " + (that.lang() === "ar" && x.messageAr ? x.messageAr : x.message); })));
 			});
-			void D; void now; void me; void dup;
 		},
 		_done: function (crId, t, wf) {
 			var that = this, D = this._D(), r = { id: crId, step: 0, stepStarted: D.now, status: "inApproval" }, now = D.now;
@@ -271,7 +275,7 @@ sap.ui.define([
 				content: [new VBox(bare({ items: [
 					new Text({ text: r.id, textDirection: "LTR" }).addStyleClass("repoioRfDoneId"),
 					new Text({ text: this.text("rf.done.text", [this.lang() === "ar" ? wf.ar : wf.en, wf.version]) }),
-					new Text({ text: Req.isHuman(s) ? this.text("rf.done.next", [this.lang() === "ar" ? s.ar : s.en, this.personLabel(s.owner), due]) : this.text("rf.done.auto") }).addStyleClass("sapUiTinyMarginTop"),
+					new Text({ text: Req.isHuman(s) ? this.text(due ? "rf.done.next" : "rf.done.nextOpen", [this.lang() === "ar" ? s.ar : s.en, this.personLabel(s.owner), due]) : this.text("rf.done.auto") }).addStyleClass("sapUiTinyMarginTop"),
 					new Text({ text: this.text("rf.done.audit", [t.id, t.version, wf.id, wf.version]) }).addStyleClass("repoioUmMuted sapUiTinyMarginTop")
 				] }))],
 				beginButton: new Button({ text: this.text("rf.done.open"), type: "Emphasized", press: function () { dlg.close(); that.router().navTo("request", { id: crId }); } }),

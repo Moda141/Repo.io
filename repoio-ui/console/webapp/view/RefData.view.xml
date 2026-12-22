@@ -92,7 +92,6 @@
 						<IconTabFilter key="all" text="{rd>/tabs/all}"/>
 						<IconTabFilter key="hier" text="{rd>/tabs/hier}"/>
 						<IconTabFilter key="waiting" text="{rd>/tabs/waiting}"/>
-						<IconTabFilter key="unused" text="{rd>/tabs/unused}"/>
 					</items>
 				</IconTabHeader>
 				<Text text="{rd>/tabHint}" class="repoioUmMuted repoioDqTabHint"/>
@@ -150,9 +149,6 @@
 								<Text text="{= ${rd>seedText} || '–' }" class="repoioMono" textDirection="LTR" wrapping="false"/>
 								<Text text="{rd>seedSub}" class="repoioUmMuted repoioDqTh" visible="{= !!${rd>seedSub} }"/>
 							</VBox></t:template>
-						</t:Column>
-						<t:Column hAlign="End" minWidth="120"><Label text="{i18n>rd.c.used}" wrapping="false"/>
-							<t:template><Text text="{rd>usedText}"/></t:template>
 						</t:Column>
 						<t:Column minWidth="120"><Label text="{i18n>tl.c.owner}" wrapping="false"/>
 							<t:template><rc:PersonLink name="{rd>ownerKey}" showName="true"/></t:template>

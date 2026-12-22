@@ -25,7 +25,9 @@
 		"dataSync",
 		"dataSyncFlow",
 		"table",
-		"system"
+		"system",
+		"refdata",
+		"refList", "templates", "template"
 	],
 	"pending": {
 		"connections": {
@@ -93,24 +95,6 @@
 		"feeds": {
 			"nav": "feeds",
 			"milestone": "M4"
-		},
-		"templates": {
-			"nav": "templateAuthoring",
-			"milestone": "M1",
-			"text": "p.pending.templates"
-		},
-		"template": {
-			"nav": "templateAuthoring",
-			"milestone": "M1",
-			"text": "p.pending.templates"
-		},
-		"refdata": {
-			"nav": "referenceData",
-			"milestone": "M1"
-		},
-		"refList": {
-			"nav": "referenceData",
-			"milestone": "M1"
 		}
 	},
 	"_later": "Handlers whose backend is not built yet, per route (util/later.js): left out on a live page, disabled with the milestone on a pending one.",
@@ -191,39 +175,6 @@
 			"onMarkRead",
 			"onManageAnns"
 		],
-		"templates": [
-			"onNew",
-			"onNewVersions",
-			"onArchive",
-			"onDelete"
-		],
-		"template": [
-			"onSave",
-			"onSubmit",
-			"onReject",
-			"onApprove",
-			"onPublish",
-			"onNewVersion",
-			"onDiscard",
-			"onArchive",
-			"onTestSubmit"
-		],
-		"refdata": [
-			"onNewList",
-			"onSyncSel",
-			"onUploadSel",
-			"onDownloadSel",
-			"onDelete"
-		],
-		"refList": [
-			"onSync",
-			"onAddSource",
-			"onUpload",
-			"onDownload",
-			"onApprove",
-			"onReject",
-			"onRetire"
-		],
 		"workflows": [
 			"onNewBlank",
 			"onNewCopy",
@@ -282,6 +233,9 @@
 		],
 		"roles": [
 			"onCreateRole"
+		],
+		"refdata": [
+			"onSyncSel"
 		]
 	}
 }

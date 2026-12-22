@@ -1,8 +1,6 @@
-/* Template studio logic (ADR-0015) — a stand-in, in the prototype, for the template registry's server-side rules:
-   the layout checks run on every change and before publishing, and the test submit runs request validation and the
-   duplicate check without creating a request. The product runs both on the server (repoio-service); the console only
-   shows the results. Nothing here defines a business rule of its own: required fields, lists, cascades and formats
-   come from the entity schema and reference data in model/templates.json. */
+/* Reads a template's layout (ADR-0015): fields, widgets, conditions and cascades, the author's hints and the form's own
+   validation as it is filled in. The template registry on the server checks the same again and looks for duplicates;
+   nothing here defines a business rule: required fields and types come from the published model, lists from reference data. */
 sap.ui.define([], function () {
 	"use strict";
 
@@ -19,11 +17,6 @@ sap.ui.define([], function () {
 		if (d.indexOf("0020") === 0) { d = "0" + d.slice(4); } else if (d.indexOf("20") === 0 && d.length === 12) { d = "0" + d.slice(2); }
 		return d;
 	};
-	var normText = function (s) {
-		return String(s || "").toLowerCase().replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
-			.replace(/\b(the|al|co|company)\b/g, " ").replace(/(^|\s)ال/g, "$1").replace(/[^\w؀-ۿ]+/g, " ").trim();
-	};
-
 	var FORMATS = {
 		phone: function (v) { var d = normPhone(v); return /^01[0125]\d{8}$/.test(d) || /^0[2-9]\d{7,8}$/.test(d); },
 		email: function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim()); },
@@ -63,13 +56,22 @@ sap.ui.define([], function () {
 		available: function (path, sys) { return !!this.src(path, sys); },
 		def: function (path, arrayPath) {
 			if (!arrayPath && path && path.indexOf("c:") === 0) { return (this._custom || {})[path]; }
-			return this._defs[arrayPath ? arrayPath + "/" + path : path];
+			var d = this._defs[arrayPath ? arrayPath + "/" + path : path], l = !arrayPath && (this._lists || {})[path];
+			// an attribute the author bound to a reference list is offered as that list
+			return d && l ? Object.assign({}, d, { type: "ref", list: l.list, parent: l.parent }) : d;
 		},
 		/* Custom fields of the template (ADR-0015 §1c): addressed as "c:<key>", kept with the request, no source column */
-		setCustom: function (list) {
+		setCustom: function (list, sections) {
 			var m = {}, self = this;
+			this._lists = {};
+			(sections || []).forEach(function (s) { (s.fields || []).forEach(function (f) { if (f.list) { self._lists[f.path] = { list: f.list }; } }); });
+			// a list under a parent list follows the field that holds the parent (ADR-0017 §2)
+			Object.keys(this._lists).forEach(function (p) {
+				var up = (self.T.refLists[self._lists[p].list] || {}).parent;
+				if (up) { self._lists[p].parent = Object.keys(self._lists).filter(function (q) { return self._lists[q].list === up; })[0]; }
+			});
 			(list || []).forEach(function (c) {
-				var sys = { c4c: "custom", erp: "custom", sf: "custom" }, lst = c.list;
+				var sys = { c4c: "custom", erp: "custom", org: "custom", sf: "custom" }, lst = c.list;
 				// An enum the author typed on the template (ADR-0015 §1d): served like a list, in every system, never written back
 				if (c.enum && c.enum.length) {
 					lst = "enum:" + c.key;
@@ -129,7 +131,7 @@ sap.ui.define([], function () {
 			var self = this, out = [], onForm = this.onForm(tpl), type = this.type[tpl.type] || {},
 				add = function (level, key, args, x) { out.push({ level: level, key: key, args: args || [], si: x ? x.si : -1, fi: x ? x.fi : -1 }); };
 			if (!tpl.en || !tpl.ar) { add("error", "ts.chk.name"); }
-			this.setCustom(tpl.customFields);
+			this.setCustom(tpl.customFields, tpl.sections);
 			// The author fixes the source system, and for C4C the account type on its field (ADR-0015 §1a, §1b)
 			var scoped = this.scoped(tpl), sf = this.scopeField(tpl.target),
 				// A custom template with no source column records a request only: it creates no master record (ADR-0015 §1c)
@@ -152,8 +154,8 @@ sap.ui.define([], function () {
 			}
 			if (tpl.settings.matchCheck && !(tpl.settings.matchFields || []).length) { add("error", "ts.chk.matchFields"); }
 			// The duplicate check is required on create and custom templates, on fields the author chose (ADR-0015 §1c)
-			if ((type.key === "create" || tpl.origin === "custom") && !tpl.settings.matchCheck) { add("error", "ts.chk.matchRequired"); }
-			(tpl.settings.matchFields || []).forEach(function (p) { if (self.isCustom(p) && !onForm[p]) { add("error", "ts.chk.matchFieldOff", [p]); } });
+			if (type.key === "create" && !tpl.settings.matchCheck) { add("error", "ts.chk.matchRequired"); }
+			(tpl.settings.matchFields || []).forEach(function (p) { if (!onForm[p]) { add("error", "ts.chk.matchFieldOff", [p]); } });
 			(tpl.customFields || []).forEach(function (c) {
 				if ((c.type === "ref" || c.type === "refMulti") && !(c.enum && c.enum.length >= 2) && !self.T.refLists[c.list]) { add("error", "ts.chk.customNoList", ["c:" + c.key], onForm["c:" + c.key]); }
 			});
@@ -199,8 +201,7 @@ sap.ui.define([], function () {
 			return cfg.columns && cfg.columns.length ? cfg.columns : (d.columns || []).map(function (c) { return { path: c.path }; });
 		},
 
-		/* Test submit: the request validation and the duplicate check, without creating a request.
-		   values: { path: value }, arrays as [{ col: value, _existing, _block }]. Returns { errors: [{ key, args }], matches }. */
+		/* The values of a form against its layout: { errors: [{ key, args }] } */
 		testSubmit: function (tpl, values, record) {
 			values = Object.assign({}, values);
 			if (this.scoped(tpl) && tpl.accountType) { values[this.scopeField(tpl.target)] = tpl.accountType; }
@@ -239,36 +240,7 @@ sap.ui.define([], function () {
 				var got = (values.attachments || []).map(function (a) { return a.kind; });
 				tpl.settings.attachments.forEach(function (k) { if (got.indexOf(k) < 0) { err("ts.v.attach", [k]); } });
 			}
-			// The duplicate check (ADR-0015 §1a): a similar name only within the template's account type; the same phone,
-			// tax number or national ID anywhere in the domain, whatever the account type.
-			var matches = [];
-			if (tpl.settings.matchCheck) {
-				var mf = tpl.settings.matchFields || [], ids = this.T.identifiers || [], scope = this.scopeField(tpl.target), kind = scope && values[scope],
-					val = function (k, v) { return /phone|mobile/i.test(k) ? normPhone(v) : digits(v); },
-					mine = ids.filter(function (k) { return mf.indexOf(k) >= 0 && values[k]; }).map(function (k) { return { k: k, v: val(k, values[k]) }; });
-				(this.T.records[this.domain] || []).forEach(function (r) {
-					if (record && r.id === record.id) { return; }
-					var why = [];
-					if (mf.indexOf("name") >= 0 && values.name && (!kind || r[scope] === kind) && normText(r.name) === normText(values.name)) { why.push("name"); }
-					mine.forEach(function (m) {
-						ids.forEach(function (k) {
-							// A phone matches the other record's mobile or landline
-							if (r[k] && (k === m.k || (/phone|mobile/i.test(k) && /phone|mobile/i.test(m.k))) && val(k, r[k]) === m.v && why.indexOf(m.k) < 0) { why.push(m.k); }
-						});
-					});
-					if (why.length) { matches.push({ id: r.id, name: r.name, why: why, kind: r[scope], other: !!(kind && r[scope] !== kind) }); }
-				});
-			}
-			// Custom fields marked for the duplicate check: compared with the values captured on earlier requests in the domain
-			if (tpl.settings.matchCheck) {
-				var cm = (tpl.settings.matchFields || []).filter(function (p) { return self.isCustom(p) && values[p]; }),
-					same = function (a, b) { return normText(a) === normText(b) && normText(a) !== ""; };
-				(this.T.requestValues && this.T.requestValues[this.domain] || []).forEach(function (rq) {
-					var why = cm.filter(function (p) { var k = p.slice(2); return rq.values[k] !== undefined && same(rq.values[k], values[p]); });
-					if (why.length) { matches.push({ id: rq.request, name: rq.values.name || rq.template, why: why, request: true, date: rq.date }); }
-				});
-			}
-			return { errors: errors, matches: matches };
+			return { errors: errors };
 		}
 	};
 
