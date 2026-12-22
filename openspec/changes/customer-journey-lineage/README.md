@@ -61,10 +61,10 @@ records: `golden.<domain>`, its master ID, the badge "Deactivated · merged into
 `merged_into` leading into the match step. Pressing its card menu opens that golden record. No extra read: the record
 API already returns the change log.
 
-## The lineage in stages (2026-12-22, the owner's reference)
+## The lineage's cards (2026-12-22, the owner's reference)
 
-The lineage is drawn in stages, each with its title over it (source systems, standardised, golden record) and a dashed
-line before the next, where the step between them stands. A card is its name, a dot for what needs attention (a quality
-issue, a deactivated record) and its number of columns; it opens to its columns with their values. Lines go from column
-to column, or to the card's head when it is closed; the traced column's path stands out. The journey's dots flow along
-the same lines. What it reads and what it means are unchanged.
+One outlined card per table, left to right: the source with its logo (`util/sourceLogo.js`, the marks Connections already
+uses; what Repo.io keeps carries the Repo.io mark), a red count when data quality checks failed, the table, the record's
+key, and its columns with their kind and value. A small mark over each gap names the step between (standardise, match).
+Lines go from column to column, or to the card's head when it is closed; the traced column's path stands out, and the
+journey's dots flow along the same lines. What it reads and what it means are unchanged.

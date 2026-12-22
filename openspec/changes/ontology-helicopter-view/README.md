@@ -113,6 +113,21 @@ Quality thresholds stay 90 / 80: the counts are made with them.
 - `control/RecordNetwork.js` (canvas), `controller/OntologyNet.js` and `controller/OntologyHome.js` (the frame, the
   search), mixed into `Ontology.controller.js`.
 
+## 9. Every record, in groups (owner, 2026-12-22)
+
+The network keeps its look and shows every golden record, not only those with problems:
+
+- **From the domain down:** domain, its repository, the groups, the golden records. Group by one attribute, then by a
+  second one (sensitive attributes cannot group); each group carries its full count and average quality. The 36 largest
+  groups are drawn and the rest stay one node, listed when picked.
+- **Records a page at a time:** the 300 newest when the page opens; a group picked reads its first 200, then the next 200
+  when asked, so every record can be reached. At most 1,200 are drawn: the group read longest ago gives its place.
+- **Problems are a choice:** possible duplicates, data problems and shared values (section 8) are off when the page
+  opens; each is read and drawn over the records when turned on.
+- **Rule 17:** opening reads the domain summary and one list page. A grouping the user picks is counted live, as before;
+  one kept from another visit is offered, and counted when the user applies it.
+- `controller/OntologyGroups.js` holds the groups and their records; `OntologyNet.js` what needs a steward.
+
 ## Not in this change
 
 - Positions on a real map (the clusters are a schematic of the governorates, not geography).
