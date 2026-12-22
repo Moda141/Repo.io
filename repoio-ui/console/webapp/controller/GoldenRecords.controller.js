@@ -63,6 +63,10 @@ sap.ui.define([
 				if (this._g && d && (d.name === "golden" || d.name === "data") && this.getView().getDomRef()) { this._lists(); this._apply(); }
 			}, this);
 			this.router().getRoute("goldenEntity").attachPatternMatched(this._onMatched, this);
+			// left for another page, the record's column closes there and then: it does not close, moving the table, at the next opening
+			this.router().attachRouteMatched(function (e) {
+				if (["goldenRecords", "goldenEntity", "goldenRecord", "goldenLineage"].indexOf(e.getParameter("name")) < 0) { this.viewModel().setProperty("/gr/layout", "OneColumn"); }
+			}, this);
 			// saved views and the reset on return (openspec/changes/saved-list-views): the tab and the applied filters; the
 			// repository, the columns and the filter fields shown are layout and stay. A record opened from the list keeps it.
 			var that = this, vm = this.viewModel(), PRE = Object.keys(BASE_VARIANTS).filter(function (k) { return k !== "standard"; });
