@@ -1521,6 +1521,8 @@ paths:
         - {name: rule, in: query, description: First failed check; repeat for several., schema: {type: array, items: {type: string}}, explode: true}
         - {name: source, in: query, description: Source system; repeat for several., schema: {type: array, items: {type: string}}, explode: true}
         - {name: q, in: query, description: Part of the name or the source key., schema: {type: string}}
+        - {name: by, in: query, description: 'Group by an attribute that is not sensitive (at most two): each item answers its group, and byGroup the counts.', schema: {type: array, maxItems: 2, items: {type: string}}, explode: true}
+        - {name: eq, in: query, description: 'attribute=value, repeated: only the records of that group (an empty value: the records without one).', schema: {type: array, items: {type: string}}, explode: true}
       responses:
         '200':
           description: A page of held records. total and oldest apply every filter; byRule and bySource apply the other filters.
@@ -1548,6 +1550,10 @@ paths:
                   oldest: {type: [string, "null"], description: Received time of the oldest record with the status.}
                   byRule: {type: object, additionalProperties: {type: integer}, description: Records per first failed check.}
                   bySource: {type: object, additionalProperties: {type: integer}, description: Records per source system.}
+                  byGroup:
+                    type: array
+                    description: With by, the held records per group (the largest 2,000 groups), every filter applied.
+                    items: {type: object, properties: {keys: {type: array, items: {type: string}}, records: {type: integer}}}
         '403': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
   /api/v1/stewardship/{domain}/quarantine/{sourceKey}:
