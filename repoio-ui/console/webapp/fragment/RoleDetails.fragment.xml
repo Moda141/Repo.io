@@ -1,3 +1,4 @@
+<!-- Roles are fixed until custom roles land (M5): a user's roles are changed in User management, which saves them. -->
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form" xmlns:rc="repoio.console.control">
 	<!-- Business role: General · Domain grants · Assigned users · Assigned org units (SAP IBP Maintain Business Roles) -->
 	<Dialog id="raDlg" contentWidth="50rem" contentHeight="32rem" showHeader="false" class="repoioUmDlg repoioUmUserDlg">
@@ -16,8 +17,8 @@
 						<ObjectStatus text="{view>/ra/d/assignText}" icon="{view>/ra/d/assignIcon}" state="{view>/ra/d/assignState}" inverted="true"/>
 						<HBox renderType="Bare" class="repoioRaHeadBtns">
 							<Button icon="sap-icon://show" type="Transparent" tooltip="{i18n>ra.pv.btn}" press=".onPreviewRole"/>
-							<Button text="{i18n>ra.copy}" icon="sap-icon://copy" type="Transparent" press=".onCopyRole"/>
-							<Button text="{i18n>common.delete}" icon="sap-icon://delete" type="Transparent" press=".onDeleteRole" visible="{= !${view>/ra/d/delivered} }" enabled="{= ${view>/ra/d/users}.length === 0 }" tooltip="{view>/ra/d/deleteTip}"/>
+							<Button text="{i18n>ra.copy}" icon="sap-icon://copy" type="Transparent" press=".onCopyRole" visible="false"/>
+							<Button text="{i18n>common.delete}" icon="sap-icon://delete" type="Transparent" press=".onDeleteRole" visible="false" enabled="{= ${view>/ra/d/users}.length === 0 }" tooltip="{view>/ra/d/deleteTip}"/>
 						</HBox>
 					</VBox>
 				</HBox>
@@ -62,7 +63,7 @@
 								<OverflowToolbar>
 									<Text text="{i18n>ra.users.hint}" class="repoioUmMuted"/>
 									<ToolbarSpacer/>
-									<Button text="{i18n>ra.addUsers}" icon="sap-icon://add" type="Transparent" press=".onAddUsers"/>
+									<Button text="{i18n>ra.addUsers}" icon="sap-icon://add" type="Transparent" press=".onAddUsers" visible="false"/>
 								</OverflowToolbar>
 							</headerToolbar>
 							<columns>
@@ -82,7 +83,7 @@
 										<ObjectStatus text="{view>statusText}" state="{view>statusState}" visible="{view>blocked}" class="sapUiTinyMarginBegin"/>
 									</HBox>
 									<ObjectStatus text="{view>viaText}" state="{view>viaState}" icon="{view>viaIcon}"/>
-									<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>um.ud.removeRole}" press=".onRemoveUser" visible="{= ${view>type} === 'direct' }"/>
+									<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>um.ud.removeRole}" press=".onRemoveUser" visible="false"/>
 								</ColumnListItem>
 							</items>
 						</Table>
@@ -95,7 +96,7 @@
 								<OverflowToolbar>
 									<Text text="{i18n>ra.units.hint}" class="repoioUmMuted"/>
 									<ToolbarSpacer/>
-									<Button text="{i18n>ra.addUnits}" icon="sap-icon://add" type="Transparent" press=".onAddUnits"/>
+									<Button text="{i18n>ra.addUnits}" icon="sap-icon://add" type="Transparent" press=".onAddUnits" visible="false"/>
 								</OverflowToolbar>
 							</headerToolbar>
 							<columns>
@@ -112,7 +113,7 @@
 									</HBox>
 									<Text text="{view>typeText}"/>
 									<Text text="{view>people}"/>
-									<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>ra.removeUnit}" press=".onRemoveUnit"/>
+									<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>ra.removeUnit}" press=".onRemoveUnit" visible="false"/>
 								</ColumnListItem>
 							</items>
 						</Table>

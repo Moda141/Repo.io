@@ -155,9 +155,22 @@ sap.ui.define([
 					return repoIds.indexOf(x.repo) > -1 && (!srcFilter.length || srcFilter.indexOf(x.sourceKey) > -1); }),
 				held = items.filter(function (x) { return x.status === "held"; }).length, acc = {};
 			items.forEach(function (x) { var k = by === "source" ? x.sourceKey : x.rule; acc[k] = (acc[k] || 0) + 1; });
+			// the whole queue as the API counts it (the list holds its first page only), unless a source is picked
+			var all = Object.keys(this._st.quarantineTotals || {}).map(function (d) { return that._st.quarantineTotals[d]; })
+					.filter(function (t) { return repoIds.indexOf(t.repo) > -1; }),
+				total = items.length, decided = items.length - held;
+			if (all.length && !srcFilter.length) {
+				acc = {}; total = 0;
+				all.forEach(function (t) {
+					var c = (by === "source" ? t.bySource : t.byRule) || {};
+					total += t.total;
+					Object.keys(c).forEach(function (k) { acc[k] = (acc[k] || 0) + c[k]; });
+				});
+				held = Math.max(0, total - decided);
+			}
 			var rows = Object.keys(acc).map(function (k) { return { name: by === "source" ? that._srcName(k) : that.label("go.dq.", k), v: acc[k] }; });
-			m.setProperty("/do/c/qa", Object.assign(m.getProperty("/do/c/qa"), { num: String(items.length),
-				state: held ? "Critical" : "Good", details: T("do.c.qaDetails", [held, items.length - held]), sub: T("do.sortDesc"),
+			m.setProperty("/do/c/qa", Object.assign(m.getProperty("/do/c/qa"), { num: this.fmt.num(total),
+				state: held ? "Critical" : "Good", details: T("do.c.qaDetails", [this.fmt.num(held), decided]), sub: T("do.sortDesc"),
 				chartTitle: by === "source" ? T("do.chart.qaSource") : T("do.chart.qaRule"), option: this._bar(rows, null) }));
 		},
 

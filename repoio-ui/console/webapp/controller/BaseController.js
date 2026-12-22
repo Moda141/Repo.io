@@ -37,6 +37,20 @@ sap.ui.define([
 		/* An item opened from a list: beside the list on a wide screen; on a laptop (under 1600 px) on the whole page, so neither
 		   the list nor the item is squeezed into a narrow column. Close returns to the list. */
 		openLayout: function () { return window.innerWidth < 1600 ? "MidColumnFullScreen" : "TwoColumnsMidExpanded"; },
+		/* An open item follows the window when it crosses that width: alone on a narrow one, beside its list on a wide one.
+		   Between two crossings the user's own choice (the full-screen button) stays. */
+		followWidth: function (sPath) {
+			var vm = this.viewModel(), that = this, was = this.openLayout(), timer = null;
+			window.addEventListener("resize", function () {
+				clearTimeout(timer);
+				timer = setTimeout(function () {
+					var now = that.openLayout();
+					if (now === was) { return; }
+					was = now;
+					if (vm.getProperty(sPath) && vm.getProperty(sPath) !== "OneColumn") { vm.setProperty(sPath, now); }
+				}, 150);
+			});
+		},
 		/** The row behind an event: a grid row press (rowContext) or a control inside the row (its binding context). */
 		rowContext: function (oEvent, sModel) {
 			return (oEvent.getParameter && oEvent.getParameter("rowContext")) || oEvent.getSource().getBindingContext(sModel);

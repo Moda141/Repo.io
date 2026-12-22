@@ -24,7 +24,8 @@
 		"models",
 		"dataSync",
 		"dataSyncFlow",
-		"table"
+		"table",
+		"system"
 	],
 	"pending": {
 		"connections": {
@@ -69,10 +70,6 @@
 			"milestone": "M5",
 			"text": "p.pending.apiCatalog"
 		},
-		"system": {
-			"nav": "systemConfiguration",
-			"milestone": "M5"
-		},
 		"announcements": {
 			"nav": "announcements",
 			"milestone": "M4"
@@ -115,5 +112,176 @@
 			"nav": "referenceData",
 			"milestone": "M1"
 		}
+	},
+	"_later": "Handlers whose backend is not built yet, per route (util/later.js): left out on a live page, disabled with the milestone on a pending one.",
+	"later": {
+		"matches": [
+			"onAssignMe",
+			"onAutoAssign",
+			"onDefer"
+		],
+		"quarantine": [
+			"onReprocessRule",
+			"onReprocessSelected",
+			"onCorrect",
+			"onReprocess",
+			"onSendBack",
+			"onApprove"
+		],
+		"request": [
+			"onSendBack",
+			"onDelegate",
+			"onResubmit",
+			"onConflict",
+			"onFailed",
+			"onComment"
+		],
+		"openRequests": [
+			"onBulkDelegate"
+		],
+		"table": [
+			"onRunDq",
+			"onRequest"
+		],
+		"repository": [
+			"onAccessAdd"
+		],
+		"users": [
+			"onSyncNow",
+			"onSyncSettings",
+			"onUnitAddRole",
+			"onBulkAssign",
+			"onUploadAsg",
+			"onStartReview",
+			"onMaintainUser"
+		],
+		"domains": [
+			"onCreateDomain"
+		],
+		"announcements": [
+			"onCreate"
+		],
+		"dqTests": [
+			"onNewBuilder",
+			"onNewPython",
+			"onRun",
+			"onToggle",
+			"onDelete"
+		],
+		"dqEdit": [
+			"onAddCheck",
+			"onTry",
+			"onPyRun",
+			"onPrimary",
+			"onDraft"
+		],
+		"dqTest": [
+			"onRun",
+			"onToggle",
+			"onEdit",
+			"onCopy"
+		],
+		"dqAlerts": [
+			"onNewRule",
+			"onAck",
+			"onResolve"
+		],
+		"feeds": [
+			"onPost",
+			"onMarkRead",
+			"onManageAnns"
+		],
+		"templates": [
+			"onNew",
+			"onNewVersions",
+			"onArchive",
+			"onDelete"
+		],
+		"template": [
+			"onSave",
+			"onSubmit",
+			"onReject",
+			"onApprove",
+			"onPublish",
+			"onNewVersion",
+			"onDiscard",
+			"onArchive",
+			"onTestSubmit"
+		],
+		"refdata": [
+			"onNewList",
+			"onSyncSel",
+			"onUploadSel",
+			"onDownloadSel",
+			"onDelete"
+		],
+		"refList": [
+			"onSync",
+			"onAddSource",
+			"onUpload",
+			"onDownload",
+			"onApprove",
+			"onReject",
+			"onRetire"
+		],
+		"workflows": [
+			"onNewBlank",
+			"onNewCopy",
+			"onEdit",
+			"onDelete",
+			"onRetire",
+			"onExport"
+		],
+		"workflow": [
+			"onSave",
+			"onTestRun",
+			"onPublish",
+			"onApprovePublish",
+			"onRejectPublish",
+			"onExport",
+			"onNewVersion",
+			"onTemplateUpgrade"
+		],
+		"reports": [
+			"onNewStory",
+			"onNewAlp",
+			"onNewCopy",
+			"onEdit",
+			"onDelete",
+			"onRetire",
+			"onExport",
+			"onBroadcast"
+		],
+		"report": [
+			"onShare",
+			"onExport",
+			"onBroadcast"
+		],
+		"studio": [
+			"onSave",
+			"onInsertChart",
+			"onStoryFilter",
+			"onLinked",
+			"onChartType",
+			"onBroadcast"
+		],
+		"broadcasts": [
+			"onNew",
+			"onEdit",
+			"onStart",
+			"onPause",
+			"onResume",
+			"onDelete"
+		],
+		"apiManagement": [
+			"onNewToken",
+			"onNewApp",
+			"onNewWebhook",
+			"onMcpSave",
+			"onMcpReset"
+		],
+		"roles": [
+			"onCreateRole"
+		]
 	}
 }

@@ -8,8 +8,9 @@ sap.ui.define([
 	"sap/m/Popover",
 	"sap/m/List",
 	"sap/m/StandardListItem",
-	"repoio/console/util/views"
-], function (BaseController, R, Fld, MessageToast, Menu, MenuItem, Popover, List, StandardListItem, Views) {
+	"repoio/console/util/views",
+	"repoio/console/util/refresh"
+], function (BaseController, R, Fld, MessageToast, Menu, MenuItem, Popover, List, StandardListItem, Views, Refresh) {
 	"use strict";
 
 	var STATUSES = ["succeeded", "succeededWithFailures", "failed", "timedOut", "running", "queued", "skipped", "canceled"],
@@ -401,7 +402,7 @@ sap.ui.define([
 			this._tree();
 			this._apply();
 		},
-		onRefresh: function () { this._apply(); MessageToast.show(this.text("jr.t.refreshed")); },
+		onRefresh: function () { Refresh(this, ["runs"], function () { this._apply(); }, "jr.t.refreshed"); },
 		/* The runs the filters show, saved as a CSV file (UTF-8 with BOM, so Excel reads Arabic) */
 		onExport: function () {
 			var that = this, rows = this._rows || [], q = function (v) { v = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(v) ? "\"" + v.replace(/"/g, "\"\"") + "\"" : v; },

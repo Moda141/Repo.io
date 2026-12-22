@@ -2574,3 +2574,15 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioLinLinked .repoioLinPill { background: #e3f5f3; color: #0f6e66; }
 .repoioLinEdgeLink { stroke: #1f9d92; stroke-width: 1.5; stroke-dasharray: 6 4; }
 .repoioLinLinkTxt { font: 500 0.6875rem "72", Arial, sans-serif; fill: #0f6e66; stroke: #fff; stroke-width: 4px; paint-order: stroke; }
+
+/* Small laptops (1024 to 1279 px): what overlapped in the size review of 2026-12-22 */
+@media (max-width: 1279px) {
+	/* the search leaves the icons beside it free */
+	.sapTntToolHeader .repoioNavSearch.sapMSF { width: 20rem !important; }
+	/* the list's toolbar starts under the header's collapse and pin buttons */
+	.repoioGrTable.sapUiTable { margin-top: 0.875rem; }
+	/* the sign-in source is an icon with its text in the tooltip */
+	.repoioUmSync .sapMObjStatusText { display: none; }
+}
+/* An interface's status and milestone stay on one line */
+.repoioApiStatus .sapMObjStatusText { white-space: nowrap; }

@@ -67,7 +67,7 @@
 								<Column width="6.5rem"><Text text="{i18n>api.col.type}"/></Column>
 								<Column minScreenWidth="Tablet" demandPopin="true" width="9rem"><Text text="{i18n>api.col.domain}"/></Column>
 								<Column width="5rem"><Text text="{i18n>api.col.version}"/></Column>
-								<Column width="12.5rem"><Text text="{i18n>api.col.status}"/></Column>
+								<Column width="15rem"><Text text="{i18n>api.col.status}"/></Column>
 								<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>api.col.base}"/></Column>
 								<Column hAlign="End" width="3.5rem"><Text text="{i18n>api.col.actions}" class="sapUiInvisibleText"/></Column>
 							</columns>
@@ -80,7 +80,7 @@
 									<Text text="{view>kindText}"/>
 									<Text text="{view>domainText}"/>
 									<Text text="{view>version}" textDirection="LTR"/>
-									<ObjectStatus text="{view>statusText}" state="{view>statusState}" inverted="true" class="repoioBtpBadge"/>
+									<ObjectStatus text="{view>statusText}" state="{view>statusState}" inverted="true" class="repoioBtpBadge repoioApiStatus"/>
 									<Text text="{view>base}" class="repoioMono" textDirection="LTR" wrapping="false" tooltip="{view>base}"/>
 									<Button icon="sap-icon://overflow" type="Transparent" tooltip="{i18n>api.col.actions}" press=".onRowMenu" app:menu="api"
 										xmlns:app="http://schemas.sap.com/sapui5/extension/sap.ui.core.CustomData/1"/>

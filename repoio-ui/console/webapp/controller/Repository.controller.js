@@ -233,7 +233,6 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 			var r = e.getSource().getBindingContext("view").getProperty("rating");
 			if (r) { Rating.open(this, r, e.getSource()); }
 		},
-		onRequestRecord: function (e) { MessageToast.show(this.text("go.t.request", [e.getSource().getBindingContext("view").getProperty("id")])); },
 		onGolden: function (e) {
 			var o = e.getSource().getBindingContext("view").getObject();
 			if (o.open) { this.router().navTo("goldenRecord", { repo: this._id, id: o.id }); }

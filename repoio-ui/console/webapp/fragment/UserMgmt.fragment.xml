@@ -217,10 +217,6 @@
 							<core:Title text="{i18n>um.ud.user}"/>
 							<Label text="{i18n>um.col.upn}"/><Text text="{view>/um/ud/upn}" textDirection="LTR"/>
 							<Label text="{i18n>um.col.status}"/><Text text="{view>/um/ud/statusNote}"/>
-							<Label text="{i18n>um.f.validFrom}"/>
-							<DatePicker value="{view>/um/ud/validFrom}" valueFormat="yyyy-MM-dd" displayFormat="yyyy-MM-dd" change=".onValidity" width="12rem"/>
-							<Label text="{i18n>um.f.validTo}"/>
-							<DatePicker value="{view>/um/ud/validTo}" valueFormat="yyyy-MM-dd" displayFormat="yyyy-MM-dd" change=".onValidity" placeholder="{i18n>um.f.noEnd}" width="12rem"/>
 							<Label text="{i18n>um.col.lastSignIn}"/><Text text="{view>/um/ud/lastText}"/>
 						</f:SimpleForm>
 					</IconTabFilter>

@@ -150,7 +150,6 @@
 							<MenuButton text="{i18n>common.create}" type="Transparent">
 								<menu><Menu>
 									<MenuItem text="{i18n>gr.a.create}" icon="sap-icon://add-document" press=".onCreate"/>
-									<MenuItem text="{i18n>gr.a.copy}" icon="sap-icon://copy" enabled="{= !!${view>/gr/sel} }" press=".onCopy"/>
 								</Menu></menu>
 							</MenuButton>
 							<Button text="{i18n>go.request}" type="Transparent" enabled="{= !!${view>/gr/sel} }" press=".onRequestSelected"/>
@@ -166,7 +165,7 @@
 					</SegmentedButton>
 
 							<Button icon="sap-icon://action-settings" type="Transparent" tooltip="{i18n>gr.columns}" press=".onColumns"/>
-							<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>gr.export}" press=".onExport"/>
+							<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>gr.export}" busy="{= !!${view>/gr/exporting} }" busyIndicatorDelay="0" press=".onExport"/>
 						</OverflowToolbar>
 					</t:extension>
 					<t:rowMode><rm:Fixed rowCount="7" rowContentHeight="32"/></t:rowMode>

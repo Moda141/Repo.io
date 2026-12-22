@@ -798,34 +798,26 @@ sap.ui.define([
 				conflictText: cf.length ? this.text("um.sod.user", [cf.map(function (c) { return that._t(c.rule) + (c.domains.length ? " (" + that._domText(c.domains) + ")" : ""); }).join("; ")]) : ""
 			});
 		},
-		onValidity: function () {
-			var that = this, u = A.user(this._d, this._ud), ud = this.viewModel().getProperty("/um/ud");
-			if (ud.validTo && ud.validTo < ud.validFrom) { MessageBox.error(this.text("um.v.dates")); this._fillUser(); return; }
-			if (!A.keepsAdmin(this._d, this._idx, function (c) { c.users.forEach(function (x) { if (x.employee === that._ud) { x.validFrom = ud.validFrom; x.validTo = ud.validTo || ""; } }); })) { this._noAdminLeft(); this._fillUser(); return; }
-			u.validFrom = ud.validFrom; u.validTo = ud.validTo || "";
-			this._audit(this._ud, "Validity changed: " + u.validFrom + " → " + (u.validTo || "no end"), "تغيير الصلاحية: " + u.validFrom + " ← " + (u.validTo || "بلا نهاية"));
-			this._fillUser(); this._apply();
-			MessageToast.show(this.text("um.t.saved"));
+		/* Lock and unlock go to the Admin API; it keeps the last administrator and refuses the caller's own account */
+		_lockCall: function (oCall, toastKey) {
+			var that = this;
+			return oCall.then(function () {
+				that._d = that.getOwnerComponent().getModel("users").getData();
+				that._refresh();
+				if (that._ud) { that._openUser(that._ud); }
+				MessageToast.show(that.text(toastKey));
+			}).catch(function (e) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
 		},
 		onLockUser: function () {
 			var that = this, u = A.user(this._d, this._ud);
-			if (u.locked) {
-				u.locked = false; u.lockReason = "";
-				this._audit(this._ud, "Unlocked", "فك القفل");
-				this._fillUser(); this._apply();
-				MessageToast.show(this.text("um.t.unlocked"));
-				return;
-			}
-			if (!A.keepsAdmin(this._d, this._idx, function (c) { c.users.forEach(function (x) { if (x.employee === that._ud) { x.locked = true; } }); })) { this._noAdminLeft(); return; }
-			var oTa = new TextArea({ width: "100%", rows: 3, placeholder: this.text("um.lock.ph"), liveChange: function () { oTa.setValueState("None"); } });
+			if (u.locked) { this._lockCall(Live.unlockUser(u.userId), "um.t.unlocked"); return; }
+			var oTa = new TextArea({ width: "100%", rows: 3, maxLength: 300, placeholder: this.text("um.lock.ph"), liveChange: function () { oTa.setValueState("None"); } });
 			var oDlg = new Dialog({ title: this.text("um.lock.title", [this.viewModel().getProperty("/um/ud/nameText")]), contentWidth: "28rem", type: "Message", state: "Warning",
 				content: [new VBox({ items: [new Text({ text: this.text("um.lock.note") }).addStyleClass("sapUiSmallMarginBottom"), new Label({ text: this.text("um.lock.reason"), required: true, labelFor: oTa }), oTa] })],
 				beginButton: new Button({ text: this.text("um.lock.btn"), type: "Reject", press: function () {
 					var r = oTa.getValue().trim(); if (!r) { oTa.setValueState("Error"); return; }
-					u.locked = true; u.lockReason = r;
-					that._audit(that._ud, "Locked in Repo.io: " + r, "قفل في Repo.io: " + r);
-					oDlg.close(); that._fillUser(); that._apply();
-					MessageToast.show(that.text("um.t.locked"));
+					oDlg.close();
+					that._lockCall(Live.lockUser(u.userId, r), "um.t.locked");
 				} }),
 				endButton: new Button({ text: this.text("common.cancel"), press: function () { oDlg.close(); } }),
 				afterClose: function () { oDlg.destroy(); } });

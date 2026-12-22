@@ -4,8 +4,9 @@ sap.ui.define([
 	"sap/ui/Device",
 	"sap/ui/core/ResizeHandler",
 	"repoio/console/util/live",
-	"repoio/console/util/links"
-], function (UIComponent, JSONModel, Device, ResizeHandler, Live, Links) {
+	"repoio/console/util/links",
+	"repoio/console/util/later"
+], function (UIComponent, JSONModel, Device, ResizeHandler, Live, Links, Later) {
 	"use strict";
 
 	return UIComponent.extend("repoio.console.Component", {
@@ -108,11 +109,13 @@ sap.ui.define([
 		/* A page whose backend is not built yet keeps its layout and shows a strip naming the milestone (model/pages.json). */
 		_pending: function (oEvent) {
 			this._fitPages(oEvent.getParameter("view"));
-			var sRoute = oEvent.getParameter("name"), oPages = this.getModel("pages"), vm = this.getModel("view"), B = this.bundle;
+			var sRoute = oEvent.getParameter("name"), oView = oEvent.getParameter("view"), oPages = this.getModel("pages"), vm = this.getModel("view"), B = this.bundle;
 			oPages.dataLoaded().then(function () {
 				var p = (oPages.getProperty("/pending") || {})[sRoute];
 				vm.setProperty("/shell/pending", !p ? "" : p.text ? B.getText(p.text) :
 					B.getText(B.hasText("p.pending." + p.milestone) ? "p.pending." + p.milestone : "p.pending.later", [p.milestone]) + " " + B.getText("p.pending.noSample"));
+				// buttons whose backend is not built never answer as if they worked
+				Later.apply(oView, (oPages.getProperty("/later") || {})[sRoute], p && B.getText("p.later", [p.milestone]));
 			});
 		},
 

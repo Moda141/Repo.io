@@ -26,8 +26,9 @@ sap.ui.define([
 	"sap/m/Label",
 	"repoio/console/util/modelAttrs",
 	"repoio/console/util/gridFit",
-	"repoio/console/util/views"
-], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens, Live, GridColumn, Label, MA, GridFit, Views) {
+	"repoio/console/util/views",
+	"repoio/console/util/goldenExport"
+], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens, Live, GridColumn, Label, MA, GridFit, Views, GoldenExport) {
 	"use strict";
 
 	var FILTERS = ["status", "id", "name", "src", "quality"],
@@ -56,6 +57,7 @@ sap.ui.define([
 			// Charts follow the filter mode: drawn when the visual filters show
 			this.viewModel().attachPropertyChange(function (e) { if (e.getParameter("path") === "/gr/filterMode" || e.getParameter("path") === "filterMode") { this._charts(); } }, this);
 			this.router().getRoute("goldenRecords").attachPatternMatched(this._onMatched, this);
+			this.followWidth("/gr/layout");
 			// the repository's golden list or the repositories read in the background: the page's state and counts follow
 			sap.ui.getCore().getEventBus().subscribe("repoio", "loaded", function (ch, ev, d) {
 				if (this._g && d && (d.name === "golden" || d.name === "data") && this.getView().getDomRef()) { this._lists(); this._apply(); }
@@ -284,6 +286,7 @@ sap.ui.define([
 				like = [f.id ? "masterId~" + f.id.trim() : "", f.name ? "name~" + f.name.trim() : ""].filter(Boolean),
 				params = { q: (f.q || "").trim(), source: f.src, quality: f.quality, eq: eq, like: like, tab: tab, open: open },
 				sig = JSON.stringify([domain, params]), seq;
+			this._params = Object.assign({}, params);  // what the list shows, for the export
 			// the values of the attribute fields shown (and of the visual filters) are counted with the filters' first page
 			var fac = (vm.getProperty("/gr/af") || []).filter(function (x) { return x.show; }).map(function (x) { return x.name; }).slice(0, 8);
 			// asked for here, recorded only when the read goes out: a page already on its way keeps its own fields' values,
@@ -614,8 +617,7 @@ sap.ui.define([
 		/* Golden records are never created or edited here: these start a change request (J3). */
 		onCreate: function () { this.router().navTo("catalog", { "?query": { domain: this.viewModel().getProperty("/gr/domain") } }); },
 		onDomain: function () { this.router().navTo("domain", { domain: this.viewModel().getProperty("/gr/domain") }); },
-		onCopy: function () { MessageToast.show(this.text("gr.t.copy", [this.viewModel().getProperty("/gr/sel")])); },
-		onExport: function () { MessageToast.show(this.text("gr.t.export", [this.fmt.num(this._count || 0)])); },
+		onExport: function () { GoldenExport.run(this, Live.domainOfRepo(this.viewModel().getProperty("/gr/repo")), this._params, this._cols(), this._count || 0); },
 		onShare: function () {
 			var url = window.location.href;
 			try { navigator.clipboard.writeText(url).catch(function () { /* clipboard blocked */ }); } catch (e) { /* clipboard blocked */ }

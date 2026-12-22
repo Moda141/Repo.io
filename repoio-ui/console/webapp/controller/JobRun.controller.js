@@ -4,8 +4,9 @@ sap.ui.define([
 	"sap/m/MessageToast",
 	"sap/m/Dialog",
 	"sap/m/Button",
-	"sap/m/Text"
-], function (BaseController, R, MessageToast, Dialog, Button, Text) {
+	"sap/m/Text",
+	"repoio/console/util/refresh"
+], function (BaseController, R, MessageToast, Dialog, Button, Text, Refresh) {
 	"use strict";
 
 	return BaseController.extend("repoio.console.controller.JobRun", {
@@ -243,7 +244,10 @@ sap.ui.define([
 			var that = this, paused = !this._job.paused;
 			R.pause(this, this._job, paused, function () { that.viewModel().setProperty("/jd/job/paused", paused); });
 		},
-		onRefresh: function () { this._fillJob(); this._fillRun(); this._fillRuns(); MessageToast.show(this.text("jr.t.refreshed")); },
+		onRefresh: function () {
+			var id = this._run.id;
+			Refresh(this, ["runs"], function () { this._onMatched({ getParameter: function () { return { runId: id }; } }); }, "jr.t.refreshed");
+		},
 		onOpenConnection: function () { this.router().navTo("connections"); },
 		onQuarantine: function () { this.navKey("quarantine"); },
 

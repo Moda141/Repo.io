@@ -63,18 +63,24 @@ sap.ui.define([
 			}
 		},
 
-		setGraph: function (g) { this.setProperty("graph", g, true); this._build(); this._settle(true); return this; },
+		setGraph: function (g) { this._moved = false; this.setProperty("graph", g, true); this._build(); this._settle(true); return this; },
 		setSelected: function (v) { this.setProperty("selected", v, true); this._paint(); return this; },
 		setSettings: function (v) { this.setProperty("settings", v, true); this._visible(); this._paint(); return this; },
 		_on: function (k) { return (this.getSettings() || {})[k] !== false; },
 
 		onAfterRendering: function () {
 			var that = this, el = this.getDomRef(), cv = el.querySelector("canvas");
-			if (!this._rh) { this._rh = ResizeHandler.register(this, function () { that._size(); that._paint(); }); }
+			if (!this._rh) { this._rh = ResizeHandler.register(this, function () {
+				that._size();
+				// the drawing follows the window until the user has moved or zoomed it themselves
+				if (that._fitted && !that._moved) { that._fit(); }
+				that._paint();
+			}); }
 			this._z = this._z || { k: 1, x: 0, y: 0 };
 			cv.addEventListener("wheel", function (e) {
 				e.preventDefault();
 				var b = cv.getBoundingClientRect();
+				that._moved = true;
 				that.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - b.left, e.clientY - b.top);
 			}, { passive: false });
 			cv.addEventListener("pointerdown", function (e) {
@@ -87,7 +93,7 @@ sap.ui.define([
 						var w = that._world(m.clientX - b.left, m.clientY - b.top);
 						grab.x = w.x; grab.y = w.y; grab.fixed = true; grab.vx = grab.vy = 0;
 						that._settle(false, 0.25);
-					} else { that._z.x = z0.x + m.clientX - x0; that._z.y = z0.y + m.clientY - y0; }
+					} else { that._moved = true; that._z.x = z0.x + m.clientX - x0; that._z.y = z0.y + m.clientY - y0; }
 					that._paint();
 				};
 				var up = function (u) {
@@ -208,7 +214,7 @@ sap.ui.define([
 			this._z = { k: k, x: -(x0 + x1) / 2 * k, y: -(y0 + y1) / 2 * k - FOOT / 2 };
 			this._fitted = true;
 		},
-		fit: function () { this._fit(); this._paint(); },
+		fit: function () { this._moved = false; this._fit(); this._paint(); },
 		relayout: function () {
 			(this._nodes || []).forEach(function (n) { if (n.kind !== "root") { n.fixed = false; } });
 			this._settle(true);

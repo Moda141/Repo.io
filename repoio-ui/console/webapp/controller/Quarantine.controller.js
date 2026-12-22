@@ -39,6 +39,7 @@ sap.ui.define([
 			GridFit.attach(this.byId("qaTable"));
 			this.viewModel().setProperty("/qa", { layout: "OneColumn", f: { q: "", repo: "", src: [], status: [], severity: "", rules: [] }, filterMode: "compact", it: {}, selCount: 0, page: 1, size: 50 });
 			this.router().getRoute("quarantine").attachPatternMatched(this._onMatched, this);
+			this.followWidth("/qa/layout");
 			// saved views and the reset on return (openspec/changes/saved-list-views)
 			this._vw = Views.create(this, { page: "quarantine", button: "qaViews", routes: ["quarantine"], paths: ["/qa/f"], after: function () { this._reload(); } });
 		},

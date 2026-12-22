@@ -263,7 +263,6 @@
 										<t:label><Label text="{i18n>api.col.actions}" class="sapUiInvisibleText"/></t:label>
 										<t:template><HBox justifyContent="End" renderType="Bare" class="repoioRpActs">
 																					<Button text="{i18n>rp.a.open}" press=".onGolden" enabled="{view>open}"/>
-																					<Button text="{i18n>rp.a.request}" press=".onRequestRecord"/>
 																				</HBox></t:template>
 									</t:Column>
 								</t:columns>

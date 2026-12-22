@@ -33,6 +33,7 @@ sap.ui.define([
 			this.viewModel().setProperty("/md", { page: 1, size: 50, tab: "pairs", layout: "OneColumn", f: { q: "", seg: [], bands: [], age: [], assigned: "" }, filterMode: "compact", onlyDiff: false, show: "all",
 				count: {}, it: {}, selCount: 0 });
 			this.router().getRoute("matches").attachPatternMatched(this._onMatched, this);
+			this.followWidth("/md/layout");
 			// saved views and the reset on return (openspec/changes/saved-list-views)
 			this._vw = Views.create(this, { page: "matchDetection", button: "mdViews", routes: ["matches"], paths: ["/md/f", "/md/tab"], after: function () { this.onFilter(); } });
 			this._key = this._onKey.bind(this);
@@ -646,16 +647,22 @@ sap.ui.define([
 				that._next(it.id);
 			});
 		},
-		onUnmerge: function () { MessageToast.show(this.text("md.t.unmerge", [this._openId])); },
+		/* Each pair is its own decision at the API, one after the other; a pair the server refuses stays in the list, selected */
 		onBatch: function () {
 			var that = this, ids = Object.keys(this._checked || {}).filter(function (k) { return that._checked[k]; });
 			MessageBox.confirm(this.text("md.batchConfirm", [ids.length]), { actions: [MessageBox.Action.OK, MessageBox.Action.CANCEL], emphasizedAction: MessageBox.Action.OK,
 				onClose: function (a) {
 					if (a !== MessageBox.Action.OK) { return; }
-					ids.forEach(function (id) { var f = that._find(id); f.it.survivor = f.it.survivor || 0; that._decide(f.it, "pairs", "merge", that.text("md.batchNote")); });
-					that._checked = {};
-					MessageToast.show(that.text("md.t.batch", [ids.length]));
-					if (ids.indexOf(that._openId) > -1) { that.onClose(); } else { that._refresh(); }
+					var vm = that.viewModel(), items = ids.map(function (id) { return (that._find(id) || {}).it; }).filter(Boolean);
+					vm.setProperty("/md/batchOk", false);
+					Live.stewardAll(items, "confirm", that.text("md.batchNote")).then(function (r) {
+						that._checked = {};
+						r.failed.forEach(function (x) { that._checked[x.item.id] = true; });
+						r.done.forEach(function (it) { that._remove("pairs", it); });
+						if (r.failed.length) { MessageBox.error(that.text("md.t.batchPart", [r.done.length, r.failed.length, r.failed[0].error])); }
+						else { MessageToast.show(that.text("md.t.batch", [r.done.length])); }
+						if (r.done.some(function (it) { return it.id === that._openId; })) { that.onClose(); } else { that._refresh(); }
+					});
 				} });
 		},
 

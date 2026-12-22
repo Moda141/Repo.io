@@ -143,11 +143,10 @@
 									<VBox class="sapUiSmallMargin">
 										<HBox justifyContent="SpaceBetween">
 											<Title text="{home>customer}" level="H4" wrapping="true"/>
-											<ObjectStatus text="{path: 'home>stateKey', formatter: '.crStateText'}" state="{home>state}"/>
+											<ObjectStatus text="{home>stateText}" state="{home>state}"/>
 										</HBox>
 										<Text text="{home>id} · {path: 'home>kind', formatter: '.crKindText'} · {home>fields} {i18n>home.fields}" class="repoioMuted"/>
-										<ProgressIndicator percentValue="{home>completeness}" displayValue="{home>completeness}%" state="{home>state}" height="0.5rem" class="sapUiTinyMarginTopBottom" displayOnly="true"/>
-										<HBox>
+										<HBox visible="{= !!${home>can} }">
 											<Button text="{i18n>home.approve}" type="Accept" press=".onApprove" class="sapUiTinyMarginEnd"/>
 											<Button text="{i18n>home.reject}" type="Reject" press=".onReject"/>
 										</HBox>

@@ -1,8 +1,9 @@
 sap.ui.define([
 	"repoio/console/controller/BaseController",
 	"sap/m/MessageToast",
-	"repoio/console/util/semantic"
-], function (BaseController, MessageToast, Sem) {
+	"repoio/console/util/semantic",
+	"repoio/console/util/refresh"
+], function (BaseController, MessageToast, Sem, Refresh) {
 	"use strict";
 
 	var STAGES = ["standardise", "dq", "match", "survivorship"],
@@ -85,7 +86,7 @@ sap.ui.define([
 			oEvent.getSource().setSelectedKey("streams");
 			if (k === "runs") { this.router().navTo("jobs"); }
 		},
-		onRefresh: function () { this._build(); MessageToast.show(this.text("st.refreshed")); },
+		onRefresh: function () { Refresh(this, ["runs"], function () { this._build(); }, "st.refreshed"); },
 		onOpenRuns: function (oEvent) {
 			var job = oEvent.getSource().getBindingContext("view").getProperty("job"),
 				run = this._d.runs.filter(function (r) { return r.job === job; }).sort(function (a, b) { return a.start < b.start ? 1 : -1; })[0];

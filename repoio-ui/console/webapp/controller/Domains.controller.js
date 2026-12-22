@@ -12,8 +12,9 @@ sap.ui.define([
 	"sap/m/Button",
 	"repoio/console/util/repoConnect",
 	"repoio/console/util/createFlows",
-	"repoio/console/util/views"
-], function (BaseController, MessageToast, ResponsivePopover, VBox, Text, ObjectAttribute, ObjectStatus, Label, HBox, PersonGroup, Button, RepoConnect, Flows, Views) {
+	"repoio/console/util/views",
+	"repoio/console/util/refresh"
+], function (BaseController, MessageToast, ResponsivePopover, VBox, Text, ObjectAttribute, ObjectStatus, Label, HBox, PersonGroup, Button, RepoConnect, Flows, Views, Refresh) {
 	"use strict";
 
 	var FAV_KEY = "repoio-proto-catalog-favs",
@@ -147,7 +148,7 @@ sap.ui.define([
 			this._apply();
 		},
 		onClearFacets: function () { this._sel = { domain: {}, status: {} }; this._apply(); },
-		onRefresh: function () { this._build(); this._apply(); MessageToast.show(this.text("cat.refreshed")); },
+		onRefresh: function () { Refresh(this, ["data"], function () { this._build(); this._apply(); }, "cat.refreshed"); },
 
 		_ctx: function (e) { return e.getSource().getBindingContext("view").getObject(); },
 

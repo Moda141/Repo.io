@@ -11,8 +11,10 @@ sap.ui.define([
 	"sap/m/StandardListItem",
 	"sap/ui/unified/DateTypeRange",
 	"sap/ui/core/library",
-	"repoio/console/util/semantic"
-], function (BaseController, Filter, FilterOperator, MessageToast, Dialog, Button, TextArea, Label, List, StandardListItem, DateTypeRange, coreLibrary, Sem) {
+	"repoio/console/util/semantic",
+	"repoio/console/util/live",
+	"sap/m/MessageBox"
+], function (BaseController, Filter, FilterOperator, MessageToast, Dialog, Button, TextArea, Label, List, StandardListItem, DateTypeRange, coreLibrary, Sem, Live, MessageBox) {
 	"use strict";
 
 	// v3: five cards by default (2026-12-15); a saved layout from before starts again from the default
@@ -217,16 +219,22 @@ sap.ui.define([
 		_aboutIcons: { unify: "sap-icon://connected", match: "sap-icon://compare", govern: "sap-icon://approvals", serve: "sap-icon://share-2" },
 
 		/* J4: approval needs no comment; rejection needs one. */
+		/* The decision goes to the change request API; a refusal (someone else decided first, own request …) says why */
+		_decide: function (id, action, note, toastKey) {
+			var that = this;
+			Live.act(id, action, note).then(function () { MessageToast.show(that.text(toastKey, [id])); })
+				.catch(function (e) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
+		},
 		onApprove: function (oEvent) {
 			var o = oEvent.getSource().getBindingContext("home").getObject();
-			MessageToast.show(this.text("home.approved", [o.id]));
+			this._decide(o.id, "approve", null, "home.approved");
 		},
 		onReject: function (oEvent) {
 			var o = oEvent.getSource().getBindingContext("home").getObject(), that = this,
 				oArea = new TextArea({ width: "100%", rows: 4, required: true, placeholder: this.text("home.rejectPlaceholder"),
 					liveChange: function (e) { oOk.setEnabled(!!e.getParameter("value").trim()); } }),
 				oOk = new Button({ text: this.text("home.reject"), type: "Reject", enabled: false, press: function () {
-					MessageToast.show(that.text("home.rejected", [o.id])); oDialog.close();
+					that._decide(o.id, "reject", oArea.getValue().trim(), "home.rejected"); oDialog.close();
 				} }),
 				oDialog = new Dialog({
 					title: this.text("home.rejectTitle", [o.id]), contentWidth: "28rem",

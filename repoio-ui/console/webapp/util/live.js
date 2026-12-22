@@ -479,7 +479,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 				var m = r[2] || { user: {} }, D = C.getModel("data").getData(), R = C.getModel("requests").getProperty("/requests") || [],
 					total = D.domains.reduce(function (a, x) { return a + (x.golden || 0); }, 0),
 					qs = D.domains.filter(function (x) { return x.quality !== null; }), q = qs.length ? Math.round(qs.reduce(function (a, x) { return a + x.quality; }, 0) / qs.length * 10) / 10 : null,
-					mine = R.filter(function (x) { return x.requesterId === (m.user || {}).id && x.open; }),
+					mine = R.filter(function (x) { return x.requesterId === (m.user || {}).id && !x.closed; }),
 					waiting = R.filter(function (x) { return x.status === "inApproval" && x.requesterId !== (m.user || {}).id; }),
 					pairs = Object.keys(D.repos).reduce(function (a, k) { return a + ((D.repos[k].stats || {}).openPairs || 0); }, 0),
 					steps = (C.getModel("home").getProperty("/steps") || []).map(function (s) {
@@ -489,10 +489,11 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 					completeness: { value: q, target: null, deviation: null, weeks: [] },
 					openItems: { open: mine.length + waiting.length + pairs, total: mine.length + waiting.length + pairs,
 						rows: [{ key: "awaitingApproval", count: waiting.length }, { key: "myRequests", count: mine.length }, { key: "matchDetection", count: pairs }] },
-					changeRequests: R.filter(function (x) { return x.open; }).slice(0, 6).map(function (x) {
-						return { id: x.id, kind: x.type, customer: x.recordName, fields: x.fieldCount, domain: x.domain, source: "manual", created: day(x.created),
-							completeness: null, state: x.open ? "Information" : "Success", stateKey: x.status };
-					}), changeRequestsTotal: R.filter(function (x) { return x.open; }).length,
+					changeRequests: waiting.concat(mine).slice(0, 6).map(function (x) {
+						return { id: x.id, kind: /-create$|:create/.test(x.template || "") || x.values ? "create" : "change", customer: x.name, fields: Object.keys(x.values || {}).length || (x.changes || []).length,
+							domain: x.domain, source: "manual", created: day(x.submitted), stateText: C.bundle.getText("cr.st." + x.status),
+							can: (m.roles || []).indexOf("STEWARD") > -1 && waiting.indexOf(x) > -1, state: "Information", stateKey: x.status };
+					}), changeRequestsTotal: waiting.length + mine.length,
 					attention: [{ key: "approval", nav: "awaitingApproval", value: waiting.length, color: "Neutral", icon: "sap-icon://inbox" },
 						{ key: "dq", nav: "quarantine", value: Object.keys(D.repos).reduce(function (a, k) { return a + ((D.repos[k].stats || {}).quarantined || 0); }, 0), color: "Critical", icon: "sap-icon://quality-issue" }],
 					// What changed lately: the repositories with their last golden change
@@ -813,12 +814,23 @@ body = { type: type, repository: repoName(d), priority: "Medium", payload: type 
 			return api.post("api/v1/stewardship/" + domain + "/" + path + "/" + encodeURIComponent(target), { action: action, comment: comment || null })
 				.then(function () { return load("stewardship", true); });
 		},
+		/* One decision for many pairs, in turn; {done, failed: [{item, error}]}, and the queue read again once at the end */
+		stewardAll: function (items, action, comment) {
+			var out = { done: [], failed: [] };
+			return items.reduce(function (p, it) {
+				return p.then(function () {
+					return api.post("api/v1/stewardship/" + it.domain + "/pairs/" + encodeURIComponent(it.id), { action: action, comment: comment || null });
+				}).then(function () { out.done.push(it); }, function (e) { out.failed.push({ item: it, error: (e && e.detail) || "" }); });
+			}, Promise.resolve()).then(function () { return load("stewardship", true); }).then(function () { return out; }, function () { return out; });
+		},
 		/* Users: import (dry run or commit), roles, password reset — the Admin APIs */
 		importUsers: function (text, commit) {
 			return api.upload("api/v1/users/import" + (commit ? "?commit=true" : ""), new Blob([text], { type: "text/csv" })).then(function (r) {
 				return commit ? load("users", true).then(function () { return r.body; }) : r.body;
 			});
 		},
+		lockUser: function (userId, reason) { return api.post("api/v1/users/" + userId + "/lock", { reason: reason }).then(function () { return load("users", true); }); },
+		unlockUser: function (userId) { return api.post("api/v1/users/" + userId + "/unlock", {}).then(function () { return load("users", true); }); },
 		setRoles: function (userId, roles) { return api.put("api/v1/users/" + userId + "/roles", { roles: roles }).then(function () { return load("users", true); }); },
 		resetPassword: function (userId) { return api.post("api/v1/users/" + userId + "/resetPassword", {}).then(function (r) { return r.body; }); },
 		/* Connections (ADR-0030): settings to the registry, credentials to the secret store, a test as the last check */
