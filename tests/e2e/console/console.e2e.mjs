@@ -134,6 +134,26 @@ async function run(lang) {
   await seen(page, /customer-master/).waitFor({ timeout: 20000 });
   ok("Data sync lists the deployed flow");
   await shot("data-sync");
+  // System configuration saves on the platform and reads back (openspec/changes/system-settings)
+  await go("admin/system/backup");
+  const keep = page.locator("[id$='scCopies'] input").first();
+  await keep.waitFor({ state: "visible", timeout: 20000 });
+  const want = lang === "ar" ? "7" : "9";
+  await keep.fill(want);
+  await keep.press("Tab");
+  await page.getByRole("button", { name: lang === "ar" ? /^حفظ/ : /^Save/ }).first().click();
+  await page.waitForTimeout(2000);
+  await go("admin/audit");
+  await go("admin/system/backup");
+  await keep.waitFor({ state: "visible", timeout: 20000 });
+  if (await keep.inputValue() !== want) { fail(`System configuration kept ${await keep.inputValue()} copies, not ${want}`); }
+  ok("System configuration saves the backup setting");
+  // a button whose backend is not built is never offered as if it worked (model/pages.json, later)
+  await go("requests/reference-data");
+  const off = page.getByRole("button", { name: lang === "ar" ? /قائمة جديدة/ : /New list/ }).first();
+  await off.waitFor({ state: "visible", timeout: 20000 });
+  if (await off.isEnabled()) { fail("Reference data offers New list before its backend exists"); }
+  ok("a page waiting for its backend offers no action");
   for (const h of ["", "domains", "stewardship/matches", "stewardship/quarantine", "admin/audit", "requests/new"]) { await go(h); }
   ok("home, domains, match detection, quarantine, audit and catalog open");
 
