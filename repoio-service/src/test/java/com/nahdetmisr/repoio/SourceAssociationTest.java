@@ -37,6 +37,9 @@ class SourceAssociationTest {
 
     // both tables show it; the same two tables are not linked twice, from either side
     assertThat(steward.get(PATH + "?domain=customer&source=c4c").body()).hasSize(1);
+    assertThat(steward.get(PATH).body()).hasSize(1);
+    assertThat(requester.get(PATH).status()).isEqualTo(403);
+    assertThat(steward.get(PATH + "?domain=customer").body().path("code").asText()).isEqualTo("bad_tables");
     assertThat(steward.get(PATH + "?domain=employee&source=excel").body().get(0).path("id").asText()).isEqualTo(id);
     assertThat(steward.post(PATH, link).body().path("code").asText()).isEqualTo("already_linked");
     assertThat(steward.post(PATH, Map.of("from", Map.of("domain", "employee", "source", "excel"), "to",

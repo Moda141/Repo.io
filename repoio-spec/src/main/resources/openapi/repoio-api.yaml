@@ -667,11 +667,11 @@ paths:
       tags: [modeling]
       operationId: listSourceAssociations
       description: >-
-        The links of a source table to others, whichever side it is on: what its data model view draws
-        (openspec/changes/source-table-model-view). Stewards and admins, as every operation here.
+        The links between source tables (openspec/changes/source-table-model-view): those of one table, whichever side it
+        is on, or every link when no table is named (the data model). Stewards and admins, as every operation here.
       parameters:
-        - {name: domain, in: query, required: true, schema: {$ref: '#/components/schemas/Domain'}}
-        - {name: source, in: query, required: true, schema: {type: string}, description: The table's source system.}
+        - {name: domain, in: query, required: false, schema: {$ref: '#/components/schemas/Domain'}, description: With source.}
+        - {name: source, in: query, required: false, schema: {type: string}, description: "The table's source system, with domain."}
       responses:
         '200':
           description: The links, oldest first.

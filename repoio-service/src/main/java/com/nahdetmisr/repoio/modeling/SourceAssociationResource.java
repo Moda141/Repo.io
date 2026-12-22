@@ -47,9 +47,10 @@ public class SourceAssociationResource {
     this.lake = lake;
   }
 
+  /** The links of one table, or every link when none is named (the data model). */
   @GET
   public List<SourceAssociation> list(@QueryParam("domain") String domain, @QueryParam("source") String source) {
-    return store.of(table(domain, source));
+    return domain == null && source == null ? store.all() : store.of(table(domain, source));
   }
 
   @POST

@@ -30,6 +30,10 @@ final class SourceAssociationStore {
     this.jdbi = jdbi;
   }
 
+  List<SourceAssociation> all() {
+    return jdbi.withHandle(h -> h.createQuery(SELECT + "ORDER BY created_at").map((rs, ctx) -> map(rs)).list());
+  }
+
   /** The links of a table, whichever side it is on. */
   List<SourceAssociation> of(Table t) {
     return jdbi.withHandle(h -> h.createQuery(SELECT + "WHERE (from_domain = :d AND from_source = :s) "
