@@ -27,7 +27,7 @@
 		"table",
 		"system",
 		"refdata",
-		"refList", "templates", "template"
+		"refList", "templates", "template", "feeds", "announcements"
 	],
 	"pending": {
 		"connections": {
@@ -72,10 +72,6 @@
 			"milestone": "M5",
 			"text": "p.pending.apiCatalog"
 		},
-		"announcements": {
-			"nav": "announcements",
-			"milestone": "M4"
-		},
 		"dqTests": {
 			"nav": "testCases",
 			"milestone": "M4"
@@ -91,10 +87,6 @@
 		"dqAlerts": {
 			"nav": "alerts",
 			"milestone": "M6"
-		},
-		"feeds": {
-			"nav": "feeds",
-			"milestone": "M4"
 		}
 	},
 	"_later": "Handlers whose backend is not built yet, per route (util/later.js): left out on a live page, disabled with the milestone on a pending one.",
@@ -141,9 +133,6 @@
 		"domains": [
 			"onCreateDomain"
 		],
-		"announcements": [
-			"onCreate"
-		],
 		"dqTests": [
 			"onNewBuilder",
 			"onNewPython",
@@ -168,11 +157,6 @@
 			"onNewRule",
 			"onAck",
 			"onResolve"
-		],
-		"feeds": [
-			"onPost",
-			"onMarkRead",
-			"onManageAnns"
 		],
 		"workflows": [
 			"onNewBlank",

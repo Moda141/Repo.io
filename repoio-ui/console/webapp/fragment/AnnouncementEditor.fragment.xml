@@ -1,6 +1,6 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:f="sap.ui.layout.form">
 	<!-- Announcement editor: content → audience → publish window → publish; preview shows the Feeds / Home strip. -->
-	<Dialog id="anDlg" title="{view>/an/e/dlgTitle}" contentWidth="54rem" contentHeight="36rem" class="repoioUmDlg">
+	<Dialog id="anDlg" busy="{= !!${view>/an/e/busy} }" title="{view>/an/e/dlgTitle}" contentWidth="54rem" contentHeight="36rem" class="repoioUmDlg">
 		<content>
 			<IconTabBar selectedKey="{view>/an/e/tab}" expandable="false" headerMode="Inline" applyContentPadding="false" class="repoioUmUserTabs">
 				<items>
@@ -31,9 +31,8 @@
 									<Select selectedKey="{view>/an/e/aud}" change=".onAudKind" width="11rem" enabled="{view>/an/e/editable}">
 										<core:Item key="all" text="{i18n>an.aud.all}"/>
 										<core:Item key="role" text="{i18n>an.aud.role}"/>
-										<core:Item key="domain" text="{i18n>an.aud.domain}"/>
 									</Select>
-									<Select selectedKey="{view>/an/e/audValue}" items="{view>/an/e/audItems}" visible="{= ${view>/an/e/aud} !== 'all' }" width="16rem" enabled="{view>/an/e/editable}" change=".onPreview" valueState="{view>/an/e/vs/aud}">
+									<Select selectedKey="{view>/an/e/audValue}" items="{view>/an/e/audItems}" visible="{= ${view>/an/e/aud} !== 'all' }" width="16rem" enabled="{view>/an/e/editable}" change=".onAudKind" valueState="{view>/an/e/vs/aud}">
 										<core:Item key="{view>key}" text="{view>text}"/>
 									</Select>
 								</HBox>

@@ -9,7 +9,7 @@ sap.ui.define([
 	   answers both; the tray only shows them and says what was read. Mixed into the shell's controller. */
 	var URL = "api/v1/notifications", EVERY = 60000,
 		ROUTE = { list: "refList", listApproved: "refList", listRejected: "refList", template: "template", publish: "template", sentBack: "template" },
-		ICON = { rejected: "sap-icon://decline", listRejected: "sap-icon://decline", sentBack: "sap-icon://undo", approved: "sap-icon://accept", listApproved: "sap-icon://accept", deployed: "sap-icon://accept" };
+		ICON = { rejected: "sap-icon://decline", listRejected: "sap-icon://decline", sentBack: "sap-icon://undo", approved: "sap-icon://accept", listApproved: "sap-icon://accept", deployed: "sap-icon://accept", feedLike: "sap-icon://heart" };
 
 	return {
 		/* Reads the tray now and every minute while the page is on screen */
@@ -49,6 +49,13 @@ sap.ui.define([
 		_openNote: function (x) {
 			if (x.unread) { x.unread = false; this._syncBell(); api.post(URL + "/read", { key: x.key }).catch(function () { /* unread again at the next read */ }); }
 			this._tray.close();
+			if (x.kind.indexOf("feed") === 0) {
+				// Feeds shows the item with its thread open, also when the page is already on screen
+				this.getOwnerComponent()._feedFocus = x.subject;
+				this.getOwnerComponent().getRouter().navTo("feeds", {});
+				sap.ui.getCore().getEventBus().publish("repoio.feeds", "focus");
+				return;
+			}
 			this.getOwnerComponent().getRouter().navTo(ROUTE[x.kind] || "request", { id: x.subject });
 		},
 		_trayContent: function () {

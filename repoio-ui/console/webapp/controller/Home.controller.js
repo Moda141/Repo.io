@@ -13,8 +13,9 @@ sap.ui.define([
 	"sap/ui/core/library",
 	"repoio/console/util/semantic",
 	"repoio/console/util/live",
-	"sap/m/MessageBox"
-], function (BaseController, Filter, FilterOperator, MessageToast, Dialog, Button, TextArea, Label, List, StandardListItem, DateTypeRange, coreLibrary, Sem, Live, MessageBox) {
+	"sap/m/MessageBox",
+	"repoio/console/util/feedApi"
+], function (BaseController, Filter, FilterOperator, MessageToast, Dialog, Button, TextArea, Label, List, StandardListItem, DateTypeRange, coreLibrary, Sem, Live, MessageBox, Feed) {
 	"use strict";
 
 	// v3: five cards by default (2026-12-15); a saved layout from before starts again from the default
@@ -32,15 +33,13 @@ sap.ui.define([
 			this.router().getRoute("home").attachPatternMatched(this._pinned, this);
 		},
 
-		/* The strip shows the live pinned announcement authored in Administration → Announcements (J13). In the product the
-		   announcements API returns only what the viewer's audience allows; with none live, the strip hides. */
+		/* The newest live pinned announcement for the reader (J13); with none, the strip hides */
 		_pinned: function () {
-			var oHome = this.getOwnerComponent().getModel("home"), oA = this.getOwnerComponent().getModel("admin");
-			Promise.all([oHome.dataLoaded(), oA.dataLoaded()]).then(function () {
-				var d = oA.getData(), now = d.now.slice(0, 16);
-				var a = d.announcements.filter(function (x) { return x.status === "published" && x.pinned && (!x.from || x.from <= now) && (!x.until || x.until > now); })[0];
+			var oHome = this.getOwnerComponent().getModel("home");
+			Promise.all([oHome.dataLoaded(), Feed.current()]).then(function (r) {
+				var a = r[1].filter(function (x) { return x.state === "live" && x.pinned; })[0];
 				oHome.setProperty("/announcement", a ? { text_ar: a.ar + (a.body_ar ? " — " + a.body_ar : ""), text_en: a.en + (a.body_en ? " — " + a.body_en : "") } : null);
-			});
+			}, function () { oHome.setProperty("/announcement", null); });
 		},
 
 		_onData: function () {

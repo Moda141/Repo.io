@@ -55,11 +55,10 @@ data: function () { return { domains: [], repos: {}, sources: {}, connections: [
 			history: [], sod: [], reviews: [], navAccess: {}, sensitiveAccess: {} }; },
 		templates: function () { return { me: "", grants: DOMAINS.map(PLURAL), refLists: {}, workflows: [], starters: {}, systems: {}, systemNames: {}, scope: {},
 			schema: {}, widgets: {}, types: [], identifiers: [], scopeSystems: [], templates: [] }; },
-		feeds: function () { return { now: nowText(), lastVisit: nowText(), me: "", follows: { domains: [], records: [] }, saved: [], events: [], notifications: [] }; },
 		runs: function () { return { now: nowText(), jobs: [], runs: [], streams: [], streamsAlert: { dlqPerHour: null } }; },
 		// batch: the review list's "select eligible" helper (pairs at or above minProb, at most max per batch); a list setting, not a match rule
 		stewardship: function () { return { me: "", slaDays: 3, batch: { minProb: 0.95, max: 50 }, prior: null, weights: {}, training: { since: 0 }, pairs: [], requests: [], second: [], decided: [], rules: [], quarantine: [] }; },
-		admin: function () { return { now: nowText(), system: { auth: {}, mail: {}, regional: { language: "ar", timezone: "Africa/Cairo" }, retention: {}, dataQuality: { repoTargets: [] }, customProps: [] }, announcements: [], audit: [] }; },
+		admin: function () { return { now: nowText(), system: { auth: {}, mail: {}, regional: { language: "ar", timezone: "Africa/Cairo" }, retention: {}, dataQuality: { repoTargets: [] }, customProps: [] }, audit: [] }; },
 		workflows: function () { return { workflows: [] }; },
 		analytics: function () { return { reports: [], alp: {}, story: {}, broadcasts: [] }; },
 sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, containers: {}, entitiesByDomain: {}, catalogues: {} }; },
@@ -369,7 +368,6 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 				});
 			});
 		},
-		feeds: function () { return session().then(function (m) { setData("feeds", { now: nowText(), me: m ? m.user.displayName || m.user.username : "" }); }); },
 		/* Data jobs: the runs ingest recorded (uploads, pulls) merged with every run Airflow has of Repo.io's DAGs, failed
 		   ones included (openspec/changes/raw-before-repository). Without Airflow (503) the recorded runs still show. */
 		runs: function () {
