@@ -92,8 +92,8 @@
 									<t:rowMode><trm:Fixed rowCount="{= ${view>/tb/columns}.length ? Math.min(${view>/tb/columns}.length, 15) : 7 }"/></t:rowMode>
 									<t:extension>
 										<OverflowToolbar style="Clear">
-											<BusyIndicator size="1rem" visible="{view>/tb/lcBusy}"/>
-											<Text text="{i18n>lc.busy}" class="repoioUmMuted" visible="{view>/tb/lcBusy}"/>
+											<BusyIndicator size="1rem" visible="{= !!${view>/tb/lcBusy} }"/>
+											<Text text="{i18n>lc.busy}" class="repoioUmMuted" visible="{= !!${view>/tb/lcBusy} }"/>
 											<ToolbarSpacer/>
 											<SearchField value="{view>/tb/cq}" liveChange=".onColSearch" placeholder="{i18n>lin.find}" width="14rem"/>
 										</OverflowToolbar>

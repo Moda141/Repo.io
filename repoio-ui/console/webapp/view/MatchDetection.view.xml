@@ -231,8 +231,8 @@
 								<OverflowToolbar style="Clear">
 									<Title text="{i18n>md.s.fields}" level="H3"/>
 									<ToolbarSpacer/>
-									<BusyIndicator size="1rem" visible="{view>/md/it/reading}"/>
-									<SegmentedButton id="mdShow" selectedKey="{view>/md/show}" selectionChange=".onShow" visible="{view>/md/it/live}">
+									<BusyIndicator size="1rem" visible="{= !!${view>/md/it/reading} }"/>
+									<SegmentedButton id="mdShow" selectedKey="{view>/md/show}" selectionChange=".onShow" visible="{= !!${view>/md/it/live} }">
 										<items>
 											<SegmentedButtonItem key="all" text="{view>/md/it/tAll}"/>
 											<SegmentedButtonItem key="match" text="{view>/md/it/tMatch}"/>
@@ -291,7 +291,7 @@
 						<VBox renderType="Bare" class="repoioMdSec">
 							<Title text="{i18n>md.s.why}" level="H3"/>
 							<Text text="{view>/md/it/whyText}" class="repoioUmMuted"/>
-							<rc:EChart id="mdWhy" height="{view>/md/it/whyHeight}" visible="{view>/md/it/hasWhy}"/>
+							<rc:EChart id="mdWhy" height="{view>/md/it/whyHeight}" visible="{= !!${view>/md/it/hasWhy} }"/>
 						</VBox>
 
 						<!-- the golden record after the merge, by the survivorship rules -->
