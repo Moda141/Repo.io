@@ -17,7 +17,7 @@ sap.ui.define([
 	"use strict";
 
 	var CARD_W = 290, STEP_W = 44, GAP_X = 56, LINK_GAP = 190, GAP_Y = 18, PAGE = 12, PAD = 24, TOP = 24,
-		STEP_ICON = { ingest: "download", standardise: "edit", match: "combine" };
+		STEP_ICON = { ingest: "download", standardise: "edit", match: "combine", associate: "chain-link" };
 
 	function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 	function icon(name, cls) {
@@ -104,7 +104,7 @@ sap.ui.define([
 				c._visible().forEach(function (n) {
 					var html;
 					if (n.type === "step") {
-						html = "<div class=\"repoioLinStep\" data-node=\"" + esc(n.key) + "\" title=\"" + esc(T("step." + n.name) + " · " + n.engine) + "\" tabindex=\"0\" role=\"img\" aria-label=\"" +
+						html = "<div class=\"repoioLinStep\" data-node=\"" + esc(n.key) + "\" title=\"" + esc(T("step." + n.name) + (n.engine ? " · " + n.engine : "")) + "\" tabindex=\"0\" role=\"img\" aria-label=\"" +
 							esc(T("step." + n.name)) + "\">" + icon(STEP_ICON[n.name] || "process") + "<span class=\"repoioLinStepTxt\">" + esc(T("step." + n.name)) + "</span></div>";
 						rm.unsafeHtml(html);
 						return;
@@ -270,7 +270,7 @@ sap.ui.define([
 				seg("repoioLinEdge" + (f.link.length ? " repoioLinEdgeLink" : ""), f.a, f.ac, f.b, f.bc, f.via, mk + "g");
 				if (f.link.length) {
 					// what two tables are linked on, over the middle of the line
-					var p1 = that._anchor(f.a, f.ac, outSide, el), p2 = that._anchor(f.b, f.bc, inSide, el);
+					var p1 = that._anchor(f.a, f.ac, outSide, el), p2 = f.via ? stepPt(f.via, inSide) : that._anchor(f.b, f.bc, inSide, el);
 					out.push("<text class=\"repoioLinLinkTxt\" direction=\"ltr\" text-anchor=\"middle\" data-f=\"" + esc(f.a) + "\" data-t=\"" + esc(f.b) + "\" x=\"" + (p1.x + p2.x) / 2 + "\" y=\"" +
 						((p1.y + p2.y) / 2 - 8) + "\">" + f.link.map(esc).join(", ") + "</text>");
 				}

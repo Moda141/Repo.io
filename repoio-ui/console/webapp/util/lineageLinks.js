@@ -1,11 +1,11 @@
 /* The source tables linked to a record's source tables (Associations, openspec/changes/source-table-model-view §8), on
-   the record's lineage: each linked table a card before the source table it is linked to, a dashed line from its column
-   to the column it is linked on, and the columns the link brings. Only links the user saved; nothing is guessed, and a
+   the record's lineage: each linked table a card before the source table it is linked to, a dashed line through
+   the "Associations" step to the column it is linked on, and the columns the link brings. Only links the user saved; nothing is guessed, and a
    link is drawn as a relation of the two tables, not as a value this record holds. */
 sap.ui.define(["repoio/console/util/api", "repoio/console/util/sourceLogo"], function (api, Logo) {
 	"use strict";
 
-	var KEEP = 15000, last = null, at = 0;
+	var STEP = "t_link", KEEP = 15000, last = null, at = 0;
 
 	/* the saved links, read once for the records opened within a few seconds; none for a reader without the right */
 	function read() {
@@ -39,15 +39,17 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/sourceLogo"], fun
 				if (more.length) { nodes[i] = Object.assign({}, nodes[i], { cols: nodes[i].cols.concat(more.map(function (c) { return [c, "text"]; })) }); }
 				l.pairs.forEach(function (p) {
 					var a = p[mine === "from" ? "to" : "from"], b = p[mine];
-					edges.push({ from: [key, a], to: [n.key, b], link: b + (p.compare === "fuzzy" ? " \u2248 " : " = ") + a });
+					edges.push({ from: [key, a], to: [n.key, b], via: STEP, link: b + (p.compare === "fuzzy" ? " \u2248 " : " = ") + a });
 				});
 			});
 		});
+		if (Object.keys(cards).length) { nodes.push({ key: STEP, level: -2.5, type: "step", name: "associate", engine: "" }); }
 		return Object.assign({}, L, { nodes: nodes, edges: edges });
 	}
 	/* while the journey plays, a linked table shows with the source card it is linked to */
 	function shown(keys, L) {
-		return keys.concat(L.edges.filter(function (e) { return e.link && keys.indexOf(e.to[0]) > -1; }).map(function (e) { return e.from[0]; }));
+		var more = L.edges.filter(function (e) { return e.link && keys.indexOf(e.to[0]) > -1; }).map(function (e) { return e.from[0]; });
+		return keys.concat(more, more.length ? [STEP] : []);
 	}
 
 	return { read: read, add: add, shown: shown };

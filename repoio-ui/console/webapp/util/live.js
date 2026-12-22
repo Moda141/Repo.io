@@ -4,8 +4,9 @@ sap.ui.define([
 	"repoio/console/util/sensitive",
 	"repoio/console/util/settle",
 	"repoio/console/util/liveFormat",
-	"repoio/console/util/liveRuns"
-], function (JSONModel, api, Sens, Settle, F, R) {
+	"repoio/console/util/liveRuns",
+	"repoio/console/util/sourceLogo"
+], function (JSONModel, api, Sens, Settle, F, R, SourceLogo) {
 	"use strict";
 	/* The console's data layer (M4). The approved prototype's pages read shared models (data, golden, requests, users, …);
 	   here those models are filled from the platform's APIs, in the shapes the pages expect, and nothing else: no sample
@@ -172,7 +173,7 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 				// a source keeps the tables the tables loader found until that loader runs again
 				var sources = {}, had = function (k) { return C.getModel("data").getProperty("/sources/" + k + "/tables") || []; };
 				Object.keys(SOURCE_NAMES).forEach(function (k) { sources[k] = { id: k, name: SOURCE_NAMES[k], type: SOURCE_TYPES[k] || k, tables: had(k), schemas: had(k).length ? 1 : 0 }; });
-				(r[4] || []).forEach(function (b) { if (!sources[b.source_system]) { sources[b.source_system] = { id: b.source_system, name: b.source_system, tables: had(b.source_system), schemas: 0 }; } });
+				(r[4] || []).forEach(function (b) { if (b.channel === "upload") { SourceLogo.uploaded(b.source_system); } if (!sources[b.source_system]) { sources[b.source_system] = { id: b.source_system, name: b.source_system, tables: had(b.source_system), schemas: 0 }; } });
 				// each source's last sync and its state: its newest ingest batch (the list comes newest first)
 				(r[4] || []).forEach(function (b) {
 					var src = sources[b.source_system];
