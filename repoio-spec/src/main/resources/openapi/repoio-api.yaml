@@ -25,6 +25,7 @@ tags:
   - name: connections
     description: Connections made in the console; credentials in the secret store (ADR-0030).
   - name: console
+  - name: system
     description: Console support — opaque links (ADR-0032).
 security:
   - session: []
@@ -169,7 +170,7 @@ paths:
                   type: object
                   properties:
                     at: {type: string, format: date-time}
-                    event: {type: string, enum: [signin, signout, password_change, password_reset, bootstrap, import, create, roles]}
+                    event: {type: string, enum: [signin, signout, password_change, password_reset, bootstrap, import, create, roles, lock, unlock]}
                     success: {type: boolean}
                     detail: {type: [string, 'null']}
         '403': {$ref: '#/components/responses/Problem'}
@@ -222,6 +223,93 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/users/{id}/lock:
+    post:
+      tags: [users]
+      operationId: lockUser
+      description: >-
+        ADMIN only. Locks a user with a reason: signed out at once, no sign-in until unlocked. The caller's own account and
+        the last active administrator are refused (409).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [reason], properties: {reason: {type: string, minLength: 1, maxLength: 300}}}
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/users/{id}/unlock:
+    post:
+      tags: [users]
+      operationId: unlockUser
+      description: ADMIN only. Unlocks a user.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/system-settings:
+    get:
+      tags: [system]
+      operationId: systemSettings
+      description: ADMIN only. The platform's settings (openspec/changes/system-settings) and what the backup service last reported.
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemSettings'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/system-settings/session:
+    put:
+      tags: [system]
+      operationId: saveSessionSettings
+      description: ADMIN only. How long a session lives. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SessionSettings'}
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemSettings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/system-settings/backup:
+    put:
+      tags: [system]
+      operationId: saveBackupSettings
+      description: ADMIN only. The nightly copies on the platform's server, on or off, and how many are kept. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BackupSettings'}
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemSettings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /api/v1/users/{id}/resetPassword:
     post:
       tags: [users]
@@ -1670,6 +1758,36 @@ components:
         application/json:
           schema: {$ref: '../json/schema/entity/changeRequest.json'}
   schemas:
+    SessionSettings:
+      type: object
+      required: [idleMinutes, absoluteHours]
+      properties:
+        idleMinutes: {type: integer, minimum: 5, maximum: 240}
+        absoluteHours: {type: integer, minimum: 1, maximum: 24}
+    BackupSettings:
+      type: object
+      required: [enabled, copies]
+      properties:
+        enabled: {type: boolean}
+        copies: {type: integer, minimum: 1, maximum: 14}
+    SystemSettings:
+      type: object
+      required: [session, backup, backupStatus]
+      properties:
+        session: {$ref: '#/components/schemas/SessionSettings'}
+        backup: {$ref: '#/components/schemas/BackupSettings'}
+        backupStatus:
+          type: array
+          items:
+            type: object
+            required: [kind, copies, checkedAt]
+            properties:
+              kind: {type: string, enum: [database, lakehouse]}
+              lastAt: {type: [string, 'null'], format: date-time}
+              copies: {type: integer}
+              sizeKb: {type: [integer, 'null'], description: The newest copy's size.}
+              freeKb: {type: [integer, 'null'], description: Free space on the disk that holds the copies.}
+              checkedAt: {type: string, format: date-time}
     StewardDecision:
       type: object
       required: [action]
