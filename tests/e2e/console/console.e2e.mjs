@@ -155,7 +155,12 @@ async function run(lang) {
   await page.locator(".repoioRnet canvas >> visible=true").first().waitFor({ timeout: 30000 }).catch(() => fail("ontology: no network shown"));
   await page.waitForFunction(() => [...document.querySelectorAll(".repoioOntoHomePanel .repoioOntoKpiNum")].some((e) => e.offsetParent && /\d/.test(e.textContent)),
     null, { timeout: 30000 }).catch(() => fail("ontology: the network's figures did not come"));
-  ok("ontology opens on the domain's network with its figures");
+  // step by step (§9): a domain shows its repositories, a repository its golden records and their grouping
+  await page.locator(".repoioOntoHomePanel li >> visible=true").first().click();
+  await page.locator(".repoioOntoHomePanel li >> visible=true").filter({ hasText: /(Repository|المستودع) ·/ }).first().click({ timeout: 15000 })
+    .catch(() => fail("ontology: a domain pressed shows no repository"));
+  await page.locator('[id$="grpBy1"] >> visible=true').first().waitFor({ timeout: 30000 }).catch(() => fail("ontology: a repository pressed does not open"));
+  ok("ontology opens on the domains, then a domain's repositories, then a repository's golden records");
   await shot("placeholder");
   await browser.close();
 }
