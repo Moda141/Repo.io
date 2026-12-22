@@ -1,0 +1,61 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+	<!-- A link between two source tables (openspec/changes/source-table-model-view): its columns, relation and check -->
+	<Dialog id="slDialog" title="{view>/sl/title}" contentWidth="52rem" class="sapUiContentPadding repoioSl">
+		<content>
+			<MessageStrip text="{view>/sl/error}" type="Error" showIcon="true" visible="{= !!${view>/sl/error} }" class="sapUiSmallMarginBottom"/>
+			<HBox wrap="Wrap" renderType="Bare" class="repoioSlTop">
+				<VBox renderType="Bare"><Label text="{i18n>sl.from}"/><Text text="{view>/sl/fromName}" class="repoioSlTable"/></VBox>
+				<VBox renderType="Bare"><Label text="{i18n>sl.to}"/><Text text="{view>/sl/toName}" class="repoioSlTable"/></VBox>
+				<VBox renderType="Bare">
+					<Label text="{i18n>sl.relation}" labelFor="slRelation"/>
+					<Select id="slRelation" selectedKey="{view>/sl/relation}" width="14rem">
+						<core:Item key="many_to_one" text="{i18n>sl.rel.many_to_one}"/>
+						<core:Item key="one_to_one" text="{i18n>sl.rel.one_to_one}"/>
+						<core:Item key="one_to_many" text="{i18n>sl.rel.one_to_many}"/>
+					</Select>
+				</VBox>
+			</HBox>
+			<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare" class="sapUiSmallMarginTop">
+				<Title text="{i18n>sl.pairs}" level="H3" titleStyle="H6"/>
+				<Button text="{i18n>sl.addPair}" icon="sap-icon://add" type="Transparent" press=".onSlAddPair" enabled="{= ${view>/sl/pairs}.length &lt; 5 }"/>
+			</HBox>
+			<VBox renderType="Bare" items="{path: 'view>/sl/pairs', templateShareable: false}">
+				<HBox renderType="Bare" alignItems="Center" class="repoioSlPair">
+					<ComboBox selectedKey="{view>from}" items="{path: 'view>/sl/fromCols', templateShareable: false, length: 1000}" change=".onSlChanged" ariaLabelledBy="slFromLbl" class="repoioSlCol">
+						<core:Item key="{view>name}" text="{view>name}"/>
+					</ComboBox>
+					<Select selectedKey="{view>compare}" change=".onSlChanged" ariaLabelledBy="slCompareLbl" width="7rem">
+						<core:Item key="exact" text="{i18n>sl.exact}"/>
+						<core:Item key="fuzzy" text="{i18n>sl.fuzzy}"/>
+					</Select>
+					<StepInput value="{view>minSimilarity}" min="50" max="100" step="1" description="%" width="8rem" visible="{= ${view>compare} === 'fuzzy' }" change=".onSlChanged" ariaLabelledBy="slSimLbl"/>
+					<ComboBox selectedKey="{view>to}" items="{path: 'view>/sl/toCols', templateShareable: false, length: 1000}" change=".onSlChanged" ariaLabelledBy="slToLbl" class="repoioSlCol">
+						<core:Item key="{view>name}" text="{view>name}"/>
+					</ComboBox>
+					<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>sl.removePair}" press=".onSlRemovePair" enabled="{= ${view>/sl/pairs}.length > 1 }"/>
+				</HBox>
+			</VBox>
+			<Text text="{i18n>sl.pairsHint}" class="repoioUmMuted"/>
+			<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioSlCheck">
+				<Button text="{i18n>sl.check}" icon="sap-icon://inspection" press=".onSlCheck" enabled="{= !${view>/sl/checking} }"/>
+				<BusyIndicator size="1rem" visible="{view>/sl/checking}"/>
+				<HBox renderType="Bare" wrap="Wrap" class="repoioSlRes" visible="{= !!${view>/sl/check} }">
+					<ObjectStatus title="{i18n>sl.linked}" text="{view>/sl/check/linked}" state="Success"/>
+					<ObjectStatus title="{i18n>sl.unmatched}" text="{view>/sl/check/unmatched}"/>
+					<ObjectStatus title="{i18n>sl.several}" text="{view>/sl/check/several}" state="{view>/sl/check/severalState}"/>
+					<ObjectStatus title="{i18n>sl.empty}" text="{view>/sl/check/empty}"/>
+				</HBox>
+			</HBox>
+			<Text text="{view>/sl/check/note}" visible="{= !!${view>/sl/check} }" class="repoioUmMuted"/>
+			<core:InvisibleText id="slFromLbl" text="{i18n>sl.colFrom}"/>
+			<core:InvisibleText id="slToLbl" text="{i18n>sl.colTo}"/>
+			<core:InvisibleText id="slCompareLbl" text="{i18n>sl.compare}"/>
+			<core:InvisibleText id="slSimLbl" text="{i18n>sl.similarity}"/>
+		</content>
+		<buttons>
+			<Button text="{i18n>sl.remove}" type="Reject" visible="{= !!${view>/sl/id} }" press=".onSlRemove"/>
+			<Button text="{i18n>common.save}" type="Emphasized" press=".onSlSave" enabled="{= !${view>/sl/saving} }"/>
+			<Button text="{i18n>common.cancel}" press=".onSlClose"/>
+		</buttons>
+	</Dialog>
+</core:FragmentDefinition>

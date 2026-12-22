@@ -9,12 +9,13 @@ sap.ui.define([
 	"repoio/console/util/gridTable",
 	"repoio/console/util/semantic",
 	"repoio/console/util/dq",
-	"repoio/console/util/live"
-], function (BaseController, MessageToast, Column, ColumnListItem, Text, ObjectStatus, VBox, Grid, Sem, DQ, Live) {
+	"repoio/console/util/live",
+	"repoio/console/controller/TableModelView"
+], function (BaseController, MessageToast, Column, ColumnListItem, Text, ObjectStatus, VBox, Grid, Sem, DQ, Live, ModelView) {
 	"use strict";
 
 	/* Source table (SAP Datasphere Data Builder table editor pattern). Read only; sample values from model/tables.json. */
-	return BaseController.extend("repoio.console.controller.Table", {
+	return BaseController.extend("repoio.console.controller.Table", Object.assign({}, ModelView, {
 		onInit: function () {
 			this.viewModel().setProperty("/tb", { preview: false, pv: "data", max: false, tf: "all", cq: "" });
 			this.router().getRoute("table").attachPatternMatched(this._onMatched, this);
@@ -69,10 +70,6 @@ sap.ui.define([
 				return { id: u.id, name: r.name, domain: that.domainName(d), model: r.model, colsText: T("tb.d.colsN", [cols.length]),
 					statusText: T("health." + r.healthKey), state: r.healthState };
 			});
-			var assoc = X.associations.map(function (s) {
-				var p = s.target.split("."), src = D.getProperty("/sources/" + p[0]), t = src.tables.filter(function (x) { return x.schema === p[1] && x.id === p[2]; })[0];
-				return { name: s.name, target: s.target, targetName: (t ? t.name : p[2]) + " · " + src.name, on: s.on };
-			});
 			var g = function (label, value, opt) { return Object.assign({ label: T(label), value: value, type: "text", dir: "Inherit" }, opt || {}); };
 			this.viewModel().setProperty("/tb", Object.assign(this.viewModel().getProperty("/tb"), {
 				cq: "", tf: "all",
@@ -88,7 +85,6 @@ sap.ui.define([
 					g("src.profiled", tbl.profiled, { dir: "LTR" }), g("domain.owner", X.owner || "—", { type: X.owner ? "person" : "text" })
 				],
 				colsTab: T("tb.tab.columns", [X.columns.length]), columns: this._cols,
-				assocTab: T("tb.tab.assoc", [assoc.length]), associations: assoc,
 				desc: ar ? X.descAr : X.descEn, descUpdated: T("tb.descUpdated", [X.descUpdated]),
 				terms: X.terms.map(function (k) { var t = that.getOwnerComponent().getModel("tables").getProperty("/terms/" + k); return { text: ar ? t.ar : t.en }; }),
 				sensText: T("tb.sens." + X.sensitivity), sensState: X.sensitivity === "confidential" ? "Warning" : "Information",
@@ -115,6 +111,7 @@ sap.ui.define([
 			}));
 			this._trend(X, target);
 			this._grids();
+			this._mvOpen();
 			// A new table opens at the top, on General
 			var oOp = this.byId("op");
 			oOp.setSelectedSection(oOp.getSections()[0]);
@@ -192,10 +189,6 @@ sap.ui.define([
 			var f = this.viewModel().getProperty("/tb/tf");
 			this.viewModel().setProperty("/tb/tests", this._tests.filter(function (x) { return f === "all" || x.result === f; }));
 		},
-		onAssoc: function (e) {
-			var p = e.getSource().getBindingContext("view").getProperty("target").split(".");
-			this.router().navTo("table", { source: p[0], schema: p[1], table: p[2] });
-		},
 		onDep: function (e) { this.router().navTo("repository", { repo: e.getSource().getBindingContext("view").getProperty("id") }); },
 		onMax: function () { this.viewModel().setProperty("/tb/max", !this.viewModel().getProperty("/tb/max")); },
 		onClosePreview: function () { this.viewModel().setProperty("/tb/preview", false); },
@@ -215,5 +208,5 @@ sap.ui.define([
 		onToSource: function () { this.router().navTo("domains", { item: this.viewModel().getProperty("/tb/sourceName") }); },
 		onBack: function () { window.history.go(-1); },
 		onExit: function () { if (this._gData) { this._gData.destroy(); } if (this._gErr) { this._gErr.destroy(); } }
-	});
+	}));
 });

@@ -93,7 +93,7 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 				" records (" + (t.rows || 0) + " versions) in raw." + d + ". Empty values per column are counted on the latest " + prof + " records.",
 			descAr: "قُرئ " + (t.rowsRead || 0) + " صفًا في " + (t.batches || 0) + " تشغيلًا، ورُفض " + (t.rowsRejected || 0) + "؛ في raw." + d + " " + (t.records || 0) +
 				" سجلًا (" + (t.rows || 0) + " نسخة). القيم الفارغة لكل عمود محسوبة على آخر " + prof + " سجلًا.", descUpdated: at,
-			terms: [], associations: [], errors: [], trend: [], dims: [],
+			terms: [], errors: [], trend: [], dims: [],
 			columns: cols.map(function (c) {
 				// key: the record's key column (C4C ObjectID); the other fields are as the source sent them
 				return { key: sys === "c4c" && c.field === "ObjectID", en: c.field, ar: c.field, name: c.field, type: "Text", notNull: false, pii: c.sensitivity !== "none",
