@@ -27,6 +27,7 @@ tags:
   - name: console
   - name: system
   - name: refdata
+  - name: templates
     description: Console support — opaque links (ADR-0032).
 security:
   - session: []
@@ -451,6 +452,223 @@ paths:
               schema: {$ref: '#/components/schemas/RefList'}
         '400': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/request-templates:
+    get:
+      tags: [templates]
+      operationId: listTemplates
+      description: >-
+        The templates: published ones for a requester, all of them for a STEWARD.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/RequestTemplate'}}
+    post:
+      tags: [templates]
+      operationId: createTemplate
+      description: >-
+        STEWARD. A new template with its first draft.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewTemplate'}
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/request-templates/{id}:
+    get:
+      tags: [templates]
+      operationId: getTemplate
+      description: >-
+        A template, its versions and the problems of the one being written.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDetail'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/request-templates/{id}/draft:
+    post:
+      tags: [templates]
+      operationId: openTemplateDraft
+      description: >-
+        STEWARD. Opens the next version of a published template.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDetail'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [templates]
+      operationId: saveTemplateDraft
+      description: >-
+        STEWARD. Saves the draft; 412 when someone else saved it since.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [revision, body], properties: {revision: {type: integer}, body: {type: object}}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '412': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [templates]
+      operationId: discardTemplateDraft
+      description: >-
+        STEWARD. Deletes the draft, and the template with it when it was never published.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '204':
+          description: Done.
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/request-templates/{id}/submit:
+    post:
+      tags: [templates]
+      operationId: submitTemplate
+      description: >-
+        STEWARD. Sends the draft for review; refused with its problems.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/request-templates/{id}/approve:
+    post:
+      tags: [templates]
+      operationId: approveTemplate
+      description: >-
+        A STEWARD other than the author.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDetail'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/request-templates/{id}/reject:
+    post:
+      tags: [templates]
+      operationId: rejectTemplate
+      description: >-
+        A STEWARD other than the author. Back to draft with a note.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [note], properties: {note: {type: string, maxLength: 500}}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/request-templates/{id}/publish:
+    post:
+      tags: [templates]
+      operationId: publishTemplate
+      description: >-
+        STEWARD. Offers the approved version; the one before is superseded.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/request-templates/{id}/archived:
+    put:
+      tags: [templates]
+      operationId: archiveTemplate
+      description: >-
+        STEWARD. Takes a published template out of the catalog (true) or puts it back (false).
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: boolean}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/request-templates/{id}/check:
+    post:
+      tags: [templates]
+      operationId: checkTemplate
+      description: >-
+        A filled form against the published version: its errors and the records it may repeat. Creates nothing.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {payload: {type: object}, custom: {type: object}}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemplateOutcome'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
   /api/v1/system-settings:
@@ -1534,6 +1752,7 @@ paths:
             application/json:
               schema: {$ref: '../json/schema/entity/changeRequest.json'}
         '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
   /api/v1/changeRequests/{id}:
     parameters:
@@ -1949,6 +2168,57 @@ components:
         application/json:
           schema: {$ref: '../json/schema/entity/changeRequest.json'}
   schemas:
+    NewTemplate:
+      type: object
+      required: [domain, type, body]
+      properties:
+        domain: {type: string, enum: [customer, vendor, product, employee]}
+        type: {type: string, enum: [create, change, status]}
+        body: {type: object, description: 'Names, target system, sections of fields, custom fields and settings (ADR-0015).'}
+    TemplateVersion:
+      type: object
+      required: [template, version, status, body, revision, author, updatedAt]
+      properties:
+        template: {type: string}
+        version: {type: integer}
+        status: {type: string, enum: [draft, inReview, approved, published, superseded]}
+        body: {type: object}
+        revision: {type: integer}
+        author: {type: string}
+        approver: {type: [string, 'null']}
+        note: {type: [string, 'null']}
+        updatedAt: {type: string, format: date-time}
+    RequestTemplate:
+      type: object
+      required: [id, domain, type, archived, requests, rejected]
+      properties:
+        id: {type: string}
+        domain: {type: string}
+        type: {type: string, enum: [create, change, status]}
+        archived: {type: boolean}
+        published: {oneOf: [{$ref: '#/components/schemas/TemplateVersion'}, {type: 'null'}]}
+        open: {oneOf: [{$ref: '#/components/schemas/TemplateVersion'}, {type: 'null'}]}
+        requests: {type: integer}
+        rejected: {type: integer}
+    TemplateDetail:
+      type: object
+      required: [template, versions, problems]
+      properties:
+        template: {$ref: '#/components/schemas/RequestTemplate'}
+        versions: {type: array, items: {$ref: '#/components/schemas/TemplateVersion'}}
+        problems: {type: array, items: {type: object}}
+    TemplateOutcome:
+      type: object
+      required: [errors, matches, duplicatesChecked]
+      properties:
+        errors: {type: array, items: {type: object}}
+        matches:
+          type: array
+          items:
+            type: object
+            required: [masterId, fields]
+            properties: {masterId: {type: string}, fields: {type: array, items: {type: string}}}
+        duplicatesChecked: {type: boolean}
     RefScope:
       type: object
       required: [domain, system]
@@ -2534,8 +2804,11 @@ components:
         repository: {type: string}
         masterId: {type: string, description: 'Required for Change and Deactivate.'}
         priority: {type: string, enum: [Low, Medium, High, Critical]}
-        payload: {type: object}
+        payload: {type: object, description: 'With a template, the model''s attribute names; without one, the domain contract''s.'}
         reason: {type: string}
+        template: {type: string, description: 'The published template the request is made from.'}
+        custom: {type: object, description: 'Values of the template''s request-only fields.'}
+        notDuplicate: {type: string, description: 'Why a create that matches existing records is not a duplicate; needed after a possible_duplicate answer (409).'}
     ChangeRequestUpdate:
       type: object
       properties:

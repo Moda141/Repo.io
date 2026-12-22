@@ -4,24 +4,137 @@
   "title": "ChangeRequest",
   "description": "A governed request to create, change or deactivate a master record. States in M1: Draft, Submitted, Approved, Rejected, Withdrawn. 'In approval' (multi-step, Flowable, M7) and 'Deployed' (applied to the golden record, M3) are reserved.",
   "type": "object",
-  "required": ["id", "crNumber", "type", "domain", "repository", "requester", "state", "payload", "version", "createdAt", "updatedAt"],
+  "required": [
+    "id",
+    "crNumber",
+    "type",
+    "domain",
+    "repository",
+    "requester",
+    "state",
+    "payload",
+    "version",
+    "createdAt",
+    "updatedAt"
+  ],
   "properties": {
-    "id": {"type": "string", "format": "uuid"},
-    "crNumber": {"type": "string", "pattern": "^CR-[0-9]{4}-[0-9]{5,}$"},
-    "type": {"type": "string", "enum": ["Create", "Change", "Merge", "Deactivate"]},
-    "domain": {"type": "string", "enum": ["customer", "vendor", "product", "employee"]},
-    "repository": {"type": "string", "description": "Repository name, e.g. customer-master."},
-    "masterId": {"type": ["string", "null"], "description": "The golden record a Change or Deactivate request is about."},
-    "baseVersion": {"type": ["integer", "null"], "description": "Version of the golden record the change was made against; null until golden reads exist (M3)."},
-    "requester": {"$ref": "../type/userRef.json"},
-    "template": {"$ref": "../type/reference.json"},
-    "workflow": {"$ref": "../type/reference.json"},
-    "priority": {"type": "string", "enum": ["Low", "Medium", "High", "Critical"]},
-    "state": {"type": "string", "enum": ["Draft", "Submitted", "In approval", "Approved", "Rejected", "Withdrawn", "Deployed"]},
-    "payload": {"type": "object", "description": "Proposed values: the full record for Create, changed fields only for Change, empty for Deactivate."},
-    "reason": {"type": ["string", "null"]},
-    "version": {"type": "integer", "minimum": 1, "description": "Optimistic lock; sent back as ETag and required in If-Match."},
-    "createdAt": {"type": "string", "format": "date-time"},
-    "updatedAt": {"type": "string", "format": "date-time"}
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "crNumber": {
+      "type": "string",
+      "pattern": "^CR-[0-9]{4}-[0-9]{5,}$"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "Create",
+        "Change",
+        "Merge",
+        "Deactivate"
+      ]
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "customer",
+        "vendor",
+        "product",
+        "employee"
+      ]
+    },
+    "repository": {
+      "type": "string",
+      "description": "Repository name, e.g. customer-master."
+    },
+    "masterId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The golden record a Change or Deactivate request is about."
+    },
+    "baseVersion": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Version of the golden record the change was made against; null until golden reads exist (M3)."
+    },
+    "requester": {
+      "$ref": "../type/userRef.json"
+    },
+    "template": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The request template it was made from; null when sent without one. Its payload then holds the model's attribute names."
+    },
+    "templateVersion": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "workflow": {
+      "$ref": "../type/reference.json"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "Low",
+        "Medium",
+        "High",
+        "Critical"
+      ]
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "Draft",
+        "Submitted",
+        "In approval",
+        "Approved",
+        "Rejected",
+        "Withdrawn",
+        "Deployed"
+      ]
+    },
+    "payload": {
+      "type": "object",
+      "description": "Proposed values: the full record for Create, changed fields only for Change, empty for Deactivate."
+    },
+    "custom": {
+      "type": "object",
+      "description": "Values of the template's request-only fields; never written to the golden record."
+    },
+    "notDuplicate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Why a create that matched existing records is not a duplicate."
+    },
+    "reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optimistic lock; sent back as ETag and required in If-Match."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
   }
 }
