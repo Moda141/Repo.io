@@ -15,7 +15,7 @@ const fail = (m) => { throw new Error(m); };
 const seen = (page, re) => page.locator(`text=${re} >> visible=true`).first();
 
 const PENDING = ["connections", "workflows", "workflows/new",
-  "jobs/streams", "analytics/reports", "analytics/broadcasts", "integration/api", "admin/system",
+  "jobs/streams", "analytics/reports", "analytics/broadcasts", "integration/api",
   "admin/announcements", "data-quality/tests", "data-quality/alerts", "feeds", "requests/templates", "requests/reference-data"];
 
 async function run(lang) {
