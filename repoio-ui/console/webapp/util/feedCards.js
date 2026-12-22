@@ -59,7 +59,7 @@ sap.ui.define(["repoio/console/util/feedApi", "repoio/console/util/liveFormat"],
 			return { id: x.key, type: "golden", plain: true, sys: true, actor: "", actorText: T("feed.system"), ago: this.ago(T, x.at), isNew: !!c.pref.lastVisit && new Date(x.at) > new Date(c.pref.lastVisit),
 				where: d ? T("feed.in", [d.text]) : "", domain: x.domain, html: esc(T(created ? "feed.x.golden.filled" : "feed.x.golden.changed", [x.count])), hasObj: true, objIcon: ICON.record, objTitle: x.name || x.record, objSub: x.record,
 				meta: x.source ? T("feed.from", [F.SOURCE_NAMES[F.sourceOf(x.source)] || F.sourceOf(x.source)]) : "", note: "", status: "", statusState: "None", record: x.record, canFollowRec: true, followRec: c.pref.records.indexOf(x.record) > -1,
-				lines: x.fields.map(function (f) { return c.field(x.record, f.field) + ": " + (f.oldValue === null ? "" : value(f.oldValue) + (c.ar ? " ← " : " → ")) + value(f.newValue); }).concat(rest > 0 ? [T("feed.moreFields", [rest])] : []).join("\n"),
+				lines: x.fields.map(function (f) { return (c.ar ? "\u200f" : "\u200e") + "\u2068" + c.field(x.record, f.field) + "\u2069: " + (f.oldValue === null ? "" : value(f.oldValue) + (c.ar ? " ← " : " → ")) + value(f.newValue); }).concat(rest > 0 ? [T("feed.moreFields", [rest])] : []).join("\n"),
 				openText: T("feed.openIt"), liked: false, likers: [], likesText: "", commentsText: "", thread: false, draft: "", comments: [], saved: false, deleted: false };
 		},
 		announcement: function (c, a) {
