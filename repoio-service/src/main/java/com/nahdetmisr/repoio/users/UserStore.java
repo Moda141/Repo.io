@@ -102,6 +102,22 @@ public class UserStore {
         .bind("id", id).execute());
   }
 
+  /** Locks or unlocks a user. False, and nothing changed, when it would leave no active administrator. */
+  public boolean setActive(UUID id, boolean active) {
+    return jdbi.inTransaction(h -> {
+      if (!active) {
+        // the administrators' rows are locked first, so two Admins locking each other cannot both succeed
+        List<UUID> admins = h.createQuery("SELECT u.id FROM app_user u JOIN user_role r ON r.user_id = u.id "
+            + "WHERE r.role = 'ADMIN' AND u.active ORDER BY u.id FOR UPDATE OF u").mapTo(UUID.class).list();
+        if (admins.size() == 1 && admins.contains(id)) {
+          return false;
+        }
+      }
+      h.createUpdate("UPDATE app_user SET active = :a, updated_at = now() WHERE id = :id").bind("a", active).bind("id", id).execute();
+      return true;
+    });
+  }
+
   /** Appends to the sign-in audit (append-only table). Never receives a password. */
   public void audit(String username, UUID userId, String event, boolean success, String detail, String client) {
     jdbi.useHandle(h -> audit(h, username, userId, event, success, detail, client));

@@ -59,7 +59,8 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
 
     PasswordHasher hasher = new PasswordHasher();
     UserStore users = new UserStore(jdbi);
-    SessionService sessions = new SessionService(jdbi, config.getSession(), clock);
+    var settings = new com.nahdetmisr.repoio.system.SystemSettings(jdbi, config.getSession());
+    SessionService sessions = new SessionService(jdbi, settings, clock);
     new BootstrapAdmin(users, hasher, config.isDev()).run(config.getBootstrapAdminPassword());
 
     Domains domains = new Domains(env.getObjectMapper());
@@ -73,6 +74,7 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
 
     env.jersey().register(new AuthResource(users, sessions, hasher, config.isDev()));
     env.jersey().register(new UserResource(users, new UserImporter(users, hasher), hasher, sessions));
+    env.jersey().register(new com.nahdetmisr.repoio.system.SystemSettingsResource(jdbi, settings));
     env.jersey().register(new EntityResource(domains));
     com.nahdetmisr.repoio.golden.GoldenStore golden = new com.nahdetmisr.repoio.golden.GoldenStore(config.getTrinoUrl());
     com.nahdetmisr.repoio.modeling.Catalogue catalogue = new com.nahdetmisr.repoio.modeling.Catalogue();

@@ -1,6 +1,6 @@
 package com.nahdetmisr.repoio.auth;
 
-import com.nahdetmisr.repoio.RepoioConfiguration.SessionSettings;
+import com.nahdetmisr.repoio.system.SystemSettings;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -23,11 +23,11 @@ public class SessionService {
   public static final String COOKIE = "repoio_session";
 
   private final Jdbi jdbi;
-  private final SessionSettings settings;
+  private final SystemSettings settings;
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();
 
-  public SessionService(Jdbi jdbi, SessionSettings settings, Clock clock) {
+  public SessionService(Jdbi jdbi, SystemSettings settings, Clock clock) {
     this.jdbi = jdbi;
     this.settings = settings;
     this.clock = clock;
@@ -39,7 +39,7 @@ public class SessionService {
     random.nextBytes(b);
     String token = Base64.getUrlEncoder().withoutPadding().encodeToString(b);
     OffsetDateTime expires = OffsetDateTime.now(clock).withOffsetSameInstant(ZoneOffset.UTC)
-        .plusHours(settings.getAbsoluteHours());
+        .plusHours(settings.session().absoluteHours());
     jdbi.useHandle(h -> h.createUpdate(
             "INSERT INTO app_session (token_hash, user_id, expires_at) VALUES (:t, :u, :e)")
         .bind("t", sha256(token)).bind("u", userId).bind("e", expires).execute());
@@ -52,7 +52,7 @@ public class SessionService {
       return Optional.empty();
     }
     String hash = sha256(token);
-    Duration idle = Duration.ofMinutes(settings.getIdleMinutes());
+    Duration idle = Duration.ofMinutes(settings.session().idleMinutes());
     return jdbi.inTransaction(h -> {
       Optional<UUID> user = h.createQuery("SELECT user_id FROM app_session WHERE token_hash = :t "
               + "AND expires_at > now() AND last_seen_at > now() - make_interval(mins => :idle)")

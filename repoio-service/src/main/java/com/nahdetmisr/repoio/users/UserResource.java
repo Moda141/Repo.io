@@ -126,6 +126,38 @@ public class UserResource {
     return users.byId(id).orElseThrow();
   }
 
+  public record LockRequest(String reason) {}
+
+  /** Locks a user (openspec/changes/system-settings §Users): signed out at once, no sign-in until unlocked. */
+  @POST
+  @Path("/{id}/lock")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public User lock(@PathParam("id") UUID id, LockRequest req, @Context SecurityContext sc) {
+    User u = users.byId(id).orElseThrow(() -> ProblemException.notFound("No such user."));
+    String reason = req == null || req.reason() == null ? "" : req.reason().trim();
+    if (reason.isEmpty() || reason.length() > 300) {
+      throw ProblemException.badRequest("reason_required", "Say why the user is locked, in at most 300 characters.");
+    }
+    if (id.equals(((UserPrincipal) sc.getUserPrincipal()).id())) {
+      throw ProblemException.conflict("own_account", "You cannot lock your own account.");
+    }
+    if (!users.setActive(id, false)) {
+      throw ProblemException.conflict("last_admin_guard", "The last active administrator cannot be locked.");
+    }
+    sessions.endAll(id);
+    users.audit(u.username(), id, "lock", true, reason + " (by " + sc.getUserPrincipal().getName() + ")", null);
+    return users.byId(id).orElseThrow();
+  }
+
+  @POST
+  @Path("/{id}/unlock")
+  public User unlock(@PathParam("id") UUID id, @Context SecurityContext sc) {
+    User u = users.byId(id).orElseThrow(() -> ProblemException.notFound("No such user."));
+    users.setActive(id, true);
+    users.audit(u.username(), id, "unlock", true, "by " + sc.getUserPrincipal().getName(), null);
+    return users.byId(id).orElseThrow();
+  }
+
   @POST
   @Path("/{id}/resetPassword")
   public TemporaryPassword resetPassword(@PathParam("id") UUID id, @Context SecurityContext sc) {
