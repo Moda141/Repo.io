@@ -970,6 +970,231 @@ paths:
       description: Everything until now is read.
       responses:
         '204': {description: Done.}
+  /api/v1/dq/tests:
+    get:
+      tags: [dq]
+      operationId: dqTests
+      description: STEWARD or ADMIN. Every data quality test with its last 14 results, and the settings they are written under.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DqTests'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [dq]
+      operationId: createDqTest
+      description: STEWARD only. Saves a draft, or sends the test - live at once, or waiting for another Data Steward when it can hold records, asks for less than the platform, or every test needs approval.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DqTestInput'}
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DqTest'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/dq/tests/preview:
+    post:
+      tags: [dq]
+      operationId: previewDqTest
+      description: STEWARD only. Tries a test on a sample of records with the engine of the stream. Nothing is saved; sensitive values are masked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DqTestInput'}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DqPreview'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/dq/tests/{id}:
+    get:
+      tags: [dq]
+      operationId: dqTest
+      description: STEWARD or ADMIN. One test with its versions and last 30 results.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DqTest'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [dq]
+      operationId: saveDqTest
+      description: STEWARD only. Changes the version being written, or starts the next one; the live version runs until it is replaced. The target and the check stay.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DqTestInput'}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DqTest'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '412': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [dq]
+      operationId: discardDqTest
+      description: STEWARD only. Removes a test that never ran, or the version being written of a live one.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '204':
+          description: Done.
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/dq/tests/{id}/approve:
+    post:
+      tags: [dq]
+      operationId: approveDqTest
+      description: STEWARD only, never the author. The version runs from now on.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DqDecision'}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DqTest'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '412': {$ref: '#/components/responses/Problem'}
+  /api/v1/dq/tests/{id}/reject:
+    post:
+      tags: [dq]
+      operationId: rejectDqTest
+      description: STEWARD only, never the author. Goes back to its author with a note.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DqDecision'}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DqTest'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '412': {$ref: '#/components/responses/Problem'}
+  /api/v1/dq/tests/{id}/pause:
+    post:
+      tags: [dq]
+      operationId: pauseDqTest
+      description: STEWARD only. A paused test neither holds nor is measured.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DqTest'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/dq/tests/{id}/resume:
+    post:
+      tags: [dq]
+      operationId: resumeDqTest
+      description: STEWARD only.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DqTest'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/dq/tests/{id}/failing:
+    get:
+      tags: [dq]
+      operationId: dqTestFailing
+      description: STEWARD only. A few records that failed the last run, as they are now, sensitive values masked, and how many records the test holds.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DqFailures'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/dq/runs:
+    post:
+      tags: [dq]
+      operationId: runDqTests
+      description: STEWARD only. Queues a run of active tests over their whole tables.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DqRunInput'}
+      responses:
+        '202':
+          description: Done.
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/system-settings/dataQuality:
+    put:
+      tags: [system]
+      operationId: saveDataQualitySettings
+      description: ADMIN only. The pass rates asked of data quality tests, which changes need approval, and the preview's sample. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DataQualitySettings'}
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemSettings'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /api/v1/system-settings:
     get:
       tags: [system]
@@ -2387,6 +2612,8 @@ paths:
                         severity: {type: string, enum: [hold, flag]}
                         columns: {type: array, items: {type: string}, description: The columns the rule reads (being contactable is the phones and the e-mail).}
                         expected: {type: string}
+                        nameAr: {type: [string, 'null'], description: A steward's test - the name it was given.}
+                        nameEn: {type: [string, 'null']}
                   total: {type: integer, description: Every record with the status.}
                   offset: {type: integer}
                   oldest: {type: [string, "null"], description: Received time of the oldest record with the status.}
@@ -2722,12 +2949,125 @@ components:
       properties:
         enabled: {type: boolean}
         copies: {type: integer, minimum: 1, maximum: 14}
+    DataQualitySettings:
+      type: object
+      required: [repositoryThreshold, sourceThreshold, approvalFor, previewSample]
+      properties:
+        repositoryThreshold: {type: number, minimum: 50, maximum: 100}
+        sourceThreshold: {type: number, minimum: 50, maximum: 100}
+        approvalFor: {type: string, enum: [hold, all], description: 'hold - tests that can hold records or ask for less than the platform; all - every new or changed test.'}
+        previewSample: {type: integer, minimum: 100, maximum: 10000}
+    DqTests:
+      type: object
+      required: [settings, tests]
+      properties:
+        settings: {$ref: '#/components/schemas/DataQualitySettings'}
+        tests: {type: array, items: {$ref: '#/components/schemas/DqTest'}}
+    DqTest:
+      type: object
+      required: [id, domain, level, column, check, paused, running, results]
+      properties:
+        id: {type: integer}
+        domain: {$ref: '#/components/schemas/Domain'}
+        level: {type: string, enum: [repository, source]}
+        source: {type: [string, 'null'], description: The source system of a source table.}
+        column: {type: string, description: Empty for a check on the whole table.}
+        check: {type: string, enum: [notNull, requiredWhen, rowCount, unique, inList, pattern, length, range, notFuture, fresh]}
+        paused: {type: boolean}
+        running: {type: boolean, description: A run of it waits or works.}
+        createdBy: {type: string}
+        createdAt: {type: string, format: date-time}
+        live: {description: The version that runs., oneOf: [{$ref: '#/components/schemas/DqTestVersion'}, {type: 'null'}]}
+        open: {description: The version being written or waiting for approval., oneOf: [{$ref: '#/components/schemas/DqTestVersion'}, {type: 'null'}]}
+        results: {type: array, description: Oldest first., items: {$ref: '#/components/schemas/DqResult'}}
+        versions: {type: [array, 'null'], items: {$ref: '#/components/schemas/DqTestVersion'}}
+    DqTestVersion:
+      type: object
+      required: [version, nameAr, nameEn, params, threshold, severity, status, author, revision, updatedAt]
+      properties:
+        version: {type: integer}
+        nameAr: {type: string}
+        nameEn: {type: string}
+        params: {type: object}
+        threshold: {type: number}
+        severity: {type: string, enum: [quarantine, flag, warn]}
+        reason: {type: [string, 'null']}
+        status: {type: string, enum: [draft, inReview, approved, superseded]}
+        author: {type: string}
+        approver: {type: [string, 'null'], description: Null when no approval was needed.}
+        note: {type: [string, 'null']}
+        revision: {type: integer}
+        updatedAt: {type: string, format: date-time}
+    DqResult:
+      type: object
+      required: [run, kind, at, version, checked, failed]
+      properties:
+        run: {type: integer}
+        kind: {type: string, enum: [scheduled, manual, activated]}
+        at: {type: string, format: date-time}
+        version: {type: integer}
+        checked: {type: integer}
+        failed: {type: integer}
+        passRate: {type: [number, 'null'], description: 'Null when there was nothing to check, or the test could not run (error).'}
+        error: {type: [string, 'null']}
+    DqTestInput:
+      type: object
+      required: [nameAr, nameEn, severity]
+      properties:
+        revision: {type: [integer, 'null'], description: 'The revision of the version being written, when changing a test; null when it has none.'}
+        domain: {$ref: '#/components/schemas/Domain'}
+        level: {type: string, enum: [repository, source]}
+        source: {type: [string, 'null']}
+        column: {type: string}
+        check: {type: string}
+        nameAr: {type: string, maxLength: 120}
+        nameEn: {type: string, maxLength: 120}
+        params: {type: object, description: 'requiredWhen - whenCol, whenVal; inList - list; pattern - regex over the whole value; length, range, rowCount - min, max; fresh - hours.'}
+        threshold: {type: number}
+        severity: {type: string, enum: [quarantine, flag, warn]}
+        reason: {type: [string, 'null'], maxLength: 500}
+        submit: {type: boolean, default: false}
+    DqDecision:
+      type: object
+      required: [revision]
+      properties:
+        revision: {type: integer}
+        note: {type: [string, 'null'], maxLength: 500}
+    DqRunInput:
+      type: object
+      required: [tests]
+      properties:
+        tests: {type: array, items: {type: integer}, maxItems: 500}
+    DqPreview:
+      type: object
+      required: [sample, checked, failed, examples]
+      properties:
+        sample: {type: integer}
+        checked: {type: integer, description: Records of the sample with something to check.}
+        failed: {type: integer}
+        examples: {type: array, maxItems: 5, items: {type: [string, 'null']}}
+    DqFailures:
+      type: object
+      required: [held, records]
+      properties:
+        held: {type: integer}
+        records:
+          type: array
+          items:
+            type: object
+            required: [sourceKey, held]
+            properties:
+              sourceKey: {type: string}
+              name: {type: [string, 'null']}
+              value: {type: [string, 'null']}
+              held: {type: boolean}
     SystemSettings:
       type: object
-      required: [session, backup, backupStatus]
+      required: [session, backup, dataQuality, backupStatus]
       properties:
         session: {$ref: '#/components/schemas/SessionSettings'}
         backup: {$ref: '#/components/schemas/BackupSettings'}
+        dataQuality: {$ref: '#/components/schemas/DataQualitySettings'}
         backupStatus:
           type: array
           items:

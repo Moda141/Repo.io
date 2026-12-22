@@ -1,6 +1,6 @@
 # Change · Data quality tests, preview and alerts (M3)
 
-Author: Mohamed · Status: **proposed** · Target: M3 (Python tests run from M8)
+Author: Mohamed · Status: **approved** (Mohamed, 2026-12-22) · Python tests from M8, alerts in their own slice
 
 ## Summary
 
@@ -141,10 +141,36 @@ does not run.
 - [ ] An alert rule on `testFailed` fires once per run below threshold and
       links to the test; Teams delivery uses a vault-held webhook.
 
-## Open questions (for the business owner)
+## Decisions (Mohamed, 2026-12-22)
 
-1. Confirm the default thresholds (99 % gate, 95 % source).
-2. Who approves: any second steward of the domain, or the repository's data
-   owner?
-3. Preview sample size and whether failing samples may show unmasked values to
-   stewards with PII access.
+1. The pass rates come from System configuration → Data quality, as the page was designed: 99 % for the repository's
+   tests and 95 % for source tables to start with, changed there by an Admin.
+2. Any other Data Steward approves; never the author. The approver is not named in advance: the test waits in the tray
+   of every other steward. A repository's data owner can be asked instead once role → domain grants exist (M5).
+3. A preview reads 1,000 records (a setting) and shows five failing values, every sensitive value masked for everyone.
+
+## As built (2026-12-22)
+
+Where this differs from the text above, this section is what the platform does.
+
+- **Versions.** The version that runs goes on until the next one is approved. The target and the check of a test stay
+  as created; its name, settings, threshold and severity change by version.
+- **What can hold or flag.** Only a check decided record by record on the repository: not empty, required when, in a
+  list, pattern, length, range, not in the future. Unique, row count and freshness are true of a table, not of one
+  arriving record, so they only record their result; so does every source-table test. The service refuses the rest.
+- **The gate** applies the live tests that hold or flag to records arriving or staged again from then on. Approving a
+  test never merges raw again and never removes a golden record: records already accepted that fail it show in its
+  result. A test whose column or list is gone is left out and logged; it cannot stop the stream.
+- **The measure** runs every live test over its whole table with Great Expectations on Spark: every night (01:00 UTC,
+  `REPOIO_DQ_HOUR`), once when a version starts, and on "Run now". It runs in the `repoio-runs` worker with training and
+  previews of a re-match, one at a time, not in an Airflow DAG as first written: the worker already has the lake, the
+  model and its own CPU. The pass rate is therefore of the table, not of a micro-batch.
+- **Results** are in the control plane (`dq_run`, `dq_result`, 120 days), not in Iceberg: a few counts per test and night,
+  and up to 20 failing source keys. No value is kept; the page reads the records again, masked.
+- **The preview** calls the worker (`POST /evaluate`, inside the platform's network only): the service reads the sample,
+  the worker runs the gate's own code over the values and answers positions, the service masks.
+- **Patterns** match the whole value, ASCII digits, and only what Python and Java read alike; a repeated group that
+  repeats inside is refused, since it can take minutes on one value.
+- **A repository's own target** (an owner's lower pass rate) waits for M5's grants; a test can ask for less, with a
+  reason and an approval.
+- API: `GET /dq/tests` carries the settings; `POST /dq/runs` queues several tests; discarding is `DELETE /dq/tests/{id}`.
