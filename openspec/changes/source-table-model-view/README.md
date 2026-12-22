@@ -1,0 +1,58 @@
+# Source table data model view
+
+Status: proposed (direction agreed with the owner 2026-12-22; not implemented)
+
+## 1. Why
+
+The source table page lists "Associations (0)" and nothing can fill it: the console passes a fixed empty list and no
+table stores a link between source tables. The owner wants to link a source table to others in a **data model view**
+(table cards, lines between columns), with smart suggestions.
+
+## 2. What the user sees
+
+- The Associations section becomes the data model view: this table in the middle, linked tables around it as cards with
+  their columns. A saved link is a solid line, a suggestion a dashed one, with a legend.
+- **Add table** offers the source tables the user may read. A link is made by dragging a column onto another, or by
+  choosing both columns in a pop-up (the keyboard path).
+- A line opens the pop-up: column pairs (one or more), exact or fuzzy with a least similarity per pair, relation (one to
+  one, many to one, one to many) and the check result. Save, or remove the link after a confirmation.
+- No links yet: one line of text and the Add table button, not an empty grid.
+- English and Arabic, LTR and RTL.
+
+## 3. Smart suggestions
+
+- Computed by the service, from: the likeness of the column names, the value type and pattern, and the share of values
+  both columns have in a sample. Each suggestion shows its confidence and why.
+- A suggestion is never saved without the user. Confidence limits are settled by measuring on the real tables.
+- **Check:** on a sample, the share linked, with no match, and with more than one match. It says it is a sample.
+
+## 4. Rules
+
+- A link describes how two source tables relate. It never merges records: matching stays with Splink and the model's
+  match rules. A fuzzy pair with more than one match stays unlinked.
+- Raw data is never changed.
+- Stewards and admins edit; reading follows the user's domain grants on **both** tables. Restricted values are masked,
+  and value comparison runs on the server only.
+- Every save and removal is audited.
+- Opening the page reads saved links from Postgres only. Suggestions and the check run when asked, on a sample; the new
+  read gets a timing in `scripts/e2e-trial.sh` (CLAUDE.md rule 17).
+
+## 5. Design
+
+- Postgres (new Flyway migration): `source_association` (id, from and to domain and source system, relation, pairs as
+  JSONB with columns, compare and least similarity, author, times).
+- Service: its own resource with a query class behind it; `SourceTableResource` does not grow. OpenAPI in the same change.
+- Console: a control for the canvas and a controller of its own; `Table.controller.js` does not grow.
+
+## 6. Later, decided separately
+
+A column brought from the linked table (for example an employee's name beside the owner's code), computed at processing
+time and usable in the data model. Open: which value wins when a record has several matches, and reprocessing when the
+other table changes.
+
+## 7. Acceptance
+
+- A link saved on one table shows on both, after a reload.
+- A user without a grant on the other domain sees neither its card nor its values (API test).
+- Suggestions on two tables with a known shared key rank that pair first.
+- Drag and the pop-up both create a link; both languages checked by screenshot before deployment.
