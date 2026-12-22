@@ -3,13 +3,15 @@ sap.ui.define([
 	"sap/m/MessageToast",
 	"sap/m/MessageBox",
 	"repoio/console/util/dq",
+	"repoio/console/util/dqApi",
+	"repoio/console/util/directory",
 	"repoio/console/util/visualFilter",
 	"repoio/console/util/views"
-], function (BaseController, MessageToast, MessageBox, DQ, VF, Views) {
+], function (BaseController, MessageToast, MessageBox, DQ, DqApi, Directory, VF, Views) {
 	"use strict";
 
-	var EMPTY = function () { return { q: "", where: [], dims: [], results: [], sevs: [], authors: [], status: [] }; };
-	var RESULTS = ["fail", "warn", "pass", "notRun"], SEVS = ["quarantine", "flag", "warn"], AUTHORS = ["builder", "python"],
+	var EMPTY = function () { return { q: "", where: [], dims: [], results: [], sevs: [], status: [] }; };
+	var RESULTS = ["fail", "warn", "pass", "notRun"], SEVS = ["quarantine", "flag", "warn"],
 		STATUS = ["active", "inReview", "draft", "disabled"];
 
 	/* J10: Test cases, the list of data quality tests (analytical list layout). */
@@ -23,9 +25,7 @@ sap.ui.define([
 		_onMatched: function (oEvent) {
 			this._vw.enter();
 			var that = this, q = (oEvent.getParameter("arguments") || {})["?query"] || {};
-			DQ.load(this).then(function (m) {
-				that._m = m;
-				that._all = m.getProperty("/tests"); // shared with the detail page and the editor (new and changed tests show at once)
+			this._load().then(function () {
 				// Links from other pages: ?where=customer-master, ?result=fail, and from a table page
 				// ?tab=source&where=csv&q=school_list (that table's tests)
 				if (q.where || q.result || q.q) {
@@ -40,6 +40,19 @@ sap.ui.define([
 			});
 		},
 
+		_load: function () {
+			var that = this;
+			return this.loading(DQ.load(this).then(function (m) { that._m = m; that._all = m.getProperty("/tests"); return Directory.me(); }).then(function () { that.viewModel().setProperty("/dq/steward", Directory.has("STEWARD")); }))
+				.catch(function (e) { that._m = that._m || that.getOwnerComponent().getModel("dq"); that._all = that._all || []; MessageBox.error((e && e.detail) || that.text("p.rf.failed")); });
+		},
+		/* One call per test, then the list again; what failed is said and the rest stands */
+		_each: function (list, call, toast) {
+			var that = this, ok = 0;
+			return this.loading(list.reduce(function (p, t) { return p.then(function () { return call(t); }).then(function () { ok++; }); }, Promise.resolve())
+				.then(function () { MessageToast.show(that.text(toast, [ok])); }, function (e) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); })
+				.then(function () { return that._load(); }).then(function () { that._refresh(false); }));
+		},
+
 		_whereKey: function (t) { return t.level === "repository" ? t.repo : t.source; },
 		_whereName: function (k) { var r = this.data().getProperty("/repos/" + k); return r ? r.name : DQ.SRC[k] || k; },
 		/* A test passes the filters (skip = the facet being counted, so a visual filter shows what it would add) */
@@ -50,7 +63,7 @@ sap.ui.define([
 			var has = function (a, v) { return !a.length || a.indexOf(v) > -1; };
 			return (skip === "where" || has(f.where, this._whereKey(t))) && (skip === "dims" || has(f.dims, t.dim)) &&
 				(skip === "results" || has(f.results, DQ.result(t))) && (skip === "sevs" || has(f.sevs, t.severity)) &&
-				(skip === "authors" || has(f.authors, t.author)) && (skip === "status" || has(f.status, t.status));
+				(skip === "status" || has(f.status, t.status));
 		},
 
 		_refresh: function (bResetPage) {
@@ -71,7 +84,7 @@ sap.ui.define([
 				failing = all.filter(function (t) { return DQ.result(t) === "fail"; }).length;
 			vm.setProperty("/dq/tabs", { all: T("dq.tab.all", [cnt("all")]), repository: T("dq.tab.repository", [cnt("repository")]), source: T("dq.tab.source", [cnt("source")]) });
 			vm.setProperty("/dq/tabHint", T("dq.tabHint." + vm.getProperty("/dq/tab")));
-			vm.setProperty("/dq/summary", T("dq.summary", [all.length, failing, m.getProperty("/now")]));
+			vm.setProperty("/dq/summary", T("dq.summary", [all.length, failing, "\u2066" + m.getProperty("/now") + "\u2069"]));
 			vm.setProperty("/dq/listTitle", T("dq.listTitle", [rows.length]));
 			var n = Object.keys(f).filter(function (k) { return k !== "q"; }).reduce(function (s, k) { return s + f[k].length; }, 0);
 			vm.setProperty("/dq/active", n);
@@ -83,7 +96,6 @@ sap.ui.define([
 			vm.setProperty("/dq/dimOpts", m.getProperty("/dims").map(function (k) { return { key: k, text: T("dq.dim." + k) }; }));
 			vm.setProperty("/dq/resOpts", RESULTS.map(function (k) { return { key: k, text: T("dq.res." + k) }; }));
 			vm.setProperty("/dq/sevOpts", SEVS.map(function (k) { return { key: k, text: T("dq.sev." + k) }; }));
-			vm.setProperty("/dq/authorOpts", AUTHORS.map(function (k) { return { key: k, text: T("dq.author." + k) }; }));
 			vm.setProperty("/dq/statusOpts", STATUS.map(function (k) { return { key: k, text: T("dq.st." + k) }; }));
 			this._charts();
 			this.byId("dqTable").removeSelections(true);
@@ -105,7 +117,7 @@ sap.ui.define([
 			var that = this, T = this.text.bind(this), C = this.colors, f = this.viewModel().getProperty("/dq/f"),
 				cnt = function (dim, keyOf) { var o = {}; that._all.filter(function (t) { return that._match(t, dim); }).forEach(function (t) { var k = keyOf(t); o[k] = (o[k] || 0) + 1; }); return o; },
 				res = cnt("results", function (t) { return DQ.result(t); }), dims = cnt("dims", function (t) { return t.dim; }),
-				wh = cnt("where", function (t) { return that._whereKey(t); }), au = cnt("authors", function (t) { return t.author; });
+				wh = cnt("where", function (t) { return that._whereKey(t); }), se = cnt("sevs", function (t) { return t.severity; });
 			var resCol = { pass: C.pos, fail: C.neg, warn: C.crit, notRun: C.neutral };
 			this.byId("vfDqRes").setOption(VF.donut(this, RESULTS.map(function (k) { return { key: k, name: T("dq.res." + k), value: res[k] || 0, color: resCol[k] }; })
 				.filter(function (x) { return x.value || f.results.indexOf(x.key) > -1; }), f.results), true);
@@ -113,8 +125,8 @@ sap.ui.define([
 				.filter(function (x) { return x.value || f.dims.indexOf(x.key) > -1; }).sort(function (a, b) { return b.value - a.value; }), f.dims, { labelWidth: 96, empty: T("dq.none") }), true);
 			this.byId("vfDqWhere").setOption(VF.hbar(this, Object.keys(wh).map(function (k) { return { key: k, name: that._whereName(k), value: wh[k], color: C.brand }; })
 				.sort(function (a, b) { return b.value - a.value; }).slice(0, 6), f.where, { labelWidth: 120, empty: T("dq.none") }), true);
-			this.byId("vfDqAuthor").setOption(VF.donut(this, AUTHORS.map(function (k) { return { key: k, name: T("dq.author." + k), value: au[k] || 0, color: k === "python" ? C.info : C.brand }; })
-				.filter(function (x) { return x.value || f.authors.indexOf(x.key) > -1; }), f.authors), true);
+			this.byId("vfDqSev").setOption(VF.donut(this, SEVS.map(function (k) { return { key: k, name: T("dq.sev." + k), value: se[k] || 0, color: { quarantine: C.neg, flag: C.crit, warn: C.info }[k] }; })
+				.filter(function (x) { return x.value || f.sevs.indexOf(x.key) > -1; }), f.sevs), true);
 		},
 		onVfSelect: function (oEvent) {
 			var d = oEvent.getParameter("data"), dim = oEvent.getSource().data("dim"), vm = this.viewModel();
@@ -135,14 +147,14 @@ sap.ui.define([
 			vm.setProperty("/dq/toggleText", s.length && s[0].status === "disabled" ? T("dq.a.enable") : T("dq.a.disable"));
 			vm.setProperty("/dq/canDelete", s.length > 0 && s.every(function (t) { return t.status === "draft"; }));
 		},
-		/* Running now queues a DQ run (the nightly DAG for source tables, a worker job for repository tests); the result
-		   arrives with the run, not here. */
-		onRun: function () { MessageToast.show(this.text("dq.t.run", [this._selected().length])); },
+		/* Queues one run of the selected tests; the results come with it. */
+		onRun: function () {
+			var nos = this._selected().map(function (t) { return t.no; });
+			this._each([nos], DqApi.run, "dq.t.queued");
+		},
 		onToggle: function () {
-			var that = this, s = this._selected(), on = s[0].status === "disabled";
-			s.forEach(function (x) { that._all.filter(function (t) { return t.id === x.id; })[0].status = on ? "active" : "disabled"; });
-			MessageToast.show(this.text(on ? "dq.t.enabled" : "dq.t.disabled", [s.length]));
-			this._refresh(false);
+			var s = this._selected(), on = s[0].status === "disabled";
+			this._each(s, function (t) { return DqApi.pause(t.no, !on); }, on ? "dq.t.enabled" : "dq.t.disabled");
 		},
 		onDelete: function () {
 			var that = this, s = this._selected();
@@ -150,17 +162,12 @@ sap.ui.define([
 				actions: [MessageBox.Action.DELETE, MessageBox.Action.CANCEL], emphasizedAction: MessageBox.Action.DELETE,
 				onClose: function (a) {
 					if (a !== MessageBox.Action.DELETE) { return; }
-					var ids = s.map(function (t) { return t.id; });
-					that._all = that._all.filter(function (t) { return ids.indexOf(t.id) < 0; });
-					that._m.setProperty("/tests", that._all);
-					MessageToast.show(that.text("dq.t.deleted", [ids.length]));
-					that._refresh(false);
+					that._each(s, function (t) { return DqApi.remove(t.no); }, "dq.t.deleted");
 				}
 			});
 		},
 		onOpen: function (oEvent) { this.router().navTo("dqTest", { id: this.rowContext(oEvent, "view").getProperty("id") }); },
-		onNewBuilder: function () { this.router().navTo("dqEdit", { id: "new", query: { mode: "builder" } }); },
-		onNewPython: function () { this.router().navTo("dqEdit", { id: "new", query: { mode: "python" } }); },
+		onNew: function () { this.router().navTo("dqEdit", { id: "new" }); },
 		onAlerts: function () { this.router().navTo("dqAlerts"); }
 	});
 });

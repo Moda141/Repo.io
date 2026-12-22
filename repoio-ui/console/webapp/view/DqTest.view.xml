@@ -1,8 +1,7 @@
 <mvc:View controllerName="repoio.console.controller.DqTest"
 	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:uxap="sap.uxap" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%">
-	<!-- J10: one data quality test. Object page: header with the last result against its threshold, then the definition
-	     (the visual builder's settings or the reviewed Python source), the results of the last runs, the records that
-	     failed, and the change history. Read only; changes go through the editor and, for Python, a reviewer. -->
+	<!-- J10: one data quality test (openspec/changes/data-quality-tests-m3). The last result against its threshold, the
+	     version that waits for another Data Steward, the definition, the results, records that failed, and the versions. -->
 	<uxap:ObjectPageLayout id="op" upperCaseAnchorBar="false" useIconTabBar="false" showAnchorBarPopover="false" toggleHeaderOnTitleClick="false"
 		headerContentPinnable="false" class="repoioDqT">
 		<uxap:headerTitle>
@@ -28,15 +27,33 @@
 					</HBox>
 				</uxap:snappedHeading>
 				<uxap:actions>
-					<Button text="{i18n>common.edit}" icon="sap-icon://edit" type="Emphasized" press=".onEdit"/>
-					<Button text="{i18n>dq.a.run}" icon="sap-icon://media-play" type="Transparent" enabled="{= ${view>/dqt/status} === 'active' }" press=".onRun"/>
+					<Button text="{i18n>dq.a.approve}" icon="sap-icon://accept" type="Accept" visible="{= !!${view>/dqt/canDecide} }" press=".onApprove"/>
+					<Button text="{i18n>dq.a.reject}" type="Reject" visible="{= !!${view>/dqt/canDecide} }" press=".onReject"/>
+					<Button text="{i18n>common.edit}" icon="sap-icon://edit" type="{= ${view>/dqt/canDecide} ? 'Transparent' : 'Emphasized' }" visible="{= !!${view>/dqt/canEdit} }" press=".onEdit"/>
+					<Button text="{i18n>dq.a.run}" icon="sap-icon://media-play" type="Transparent" enabled="{= ${view>/dqt/status} === 'active' &amp;&amp; !${view>/dqt/running} }" visible="{= !!${view>/dqt/steward} }" press=".onRun"/>
 					<Button text="{= ${view>/dqt/status} === 'disabled' ? ${i18n>dq.a.enable} : ${i18n>dq.a.disable} }" type="Transparent"
-						visible="{= !!(${view>/dqt/status} === 'active' || ${view>/dqt/status} === 'disabled') }" press=".onToggle"/>
-					<Button text="{i18n>dq.a.copy}" icon="sap-icon://copy" type="Transparent" press=".onCopy"/>
+						visible="{= !!${view>/dqt/steward} &amp;&amp; (${view>/dqt/status} === 'active' || ${view>/dqt/status} === 'disabled') }" press=".onToggle"/>
+					<Button text="{i18n>dq.a.copy}" icon="sap-icon://copy" type="Transparent" visible="{= !!${view>/dqt/steward} }" press=".onCopy"/>
+					<Button text="{i18n>dq.a.discard}" icon="sap-icon://delete" type="Transparent" visible="{= !!${view>/dqt/canDiscard} }" press=".onDiscard"/>
 				</uxap:actions>
 			</uxap:ObjectPageDynamicHeaderTitle>
 		</uxap:headerTitle>
 		<uxap:headerContent>
+			<VBox renderType="Bare" width="100%">
+			<MessageStrip text="{view>/dqt/runText}" type="Information" showIcon="true" visible="{= !!${view>/dqt/running} }" class="sapUiTinyMarginBottom"/>
+			<MessageStrip text="{view>/dqt/errorText}" type="Error" showIcon="true" visible="{= !!${view>/dqt/errorText} }" class="sapUiTinyMarginBottom"/>
+			<!-- The version being written or waiting: what it changes, beside the one that runs -->
+			<VBox renderType="Bare" visible="{= !!${view>/dqt/nextText} }" class="sapUiTinyMarginBottom">
+				<MessageStrip text="{view>/dqt/nextText}" type="Warning" showIcon="true"/>
+				<Table items="{view>/dqt/nextRows}" class="repoioDenseTable" fixedLayout="false" visible="{= !!${view>/dqt/nextRows}.length }">
+					<columns>
+						<Column><Text text="{i18n>dq.n.what}"/></Column>
+						<Column><Text text="{i18n>dq.n.now}"/></Column>
+						<Column><Text text="{i18n>dq.n.next}"/></Column>
+					</columns>
+					<items><ColumnListItem><Text text="{view>label}"/><Text text="{view>from}" textDirection="{view>dir}"/><Text text="{view>to}" textDirection="{view>dir}"/></ColumnListItem></items>
+				</Table>
+			</VBox>
 			<!-- KPI facets (Fiori object page header): the result against its threshold first -->
 			<FlexBox wrap="Wrap" renderType="Bare" class="repoioDqKpis">
 				<VBox renderType="Bare" class="repoioDqKpi">
@@ -65,6 +82,7 @@
 					<Text text="{view>/dqt/versionText}" class="repoioUmMuted"/>
 				</VBox>
 			</FlexBox>
+			</VBox>
 		</uxap:headerContent>
 		<uxap:sections>
 			<!-- Definition -->
@@ -74,7 +92,7 @@
 						<VBox renderType="Bare" class="repoioTbForm" items="{path: 'view>/dqt/fields', templateShareable: false}">
 							<VBox class="repoioTbFormField" renderType="Bare">
 								<Label text="{view>label}"/>
-								<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioDqVal repoioPersonLine">
+								<HBox alignItems="Center" renderType="Bare" class="repoioDqVal repoioPersonLine">
 									<core:Icon src="{view>icon}" visible="{= !!${view>icon} }" class="repoioExRowIcon" decorative="true"/>
 									<Text text="{view>value}" textDirection="{view>dir}"  wrapping="true" visible="{= !!(!${view>nav}) }"><customData><core:CustomData key="rc" value="{= ${view>mono} ? 'mono' : 'none' }" writeToDom="true"/></customData></Text>
 									<Link text="{view>value}" press=".onWhere" wrapping="true" visible="{= !!${view>nav} }"/>
@@ -82,15 +100,6 @@
 									<rc:PersonLink name="{view>person}" showName="true" visible="{= !!${view>person} }"/>
 								</HBox>
 							</VBox>
-						</VBox>
-						<!-- Python: the reviewed source, read only -->
-						<VBox renderType="Bare" visible="{= !!(${view>/dqt/author} === 'python') }" class="repoioDqCodeBox">
-							<HBox alignItems="Center" justifyContent="SpaceBetween" renderType="Bare">
-								<Title text="{i18n>dq.s.code}" level="H4" titleStyle="H6"/>
-								<Text text="{view>/dqt/pkgText}" class="repoioUmMuted"/>
-							</HBox>
-							<rc:CodeEditor id="dqtCode" language="python" editable="false" height="15rem"/>
-							<MessageStrip text="{i18n>dq.pyNote}" type="Information" showIcon="true" class="sapUiTinyMarginTop"/>
 						</VBox>
 					</VBox>
 				</uxap:ObjectPageSubSection></uxap:subSections>
@@ -120,7 +129,7 @@
 										<Text text="{view>failedText}" textDirection="LTR"/>
 										<Text text="{view>passText}" textDirection="LTR"/>
 										<ObjectStatus text="{view>resText}" state="{view>resState}" icon="{view>resIcon}"/>
-										<Link text="{view>runText}" press=".onRunLink" enabled="{= !!${view>runId} }" textDirection="LTR"/>
+										<Text text="{view>kindText}"/>
 									</ColumnListItem>
 								</items>
 							</Table>
@@ -138,17 +147,15 @@
 							<columns>
 								<Column><Text text="{i18n>dq.f.record}"/></Column>
 								<Column><Text text="{view>/dqt/colLabel}"/></Column>
-								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>dq.f.since}"/></Column>
 								<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>dq.c.status}"/></Column>
 							</columns>
 							<items>
-								<ColumnListItem type="{= ${view>qid} ? 'Navigation' : 'Inactive' }" press=".onFail">
+								<ColumnListItem>
 									<VBox renderType="Bare">
-										<Text text="{view>name}"/>
+										<Text text="{view>name}" visible="{= !!${view>name} }"/>
 										<Text text="{view>key}" class="repoioMono repoioUmMuted" textDirection="LTR"/>
 									</VBox>
 									<Text text="{view>value}" class="repoioMono repoioDqBad" textDirection="LTR"/>
-									<Text text="{view>since}" textDirection="LTR"/>
 									<ObjectStatus text="{view>stText}" state="{view>stState}" icon="{view>stIcon}"/>
 								</ColumnListItem>
 							</items>

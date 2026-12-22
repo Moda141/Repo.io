@@ -9,11 +9,12 @@ sap.ui.define([
 	"repoio/console/util/gridTable",
 	"repoio/console/util/semantic",
 	"repoio/console/util/dq",
+	"repoio/console/util/dqApi",
 	"repoio/console/util/live",
 	"repoio/console/controller/TableModelView",
 	"repoio/console/controller/SourceLinkEditor",
 	"repoio/console/controller/TableLinkedColumns"
-], function (BaseController, MessageToast, Column, ColumnListItem, Text, ObjectStatus, VBox, Grid, Sem, DQ, Live, ModelView, LinkEditor, LinkedColumns) {
+], function (BaseController, MessageToast, Column, ColumnListItem, Text, ObjectStatus, VBox, Grid, Sem, DQ, DqApi, Live, ModelView, LinkEditor, LinkedColumns) {
 	"use strict";
 
 	/* Source table (SAP Datasphere Data Builder table editor pattern). Read only; sample values from model/tables.json. */
@@ -62,9 +63,9 @@ sap.ui.define([
 			});
 			var tests = mine.map(function (t) {
 				var res = DQ.result(t), l = DQ.last(t), s = Sem.of("dq", res), share = l && l.checked ? l.failed / l.checked * 100 : null;
-				return { id: t.id, rule: DQ.name(that, t), column: t.column || "—", result: res, resultText: T("dq.res." + res), state: s[0], icon: s[1],
+				return { id: t.id, rule: DQ.name(that, t), column: t.column || "—", result: res, resultText: T(l && l.error ? "dq.res.error" : "dq.res." + res), state: s[0], icon: s[1],
 					sevText: T("dq.sev." + t.severity), thText: T("dq.threshold", [t.threshold]),
-					failedText: l && l.failed > 0 ? n(l.failed) : "—", date: l ? l.d : "—", runId: l && l.run || "",
+					failedText: l && l.failed > 0 ? n(l.failed) : "—", date: l ? l.d : "—", runId: "",
 					pctNum: share === null ? "" : share >= 0.1 ? share.toFixed(1) : "<0.1", shareKpi: !!(l && l.failed > 0 && share !== null), shareErr: false };
 			}).sort(function (x, y) { var o = { fail: 0, warn: 1, notRun: 2, pass: 3 }; return o[x.result] - o[y.result] || (x.id < y.id ? -1 : 1); });
 			this._tests = tests;
@@ -187,11 +188,11 @@ sap.ui.define([
 		},
 		onTestsOpen: function () {
 			var a = this._a;
-			this.router().navTo("dqTests", { query: { tab: "source", where: a.source, q: a.table } });
+			this.router().navTo("dqTests", { "?query": { tab: "source", where: a.source, q: a.table } });
 		},
 		onTestAdd: function () {
 			var a = this._a;
-			this.router().navTo("dqEdit", { id: "new", query: { mode: "builder", level: "source", table: a.source + "." + a.schema + "." + a.table } });
+			this.router().navTo("dqEdit", { id: "new", "?query": { level: "source", table: a.source + "." + a.schema + "." + a.table } });
 		},
 		onTestFilter: function () {
 			var f = this.viewModel().getProperty("/tb/tf");
@@ -200,7 +201,14 @@ sap.ui.define([
 		onDep: function (e) { this.router().navTo("repository", { repo: e.getSource().getBindingContext("view").getProperty("id") }); },
 		onMax: function () { this.viewModel().setProperty("/tb/max", !this.viewModel().getProperty("/tb/max")); },
 		onClosePreview: function () { this.viewModel().setProperty("/tb/preview", false); },
-		onRunDq: function () { MessageToast.show(this.text("tb.t.runDq", [this.viewModel().getProperty("/tb/name")])); },
+		/* Queues the active tests of this table; the results come with the run */
+		onRunDq: function () {
+			var that = this, a = this._a, nos = this._dq.getProperty("/tests").filter(function (t) {
+				return t.level === "source" && t.source === a.source && t.table === a.table && t.status === "active";
+			}).map(function (t) { return t.no; });
+			if (!nos.length) { MessageToast.show(this.text("tb.t.noDq")); return; }
+			DqApi.run(nos).then(function () { MessageToast.show(that.text("dq.t.queued", [nos.length])); }, function (e) { MessageToast.show((e && e.detail) || that.text("p.rf.failed")); });
+		},
 		onRequest: function () { MessageToast.show(this.text("tbl.requestToast")); },
 		onExport: function () {
 			var rows = [["technical_name", "business_name", "data_type", "key", "not_null", "empty_pct"]].concat(this._X.columns.map(function (c) {

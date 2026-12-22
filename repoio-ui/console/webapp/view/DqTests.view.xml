@@ -1,9 +1,8 @@
 <mvc:View controllerName="repoio.console.controller.DqTests"
 	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control" height="100%" xmlns:t="sap.ui.table">
 	<!-- J10: Test cases. Analytical list layout (as Quarantine and Data jobs): visual or compact filters over the list of
-	     data quality tests (Great Expectations). Repository tests run in the stream on every batch and hold or flag
-	     records; source-table tests profile the source nightly and only warn. Tests are made in the visual builder or in
-	     Python; Python runs only in the isolated workers. -->
+	     data quality tests (Great Expectations). Repository tests hold or flag arriving records; every test is measured over
+	     its whole table each night. Python tests arrive with M8. -->
 	<f:DynamicPage id="dqPage" headerExpanded="false" toggleHeaderOnTitleClick="true" class="repoioEdge repoioDq">
 		<f:title>
 			<f:DynamicPageTitle>
@@ -19,14 +18,7 @@
 						</items>
 					</SegmentedButton>
 					<Button text="{i18n>nav.alerts}" icon="sap-icon://bell" type="Transparent" press=".onAlerts"/>
-					<MenuButton id="dqNew" text="{i18n>dq.new}" icon="sap-icon://add" type="Emphasized">
-						<menu>
-							<Menu>
-								<MenuItem text="{i18n>dq.new.builder}" icon="sap-icon://drag-and-drop" press=".onNewBuilder"/>
-								<MenuItem text="{i18n>dq.new.python}" icon="sap-icon://syntax" press=".onNewPython"/>
-							</Menu>
-						</menu>
-					</MenuButton>
+					<Button id="dqNew" text="{i18n>dq.new}" icon="sap-icon://add" type="Emphasized" visible="{= !!${view>/dq/steward} }" press=".onNew"/>
 				</f:actions>
 			</f:DynamicPageTitle>
 		</f:title>
@@ -53,9 +45,9 @@
 							</rc:EChart>
 						</VBox>
 						<VBox class="repoioAlpVf" renderType="Bare">
-							<Title text="{i18n>dq.vf.author}" level="H4" titleStyle="H6" wrapping="false"/>
-							<rc:EChart id="vfDqAuthor" height="7.5rem" select=".onVfSelect">
-								<rc:customData><core:CustomData key="dim" value="authors"/></rc:customData>
+							<Title text="{i18n>dq.vf.sev}" level="H4" titleStyle="H6" wrapping="false"/>
+							<rc:EChart id="vfDqSev" height="7.5rem" select=".onVfSelect">
+								<rc:customData><core:CustomData key="dim" value="sevs"/></rc:customData>
 							</rc:EChart>
 						</VBox>
 					</HBox>
@@ -81,12 +73,6 @@
 						<VBox class="repoioGrFilter">
 							<Label text="{i18n>dq.f.sev}" labelFor="dqSev"/>
 							<MultiComboBox id="dqSev" selectedKeys="{view>/dq/f/sevs}" items="{view>/dq/sevOpts}" width="100%" selectionFinish=".onFilter">
-								<core:Item key="{view>key}" text="{view>text}"/>
-							</MultiComboBox>
-						</VBox>
-						<VBox class="repoioGrFilter">
-							<Label text="{i18n>dq.f.author}" labelFor="dqAuth"/>
-							<MultiComboBox id="dqAuth" selectedKeys="{view>/dq/f/authors}" items="{view>/dq/authorOpts}" width="100%" selectionFinish=".onFilter">
 								<core:Item key="{view>key}" text="{view>text}"/>
 							</MultiComboBox>
 						</VBox>
@@ -120,9 +106,9 @@
 							<SearchField value="{view>/dq/f/q}" liveChange=".onFilter" placeholder="{i18n>dq.search}" width="16rem">
 								<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
 							</SearchField>
-							<Button text="{i18n>dq.a.run}" icon="sap-icon://media-play" type="Transparent" enabled="{view>/dq/canRun}" press=".onRun"/>
-							<Button text="{view>/dq/toggleText}" icon="sap-icon://media-pause" type="Transparent" enabled="{view>/dq/canToggle}" press=".onToggle"/>
-							<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>dq.a.deleteDrafts}" enabled="{view>/dq/canDelete}" press=".onDelete"/>
+							<Button text="{i18n>dq.a.run}" icon="sap-icon://media-play" type="Transparent" enabled="{view>/dq/canRun}" visible="{= !!${view>/dq/steward} }" press=".onRun"/>
+							<Button text="{view>/dq/toggleText}" icon="sap-icon://media-pause" type="Transparent" enabled="{view>/dq/canToggle}" visible="{= !!${view>/dq/steward} }" press=".onToggle"/>
+							<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>dq.a.deleteDrafts}" enabled="{view>/dq/canDelete}" visible="{= !!${view>/dq/steward} }" press=".onDelete"/>
 						</OverflowToolbar>
 					</rc:extension>
 					<rc:rowSettingsTemplate><t:RowSettings highlight="{= ${view>result} === 'fail' ? 'Error' : ${view>result} === 'warn' ? 'Warning' : 'None' }"/></rc:rowSettingsTemplate>
@@ -132,7 +118,7 @@
 								<Link text="{view>name}" press=".onOpen" wrapping="true" class="repoioDqName"/>
 								<HBox alignItems="Center" renderType="Bare" class="repoioDqIdLine">
 									<Text text="{view>id}" class="repoioMono repoioUmMuted" textDirection="LTR"/>
-									<ObjectStatus text="Python" icon="sap-icon://syntax" state="Information" visible="{= !!${view>isPython} }" class="repoioDqPyTag"/>
+									<ObjectStatus text="{view>nextText}" icon="sap-icon://pending" state="Warning" visible="{= !!${view>nextText} }" class="repoioDqPyTag"/>
 								</HBox>
 							</VBox></t:template>
 						</t:Column>

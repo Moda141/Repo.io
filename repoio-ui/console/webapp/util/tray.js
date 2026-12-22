@@ -8,8 +8,8 @@ sap.ui.define([
 	/* The bell and its tray (ADR-0012 §2): what waits for me, and what others said or decided about my work. The service
 	   answers both; the tray only shows them and says what was read. Mixed into the shell's controller. */
 	var URL = "api/v1/notifications", EVERY = 60000,
-		ROUTE = { list: "refList", listApproved: "refList", listRejected: "refList", template: "template", publish: "template", sentBack: "template" },
-		ICON = { rejected: "sap-icon://decline", listRejected: "sap-icon://decline", sentBack: "sap-icon://undo", approved: "sap-icon://accept", listApproved: "sap-icon://accept", deployed: "sap-icon://accept", feedLike: "sap-icon://heart" };
+		ROUTE = { list: "refList", listApproved: "refList", listRejected: "refList", template: "template", publish: "template", sentBack: "template", dqTest: "dqTest", dqTestBack: "dqTest", dqTestLive: "dqTest" },
+		ICON = { rejected: "sap-icon://decline", listRejected: "sap-icon://decline", sentBack: "sap-icon://undo", dqTestBack: "sap-icon://undo", dqTestLive: "sap-icon://accept", approved: "sap-icon://accept", listApproved: "sap-icon://accept", deployed: "sap-icon://accept", feedLike: "sap-icon://heart" };
 
 	return {
 		/* Reads the tray now and every minute while the page is on screen */

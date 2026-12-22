@@ -6,8 +6,9 @@ sap.ui.define([
 	"repoio/console/util/liveFormat",
 	"repoio/console/util/liveRuns",
 	"repoio/console/util/sourceLogo",
-	"repoio/console/util/templatesLive"
-], function (JSONModel, api, Sens, Settle, F, R, SourceLogo, Tpls) {
+	"repoio/console/util/templatesLive",
+	"repoio/console/util/dqNames"
+], function (JSONModel, api, Sens, Settle, F, R, SourceLogo, Tpls, DqNames) {
 	"use strict";
 	/* The console's data layer (M4). The approved prototype's pages read shared models (data, golden, requests, users, …);
 	   here those models are filled from the platform's APIs, in the shapes the pages expect, and nothing else: no sample
@@ -577,6 +578,7 @@ survivorship: { priority: (m.sourcePriority || []).slice(), dqGate: true, stewar
 	/* The data-quality rules a domain's stream applies, as the quarantine page reads them (match-rules-in-model §5):
 	   a hold is shown as an error, a flag as a warning */
 	function dqRules(d, list) {
+		DqNames.set((list || []).map(function (r) { return { key: r.id, ar: r.nameAr, en: r.nameEn }; }));
 		return (list || []).map(function (r) {
 			return { key: r.id, domain: d, col: r.column, cols: r.columns && r.columns.length ? r.columns : [r.column], expect: r.expected || "",
 				severity: r.severity === "hold" ? "error" : "warning", ge: r.kind };

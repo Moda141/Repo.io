@@ -88,7 +88,7 @@ sap.ui.define([
 			var rows = this._q.filter(function (x) { return that._match(x); }).map(function (x) {
 				var r = that._rule(x.rule, x.domain), st = that._status(x);
 				return { id: x.id, name: x.record.name || T("qa.noName"), src: that._srcName(x.source) + " · " + x.sourceKey + " · " + that._repoName(x.repo),
-					ruleText: that.getOwnerComponent().bundle.hasText("go.dq." + x.rule) ? T("go.dq." + x.rule) : x.rule, more: x.also.length ? T("qa.more", [x.also.length]) : "", col: that._ruleCols(r).join(", "), value: that._ruleVal(x, r),
+					ruleText: that.label("go.dq.", x.rule), more: x.also.length ? T("qa.more", [x.also.length]) : "", col: that._ruleCols(r).join(", "), value: that._ruleVal(x, r),
 					run: x.run, statusText: T("qa.st." + x.status), statusState: st[0], statusIcon: st[1], held: T("qa.heldAt", [x.held]),
 					highlight: x.status === "held" ? "None" : st[0], checked: !!checked[x.id], navigated: x.id === that._openId,
 					short: that.label("go.dq.", x.rule) + " · " + that._ruleVal(x, r), statusShort: T("qa.stShort." + that._statusKey(x)) };
@@ -201,9 +201,9 @@ sap.ui.define([
 			var n = f.src.length + f.status.length + f.rules.length + (f.repo ? 1 : 0) + (f.severity ? 1 : 0);
 			vm.setProperty("/qa/active", n);
 			vm.setProperty("/qa/clearText", T("md.clear", [n]));
-			var known = (this._cfg.rules || []).map(function (r) { return r.key; }), B = this.getOwnerComponent().bundle,
+			var known = (this._cfg.rules || []).map(function (r) { return r.key; }),
 				seen = Object.keys(this._sum("byRule")).concat(f.rules).filter(function (k, i, a) { return k && known.indexOf(k) < 0 && a.indexOf(k) === i; });
-			vm.setProperty("/qa/ruleList", known.concat(seen).map(function (k) { return { key: k, text: B.hasText("go.dq." + k) ? T("go.dq." + k) : k }; }));
+			vm.setProperty("/qa/ruleList", known.concat(seen).map(function (k) { return { key: k, text: that.label("go.dq.", k) }; }));
 			this._charts();
 			var one = f.rules.length === 1 ? f.rules[0] : "";
 			vm.setProperty("/qa/byRuleText", one ? T("qa.a.byRule", [this.label("go.dq.", one), this._q.filter(function (x) { return x.rule === one && !that._pending(x); }).length]) : "");
@@ -223,8 +223,8 @@ sap.ui.define([
 				known = (this._cfg.rules || []).map(function (r) { return r.key; }),
 				ruleKeys = known.concat(Object.keys(rules).filter(function (k) { return k && known.indexOf(k) < 0; }));
 			this.byId("vfQaRule").setOption(VF.hbar(this, ruleKeys.map(function (k) {
-				var r = that._rule(k), bundle = that.getOwnerComponent().bundle;
-				return { key: k, name: bundle.hasText("go.dq." + k) ? T("go.dq." + k) : k, value: rules[k] || 0, color: r.severity === "warning" ? C.crit : C.neg };
+				var r = that._rule(k);
+				return { key: k, name: that.label("go.dq.", k), value: rules[k] || 0, color: r.severity === "warning" ? C.crit : C.neg };
 			}).filter(function (x) { return x.value || f.rules.indexOf(x.key) > -1; }).sort(function (a, b) { return b.value - a.value; }).slice(0, 5), f.rules, { labelWidth: 150, empty: T("qa.none") }), true);
 			this.byId("vfQaStatus").setOption(VF.donut(this, [["held", C.neg], ["ready", C.info], ["pending", C.crit]].map(function (s2) {
 				return { key: s2[0], name: T("qa.st." + s2[0]), value: st[s2[0]] || 0, color: s2[1] };

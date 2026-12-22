@@ -7,7 +7,7 @@ sap.ui.define([
 	"use strict";
 
 	var URL = "api/v1/system-settings",
-		SECTIONS = [["session", "sap-icon://shield"], ["backup", "sap-icon://save"]];
+		SECTIONS = [["session", "sap-icon://shield"], ["dataQuality", "sap-icon://quality-issue"], ["backup", "sap-icon://save"]];
 
 	var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
 
@@ -36,7 +36,7 @@ sap.ui.define([
 		},
 		_show: function (r) {
 			var vm = this.viewModel(), that = this, gb = function (kb) { return typeof kb === "number" ? that.text("sc.bk.gb", [(kb / 1048576).toFixed(kb < 10485760 ? 2 : 0)]) : "—"; };
-			this._saved = { session: r.session, backup: r.backup };
+			this._saved = { session: r.session, dataQuality: r.dataQuality, backup: r.backup };
 			vm.setProperty("/sc/w", clone(this._saved));
 			vm.setProperty("/sc/copies", (r.backupStatus || []).map(function (c) {
 				return { kind: that.text("sc.bk.kind." + c.kind), last: c.lastAt ? that.fmt.dateTime ? that.fmt.dateTime(c.lastAt) : new Date(c.lastAt).toLocaleString("en-GB") : that.text("sc.bk.none"),

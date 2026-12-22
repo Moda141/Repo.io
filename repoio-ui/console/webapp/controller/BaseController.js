@@ -3,8 +3,9 @@ sap.ui.define([
 	"sap/ui/core/UIComponent",
 	"repoio/console/util/formatter",
 	"repoio/console/control/PersonLink",
-	"repoio/console/util/settle"
-], function (Controller, UIComponent, formatter, PersonLink, Settle) {
+	"repoio/console/util/settle",
+	"repoio/console/util/dqNames"
+], function (Controller, UIComponent, formatter, PersonLink, Settle, DqNames) {
 	"use strict";
 
 	return Controller.extend("repoio.console.controller.BaseController", {
@@ -31,6 +32,7 @@ sap.ui.define([
 		label: function (sPrefix, sCode) {
 			if (sCode === undefined || sCode === null || sCode === "") { return "\u2014"; }
 			var b = this.getOwnerComponent().bundle;
+			if (sPrefix === "go.dq." && DqNames.of(sCode)) { return DqNames.of(sCode, this.lang() === "ar"); }  // a steward's own test
 			return b.hasText(sPrefix + sCode) ? b.getText(sPrefix + sCode) : String(sCode);
 		},
 		viewModel: function () { return this.getOwnerComponent().getModel("view"); },

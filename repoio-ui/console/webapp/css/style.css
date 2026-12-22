@@ -1649,7 +1649,8 @@ button.repoioLinPill { cursor: pointer; }
 .repoioDqeCode { flex: 1 1 0; }
 /* Each pane keeps the screen's height and scrolls on its own; titles and the column search stay on top (the footer bar
    no longer covers the last columns) */
-.repoioDqeBuilder > .repoioDqePane { max-height: max(24rem, calc(100vh - 21rem)); }
+.repoioDqeBuilder > .repoioDqePane { max-height: max(24rem, calc(100vh - 17.5rem)); }
+.repoioDqeBuilder > .repoioDqePane > :not(.sapMList) { flex-shrink: 0; }
 .repoioDqeBuilder > .repoioDqePane > .sapMList { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .repoioDqeBuilder > .repoioDqeProps { overflow-y: auto; }
 .repoioDqePaneHint { font-size: var(--sapFontSmallSize, 0.75rem); margin-bottom: 0.25rem; }
@@ -1687,7 +1688,7 @@ button.repoioLinPill { cursor: pointer; }
 [data-rc~="diff"].sapMText { color: var(--sapCriticalTextColor, #b44f00); font-weight: bold; }
 [data-rc~="dlqHot"].sapMLnk { color: var(--sapNegativeColor, #bb0000); font-weight: bold; }
 .repoioDqeTag[data-rc~="sel"].sapMGenericTag { outline: 2px solid var(--sapContent_FocusColor, var(--sapBrandColor)); outline-offset: 1px; }
-.repoioGrFilter.repoioDqeLevelBox { width: auto; }
+.repoioGrFilter.repoioDqeLevelBox { width: 20rem; }
 /* Alerts */
 .repoioAlTabs.sapMITB > .sapMITH { padding-inline: 1rem; }
 .repoioAl .repoioAlCh { gap: 0.375rem; margin-top: 0.125rem; color: var(--sapContent_IconColor); }

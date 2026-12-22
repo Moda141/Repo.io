@@ -1,4 +1,4 @@
-sap.ui.define(["repoio/console/util/semantic"], function (Sem) {
+sap.ui.define(["repoio/console/util/semantic", "repoio/console/util/dqApi", "repoio/console/util/refApi", "repoio/console/util/dqNames"], function (Sem, DqApi, Ref, Names) {
 	"use strict";
 
 	/* Shared presentation helpers of the Data Quality pages (Test cases, test detail, test editor, alerts).
@@ -9,18 +9,33 @@ sap.ui.define(["repoio/console/util/semantic"], function (Sem) {
 
 	return {
 		SRC: SRC,
+		/* The page's model: the checks of the configuration, and the tests, settings and reference lists read again */
 		load: function (c) {
 			var C = c.getOwnerComponent();
-			return Promise.all([C.getModel("dq").dataLoaded(), c.data().dataLoaded()]).then(function () { return C.getModel("dq"); });
+			return Promise.all([C.getModel("dq").dataLoaded(), c.data().dataLoaded()]).then(function () {
+				return Promise.all([DqApi.tests(this.repoOf(c)).catch(function (e) {
+					if (e && e.status === 403) { return { settings: {}, tests: [] }; }  // a table page is open to people who do not see the tests
+					throw e;
+				}), Ref.lists().catch(function () { return []; })]);
+			}.bind(this)).then(function (r) {
+				var m = C.getModel("dq"), at = r[0].tests.reduce(function (x, t) { var l = t.runs[t.runs.length - 1]; return l && l.d > x ? l.d : x; }, "");
+				r[0].tests.forEach(function (t) { t.dim = this.check(m, t.check).dim; }.bind(this));
+				Names.set(r[0].tests);
+				m.setProperty("/tests", r[0].tests);
+				m.setProperty("/settings", r[0].settings);
+				m.setProperty("/refLists", r[1].map(function (l) { return { key: l.code, ar: l.ar, en: l.en, count: l.approved, systems: l.systems, domains: l.domains }; }));
+				m.setProperty("/now", at || "\u2014");
+				return m;
+			}.bind(this));
+		},
+		/* domain → the repository the pages name */
+		repoOf: function (c) {
+			var repos = c.data().getProperty("/repos") || {};
+			return function (d) { var k = Object.keys(repos).filter(function (x) { return repos[x].domainKey === d; }); return k.filter(function (x) { return repos[x].modelApi; })[0] || k[0] || d; };
 		},
 		check: function (m, key) { return (m.getProperty("/checks") || []).filter(function (x) { return x.key === key; })[0] || {}; },
 
-		/* Repository tests carry their own names; source-table tests are named from the check and the column. */
-		name: function (c, t) {
-			var ar = c.lang() === "ar";
-			if (t.level === "repository" && (ar ? t.ar : t.en)) { return ar ? t.ar : t.en; }
-			return c.text("dq.auto." + t.check, [t.column]);
-		},
+		name: function (c, t) { return c.lang() === "ar" ? t.ar || t.en : t.en || t.ar; },
 		where: function (c, t) {
 			if (t.level === "repository") {
 				var r = c.data().getProperty("/repos/" + t.repo);
@@ -29,10 +44,10 @@ sap.ui.define(["repoio/console/util/semantic"], function (Sem) {
 			return { icon: "sap-icon://table-view", text: SRC[t.source] || t.source, sub: t.schema + "." + t.table + (t.column ? " · " + t.column : "") };
 		},
 		last: function (t) { return t.runs && t.runs.length ? t.runs[t.runs.length - 1] : null; },
-		/* pass / fail (below the threshold) / warn (below the threshold of a warn-only test) / notRun */
+		/* pass / fail (below the threshold) / warn (below the threshold of a warn-only test) / notRun (or nothing to check) */
 		result: function (t) {
 			var l = this.last(t);
-			if (!l || t.status === "draft" || t.status === "disabled") { return "notRun"; }
+			if (!l || l.pass === null || !t.live || t.status === "disabled") { return "notRun"; }
 			if (l.pass >= t.threshold) { return "pass"; }
 			return t.severity === "warn" ? "warn" : "fail";
 		},
@@ -41,7 +56,7 @@ sap.ui.define(["repoio/console/util/semantic"], function (Sem) {
 		/* 14-run pass rate as a small inline SVG: the line, the threshold dashed, the last point marked. Newest at the
 		   reading end (right in LTR, left in RTL). */
 		spark: function (t, rtl) {
-			var runs = t.runs || [];
+			var runs = (t.runs || []).filter(function (r) { return r.pass !== null; });
 			if (!runs.length) { return "<span class=\"repoioDqSparkNone\">—</span>"; }
 			var w = 88, h = 22, p = 2, vals = runs.map(function (r) { return r.pass; }),
 				lo = Math.min.apply(null, vals.concat([t.threshold])) - 0.5, hi = 100, span = Math.max(0.5, hi - lo),
@@ -65,12 +80,11 @@ sap.ui.define(["repoio/console/util/semantic"], function (Sem) {
 				name: this.name(c, t), whereIcon: w.icon, whereText: w.text, whereSub: w.sub,
 				checkText: c.text("dq.chk." + t.check), checkIcon: ck.icon, dimText: c.text("dq.dim." + t.dim),
 				sevText: c.text("dq.sev." + t.severity), sevState: sv[0], sevIcon: sv[1],
-				result: res, resText: res === "notRun" ? c.text("dq.res.notRun") : this.pct(l.pass), resState: rs[0], resIcon: rs[1],
+				result: res, resText: l && l.error ? c.text("dq.res.error") : res === "notRun" ? c.text("dq.res.notRun") : this.pct(l.pass), resState: rs[0], resIcon: rs[1],
 				thText: c.text("dq.threshold", [t.threshold]),
 				failedText: l ? c.fmt.num(l.failed) : "—", checkedText: l && l.checked ? c.text("dq.ofChecked", [c.fmt.num(l.checked)]) : "",
-				lastRun: l ? l.d : "—", spark: this.spark(t, c.isRtl()),
-				statusText: c.text("dq.st." + t.status), statusState: st[0], statusIcon: st[1],
-				authorText: c.text("dq.author." + t.author), isPython: t.author === "python"
+				lastRun: l ? l.d : "—", nextText: t.next ? c.text("dq.next." + t.next.status) : "", spark: this.spark(t, c.isRtl()),
+				statusText: c.text("dq.st." + t.status), statusState: st[0], statusIcon: st[1]
 			});
 		}
 	};

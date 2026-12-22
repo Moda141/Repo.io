@@ -1,5 +1,5 @@
 <mvc:View controllerName="repoio.console.controller.SystemConfig"
-	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:form="sap.ui.layout.form">
+	xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc" xmlns:f="sap.f" xmlns:form="sap.ui.layout.form" xmlns:core="sap.ui.core">
 	<!-- System configuration (Admin only, openspec/changes/system-settings): settings that change what the platform does.
 	     Every saved change is audited with before / after. No secret is ever shown or kept here. -->
 	<f:DynamicPage id="page" headerExpanded="true" toggleHeaderOnTitleClick="false" showFooter="{= !!${view>/sc/dirty} }" class="repoioEdge repoioScPage">
@@ -29,6 +29,24 @@
 							<Label text="{i18n>sc.ss.hours}"/>
 							<StepInput id="scHours" value="{view>/sc/w/session/absoluteHours}" min="1" max="24" width="9rem"/>
 						</form:SimpleForm>
+					</VBox>
+					<VBox visible="{= ${view>/sc/sec} === 'dataQuality' }" renderType="Bare" class="repoioScSec">
+						<Title text="{i18n>sc.sec.dataQuality}" level="H2"/>
+						<Text text="{i18n>sc.dq.intro}" class="repoioUmMuted sapUiTinyMarginBottom"/>
+						<form:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanL="4" labelSpanM="4" labelSpanS="12" columnsL="1" columnsM="1" class="repoioScForm">
+							<Label text="{i18n>sc.dq.repo}"/>
+							<StepInput id="scDqRepo" value="{view>/sc/w/dataQuality/repositoryThreshold}" min="50" max="100" step="0.5" displayValuePrecision="1" width="12rem" description="%" fieldWidth="75%"/>
+							<Label text="{i18n>sc.dq.source}"/>
+							<StepInput id="scDqSource" value="{view>/sc/w/dataQuality/sourceThreshold}" min="50" max="100" step="0.5" displayValuePrecision="1" width="12rem" description="%" fieldWidth="75%"/>
+							<Label text="{i18n>sc.dq.approval}"/>
+							<Select id="scDqApproval" selectedKey="{view>/sc/w/dataQuality/approvalFor}" width="100%">
+								<core:Item key="hold" text="{i18n>sc.dq.approval.hold}"/>
+								<core:Item key="all" text="{i18n>sc.dq.approval.all}"/>
+							</Select>
+							<Label text="{i18n>sc.dq.sample}"/>
+							<StepInput id="scDqSample" value="{view>/sc/w/dataQuality/previewSample}" min="100" max="10000" step="100" width="9rem"/>
+						</form:SimpleForm>
+						<MessageStrip text="{i18n>sc.dq.note}" type="Information" showIcon="true" class="repoioScStrip"/>
 					</VBox>
 					<VBox visible="{= ${view>/sc/sec} === 'backup' }" renderType="Bare" class="repoioScSec">
 						<Title text="{i18n>sc.sec.backup}" level="H2"/>

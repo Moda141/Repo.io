@@ -27,7 +27,8 @@
 		"table",
 		"system",
 		"refdata",
-		"refList", "templates", "template", "feeds", "announcements"
+		"refList", "templates", "template", "feeds", "announcements",
+		"dqTests", "dqTest", "dqEdit"
 	],
 	"pending": {
 		"connections": {
@@ -72,18 +73,6 @@
 			"milestone": "M5",
 			"text": "p.pending.apiCatalog"
 		},
-		"dqTests": {
-			"nav": "testCases",
-			"milestone": "M4"
-		},
-		"dqEdit": {
-			"nav": "testCases",
-			"milestone": "M8"
-		},
-		"dqTest": {
-			"nav": "testCases",
-			"milestone": "M4"
-		},
 		"dqAlerts": {
 			"nav": "alerts",
 			"milestone": "M6"
@@ -115,7 +104,6 @@
 			"onBulkDelegate"
 		],
 		"table": [
-			"onRunDq",
 			"onRequest"
 		],
 		"repository": [
@@ -132,26 +120,6 @@
 		],
 		"domains": [
 			"onCreateDomain"
-		],
-		"dqTests": [
-			"onNewBuilder",
-			"onNewPython",
-			"onRun",
-			"onToggle",
-			"onDelete"
-		],
-		"dqEdit": [
-			"onAddCheck",
-			"onTry",
-			"onPyRun",
-			"onPrimary",
-			"onDraft"
-		],
-		"dqTest": [
-			"onRun",
-			"onToggle",
-			"onEdit",
-			"onCopy"
 		],
 		"dqAlerts": [
 			"onNewRule",
