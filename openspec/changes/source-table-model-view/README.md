@@ -54,11 +54,25 @@ Settled with the owner on 2026-12-22, after a first version drew the model insid
 - Service: its own resource with a query class behind it; `SourceTableResource` does not grow. OpenAPI in the same change.
 - Console: a control for the canvas and a controller of its own; `Table.controller.js` does not grow.
 
-## 6. Later, decided separately
+## 6. The columns a link brings (owner, 2026-12-22)
 
-A column brought from the linked table (for example an employee's name beside the owner's code), computed at processing
-time and usable in the data model. Open: which value wins when a record has several matches, and reprocessing when the
-other table changes.
+"When I link two tables, should the columns not be added, and show in the view and in the columns?" They are:
+
+- A link carries the columns its first table takes from the second (`bring`, up to 50), chosen in the link's window. By
+  default the second table's first 30 that no pair names; a link saved before this brings that default.
+- They show on the **first** table: in **Columns** after its own, each marked with the table it comes from, with how
+  empty it is; in the **data preview**; in the data model's tree and preview. The other table is unchanged. **Associations**
+  lists what each link brings.
+- A record gets the values of the **one** record it links to, at that record's latest version. With several matches it
+  gets none, and the page says how many records that is: no value is guessed.
+- Computed when read, on the table's latest 300 records (the preview shows 25). Raw data is never changed. The page shows
+  first; the linked columns follow, and only when a link brings some. Restricted values are masked as on their own table.
+  More than 20,000 rows that could match: the columns stay empty and the page asks for an exact pair.
+- `GET /source-associations/columns`; `SourceLinkedColumns` reads and joins, `SourceMappings` holds the masking split from
+  `SourceTableResource`.
+
+**Not yet:** using a brought column in a repository's mapping, so it reaches the golden record. It needs the join in the
+processing job and a decision on reprocessing when the other table changes.
 
 ## 7. Acceptance
 
