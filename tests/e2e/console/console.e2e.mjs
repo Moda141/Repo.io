@@ -16,7 +16,7 @@ const seen = (page, re) => page.locator(`text=${re} >> visible=true`).first();
 
 const PENDING = ["connections", "workflows", "workflows/new",
   "jobs/streams", "analytics/reports", "analytics/broadcasts", "integration/api",
-  "admin/announcements", "data-quality/tests", "data-quality/alerts", "feeds", "requests/templates", "requests/reference-data"];
+  "admin/announcements", "data-quality/tests", "data-quality/alerts", "feeds"];
 
 async function run(lang) {
   const browser = await chromium.launch();
@@ -57,10 +57,10 @@ async function run(lang) {
   await shot("home");
 
   await go("golden/customers");
-  await seen(page, /GR-C-\d{6}/).waitFor({ timeout: 30000 });
+  await seen(page, /GR-C-\d{6,}/).waitFor({ timeout: 30000 });
   ok("golden customers listed from the API (prototype list layout)");
   await shot("golden-customers");
-  const mid = (await seen(page, /GR-C-\d{6}/).textContent()).match(/GR-C-\d{6}/)[0];
+  const mid = (await seen(page, /GR-C-\d{6,}/).textContent()).match(/GR-C-\d{6,}/)[0];
   await go(`golden-records/customer-master/${mid}`);
   await seen(page, lang === "ar" ? /سجلات المصادر/ : /Source records/).waitFor({ timeout: 30000 });
   ok(`record ${mid} opened with its source records`);
@@ -98,9 +98,19 @@ async function run(lang) {
   ok(`open change requests page (${crs} open)`);
   await shot("requests");
 
-  await go("requests/new/MODEL_VENDOR_CREATE");
-  await seen(page, lang === "ar" ? /الحسابات البنكية/ : /Bank accounts/).waitFor({ timeout: 20000 });
-  ok("vendor request form built from the schema (prototype form layout)");
+  // the list and template scripts/e2e-trial.sh published (step 27): nothing ships with the platform
+  const word = (en, ar) => (lang === "ar" ? ar : en);
+  await go("requests/reference-data");
+  await seen(page, word(/Governorates/, /المحافظات/)).waitFor({ timeout: 20000 });
+  if (!(await page.getByRole("button", { name: word(/New list/, /قائمة جديدة/) }).first().isEnabled())) { fail("New list is not offered to a steward"); }
+  await go("requests/templates");
+  await seen(page, word(/New customer/, /عميل جديد/)).first().click();
+  await seen(page, word(/Values from|Compare on/, /القيم من|المقارنة على|قارن/)).waitFor({ timeout: 20000 }).catch(() => fail("the studio did not open the template"));
+  ok("reference list, template list and studio show what was published");
+  await shot("template-studio");
+  await go("requests/new/TPL_CUSTOMER_CREATE");
+  await seen(page, word(/Governorate/, /المحافظة/)).waitFor({ timeout: 20000 });
+  ok("the request form is built from the published template");
   await shot("request-form");
 
   await go("admin/users");
@@ -149,10 +159,10 @@ async function run(lang) {
   if (await keep.inputValue() !== want) { fail(`System configuration kept ${await keep.inputValue()} copies, not ${want}`); }
   ok("System configuration saves the backup setting");
   // a button whose backend is not built is never offered as if it worked (model/pages.json, later)
-  await go("requests/reference-data");
-  const off = page.getByRole("button", { name: lang === "ar" ? /قائمة جديدة/ : /New list/ }).first();
+  await go("admin/announcements");
+  const off = page.locator("[id$='---announcements'] button >> visible=true", { hasText: word(/New|Create/, /جديد|إنشاء/) }).first();
   await off.waitFor({ state: "visible", timeout: 20000 });
-  if (await off.isEnabled()) { fail("Reference data offers New list before its backend exists"); }
+  if (await off.isEnabled()) { fail("Announcements offers a new one before its backend exists"); }
   ok("a page waiting for its backend offers no action");
   for (const h of ["", "domains", "stewardship/matches", "stewardship/quarantine", "admin/audit", "requests/new"]) { await go(h); }
   ok("home, domains, match detection, quarantine, audit and catalog open");

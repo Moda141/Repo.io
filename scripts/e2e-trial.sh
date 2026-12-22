@@ -522,4 +522,40 @@ T_SA=$(for k in 1 2 3 4 5; do ms "$SA?domain=employee&source=e2e_people"; done |
 echo "   ok: suggested in ${T_SUG} ms, checked, saved; the page reads its links in ${T_SA} ms (median of five)"
 [ "$T_SA" -le 1000 ] || { echo "FAILED: reading a table's links took $T_SA ms on the median (CI guard 1000 ms)"; exit 1; }
 
+echo "27. A steward's reference list and template, a requester's request, a new golden record (openspec/changes/reference-data, request-templates)"
+printf 'employee_id,name_ar,name_en,email,job_title_en,job_title_ar,team_id,manager_email\nE2E-%s-3,مراجع,Reviewer,rev.%s@example.com,,,,\n' "$TAG" "$TAG" > "$JAR/u2.csv"
+R=$(call -b "$JAR/c" -H 'Content-Type: text/csv' --data-binary @"$JAR/u2.csv" "$BASE/api/v1/users/import?commit=true")
+call -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"roles":["STEWARD"]}' "$BASE/api/v1/users/$(echo "$R" | py 'd["rows"][0]["userId"]')/roles" >/dev/null
+call -c "$JAR/t" -H 'Content-Type: application/json' -d "{\"username\":\"rev.$TAG@example.com\",\"password\":\"$(echo "$R" | py 'd["rows"][0]["temporaryPassword"]')\"}" "$BASE/api/v1/auth/signin" >/dev/null
+# as <cookie jar> <curl arguments>: a JSON call by one of the users
+as() { local who=$1; shift; call -b "$JAR/$who" -H 'Content-Type: application/json' "$@"; }
+[ "$(as s "$BASE/api/v1/request-templates")" = "[]" ] || { echo "FAILED: a template shipped with the platform"; exit 1; }
+LIST=$(as s -d "{\"nameAr\":\"المحافظات\",\"nameEn\":\"Governorates\",\"kind\":\"flat\",\"scope\":[{\"domain\":\"customer\",\"system\":\"c4c\"}],\"backup\":\"rev.$TAG@example.com\"}" "$BASE/api/v1/refdata/lists" | py 'd["code"]')
+printf 'code,name_ar,name_en\n01,القاهرة,Cairo\n02,الإسكندرية,Alexandria\n' > "$JAR/gov.csv"
+call -b "$JAR/s" -H 'Content-Type: text/csv' --data-binary @"$JAR/gov.csv" "$BASE/api/v1/refdata/lists/$LIST/upload?commit=true&file=gov.csv" | grep -q '"added":2'
+BATCH=$(as s "$BASE/api/v1/refdata/lists/$LIST" | py 'd["list"]["open"]["id"]')
+as t -d '{}' "$BASE/api/v1/refdata/lists/$LIST/batches/$BATCH/approve" >/dev/null
+BODY="{\"en\":\"New customer\",\"ar\":\"عميل جديد\",\"target\":\"c4c\",\"sections\":[{\"id\":\"s1\",\"en\":\"Details\",\"ar\":\"التفاصيل\",\"fields\":[{\"path\":\"name\"},{\"path\":\"mobile1\",\"required\":true},{\"path\":\"governorate\",\"list\":\"$LIST\"}]}],\"settings\":{\"matchCheck\":true,\"matchFields\":[\"name\",\"mobile1\"]},\"customFields\":[]}"
+TPL=$(as s -d "{\"domain\":\"customer\",\"type\":\"create\",\"body\":$BODY}" "$BASE/api/v1/request-templates" | py 'd["template"]["id"]')
+as s -X POST "$BASE/api/v1/request-templates/$TPL/submit" >/dev/null
+as t -X POST "$BASE/api/v1/request-templates/$TPL/approve" >/dev/null
+as s -X POST "$BASE/api/v1/request-templates/$TPL/publish" >/dev/null
+CK="$BASE/api/v1/request-templates/$TPL/check"
+# the same phone written another way is a possible duplicate; the request is refused until the requester says why not
+as r -d '{"payload":{"name":"مدرسة جديدة","mobile1":"01001234567","governorate":"01"}}' "$CK" | tee "$JAR/dup.json" | grep -q '"fields":\["mobile1"\]' \
+  || { echo "FAILED: the duplicate check: $(cat "$JAR/dup.json")"; exit 1; }
+req() { curl -sS -b "$JAR/r" -H 'Content-Type: application/json' -d "{\"type\":\"Create\",\"repository\":\"customer-master\",\"template\":\"$TPL\",\"payload\":$1}" "$BASE/api/v1/changeRequests"; }
+req '{"name":"مدرسة جديدة","mobile1":"01001234567","governorate":"01"}' | grep -q possible_duplicate
+req '{"name":"مدرسة جديدة","mobile1":"01555000111","governorate":"99"}' | grep -q invalid_payload
+CID=$(req '{"name":"مدرسة المستقبل الجديدة","mobile1":"01555000111","governorate":"02"}' | py 'd["id"]')
+as r -H 'If-Match: "1"' -X POST "$BASE/api/v1/changeRequests/$CID/submit" >/dev/null
+as s -H 'If-Match: "2"' -d '{"comment":"ok"}' "$BASE/api/v1/changeRequests/$CID/approve" >/dev/null
+wait_for "the template's request Deployed" 600 deployed
+NEW=$(sql "SELECT mobile1 || '|' || governorate FROM lake.golden.customer WHERE name = 'مدرسة المستقبل الجديدة'" < /dev/null)
+[ "$NEW" = "+201555000111|02" ] || { echo "FAILED: the new golden record holds '$NEW'"; exit 1; }
+ck() { curl -sS --fail-with-body -b "$JAR/r" -H 'Content-Type: application/json' -o /dev/null -w '%{time_total}\n' -d "{\"payload\":{\"name\":\"مدرسة $1\",\"mobile1\":\"0155500022$1\"}}" "$CK"; }
+T_DUP=$(for k in 1 2 3 4 5; do ck $k; done | median)
+echo "   ok: list approved, template published, duplicate held, the request is a golden record; the duplicate check on 500,000 records took ${T_DUP} ms (median of five)"
+[ "$T_DUP" -le 3000 ] || { echo "FAILED: the duplicate check took $T_DUP ms on the median (CI guard 3000 ms)"; exit 1; }
+
 echo "trial e2e OK"
