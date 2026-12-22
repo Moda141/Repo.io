@@ -1,6 +1,6 @@
 # Source table data model view
 
-Status: proposed (direction agreed with the owner 2026-12-22; not implemented)
+Status: approved by the owner 2026-12-22 ("start now"); in progress
 
 ## 1. Why
 
@@ -24,15 +24,21 @@ table stores a link between source tables. The owner wants to link a source tabl
 - Computed by the service, from: the likeness of the column names, the value type and pattern, and the share of values
   both columns have in a sample. Each suggestion shows its confidence and why.
 - A suggestion is never saved without the user. Confidence limits are settled by measuring on the real tables.
-- **Check:** on a sample, the share linked, with no match, and with more than one match. It says it is a sample.
+- Columns with fewer than five different values (a status, a type) are never suggested: they are found everywhere.
+- **Check:** on the latest 300 records, the share linked, with no match, and with more than one match. It says it is a sample. A check that would
+  compare with more than 20,000 rows is refused and asks for an exact pair.
 
 ## 4. Rules
 
 - A link describes how two source tables relate. It never merges records: matching stays with Splink and the model's
   match rules. A fuzzy pair with more than one match stays unlinked.
 - Raw data is never changed.
-- Stewards and admins edit; reading follows the user's domain grants on **both** tables. Restricted values are masked,
-  and value comparison runs on the server only.
+- Stewards and admins only, as the source tables themselves. When role to domain grants arrive (M5), a link needs a
+  grant on **both** tables. Values are compared on the server; answers carry column names, shares and counts, never values.
+- One link per two tables, with up to five column pairs that must all agree. A table is not linked to itself yet
+  (a parent account): later, if asked for.
+- The likeness of two texts here is a small Jaro-Winkler of its own, for suggesting and checking links; matching records
+  stays Splink's.
 - Every save and removal is audited.
 - Opening the page reads saved links from Postgres only. Suggestions and the check run when asked, on a sample; the new
   read gets a timing in `scripts/e2e-trial.sh` (CLAUDE.md rule 17).
@@ -53,6 +59,6 @@ other table changes.
 ## 7. Acceptance
 
 - A link saved on one table shows on both, after a reload.
-- A user without a grant on the other domain sees neither its card nor its values (API test).
+- A user who is neither steward nor admin gets 403 (API test); the grant on both domains is tested with M5.
 - Suggestions on two tables with a known shared key rank that pair first.
 - Drag and the pop-up both create a link; both languages checked by screenshot before deployment.

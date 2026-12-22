@@ -153,7 +153,8 @@ the API supports it.
    **source table** (general details, columns with PII and their
    attribute definitions, associations, business purpose, data quality review, dependent
    repositories, and a data preview with the rows that failed a check).
-   Both are read only.
+   Both are read only, except a source table's links to other source tables: stewards and admins draw them in its data
+   model view, by hand or from a suggestion.
 
 *Edge cases:* search with no results → suggestions (spellings, filters);
 record under stewardship review → banner showing review state; a link
