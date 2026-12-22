@@ -119,6 +119,28 @@ proposed as one customer. The owner can now say what must hold before two record
 - Contract: `MatchRole.minSimilarity` (number, 50–100), `MatchRules.holdFindings` (boolean). Checked by the service
   and the stream alike (similar-text roles only; within 50–100).
 
+### 6. A pair shows both customers in full (Mohamed, 2026-12-22)
+
+"When it says similar, show the customer's whole data and mark only what is similar." Match detection, a pair opened:
+
+- Both records are read in full from the golden record API (`GET /goldenRecords/{domain}/{masterId}`, masked for the
+  reader): one row per attribute of the repository's model, in its order and labels.
+- What is the same, similar (words only, with a percentage) or shared (one value in common) is marked in green; the rest
+  stays plain. **All / Matching / Not matching** filters the rows. Two numbers are the same or they differ, never similar;
+  a masked value is never compared.
+- The percentage is the least alike word's, so "منه محمود" and "منه محمد" read 95 %. It explains the pair to a person; the
+  pair and its probability stay Splink's.
+- The role each attribute has in the match rules stands beside it. The queue keeps a pair's total weight, not each
+  comparison's, and the page says so instead of drawing an empty chart.
+- The golden record after the merge is previewed from both records' source rows, in the survivorship job's order (source
+  priority, then the newest).
+- The queue is read on every visit; it was read once per sign-in, so pairs a re-match added showed only after a refresh.
+
+**Proposed, not built: the least similarity read word by word.** §5's gate compares the whole name, so a long shared
+part hides a different word: "منه محمود / منه محمد" scores 97.8 % and "غاده ممدوح / غاده محمود" 97.0 %, both over a 96 %
+gate. Read word by word, the least alike word (95.3 % and 76.0 %) decides and neither pair is compared. It needs a new
+preview and apply on the customers.
+
 ## Out of scope
 
 - Estimating Splink's m/u weights from the data and from steward decisions (later change, with the M3

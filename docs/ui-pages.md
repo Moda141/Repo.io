@@ -237,8 +237,8 @@
          routing to teams and roles over in-app, email and Teams, and the
          fired alerts (acknowledge, resolve with a note). [J10]
    - **Stewardship management**
-     - **Match detection** — scored-pairs review queue: side-by-side
-       compare, score breakdown, confirm / reject with note. [J5]
+     - **Match detection** — scored-pairs review queue: both records in
+       full, side by side, what is the same or similar marked; score breakdown, confirm / reject with note. [J5]
      - **Quarantine** — records held by DQ failures: inspect, resolve,
        reprocess. [J10]
      - **(→) Models & rules** *(was "Modules management")* — the mastering

@@ -126,11 +126,28 @@ The network keeps its look and shows every golden record, not only those with pr
   and the rest stay one node, listed when picked.
 - **Records a page at a time:** the 300 newest when a repository opens; a group picked reads its first 200, then the next 200
   when asked, so every record can be reached. At most 1,200 are drawn: the group read longest ago gives its place.
-- **Problems are a choice:** possible duplicates, data problems and shared values (section 8) are off at
-  first; each is read and drawn over the records when turned on.
+- **Problems are a choice:** possible duplicates and shared values (section 8) are off at first; each is read and drawn
+  over the records when turned on. Data problems are inside the groups (§10).
 - **Rule 17:** opening the page reads nothing from the lake (the counts are the console's own). A repository opened by the
   user reads the domain summary, or counts the grouping they picked, and one list page.
 - `controller/OntologyGroups.js` holds the groups and their records; `OntologyNet.js` what needs a steward.
+
+## 10. A record with a data problem, inside its own group (owner, 2026-12-22)
+
+"The customer with a problem shows in a different colour, and what the problem is, not on its own." The problem's own
+node (a red diamond with its records around it) is gone:
+
+- A record a data-quality rule holds is drawn beside the golden records of its group, in the problem's colour, with the
+  problem in plain words on its card, under its name when close, and in the group's list (held records first).
+- Each group's circle carries a badge: how many of its records have a problem, counted over the whole quarantine. A group
+  with held records only still shows.
+- **Top data problems** in the side panel: a problem pressed shows only its records; pressed again, all of them.
+- The low-quality ring is amber, so red means one thing.
+- On by default, off from the toolbar. Read when a repository or a group is opened (never on opening the page): one
+  page of the quarantine (150) with `by` (the grouping) and, inside a group, `eq` (its values). `GET
+  /stewardship/{domain}/quarantine` answers each record's `group` and the counts `byGroup`. Only attributes that are not
+  sensitive may group, the same rule as the golden map (`GoldenMapQuery.groupable`).
+- Held records are not golden records: a group's golden count does not include them.
 
 ## Not in this change
 
