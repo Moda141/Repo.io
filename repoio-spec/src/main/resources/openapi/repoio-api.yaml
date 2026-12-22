@@ -728,6 +728,51 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/source-associations/columns:
+    get:
+      tags: [modeling]
+      operationId: linkedSourceColumns
+      description: >-
+        The columns a table's links bring from the other source tables, and the table's latest records completed by them.
+        A record gets the values of the one record it links to; with several, none. Restricted values are masked.
+      parameters:
+        - {name: domain, in: query, required: true, schema: {$ref: '#/components/schemas/Domain'}}
+        - {name: source, in: query, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: The links, their columns and the latest records.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sampled: {type: integer, description: The latest records looked at.}
+                  links:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: string, format: uuid}
+                        table: {$ref: '#/components/schemas/SourceTableRef'}
+                        state: {type: string, enum: [ok, too_many_rows, failed]}
+                        linked: {type: integer}
+                        unmatched: {type: integer}
+                        several: {type: integer}
+                  columns:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key: {type: string, description: The column's name in rows.}
+                        link: {type: string, format: uuid}
+                        table: {$ref: '#/components/schemas/SourceTableRef'}
+                        field: {type: string}
+                        filled: {type: [number, 'null'], description: Percent of the sampled records with a value.}
+                        sensitivity: {type: string}
+                  rows: {type: array, maxItems: 25, items: {type: object, additionalProperties: {type: string}}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
   /api/v1/source-associations/check:
     post:
       tags: [modeling]
@@ -1797,6 +1842,11 @@ components:
               to: {type: string}
               compare: {type: string, enum: [exact, fuzzy]}
               minSimilarity: {type: [integer, 'null'], minimum: 50, maximum: 100, description: Percent; fuzzy pairs only.}
+        bring:
+          type: [array, 'null']
+          maxItems: 50
+          items: {type: string}
+          description: The columns of the second table shown on the first. Left out, its first 30 that no pair names.
     SourceAssociation:
       allOf:
         - {$ref: '#/components/schemas/SourceAssociationInput'}
