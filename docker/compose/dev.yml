@@ -219,6 +219,8 @@ services:
       REPOIO_TRINO_URL: jdbc:trino://trino:8080/lake
       # "Run now" in Data jobs (openspec/changes/console-run-now); local Airflow makes every user an admin
       REPOIO_AIRFLOW_API_URL: http://airflow:8080
+      # Global search (openspec/changes/global-search): finds golden records; no published port
+      REPOIO_SEARCH_URL: http://opensearch:9200
       # Tries a data quality test on sample values, with the gate's own code (the runs worker; no published port)
       REPOIO_DQ_PREVIEW_URL: http://repoio-runs:8090
       # Connection credentials (ADR-0030): written to OpenBao with the service's own token
@@ -250,6 +252,45 @@ services:
       kafka: {condition: service_healthy}
       repoio-init: {condition: service_completed_successfully}
       repoio-service: {condition: service_started}
+
+  # The golden records' search projection (ADR-0014): finds a master ID, serves nothing; rebuilt from Iceberg, so not
+  # backed up. Inside the platform's network only, as Kafka and Trino are (identities between services come with M6).
+  opensearch:
+    image: opensearchproject/opensearch:2.19.1
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      DISABLE_PERFORMANCE_ANALYZER_AGENT_CLI: "true"
+      node.store.allow_mmap: "false"
+      OPENSEARCH_JAVA_OPTS: ${REPOIO_SEARCH_HEAP:--Xms512m -Xmx512m}
+    volumes: [searchdata:/usr/share/opensearch/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  # Follows changes.<domain> and keeps that projection in step; builds it again when a model changes
+  repoio-search:
+    build: {context: ../.., dockerfile: docker/ingest.Dockerfile}
+    image: ghcr.io/moda141/repoio-ingest:dev
+    command: ["python", "-u", "-m", "repoio_ingest.search_worker"]
+    environment:
+      REPOIO_SEARCH_URL: http://opensearch:9200
+      REPOIO_TRINO_HTTP: http://trino:8080
+      REPOIO_KAFKA_BOOTSTRAP: kafka:9092
+      REPOIO_DB_DSN: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:-repoio-local}@postgres:5432/repoio
+      REPOIO_DOMAINS: ${REPOIO_DOMAINS:-customer,vendor,product,employee}
+      REPOIO_SEARCH_CHECK_SECONDS: ${REPOIO_SEARCH_CHECK_SECONDS:-60}
+    depends_on:
+      kafka: {condition: service_healthy}
+      repoio-init: {condition: service_completed_successfully}
+      opensearch: {condition: service_healthy}
+      repoio-service: {condition: service_started}
+    restart: unless-stopped
 
   repoio-stream:
     build: {context: ../.., dockerfile: docker/stream.Dockerfile}
@@ -348,3 +389,4 @@ volumes:
   kafkadata:
   streamstate:
   runsstate:
+  searchdata:

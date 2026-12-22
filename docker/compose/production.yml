@@ -357,6 +357,7 @@ services:
       REPOIO_BOOTSTRAP_ADMIN_PASSWORD: ${REPOIO_ADMIN_PASSWORD:?set REPOIO_ADMIN_PASSWORD (12+ characters)}
       REPOIO_TRINO_URL: jdbc:trino://trino:8080/lake
       REPOIO_AIRFLOW_API_URL: http://airflow:8080
+      REPOIO_SEARCH_URL: http://opensearch:9200
       REPOIO_DQ_PREVIEW_URL: http://repoio-runs:8090
       REPOIO_SECRETS_URL: http://openbao:8200
       REPOIO_SECRETS_TOKEN_FILE: /run/repoio-secrets/service
@@ -398,6 +399,62 @@ services:
         condition: service_healthy
       repoio-init:
         condition: service_completed_successfully
+      repoio-service:
+        condition: service_started
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
+  opensearch:
+    image: opensearchproject/opensearch:2.19.1
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: 'true'
+      DISABLE_INSTALL_DEMO_CONFIG: 'true'
+      DISABLE_PERFORMANCE_ANALYZER_AGENT_CLI: 'true'
+      node.store.allow_mmap: 'false'
+      OPENSEARCH_JAVA_OPTS: ${REPOIO_SEARCH_HEAP:--Xms1g -Xmx1g}
+    volumes:
+    - searchdata:/usr/share/opensearch/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://localhost:9200/_cluster/health || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+    mem_limit: ${REPOIO_SEARCH_MEMORY:-2g}
+    memswap_limit: ${REPOIO_SEARCH_MEMORY:-2g}
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: '5'
+  repoio-search:
+    image: ghcr.io/moda141/repoio-ingest:${REPOIO_VERSION:?set REPOIO_VERSION, e.g. sha-<commit>}
+    command:
+    - python
+    - -u
+    - -m
+    - repoio_ingest.search_worker
+    environment:
+      REPOIO_SEARCH_URL: http://opensearch:9200
+      REPOIO_TRINO_HTTP: http://trino:8080
+      REPOIO_KAFKA_BOOTSTRAP: kafka:9092
+      REPOIO_DB_DSN: postgresql://${REPOIO_DB_USER:-repoio}:${REPOIO_DB_PASSWORD:?set REPOIO_DB_PASSWORD in the env file}@postgres:5432/repoio
+      REPOIO_DOMAINS: ${REPOIO_DOMAINS:-customer,vendor,product,employee}
+      REPOIO_SEARCH_CHECK_SECONDS: ${REPOIO_SEARCH_CHECK_SECONDS:-60}
+    depends_on:
+      kafka:
+        condition: service_healthy
+      repoio-init:
+        condition: service_completed_successfully
+      opensearch:
+        condition: service_healthy
       repoio-service:
         condition: service_started
     restart: unless-stopped
@@ -623,6 +680,7 @@ volumes:
   kafkadata: null
   streamstate: null
   runsstate: null
+  searchdata: null
   caddydata: null
   caddyconfig: null
   backups: null

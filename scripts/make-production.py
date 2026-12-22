@@ -29,7 +29,8 @@ S = doc["services"]
 # Sizes for VM.Standard.E5.Flex (8 OCPU, 48 GB); still overridable from the env file
 SIZES = {"REPOIO_TRINO_MEMORY": "6g", "REPOIO_SPARK_MEMORY": "6g", "REPOIO_SPARK_CORES": "3",
          "REPOIO_RUNS_SPARK_MEMORY": "5g", "REPOIO_RUNS_SPARK_CORES": "3",
-         "REPOIO_SERVICE_JAVA_OPTS": "-Xmx2g", "REPOIO_KAFKA_HEAP": "-Xms512m -Xmx1g"}
+         "REPOIO_SERVICE_JAVA_OPTS": "-Xmx2g", "REPOIO_KAFKA_HEAP": "-Xms512m -Xmx1g",
+         "REPOIO_SEARCH_HEAP": "-Xms1g -Xmx1g"}
 
 
 def resize(v):
@@ -93,6 +94,10 @@ S["repoio-runs"]["memswap_limit"] = "${REPOIO_RUNS_MEMORY:-12g}"
 for k, v in (("REPOIO_MATCH_MEMORY", "${REPOIO_MATCH_MEMORY:-3GB}"), ("REPOIO_MATCH_MAX_BLOCK", "${REPOIO_MATCH_MAX_BLOCK:-500}"),
              ("REPOIO_MATCH_MAX_PAIRS", "${REPOIO_MATCH_MAX_PAIRS:-2000000}")):
     S["repoio-runs"]["environment"][k] = v
+
+# The search projection (openspec/changes/global-search): a 1 GB heap within 2 GB, so it never takes the others' memory
+S["opensearch"]["mem_limit"] = "${REPOIO_SEARCH_MEMORY:-2g}"
+S["opensearch"]["memswap_limit"] = "${REPOIO_SEARCH_MEMORY:-2g}"
 
 # Container logs are rotated (50 MB × 5 per container): a talkative service never fills the VM's disk
 for name, svc in S.items():
