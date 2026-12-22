@@ -164,7 +164,13 @@ alerts on the age and the failure rate.
   requester and the domain's stewards; technical errors (sign-in,
   endpoint, mapping) go to the integration team.
 
+## Amendment — C4C writes carry the ETag (Mohamed, 2026-12-22)
+
+Write-back to SAP C4C uses the ETag: the adapter reads the object with its ETag, checks the base values, and sends the
+change with `If-Match: <etag>`, never `*`. HTTP 412 is a **Conflict** task, not a retry. *Write anyway* reads a fresh ETag
+first. A create has no ETag: it is protected by the read-before-write and the idempotency key. Built in M9.
+
 ## Still to confirm
 
-- With the SAP teams: which C4C and S/4HANA services support ETags and
+- With the SAP teams: on the tenant's own C4C services, that every object in scope returns an ETag; which S/4HANA services support ETags and
   `$batch` change sets for the objects in scope.

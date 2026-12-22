@@ -136,10 +136,13 @@ proposed as one customer. The owner can now say what must hold before two record
   priority, then the newest).
 - The queue is read on every visit; it was read once per sign-in, so pairs a re-match added showed only after a refresh.
 
-**Proposed, not built: the least similarity read word by word.** §5's gate compares the whole name, so a long shared
+### 6c. The least similarity is read word by word (Mohamed, 2026-12-22)
+
+§5's gate compared the whole name, so a long shared
 part hides a different word: "منه محمود / منه محمد" scores 97.8 % and "غاده ممدوح / غاده محمود" 97.0 %, both over a 96 %
-gate. Read word by word, the least alike word (95.3 % and 76.0 %) decides and neither pair is compared. It needs a new
-preview and apply on the customers.
+gate. Read word by word, the least alike word (95.3 % and 76.0 %) decides and neither pair is compared. Two names
+of different length are judged as a whole, and names that differ only in their spaces pass ("عبد الرحمن" / "عبدالرحمن").
+Eight words are read one by one. It needs a new preview and apply on the customers.
 
 ## Out of scope
 
