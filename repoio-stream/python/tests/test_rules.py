@@ -161,6 +161,18 @@ def test_names_less_alike_than_the_minimum_are_never_compared_even_on_a_shared_p
     assert ("g:GR-2", "n:2") not in pairs(run([d], [c], match=GATED))
 
 
+def test_the_gate_reads_a_name_word_by_word():
+    # over 96 % as a whole, but one word is another name (97.8 % and 97.0 % whole)
+    phone = {"state": "الاسكندرية", "mobile1": "+201001234504", "stage": "إعدادى"}
+    for x, y in (("منه محمود", "منه محمد"), ("غاده ممدوح", "غاده محمود")):
+        a, b = rec("n:1", name=x, **phone), rec("g:GR-1", name=y, **phone)
+        assert ("g:GR-1", "n:1") in pairs(run([a], [b])) and ("g:GR-1", "n:1") not in pairs(run([a], [b], match=GATED))
+    # the same name written with and without a space is still compared, and so is one letter in a long word
+    for x, y in (("مها عبد الرحمن", "مها عبدالرحمن"), ("مها عبدالرحيم", "مها عبدالرحيمم")):
+        a, b = rec("n:1", name=x, **phone), rec("g:GR-1", name=y, **phone)
+        assert ("g:GR-1", "n:1") in pairs(run([a], [b], match=GATED))
+
+
 def test_the_gate_keeps_equal_names_and_an_exact_stage_must_agree():
     a = rec("n:1", name="عزيزه محمد", state="الاسكندرية", stage="إعدادى", mobile1="+201001234567")
     b = rec("g:GR-1", name="عزيزه محمد", state="الاسكندرية", stage="إعدادى", mobile1="+201001234567")

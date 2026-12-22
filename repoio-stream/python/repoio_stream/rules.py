@@ -143,11 +143,24 @@ def keys(df: pd.DataFrame, p: Plan, segment_col: str | None = None) -> pd.DataFr
     return out
 
 
+GATE_WORDS = 8  # words of a value read one by one by the gate; what follows them is judged by the whole value
+
+
 def _gate_sql(p: Plan) -> str:
-    """The owner's minimum similarity (§5): two records whose normalised values are less alike are not compared; equal
-    or missing values pass. AND-ed after a blocking rule's equality join, so it filters the join's pairs, never widens it."""
-    return "".join(f" AND (l.nm_{a} IS NULL OR r.nm_{a} IS NULL OR l.nm_{a} = r.nm_{a} "
-                   f"OR jaro_winkler_similarity(l.nm_{a}, r.nm_{a}) >= {g:.4f})" for a, g in sorted(p.min_similar.items()))
+    """The owner's minimum similarity (§5, §6c): two records whose normalised values are less alike are not compared;
+    equal or missing values pass, and so do values that differ only in their spaces ("عبد الرحمن" / "عبدالرحمن"). Two values
+    of as many words must be alike word by word: the whole value hides a different word behind a long shared part
+    ("غاده ممدوح" / "غاده محمود" 97 % whole, 76 % in its second word). AND-ed after a blocking rule's equality join, so it
+    filters the join's pairs, never widens it."""
+    def one(a: str, g: float) -> str:
+        l, r = f"l.nm_{a}", f"r.nm_{a}"
+        count = lambda c: f"(length({c}) - length(replace({c}, ' ', '')))"
+        words = " AND ".join(f"(split_part({l}, ' ', {i}) = split_part({r}, ' ', {i}) OR "
+                             f"jaro_winkler_similarity(split_part({l}, ' ', {i}), split_part({r}, ' ', {i})) >= {g:.4f})"
+                             for i in range(1, GATE_WORDS + 1))
+        return (f" AND ({l} IS NULL OR {r} IS NULL OR {l} = {r} OR replace({l}, ' ', '') = replace({r}, ' ', '') "
+                f"OR (jaro_winkler_similarity({l}, {r}) >= {g:.4f} AND ({count(l)} <> {count(r)} OR ({words}))))")
+    return "".join(one(a, g) for a, g in sorted(p.min_similar.items()))
 
 
 def _agree_sql(p: Plan) -> str:
