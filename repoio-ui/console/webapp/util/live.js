@@ -96,7 +96,7 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 			terms: [], errors: [], trend: [], dims: [],
 			columns: cols.map(function (c) {
 				// key: the record's key column (C4C ObjectID); the other fields are as the source sent them
-				return { key: sys === "c4c" && c.field === "ObjectID", en: c.field, ar: c.field, name: c.field, type: "Text", notNull: false, pii: c.sensitivity !== "none",
+				return { key: sys === "c4c" && c.field === "ObjectID", en: c.field, ar: c.field, name: c.field, type: "Text", digits: /^\d+$/.test(c.sample || ""), notNull: false, pii: c.sensitivity !== "none",
 					semantic: "none", nullPct: c.filled === null || c.filled === undefined ? 0 : 100 - c.filled,
 					usedIn: (c.mappedTo || []).map(function (m) { var k = m.split(".")[0]; return { repo: (D.repos[k] || {}).name || k, repoId: k, attr: m.split(".")[1] }; }) };
 			}),

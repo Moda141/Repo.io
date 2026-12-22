@@ -1,8 +1,10 @@
 /*
- * ColumnLineage — column-level lineage graph (J2): one card per table, view, file, topic or consumer, with its columns;
- * small step nodes (ingest, standardise, match) between them; curved connectors at table level, and the full path of a
- * selected column highlighted from source to consumers. Cards collapse to the columns on the selected path; the home
- * card lists every column with "Find column" and pages. Pan by dragging, zoom with Ctrl + wheel or the buttons, a
+ * ColumnLineage — column-level lineage graph (J2) in stages from left to right (source, staged, golden, consumers), each
+ * with its title over it and a dashed line before the next, where the step between them (standardise, match) sits at the top. One
+ * white card per table, view, file, topic or consumer: its name, a dot for what needs attention, its number of columns;
+ * opened, its columns. Grey connectors from column to column (to the card's head when it is closed), and the full path
+ * of a selected column highlighted. A closed card shows the columns on that path; the home card lists every column with
+ * "Find column" and pages. Pan by dragging, zoom with Ctrl + wheel or the buttons, a
  * minimap in the corner, and "<" / ">" to show more levels. Mirrors for RTL. Plain DOM + SVG, no third-party library;
  * the control owns no lineage rules: nodes and edges are built by util/journey from the record API and the flows.
  */
@@ -13,11 +15,7 @@ sap.ui.define([
 ], function (Control, IconPool, Play) {
 	"use strict";
 
-	var CARD_W = 300, STEP_W = 44, GAP_X = 64, GAP_Y = 22, PAGE = 10, PAD = 40,
-		ICON = { table: "table-view", view: "show", file: "excel-attachment", topic: "message-popup", writeBack: "upload-to-cloud",
-			writeback: "upload-to-cloud", report: "bar-chart", api: "chain-link", step: "process" },
-		SYS_ICON = { c4c: "customer", s4: "factory", csv: "excel-attachment", iceberg: "database", trino: "sys-find", kafka: "message-popup",
-			powerbi: "bar-chart", repoio: "business-objects-experience", mcp: "chain-link" },
+	var CARD_W = 290, STEP_W = 44, GAP_X = 56, GAP_Y = 18, PAGE = 10, PAD = 32, STAGE_H = 64,
 		STEP_ICON = { ingest: "download", standardise: "edit", match: "combine" };
 
 	function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -114,15 +112,16 @@ sap.ui.define([
 						shown = exp ? all.slice((pg - 1) * PAGE, pg * PAGE) : onPath,
 						sel = c.getSelected();
 					html = "<div class=\"repoioLinCard" + (n.home ? " repoioLinHome" : "") + (n.badge ? " repoioLinGone" : "") + (onPath.length ? " repoioLinOnPath" : "") + "\" data-node=\"" + esc(n.key) + "\">";
-					if (n.home) { html += "<span class=\"repoioLinHomeTag\">" + icon("home") + esc(T("home")) + "</span>"; }
-					html += "<div class=\"repoioLinHead\">" + icon(SYS_ICON[n.system] || ICON[n.type] || "table-view", "repoioLinSys") +
-						"<div class=\"repoioLinHeadTxt\"><div class=\"repoioLinPath\"><span>" + esc(T("type." + n.type)) + "</span><span class=\"repoioLinSep\">|</span><bdi>" +
-						n.path.map(esc).join(" <span class=\"repoioLinChev\">›</span> ") + "</bdi></div><div class=\"repoioLinName\"><bdi>" + esc(n.name) + "</bdi></div>" +
-						(n.badge ? "<div><span class=\"repoioLinBadge\">" + esc(T("badge." + n.badge)) + "</span></div>" : "") + "</div>" +
-						(n.dq ? "<span class=\"repoioLinDq repoioLinDq-" + n.dq + "\" title=\"" + esc(T("dq." + n.dq)) + "\">" + icon(n.dq === "ok" ? "message-success" : "message-warning") + "</span>" : "") +
-						"<button type=\"button\" class=\"repoioLinBtn\" data-act=\"open\" title=\"" + esc(T("open")) + "\" aria-label=\"" + esc(T("open")) + "\">" + icon("overflow") + "</button></div>";
-					html += "<button type=\"button\" class=\"repoioLinColsBar\" data-act=\"toggle\" aria-expanded=\"" + exp + "\"><span>" + esc(T("columns")) +
-						"</span><span class=\"repoioLinCount\">" + n.cols.length + "</span><span class=\"repoioLinGrow\"></span>" + icon(exp ? "slim-arrow-up" : "slim-arrow-down") + "</button>";
+					html += "<div class=\"repoioLinHead\" title=\"" + esc(T("type." + n.type) + " · " + n.path.join(" › ") + " · " + n.name) + "\">" +
+						"<div class=\"repoioLinName\"><bdi>" + esc(n.name) + "</bdi></div>" +
+						(n.badge ? "<span class=\"repoioLinDot repoioLinDot-gone\"></span>" : "") + (n.dq === "warn" ? "<span class=\"repoioLinDot repoioLinDot-warn\"></span>" : "") +
+						"<span class=\"repoioLinGrow\"></span><button type=\"button\" class=\"repoioLinToggle\" data-act=\"toggle\" aria-expanded=\"" + exp + "\" aria-label=\"" + esc(T("columns") + ": " + n.cols.length + " · " + n.name) + "\">" +
+						"<span class=\"repoioLinCount\">" + n.cols.length + "</span>" + icon(exp ? "slim-arrow-up" : "slim-arrow-down") + "</button></div>";
+					if (exp || n.badge || n.dq === "warn" || onPath.length) {
+						html += "<div class=\"repoioLinSub\"><bdi class=\"repoioLinPath\">" + n.path.map(esc).join(" › ") + "</bdi>" +
+							(n.dq === "warn" ? "<span class=\"repoioLinPill repoioLinPill-warn\">" + esc(T("dq.pill")) + "</span>" : "") +
+							(n.badge ? "<button type=\"button\" class=\"repoioLinPill repoioLinPill-gone\" data-act=\"open\" title=\"" + esc(T("open")) + "\">" + esc(T("badge." + n.badge)) + "</button>" : "") + "</div>";
+					}
 					if (exp) {
 						html += "<div class=\"repoioLinFind\">" + icon("search") + "<input type=\"search\" data-act=\"find\" value=\"" + esc(c._find[n.key] || "") + "\" placeholder=\"" +
 							esc(T("find")) + "\" aria-label=\"" + esc(T("find")) + "\"/></div>";
@@ -134,9 +133,7 @@ sap.ui.define([
 								val = v[x[0]];
 							html += "<div class=\"repoioLinCol" + (on ? " repoioLinColOn" : "") + (isSel ? " repoioLinColSel" : "") + "\" data-col=\"" + esc(x[0]) +
 								"\" role=\"button\" tabindex=\"0\" aria-pressed=\"" + !!isSel + "\">" +
-								"<span class=\"repoioLinKind\">" + ({ number: "#", date: "◷", bool: "◐", array: "[ ]", code: "≡" }[x[1]] || "A") + "</span>" +
-								"<span class=\"repoioLinColName\"><bdi>" + esc(x[0]) + "</bdi>" + (val ? "<span class=\"repoioLinVal\"><bdi>" + esc(val) + "</bdi></span>" : "") + "</span>" +
-								icon("action", "repoioLinColGo") + "</div>";
+								"<span class=\"repoioLinColName\"><bdi>" + esc(x[0]) + "</bdi>" + (val ? "<span class=\"repoioLinVal\"><bdi>" + esc(val) + "</bdi></span>" : "") + "</span>" + "</div>";
 						});
 						html += "</div>";
 					} else if (exp) {
@@ -187,9 +184,10 @@ sap.ui.define([
 				var ns = vis.filter(function (n) { return n.level === lv; });
 				colH[lv] = ns.reduce(function (s, n) { H[n.key] = el[n.key].offsetHeight; return s + H[n.key]; }, 0) + GAP_Y * (ns.length - 1);
 			});
-			var Hmax = Math.max.apply(null, levels.map(function (lv) { return colH[lv]; })) + PAD * 2 + 30, pos = {};
+			var Hmax = Math.max.apply(null, levels.map(function (lv) { return colH[lv]; })) + PAD + STAGE_H + 16, pos = {};
 			levels.forEach(function (lv) {
-				var y = (Hmax - colH[lv]) / 2;
+				// cards start under their stage's title; a step stands beside the titles, on the line between two stages
+				var isStep = vis.some(function (n) { return n.level === lv && n.type === "step"; }), y = isStep ? 8 : STAGE_H + 8;
 				vis.filter(function (n) { return n.level === lv; }).forEach(function (n) {
 					var left = rtl ? W - colX[lv].x - colX[lv].w : colX[lv].x;
 					pos[n.key] = { x: left, y: y, w: colX[lv].w, h: H[n.key] };
@@ -198,6 +196,7 @@ sap.ui.define([
 					y += H[n.key] + GAP_Y;
 				});
 			});
+			this._stages(stage, levels, colX, W, Hmax, rtl);
 			stage.style.width = W + "px";
 			stage.style.height = Hmax + "px";
 			this._pos = pos; this._W = W; this._H = Hmax;
@@ -218,20 +217,44 @@ sap.ui.define([
 			}
 		},
 
+		/* Each stage's title over its cards, and a dashed line between two stages (through the step between them) */
+		_stages: function (stage, levels, colX, W, H, rtl) {
+			var that = this, before = null, at = function (x, w) { return rtl ? W - x - w : x; };
+			levels.forEach(function (lv) {
+				var c = colX[lv];
+				if (lv % 1) { return; }  // a step has no title: it stands on the line
+				var t = document.createElement("div"), key = lv < 0 ? (lv === -1 ? "stage.staged" : "stage.source") : lv === 0 ? "stage.golden" : "stage.used";
+				t.className = "repoioLinStageHead";
+				t.textContent = that._t(key);
+				t.style.left = at(c.x, c.w) + "px";
+				t.style.width = c.w + "px";
+				stage.appendChild(t);
+				if (before) {
+					var l = document.createElement("div");
+					l.className = "repoioLinDivider";
+					l.style.left = at((before.x + before.w + c.x) / 2, 0) + "px";
+					l.style.height = H + "px";
+					stage.insertBefore(l, stage.firstChild);
+				}
+				before = c;
+			});
+		},
 		_anchor: function (key, col, side, el) {
 			var p = this._pos[key], card = el[key], row = col && card && card.querySelector(".repoioLinCol[data-col=\"" + (window.CSS && CSS.escape ? CSS.escape(col) : col) + "\"]"),
-				y = row ? p.y + row.offsetTop + row.offsetHeight / 2 : p.y + (card.querySelector(".repoioLinHead") ? 30 : p.h / 2);
+				y = row ? p.y + row.offsetTop + row.offsetHeight / 2 : p.y + (card.querySelector(".repoioLinHead") ? 20 : p.h / 2);
 			return { x: side > 0 ? p.x + p.w : p.x, y: y };
 		},
 		_drawEdges: function (svg, el) {
 			var that = this, rtl = this._rtl(), P = this._path(), E = this.getEdges(), pos = this._pos, faint = {}, hot = [], out = [];
 			svg.setAttribute("width", this._W); svg.setAttribute("height", this._H);
-			// table level: one faint curve per pair of visible nodes (through the step between them)
+			// grey: one curve per pair of columns in sight; a column not in sight (a closed card, another page) meets its
+			// card's head, so a pair of closed cards has one curve
+			var seen = function (n, c) { return el[n] && el[n].querySelector(".repoioLinCol[data-col=\"" + (window.CSS && CSS.escape ? CSS.escape(c) : c) + "\"]") ? c : null; };
 			E.forEach(function (e, i) {
 				var a = e.from[0], b = e.to[0];
 				if (!pos[a] || !pos[b]) { return; }
-				var k = a + ">" + b;
-				if (!faint[k]) { faint[k] = { a: a, b: b, via: e.via && pos[e.via] ? e.via : null }; }
+				var ac = seen(a, e.from[1]), bc = seen(b, e.to[1]), k = a + "\u0001" + (ac || "") + ">" + b + "\u0001" + (bc || "");
+				if (!faint[k]) { faint[k] = { a: a, b: b, ac: ac, bc: bc, via: e.via && pos[e.via] ? e.via : null }; }
 				if (P.edges[i]) { hot.push(e); }
 			});
 			var outSide = rtl ? -1 : 1, inSide = -outSide,
@@ -239,22 +262,16 @@ sap.ui.define([
 					var dx = Math.max(30, Math.abs(p2.x - p1.x) / 2) * (p2.x >= p1.x ? 1 : -1);
 					return "M" + p1.x + " " + p1.y + " C" + (p1.x + dx) + " " + p1.y + " " + (p2.x - dx) + " " + p2.y + " " + p2.x + " " + p2.y;
 				},
-				stepPt = function (k, side) { var p = pos[k]; return { x: side > 0 ? p.x + p.w : p.x, y: p.y + p.h / 2 - 8 }; },
-				// each piece names the cards it joins (data-f, data-t), for the journey's flow (control/lineagePlay.js)
-				ft = function (f, t) { return " data-f=\"" + esc(f) + "\" data-t=\"" + esc(t) + "\""; },
+				// each line names the cards it joins and the step it goes through, for the journey's flow (control/lineagePlay.js)
 				seg = function (cls, a, ac, b, bc, via, marker) {
-					var p1 = that._anchor(a, ac, outSide, el), p2 = that._anchor(b, bc, inSide, el);
-					if (via) {
-						out.push("<path class=\"" + cls + "\"" + ft(a, via) + " d=\"" + curve(p1, stepPt(via, inSide)) + "\"/>");
-						out.push("<path class=\"" + cls + "\"" + ft(via, b) + " d=\"" + curve(stepPt(via, outSide), p2) + "\"" + (marker ? " marker-end=\"url(#" + marker + ")\"" : "") + "/>");
-					} else {
-						out.push("<path class=\"" + cls + "\"" + ft(a, b) + " d=\"" + curve(p1, p2) + "\"" + (marker ? " marker-end=\"url(#" + marker + ")\"" : "") + "/>");
-					}
+					out.push("<path class=\"" + cls + "\" data-f=\"" + esc(a) + "\" data-t=\"" + esc(b) + "\"" + (via ? " data-via=\"" + esc(via) + "\"" : "") + " d=\"" +
+						curve(that._anchor(a, ac, outSide, el), that._anchor(b, bc, inSide, el)) + "\" marker-end=\"url(#" + marker + ")\"/>");
 				},
 				mk = this.getId() + "-arr";
 			out.push("<defs><marker id=\"" + mk + "\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">" +
-				"<path d=\"M0 0 L10 5 L0 10 z\" class=\"repoioLinArrow\"/></marker></defs>");
-			Object.keys(faint).forEach(function (k) { var f = faint[k]; seg("repoioLinEdge", f.a, null, f.b, null, f.via, null); });
+				"<path d=\"M0 0 L10 5 L0 10 z\" class=\"repoioLinArrow\"/></marker><marker id=\"" + mk + "g\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">" +
+				"<path d=\"M0 0 L10 5 L0 10 z\" class=\"repoioLinArrowGrey\"/></marker></defs>");
+			Object.keys(faint).forEach(function (k) { var f = faint[k]; seg("repoioLinEdge", f.a, f.ac, f.b, f.bc, f.via, mk + "g"); });
 			hot.forEach(function (e) { seg("repoioLinEdgeOn", e.from[0], e.from[1], e.to[0], e.to[1], e.via && pos[e.via] ? e.via : null, mk); });
 			svg.innerHTML = out.join("");
 		},

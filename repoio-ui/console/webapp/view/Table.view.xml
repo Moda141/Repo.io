@@ -153,21 +153,32 @@
 					<uxap:subSections><uxap:ObjectPageSubSection>
 						<VBox renderType="Bare">
 							<VBox class="repoioTbCard" renderType="Bare">
-							<!-- Data model view (openspec/changes/source-table-model-view): the tables this one is linked to -->
-							<OverflowToolbar style="Clear">
-								<HBox renderType="Bare" class="repoioMvLegend" visible="{view>/mv/any}">
-									<Text text="{i18n>mv.saved}" class="repoioMvKey"/>
-									<Text text="{i18n>mv.suggested}" class="repoioMvKey repoioMvKeyHint" visible="{= ${view>/mv/hints} > 0 }"/>
-								</HBox>
-								<ToolbarSpacer/>
-								<BusyIndicator size="1rem" visible="{view>/mv/busy}"/>
-								<Button text="{i18n>mv.clear}" type="Transparent" press=".onMvClear" visible="{= ${view>/mv/hints} > 0 }"/>
-								<Button text="{i18n>mv.suggest}" icon="sap-icon://lightbulb" press=".onMvSuggest" enabled="{= !${view>/mv/busy} }"/>
-								<Button text="{i18n>mv.add}" icon="sap-icon://add" press=".onMvAdd"/>
-							</OverflowToolbar>
-							<Text text="{i18n>tb.noAssoc}" visible="{= !${view>/mv/any} }" class="repoioMvNone"/>
-							<rc:ModelView tables="{view>/mv/tables}" links="{view>/mv/links}" texts="{view>/mv/texts}" visible="{= !!${view>/mv/any} }"
-								connect=".onMvConnect" openLink=".onMvLink" openTable=".onMvTable"/>
+							<!-- Links to other source tables (openspec/changes/source-table-model-view); the data model opens in a window -->
+							<Table items="{view>/tb/associations}" class="repoioDenseTable" noDataText="{i18n>tb.noAssoc}" backgroundDesign="Solid">
+								<headerToolbar>
+									<OverflowToolbar>
+										<ToolbarSpacer/>
+										<Button text="{i18n>mv.addLink}" icon="sap-icon://add" type="Transparent" press=".onAssocAdd"/>
+										<Button text="{i18n>mv.show}" icon="sap-icon://org-chart" type="Emphasized" press=".onDmOpen"/>
+									</OverflowToolbar>
+								</headerToolbar>
+								<columns>
+									<Column><Text text="{i18n>sl.to}"/></Column>
+									<Column><Text text="{i18n>sl.pairs}"/></Column>
+									<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>sl.relation}"/></Column>
+									<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>mv.changed}"/></Column>
+									<Column width="4rem" hAlign="End"><core:InvisibleText text="{i18n>sl.edit}"/></Column>
+								</columns>
+								<items>
+									<ColumnListItem>
+										<HBox renderType="Bare" alignItems="Center"><core:Icon src="sap-icon://table-view" class="sapUiTinyMarginEnd" decorative="true"/><Link text="{view>target}" press=".onAssoc"/></HBox>
+										<Text text="{view>on}" textDirection="LTR"/>
+										<Text text="{view>relation}"/>
+										<Text text="{view>at} · {view>by}"/>
+										<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>mv.edit}" press=".onAssocEdit"/>
+									</ColumnListItem>
+								</items>
+							</Table>
 						</VBox>
 						</VBox>
 					</uxap:ObjectPageSubSection></uxap:subSections>

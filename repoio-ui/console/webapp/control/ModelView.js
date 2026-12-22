@@ -1,8 +1,9 @@
 /*
- * ModelView — source tables as cards with their columns, and the links between them as lines from column to column
- * (openspec/changes/source-table-model-view). A saved link is a solid line, a suggestion a dashed one. A mouse or pen
- * links two columns by dragging one onto the other; a line, or the button on a card's head, opens the link (keyboard and
- * touch). Cards are moved by their head. The page owns the data: the control draws what it gets and tells what was done.
+ * ModelView — the data model's canvas (openspec/changes/source-table-model-view): each source table a small card with its
+ * rows and columns, each link an arrow with its comparison on it (= exact, ≈ fuzzy; dashed: a suggestion, not saved). The
+ * selected table stands out, the tables linked to it too, the others are muted. A card is selected by a press, linked by
+ * dragging its dot onto another card, moved by dragging it; an arrow opens its link. Drag the background to pan, zoom by
+ * the buttons or Ctrl + wheel. The page owns the data: the control draws what it gets and tells what was done.
  */
 sap.ui.define([
 	"sap/ui/core/Control",
@@ -11,7 +12,7 @@ sap.ui.define([
 ], function (Control, IconPool, ResizeHandler) {
 	"use strict";
 
-	var CARD = 256, STEP = 24, SEARCH_FROM = 9, SVG = "http://www.w3.org/2000/svg";
+	var W = 188, H = 76, GAP_X = 56, GAP_Y = 104, SVG = "http://www.w3.org/2000/svg";
 
 	function icon(name) {
 		var i = IconPool.getIconInfo("sap-icon://" + name), s = document.createElement("span");
@@ -26,197 +27,208 @@ sap.ui.define([
 		if (text !== undefined) { e.textContent = text; }
 		return e;
 	}
+	function svg(tag, attrs) {
+		var e = document.createElementNS(SVG, tag);
+		Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+		return e;
+	}
 
 	return Control.extend("repoio.console.control.ModelView", {
 		metadata: {
 			properties: {
-				/* [{ id, name, sub, main, columns: [{ name, key }] }]; one main table, drawn in the middle */
+				/* [{ id, name, sub, rowsText, colsText }] */
 				tables: { type: "object", defaultValue: [] },
-				/* [{ id, from, to (table ids), saved, label, pairs: [{ from, to, fuzzy }] }] */
+				/* [{ id, from, to (table ids), saved, fuzzy, label }] */
 				links: { type: "object", defaultValue: [] },
-				/* { search, open, link (with {0} and {1}), saved, suggested } */
+				/* the table everything is laid out from (the page's own) */
+				root: { type: "string", defaultValue: "" },
+				selected: { type: "string", defaultValue: "" },
+				/* { link, saved, suggested, zoomIn, zoomOut, fit } */
 				texts: { type: "object", defaultValue: {} }
 			},
 			events: {
-				/* one column dropped on a column of another table */
-				connect: { parameters: { from: { type: "object" }, to: { type: "object" } } },
-				openLink: { parameters: { id: { type: "string" } } },
-				/* the button on a card's head: its link, or a new one */
-				openTable: { parameters: { id: { type: "string" } } }
+				selectTable: { parameters: { id: { type: "string" } } },
+				/* one card's dot dropped on another card */
+				connect: { parameters: { from: { type: "string" }, to: { type: "string" } } },
+				openLink: { parameters: { id: { type: "string" } } }
 			}
 		},
 
-		init: function () { this._at = {}; this._q = {}; this._scroll = {}; },
+		init: function () { this._at = {}; this._put = {}; this._view = null; },
 		exit: function () { this._stop(); },
 		onBeforeRendering: function () { this._stop(); },
 		_stop: function () {
 			if (this._rh) { ResizeHandler.deregister(this._rh); this._rh = null; }
 			if (this._drop) { this._drop(); }
 		},
+		/* the next drawing is laid out and centred again */
+		reset: function () { this._put = {}; this._moved = false; this._view = null; this.invalidate(); },
 
-		renderer: {
-			apiVersion: 2,
-			render: function (rm, c) {
-				rm.openStart("div", c).class("repoioMv").attr("dir", "ltr").openEnd().close("div");
-			}
-		},
+		renderer: { apiVersion: 2, render: function (rm, c) { rm.openStart("div", c).class("repoioMv").attr("dir", "ltr").openEnd().close("div"); } },
 
 		onAfterRendering: function () {
-			var that = this;
-			this._draw();
-			this._rh = ResizeHandler.register(this, function () { that._place(); that._lines(); });
-		},
-
-		_text: function (k, a) {
-			return (a || []).reduce(function (s, v, i) { return s.replace("{" + i + "}", v); }, (this.getTexts() || {})[k] || "");
-		},
-
-		_draw: function () {
-			var that = this, dom = this.getDomRef(), linked = {};
+			var that = this, dom = this.getDomRef(), had = this._focus;
 			dom.textContent = "";
-			this._area = el("div", "repoioMvArea");
-			this._svg = document.createElementNS(SVG, "svg");
-			this._svg.setAttribute("class", "repoioMvLines");
-			this._area.appendChild(this._svg);
-			dom.appendChild(this._area);
-			(this.getLinks() || []).forEach(function (l) {
-				l.pairs.forEach(function (p) { linked[l.from + "|" + p.from] = true; linked[l.to + "|" + p.to] = true; });
-			});
+			this._stage = el("div", "repoioMvStage");
+			this._svg = svg("svg", { "class": "repoioMvLines" });
+			this._stage.appendChild(this._svg);
+			dom.appendChild(this._stage);
 			this._cards = {};
-			(this.getTables() || []).forEach(function (t) { that._cards[t.id] = that._card(t, linked); that._area.appendChild(that._cards[t.id]); });
-			this._place();
+			this._layout();
+			var near = this._near();
+			(this.getTables() || []).forEach(function (t) { that._cards[t.id] = that._card(t, near); that._stage.appendChild(that._cards[t.id]); });
+			this._tools(dom);
 			this._lines();
+			this._wire(dom);
+			if (this._view && this._moved) { this._apply(); } else { this._fit(); }  // a view the user set is kept
+			this._rh = ResizeHandler.register(this, function () { if (!that._moved) { that._fit(); } });
+			if (had && this._cards[had]) { this._cards[had].focus(); }
+			this._focus = null;
 		},
 
-		/* The linked columns come first, so their lines are in sight without scrolling; the others keep their order. */
-		_card: function (t, linked) {
-			var that = this, card = el("div", "repoioMvCard" + (t.main ? " repoioMvMain" : "")), head = el("div", "repoioMvHead"),
-				names = el("div", "repoioMvNames"), body = el("div", "repoioMvBody");
-			card.setAttribute("role", "group");
-			card.setAttribute("aria-label", t.name);
-			names.appendChild(el("div", "repoioMvName", t.name));
-			names.appendChild(el("div", "repoioMvSub", t.sub));
-			head.title = t.name + " · " + t.sub;
-			head.appendChild(icon("table-view"));
-			head.appendChild(names);
-			if (!t.main) {
-				var b = el("button", "repoioMvBtn");
-				b.type = "button";
-				b.title = this._text("open");
-				b.setAttribute("aria-label", this._text("open") + " " + t.name);
-				b.appendChild(icon("chain-link"));
-				b.addEventListener("click", function () { that.fireOpenTable({ id: t.id }); });
-				head.appendChild(b);
+		_t: function (k) { return (this.getTexts() || {})[k] || ""; },
+		/* the selected table and those linked to it */
+		_near: function () {
+			var s = this.getSelected(), out = {};
+			out[s] = true;
+			(this.getLinks() || []).forEach(function (l) { if (l.from === s) { out[l.to] = true; } if (l.to === s) { out[l.from] = true; } });
+			return out;
+		},
+
+		/* The root at the bottom, the tables linked to it in the row above, those linked to them above again; tables with
+		   no link yet join the first row. A card the user moved stays where it was put. */
+		_layout: function () {
+			var that = this, level = {}, q = [this.getRoot()], rows = {}, links = this.getLinks() || [], tables = this.getTables() || [];
+			this._at = {};
+			level[this.getRoot()] = 0;
+			while (q.length) {
+				var id = q.shift();
+				links.forEach(function (l) {
+					var o = l.from === id ? l.to : l.to === id ? l.from : null;
+					if (o && level[o] === undefined) { level[o] = level[id] + 1; q.push(o); }
+				});
 			}
-			this._movable(card, head, t.id);
-			card.appendChild(head);
-			if (t.columns.length >= SEARCH_FROM) {
-				var q = el("input", "repoioMvSearch");
-				q.type = "search";
-				q.value = this._q[t.id] || "";
-				q.placeholder = this._text("search");
-				q.setAttribute("aria-label", this._text("search") + " " + t.name);
-				q.addEventListener("input", function () { that._q[t.id] = q.value; that._filter(body, q.value); that._lines(); });
-				card.appendChild(q);
+			tables.forEach(function (t) { var v = level[t.id] === undefined ? 1 : level[t.id]; (rows[v] = rows[v] || []).push(t.id); });
+			var keys = Object.keys(rows).map(Number).sort(function (a, b) { return b - a; }), wide = Math.max.apply(null, keys.map(function (k) { return rows[k].length; }).concat([1]));
+			keys.forEach(function (k, i) {
+				var off = (wide - rows[k].length) * (W + GAP_X) / 2;
+				rows[k].forEach(function (id, j) { that._at[id] = that._put[id] || { x: off + j * (W + GAP_X), y: i * (H + GAP_Y) }; });
+			});
+		},
+
+		_card: function (t, near) {
+			var that = this, sel = this.getSelected() === t.id,
+				c = el("div", "repoioMvCard" + (sel ? " repoioMvSel" : near[t.id] ? " repoioMvNear" : " repoioMvDim")), h = el("div", "repoioMvHead"), at = this._at[t.id];
+			c.style.left = at.x + "px";
+			c.style.top = at.y + "px";
+			c.tabIndex = 0;
+			c.dataset.table = t.id;
+			c.setAttribute("role", "button");
+			c.setAttribute("aria-pressed", String(sel));
+			c.setAttribute("aria-label", t.name + ", " + t.sub + ", " + t.rowsText + ", " + t.colsText);
+			c.title = t.name + " · " + t.sub;
+			h.appendChild(icon("table-view"));
+			h.appendChild(el("span", "repoioMvName", t.name));
+			c.appendChild(h);
+			c.appendChild(el("div", "repoioMvMeta", t.sub));
+			var n = el("div", "repoioMvMeta", t.rowsText + " · " + t.colsText);
+			n.dir = "auto";
+			c.appendChild(n);
+			var dot = el("span", "repoioMvDot");
+			dot.title = this._t("link");
+			dot.addEventListener("pointerdown", function (e) { e.stopPropagation(); that._connect(e, t.id); });
+			c.appendChild(dot);
+			c.addEventListener("pointerdown", function (e) { that._move(e, t.id); });
+			c.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); that._pick(t.id); } });
+			return c;
+		},
+		_pick: function (id) { this._focus = id; if (id !== this.getSelected()) { this.fireSelectTable({ id: id }); } },
+
+		/* From the linked table's dot down to the card that looks it up (whichever is higher starts the arrow) */
+		_ends: function (l) {
+			var a = this._at[l.from], b = this._at[l.to], up = b.y < a.y || (b.y === a.y && b.x < a.x), s = up ? b : a, e = up ? a : b;
+			if (Math.abs(a.y - b.y) < H) {  // side by side: from side to side
+				var right = e.x > s.x;
+				return { p: { x: s.x + (right ? W : 0), y: s.y + H / 2 }, q: { x: e.x + (right ? 0 : W), y: e.y + H / 2 }, flat: true };
 			}
-			t.columns.slice().sort(function (a, b) { return (linked[t.id + "|" + b.name] ? 1 : 0) - (linked[t.id + "|" + a.name] ? 1 : 0); }).forEach(function (c) {
-				var r = el("div", "repoioMvRow" + (linked[t.id + "|" + c.name] ? " repoioMvLinked" : ""));
-				r.dataset.table = t.id;
-				r.dataset.column = c.name;
-				r.title = c.name;
-				r.appendChild(el("span", "repoioMvCol", c.name));
-				if (c.key) { r.appendChild(icon("key")); }
-				r.addEventListener("pointerdown", function (e) { that._drag(e, r); });
-				body.appendChild(r);
-			});
-			this._filter(body, this._q[t.id] || "");
-			body.addEventListener("scroll", function () { that._scroll[t.id] = body.scrollTop; that._lines(); });
-			card.appendChild(body);
-			return card;
+			return { p: { x: s.x + W / 2, y: s.y + H + 5 }, q: { x: e.x + W / 2, y: e.y - 2 } };
 		},
-		_filter: function (body, q) {
-			q = q.trim().toLowerCase();
-			Array.prototype.forEach.call(body.children, function (r) { r.hidden = !!q && r.dataset.column.toLowerCase().indexOf(q) < 0; });
-		},
-
-		/* The main table in the middle, the others on its right and left in turn; a card the user moved stays there. */
-		_place: function () {
-			var that = this, main = null, y = [STEP, STEP], side = 0, others = [], bottom = 0,
-				width = Math.max(this.getDomRef().clientWidth, 3 * CARD + 4 * 56);
-			(this.getTables() || []).forEach(function (t) { if (t.main) { main = t; } else { others.push(t); } });
-			if (!main) { return; }
-			var put = function (id, x, top) {
-				var c = that._cards[id], at = that._at[id] || { x: x, y: top };
-				c.style.left = Math.max(0, Math.min(at.x, width - CARD)) + "px";
-				c.style.top = at.y + "px";
-				c.querySelector(".repoioMvBody").scrollTop = that._scroll[id] || 0;
-				bottom = Math.max(bottom, at.y + c.offsetHeight);
-			};
-			put(main.id, (width - CARD) / 2, STEP);
-			others.forEach(function (t) {
-				put(t.id, side ? STEP : width - CARD - STEP, y[side]);
-				y[side] += that._cards[t.id].offsetHeight + STEP;
-				side = 1 - side;
-			});
-			this._area.style.width = width + "px";
-			this._area.style.height = Math.max(320, bottom + STEP) + "px";
-		},
-
-		_row: function (table, column) {
-			var card = this._cards[table];
-			return card && Array.prototype.filter.call(card.querySelectorAll(".repoioMvRow"), function (r) { return r.dataset.column === column; })[0];
-		},
-		/* Where a line meets a column: its row's middle, kept inside the card's list when the row is scrolled away or hidden */
-		_end: function (table, column, right) {
-			var a = this._area.getBoundingClientRect(), card = this._cards[table], row = this._row(table, column);
-			if (!card) { return null; }
-			var c = card.getBoundingClientRect(), b = card.querySelector(".repoioMvBody").getBoundingClientRect(),
-				r = row && !row.hidden ? row.getBoundingClientRect() : b, y = r.top + r.height / 2;
-			return { x: (right ? c.right : c.left) - a.left, y: Math.max(b.top + 6, Math.min(b.bottom - 6, y)) - a.top };
-		},
-		_curve: function (p, q, pr, qr) {
-			var d = Math.max(32, Math.abs(q.x - p.x) / 2);
-			return "M" + p.x + " " + p.y + "C" + (p.x + (pr ? d : -d)) + " " + p.y + " " + (q.x + (qr ? d : -d)) + " " + q.y + " " + q.x + " " + q.y;
+		_curve: function (p, q, flat) {
+			var dx = flat ? (q.x - p.x) / 2 : 0, dy = flat ? 0 : (q.y - p.y) / 2;
+			return "M" + p.x + " " + p.y + "C" + (p.x + dx) + " " + (p.y + dy) + " " + (q.x - dx) + " " + (q.y - dy) + " " + q.x + " " + q.y;
 		},
 		_lines: function () {
-			var that = this, svg = this._svg, had = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.link : null;
-			if (!svg) { return; }
-			svg.textContent = "";
+			var that = this, s = this._svg, sel = this.getSelected(), mk = this.getId() + "-arr";
+			s.textContent = "";
+			var defs = svg("defs"), m = svg("marker", { id: mk, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, orient: "auto" });
+			m.appendChild(svg("path", { d: "M0 0L10 5L0 10z", fill: "context-stroke" }));
+			defs.appendChild(m);
+			s.appendChild(defs);
 			(this.getLinks() || []).forEach(function (l) {
-				var A = that._cards[l.from], B = that._cards[l.to];
-				if (!A || !B) { return; }
-				var g = document.createElementNS(SVG, "g"), title = document.createElementNS(SVG, "title"),
-					ra = A.offsetLeft + CARD / 2 <= B.offsetLeft + CARD / 2;
-				g.setAttribute("class", "repoioMvLink" + (l.saved ? "" : " repoioMvHint"));
-				g.setAttribute("tabindex", "0");
-				g.setAttribute("role", "button");
-				g.dataset.link = l.id;
-				title.textContent = that._text(l.saved ? "saved" : "suggested") + ": " + l.label;
-				g.setAttribute("aria-label", title.textContent);
-				g.appendChild(title);
-				l.pairs.forEach(function (p) {
-					var a = that._end(l.from, p.from, ra), b = that._end(l.to, p.to, !ra), d = that._curve(a, b, ra, !ra);
-					["repoioMvHit", "repoioMvLine"].forEach(function (cls) {
-						var path = document.createElementNS(SVG, "path");
-						path.setAttribute("d", d);
-						path.setAttribute("class", cls);
-						g.appendChild(path);
-					});
-					[a, b].forEach(function (e) {
-						var dot = document.createElementNS(SVG, "circle");
-						dot.setAttribute("cx", e.x); dot.setAttribute("cy", e.y); dot.setAttribute("r", 4);
-						g.appendChild(dot);
-					});
-				});
-				var open = function () { that.fireOpenLink({ id: l.id }); };
+				if (!that._at[l.from] || !that._at[l.to]) { return; }
+				var e = that._ends(l), d = that._curve(e.p, e.q, e.flat), mid = { x: (e.p.x + e.q.x) / 2, y: (e.p.y + e.q.y) / 2 }, text = that._t(l.saved ? "saved" : "suggested") + ": " + l.label,
+					g = svg("g", { "class": "repoioMvLink" + (l.saved ? "" : " repoioMvHint") + (l.from === sel || l.to === sel ? "" : " repoioMvDim"), tabindex: 0, role: "button", "aria-label": text }),
+					title = svg("title"), glyph = svg("text", { x: mid.x, y: mid.y + 5, "text-anchor": "middle" }), open = function () { that.fireOpenLink({ id: l.id }); };
+				title.textContent = text;
+				glyph.textContent = l.fuzzy ? "≈" : "=";
+				[title, svg("path", { d: d, "class": "repoioMvHit" }), svg("path", { d: d, "class": "repoioMvLine", "marker-end": "url(#" + mk + ")" }),
+					svg("circle", { cx: mid.x, cy: mid.y, r: 11, "class": "repoioMvJoin" }), glyph].forEach(function (x) { g.appendChild(x); });
 				g.addEventListener("click", open);
-				g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
-				svg.appendChild(g);
-				if (had === l.id) { g.focus(); }
+				g.addEventListener("keydown", function (k) { if (k.key === "Enter" || k.key === " ") { k.preventDefault(); open(); } });
+				s.appendChild(g);
 			});
 		},
 
-		/* Follows the pointer until it is let go (or the control is drawn again): move(e), then done(e) */
+		/* ---------- pan and zoom ---------- */
+		_tools: function (dom) {
+			var that = this, box = el("div", "repoioMvTools");
+			[["zoom-in", "zoomIn", function () { that._zoom(1.2); }], ["zoom-out", "zoomOut", function () { that._zoom(1 / 1.2); }], ["full-screen", "fit", function () { that._moved = false; that._fit(); }]].forEach(function (b) {
+				var e = el("button", "repoioMvBtn");
+				e.type = "button";
+				e.title = that._t(b[1]);
+				e.setAttribute("aria-label", that._t(b[1]));
+				e.appendChild(icon(b[0]));
+				e.addEventListener("click", b[2]);
+				box.appendChild(e);
+			});
+			dom.appendChild(box);
+		},
+		_fit: function () {
+			var d = this.getDomRef(), xs = [], ys = [], that = this;
+			(this.getTables() || []).forEach(function (t) { xs.push(that._at[t.id].x); ys.push(that._at[t.id].y); });
+			if (!d || !xs.length) { return; }
+			var x0 = Math.min.apply(null, xs), y0 = Math.min.apply(null, ys), w = Math.max.apply(null, xs) + W - x0, h = Math.max.apply(null, ys) + H + 8 - y0,
+				k = Math.max(0.4, Math.min(1, (d.clientWidth - 48) / w, (d.clientHeight - 48) / h));
+			this._view = { k: k, x: (d.clientWidth - w * k) / 2 - x0 * k, y: (d.clientHeight - h * k) / 2 - y0 * k };
+			this._apply();
+		},
+		_apply: function () { var v = this._view; this._stage.style.transform = "translate(" + v.x + "px," + v.y + "px) scale(" + v.k + ")"; },
+		_zoom: function (f, cx, cy) {
+			var d = this.getDomRef(), v = this._view, k = Math.max(0.4, Math.min(1.6, v.k * f));
+			cx = cx === undefined ? d.clientWidth / 2 : cx;
+			cy = cy === undefined ? d.clientHeight / 2 : cy;
+			this._view = { k: k, x: cx - (cx - v.x) * k / v.k, y: cy - (cy - v.y) * k / v.k };
+			this._moved = true;
+			this._apply();
+		},
+		_wire: function (dom) {
+			var that = this;
+			if (this._wired === dom) { return; }
+			this._wired = dom;
+			dom.addEventListener("pointerdown", function (e) {
+				if (e.button !== 0 || e.target.closest(".repoioMvCard, .repoioMvLink, button")) { return; }
+				var v = that._view, x = e.clientX - v.x, y = e.clientY - v.y;
+				that._follow(function (m) { that._view = { k: that._view.k, x: m.clientX - x, y: m.clientY - y }; that._moved = true; that._apply(); }, function () { /* it stays */ });
+			});
+			dom.addEventListener("wheel", function (e) {
+				if (!e.ctrlKey && !e.metaKey) { return; }
+				var r = dom.getBoundingClientRect();
+				e.preventDefault();
+				that._zoom(e.deltaY < 0 ? 1.1 : 0.9, e.clientX - r.left, e.clientY - r.top);
+			}, { passive: false });
+		},
+
+		/* ---------- the pointer: followed until it is let go, or the control is drawn again ---------- */
 		_follow: function (move, done) {
 			var that = this, up = function (e) { that._drop(); done(e); };
 			if (this._drop) { this._drop(); }
@@ -232,46 +244,40 @@ sap.ui.define([
 			document.addEventListener("pointerup", up);
 			document.addEventListener("pointercancel", this._drop);
 		},
-		/* A column dragged onto another table's column. Touch scrolls the list instead: it links from the card's button. */
-		_drag: function (e, row) {
-			var that = this, area = this._area.getBoundingClientRect();
-			if (e.button !== 0 || e.pointerType === "touch") { return; }
+		_move: function (e, id) {
+			var that = this, x = e.clientX, y = e.clientY, at = this._at[id], from = { x: at.x, y: at.y }, moved = false;
+			if (e.button !== 0) { return; }
+			this._follow(function (m) {
+				var dx = (m.clientX - x) / that._view.k, dy = (m.clientY - y) / that._view.k;
+				if (!moved && Math.abs(dx) + Math.abs(dy) < 4) { return; }
+				moved = true;
+				that._moved = true;
+				that._at[id] = that._put[id] = { x: from.x + dx, y: from.y + dy };
+				that._cards[id].style.left = that._at[id].x + "px";
+				that._cards[id].style.top = that._at[id].y + "px";
+				that._lines();
+			}, function () { if (!moved) { that._pick(id); } });
+		},
+		_cardAt: function (e, but) {
+			var u = document.elementFromPoint(e.clientX, e.clientY), c = u && u.closest ? u.closest(".repoioMvCard") : null;
+			return c && this._stage.contains(c) && c.dataset.table !== but ? c : null;
+		},
+		_connect: function (e, id) {
+			var that = this;
+			if (e.button !== 0) { return; }
 			e.preventDefault();
 			this._follow(function (m) {
-				var under = document.elementFromPoint(m.clientX, m.clientY), over = under && under.closest ? under.closest(".repoioMvRow") : null,
-					right = m.clientX - area.left > that._cards[row.dataset.table].offsetLeft + CARD / 2,
-					p = that._end(row.dataset.table, row.dataset.column, right);
-				area = that._area.getBoundingClientRect();
-				if (over && (!that._area.contains(over) || over.dataset.table === row.dataset.table)) { over = null; }
+				var r = that.getDomRef().getBoundingClientRect(), v = that._view, a = that._at[id], over = that._cardAt(m, id);
 				if (that._over !== over) {
 					if (that._over) { that._over.classList.remove("repoioMvOver"); }
 					if (over) { over.classList.add("repoioMvOver"); }
 					that._over = over;
 				}
-				if (!that._ghost) {
-					that._ghost = document.createElementNS(SVG, "path");
-					that._ghost.setAttribute("class", "repoioMvGhost");
-					that._svg.appendChild(that._ghost);
-				}
-				that._ghost.setAttribute("d", that._curve(p, { x: m.clientX - area.left, y: m.clientY - area.top }, right, !right));
+				if (!that._ghost) { that._ghost = svg("path", { "class": "repoioMvGhost" }); that._svg.appendChild(that._ghost); }
+				that._ghost.setAttribute("d", that._curve({ x: a.x + W / 2, y: a.y + H + 5 }, { x: (m.clientX - r.left - v.x) / v.k, y: (m.clientY - r.top - v.y) / v.k }));
 			}, function (u) {
-				var under = document.elementFromPoint(u.clientX, u.clientY), to = under && under.closest ? under.closest(".repoioMvRow") : null;
-				if (to && that._area.contains(to) && to.dataset.table !== row.dataset.table) {
-					that.fireConnect({ from: { table: row.dataset.table, column: row.dataset.column }, to: { table: to.dataset.table, column: to.dataset.column } });
-				}
-			});
-		},
-		_movable: function (card, head, id) {
-			var that = this;
-			head.addEventListener("pointerdown", function (e) {
-				if (e.button !== 0 || e.target.closest("button")) { return; }
-				var x = e.clientX - card.offsetLeft, y = e.clientY - card.offsetTop;
-				e.preventDefault();
-				that._follow(function (m) {
-					that._at[id] = { x: Math.max(0, m.clientX - x), y: Math.max(0, m.clientY - y) };
-					that._place();
-					that._lines();
-				}, function () { /* it stays where it was let go */ });
+				var to = that._cardAt(u, id);
+				if (to) { that.fireConnect({ from: id, to: to.dataset.table }); }
 			});
 		}
 	});

@@ -1,0 +1,45 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
+	<!-- The data model of the source tables, in a window (openspec/changes/source-table-model-view): the tables and their
+	     columns on one side, the linked tables on the canvas, the selected table's latest records below -->
+	<Dialog id="dmDialog" title="{view>/mv/title}" contentWidth="92%" contentHeight="86%" resizable="true" draggable="true" stretch="{device>/system/phone}" class="repoioDm" afterOpen=".onDmOpened">
+		<subHeader>
+			<OverflowToolbar>
+				<HBox renderType="Bare" class="repoioMvLegend">
+					<Text text="{i18n>mv.saved}" class="repoioMvKey"/>
+					<Text text="{i18n>mv.suggested}" class="repoioMvKey repoioMvKeyHint"/>
+				</HBox>
+				<ToolbarSpacer/>
+				<BusyIndicator size="1rem" visible="{view>/mv/busy}"/>
+				<Button text="{i18n>mv.clear}" type="Transparent" press=".onMvClear" visible="{= ${view>/mv/hints} > 0 }"/>
+				<Button text="{i18n>mv.suggest}" icon="sap-icon://lightbulb" press=".onMvSuggest" enabled="{= !${view>/mv/busy} }"/>
+				<Button text="{i18n>mv.addLink}" icon="sap-icon://chain-link" press=".onMvAddLink"/>
+				<Button text="{i18n>mv.add}" icon="sap-icon://add" press=".onMvAdd"/>
+			</OverflowToolbar>
+		</subHeader>
+		<content>
+			<HBox renderType="Bare" class="repoioDmBody" height="100%">
+				<VBox renderType="Bare" class="repoioDmSide">
+					<SearchField value="{view>/mv/q}" liveChange=".onDmFind" placeholder="{i18n>mv.search}" ariaLabelledBy="dmTreeLbl"/>
+					<core:InvisibleText id="dmTreeLbl" text="{i18n>mv.search}"/>
+					<ScrollContainer vertical="true" horizontal="false" height="100%" class="repoioDmTree">
+						<Tree id="dmTree" items="{path: 'view>/mv/tree', parameters: {arrayNames: ['nodes']}, templateShareable: false}" mode="None" noDataText="{i18n>lin.noColumns}">
+							<CustomTreeItem type="Active" press=".onDmTree">
+								<HBox renderType="Bare" alignItems="Center" class="repoioDmItem">
+									<core:Icon src="sap-icon://table-view" visible="{= !${view>mark} }" decorative="true"/>
+									<Text text="{view>mark}" visible="{= !!${view>mark} }" class="repoioDmMark"/>
+									<Text text="{view>text}" wrapping="false"/>
+								</HBox>
+							</CustomTreeItem>
+						</Tree>
+					</ScrollContainer>
+				</VBox>
+				<VBox renderType="Bare" class="repoioDmMain">
+					<rc:ModelView id="dmCanvas" tables="{view>/mv/tables}" links="{view>/mv/links}" root="{view>/mv/root}" selected="{view>/mv/sel}" texts="{view>/mv/texts}"
+						selectTable=".onDmSelect" connect=".onMvConnect" openLink=".onMvLink"/>
+					<VBox id="dmData" renderType="Bare" class="repoioDmData"/>
+				</VBox>
+			</HBox>
+		</content>
+		<endButton><Button text="{i18n>mv.close}" press=".onDmClose"/></endButton>
+	</Dialog>
+</core:FragmentDefinition>

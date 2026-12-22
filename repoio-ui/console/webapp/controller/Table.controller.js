@@ -10,12 +10,13 @@ sap.ui.define([
 	"repoio/console/util/semantic",
 	"repoio/console/util/dq",
 	"repoio/console/util/live",
-	"repoio/console/controller/TableModelView"
-], function (BaseController, MessageToast, Column, ColumnListItem, Text, ObjectStatus, VBox, Grid, Sem, DQ, Live, ModelView) {
+	"repoio/console/controller/TableModelView",
+	"repoio/console/controller/SourceLinkEditor"
+], function (BaseController, MessageToast, Column, ColumnListItem, Text, ObjectStatus, VBox, Grid, Sem, DQ, Live, ModelView, LinkEditor) {
 	"use strict";
 
 	/* Source table (SAP Datasphere Data Builder table editor pattern). Read only; sample values from model/tables.json. */
-	return BaseController.extend("repoio.console.controller.Table", Object.assign({}, ModelView, {
+	return BaseController.extend("repoio.console.controller.Table", Object.assign({}, ModelView, LinkEditor, {
 		onInit: function () {
 			this.viewModel().setProperty("/tb", { preview: false, pv: "data", max: false, tf: "all", cq: "" });
 			this.router().getRoute("table").attachPatternMatched(this._onMatched, this);
