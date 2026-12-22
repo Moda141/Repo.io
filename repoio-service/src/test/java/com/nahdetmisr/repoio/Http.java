@@ -78,6 +78,20 @@ public class Http {
         .POST(HttpRequest.BodyPublishers.ofByteArray(file)), Map.of());
   }
 
+  /** A download's bytes. */
+  public byte[] bytes(String path) {
+    try {
+      HttpResponse<byte[]> r = CLIENT.send(HttpRequest.newBuilder(URI.create(base + path)).GET().header("Cookie", cookie == null ? "" : cookie).build(),
+          HttpResponse.BodyHandlers.ofByteArray());
+      if (r.statusCode() != 200) {
+        throw new IllegalStateException(path + " answered " + r.statusCode());
+      }
+      return r.body();
+    } catch (java.io.IOException | InterruptedException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   private Res send(HttpRequest.Builder b, Map<String, String> headers) {
     if (cookie != null) {
       b.header("Cookie", cookie);
