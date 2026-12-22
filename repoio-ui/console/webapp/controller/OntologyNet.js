@@ -15,17 +15,18 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 	return {
 		_netInit: function () {
 			var m = this.viewModel(), saved = (this._saved = this._saved || {}).net = (this._saved || {}).net || {};
-			if (!this._D(saved.domain)) { saved.domain = ""; }
-			m.setProperty("/onto/home/net", { domain: saved.domain || ((this._doms || [])[0] || {}).key || "", domains: (this._doms || []).map(function (d) { return { key: d.key, name: d.name }; }),
-				set: Object.assign({ dup: false, shared: false, problem: false, labels: true }, saved.set || {}), kpi: null, fields: [], by1: "", by2: "", legend: this._netLegend(), busy: false });
+			this._exp = {};
+			this._grp = null;
+			this._over = {};
+			m.setProperty("/onto/home/net", { domain: "", open: false, set: Object.assign({ dup: false, shared: false, problem: false, labels: true }, saved.set || {}), kpi: null, fields: [], by1: "", by2: "", legend: this._netLegend(), busy: false });
 			this.byId("net").setTexts({ links: this.text("net.links") });
 			this._netSet();
-			this._netLoad();
+			this._netDraw();
 		},
 		_netLegend: function () {
 			var T = this.text.bind(this);
 			var set = this.viewModel().getProperty("/onto/home/net/set") || {}, dot = "sap-icon://circle-task-2";
-			return [{ color: "#5d36ff", text: T("net.lDomain"), icon: dot }, { color: "#23808f", text: T("grp.repo"), icon: dot }, { color: "#3fa38c", text: T("heli.group"), icon: dot },
+			return [{ color: "#0070f2", text: T("net.lDomain"), icon: dot }, { color: "#23808f", text: T("grp.repo"), icon: dot }, { color: "#3fa38c", text: T("heli.group"), icon: dot },
 				{ color: "#5fa3d9", text: T("net.lGolden"), icon: dot }, { color: "#d9485f", text: T("net.lLow"), icon: "sap-icon://circle-task" }]
 				.concat(set.dup || set.problem ? [{ color: "#8c7ae6", text: T("net.lIncoming"), icon: dot }] : [], set.shared ? [{ color: "#e39a5c", text: T("net.lValue"), icon: dot }] : [],
 					set.problem ? [{ color: "#d9707a", text: T("net.lRule"), icon: "sap-icon://warning2" }] : [], set.dup ? [{ color: "#d47fae", text: T("net.lDup"), icon: "sap-icon://chain-link" }] : []);
@@ -33,21 +34,20 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 		_netSave: function () {
 			var m = this.viewModel();
 			this._saved = this._saved || {};
-			this._saved.net = { domain: m.getProperty("/onto/home/net/domain"), set: m.getProperty("/onto/home/net/set"), by: (this._saved.net || {}).by || {} };
+			this._saved.net = { set: m.getProperty("/onto/home/net/set"), by: (this._saved.net || {}).by || {} };
 			this._viewSave();
 		},
 		_netSet: function () { this.byId("net").setSettings(Object.assign({}, this.viewModel().getProperty("/onto/home/net/set"))); },
 
-		onNetDomain: function () { this._netSave(); this.viewModel().setProperty("/onto/home/detail", null); this._netLoad(); },
 		/* a kind turned on is read the first time; turned off, its links and nodes go */
 		onNetSet: function () { this._netSet(); this._netSave(); this._netOver(); },
 		onNetFit: function () { this.byId("net").fit(); },
 		onNetZoomIn: function () { this.byId("net").zoom(1.3); },
 		onNetZoomOut: function () { this.byId("net").zoom(1 / 1.3); },
 		onNetRelayout: function () { this.byId("net").relayout(); },
-		onNetReload: function () { this._netLoad(); },
+		onNetReload: function () { if (this._grp) { this._maps = {}; this._grpMaps = {}; this._netLoad(); } },
 
-		/* the domain's groups and its newest records side by side, then what is turned on */
+		/* the opened repository's groups and newest records side by side, then what is turned on */
 		_netLoad: function () {
 			var that = this, m = this.viewModel(), dom = m.getProperty("/onto/home/net/domain"), D = this._D(dom), seq = this._netSeq = (this._netSeq || 0) + 1;
 			if (!D) { return Promise.resolve(); }
@@ -78,13 +78,15 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 		},
 		_netDraw: function () {
 			var O = this._over || {}, set = this.viewModel().getProperty("/onto/home/net/set");
-			this._netBuild(this._grp.D, set.dup ? O.pairs : null, set.problem ? O.held : null, set.shared ? O.shared || {} : {});
+			this._netBuild((this._grp || {}).D, set.dup ? O.pairs : null, set.problem ? O.held : null, set.shared ? O.shared || {} : {});
 		},
 		/* a record found by the search: into the network, under its group, picked */
 		_netShowRecord: function (dom, r) {
 			var that = this, m = this.viewModel(), ready = Promise.resolve();
-			if (m.getProperty("/onto/home/net/domain") !== dom) {
-				m.setProperty("/onto/home/net/domain", dom); m.setProperty("/onto/home/detail", null); this._netSave();
+			if (!this._grp || this._grp.dom !== dom) {
+				this._exp[dom] = true;
+				m.setProperty("/onto/home/net/domain", dom);
+				m.setProperty("/onto/home/detail", null);
 				ready = this._netLoad();
 			}
 			ready.then(function () {
@@ -97,7 +99,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 		},
 		_ruleText: function (k) { var B = this.getOwnerComponent().bundle; return B && B.hasText("go.dq." + k) ? this.text("go.dq." + k) : String(k || "").replace(/_/g, " "); },
 		_netBuild: function (D, pairs, held, map) {
-			var that = this, T = this.text.bind(this), nodes = {}, edges = [], names = this._netNames = this._netNames || {}, dom = D.key,
+			var that = this, T = this.text.bind(this), nodes = {}, edges = [], names = this._netNames = this._netNames || {}, dom = D ? D.key : "",
 				add = function (n) { var o = nodes[n.id]; if (o) { Object.keys(n).forEach(function (k) { if (n[k] !== undefined && n[k] !== null && n[k] !== "") { o[k] = n[k]; } }); return o; } nodes[n.id] = n; return n; },
 				rec = function (side) {
 					var golden = side.kind === "golden" || (!side.sourceKey && side.masterId), id = golden ? "g:" + side.masterId : "n:" + side.sourceKey, q = pct(side.quality);
@@ -106,8 +108,9 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 						masterId: side.masterId || null, sourceKey: side.sourceKey || null, source: side.sourceSystem || null,
 						sub: (golden ? T("net.lGolden") : T("net.lIncoming") + (side.sourceSystem ? " · " + side.sourceSystem.toUpperCase() : "")) + (q === null ? "" : " · " + T("onto.home.quality") + " " + q + "%") });
 				};
-			this._grpBuild(add, edges);
-			var hubTo = this._grpHome;
+			this._walkBuild(add, edges);
+			var hubTo = this._grp ? "r:" + this._grp.repo : "root";
+			if (this._grp) { this._grpBuild(add, edges); }
 			// possible duplicates
 			((pairs || {}).items || []).forEach(function (p) {
 				if (!p.left || !p.right) { return; }
@@ -147,7 +150,6 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 				});
 			});
 			var list = Object.keys(nodes).map(function (k) { return nodes[k]; }), leg = this._netLegend();
-			leg[0].color = D.color;
 			this.viewModel().setProperty("/onto/home/net/legend", leg);
 			this._netGraph = { nodes: list, edges: edges, dom: dom };
 			this.byId("net").setGraph({ nodes: list, edges: edges });
@@ -173,10 +175,9 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 			m.setProperty("/onto/home/tab", "details");
 			var n = net.node(id);
 			if (!n) { return; }
-			net.flyToNode(id);
 			m.setProperty("/onto/home/detail", this._netDetail(n));
-			// a group picked for the first time reads its first page of records
-			if (n.kind === "group" && n.place && !this._grp.opened[id]) { this._grpMore(id); }
+			// a step down (or back up); the view then fits what is drawn, else it glides to the node
+			if (this._walk(n)) { this._detailAgain(id); } else { net.flyToNode(id); }
 			// a golden record known only by its ID: read its name and quality once (the list search, one row)
 			if (n.kind === "golden" && n.label === n.masterId) {
 				var that = this, dom = (this._netGraph || {}).dom;
@@ -191,17 +192,21 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 				}, function () { /* the name stays the ID */ });
 			}
 		},
+		/* the picked node's panel after the drawing changed under it; a node that went leaves the panel */
+		_detailAgain: function (id) {
+			var m = this.viewModel(), net = this.byId("net"), n = net.node(id);
+			if (m.getProperty("/onto/home/sel") !== "n:" + id) { return; }
+			net.setSelected(n ? id : "");
+			m.setProperty("/onto/home/detail", n ? this._netDetail(n) : null);
+		},
 		_grpMore: function (id) {
-			var that = this, m = this.viewModel();
-			this._grpOpen(id).then(function () {
-				var n = that.byId("net").node(id);
-				if (n && m.getProperty("/onto/home/sel") === "n:" + id) { that.byId("net").setSelected(id); m.setProperty("/onto/home/detail", that._netDetail(n)); setTimeout(function () { that.byId("net").flyToNode(id); }, 700); }
-			});
+			var that = this;
+			this._grpOpen(id).then(function () { that._detailAgain(id); setTimeout(function () { if (that.byId("net").node(id)) { that.byId("net").flyToNode(id); } }, 700); });
 		},
 		_netDetail: function (n) {
 			if (n.kind === "group") { return this._grpDetail(n); }
 			var T = this.text.bind(this), links = this.byId("net").linksOf(n.id), kinds = { dup: 0, shared: 0, problem: 0 },
-				icon = { domain: "sap-icon://database", repo: "sap-icon://folder-full", golden: "sap-icon://product", incoming: "sap-icon://inbox", value: "sap-icon://map", rule: "sap-icon://warning2" }[n.kind];
+				icon = { root: "sap-icon://overview-chart", domain: "sap-icon://database", repo: "sap-icon://folder-full", golden: "sap-icon://product", incoming: "sap-icon://inbox", value: "sap-icon://map", rule: "sap-icon://warning2" }[n.kind];
 			links.forEach(function (l) { if (kinds[l.kind] !== undefined) { kinds[l.kind]++; } });
 			var facts = [];
 			if (n.kind === "golden" || n.kind === "incoming") {

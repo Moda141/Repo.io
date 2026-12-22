@@ -33,15 +33,9 @@ sap.ui.define([], function () {
 			if (p && (p.flow || []).length && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 				var g = document.createElementNS(NS, "g");
 				g.setAttribute("class", "repoioLinFlow");
-				// a line goes straight from card to card and names the step it goes through: into and out of the step are one line
 				var lines = [];
 				p.flow.forEach(function (f) {
-					var F = cssEsc(f[0]), T = cssEsc(f[1]);
-					svg.querySelectorAll("path.repoioLinEdge[data-f=\"" + F + "\"][data-t=\"" + T + "\"], path.repoioLinEdge[data-f=\"" + F + "\"][data-via=\"" + T +
-						"\"], path.repoioLinEdge[data-via=\"" + F + "\"][data-t=\"" + T + "\"]").forEach(function (l) {
-						var shownBoth = !p.shown || (shown[l.getAttribute("data-f")] && shown[l.getAttribute("data-t")]);
-						if (shownBoth && lines.indexOf(l) < 0 && lines.length < 12) { lines.push(l); }
-					});
+					svg.querySelectorAll("path.repoioLinEdge[data-f=\"" + cssEsc(f[0]) + "\"][data-t=\"" + cssEsc(f[1]) + "\"]").forEach(function (l) { if (lines.length < 16) { lines.push(l); } });
 				});
 				lines.forEach(function (path, i) {
 					for (var j = 0; j < 3; j++) {

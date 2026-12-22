@@ -1,8 +1,8 @@
 /*
  * ColumnLineage — column-level lineage graph (J2), left to right: one outlined card per table, view, file, topic or
  * consumer — its source with its logo, a red count when data quality checks failed, its table, the record's key, and its
- * columns with their kind and value — and a small mark over each gap for the step between (standardise, match). Grey
- * connectors run from column to column, or to the card's head when it is closed; the full path of a selected column is
+ * columns with their kind and value — and the step between two of them (standardise, match) on the lines themselves.
+ * Grey connectors run from column to column through the step, or to the card's head when it is closed; the full path of a selected column is
  * highlighted. A closed card shows the columns on that path; the home card is open, a long one with "Find column" and
  * pages. Pan by dragging, zoom with Ctrl + wheel or the buttons, a
  * minimap in the corner, and "<" / ">" to show more levels. Mirrors for RTL. Plain DOM + SVG, no third-party library;
@@ -15,7 +15,7 @@ sap.ui.define([
 ], function (Control, IconPool, Play) {
 	"use strict";
 
-	var CARD_W = 290, STEP_W = 44, GAP_X = 40, GAP_Y = 18, PAGE = 12, PAD = 24, TOP = 56,
+	var CARD_W = 290, STEP_W = 44, GAP_X = 56, GAP_Y = 18, PAGE = 12, PAD = 24, TOP = 24,
 		STEP_ICON = { ingest: "download", standardise: "edit", match: "combine" };
 
 	function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -184,8 +184,8 @@ sap.ui.define([
 			});
 			var Hmax = Math.max.apply(null, levels.map(function (lv) { return colH[lv]; })) + PAD + TOP, pos = {};
 			levels.forEach(function (lv) {
-				// cards start in one line; a step stands over the gap between two of them
-				var isStep = vis.some(function (n) { return n.level === lv && n.type === "step"; }), y = isStep ? 4 : TOP;
+				// cards start in one line; a step stands in the middle of the lines that go through it
+				var isStep = vis.some(function (n) { return n.level === lv && n.type === "step"; }), y = isStep ? (Hmax - colH[lv]) / 2 : TOP;
 				vis.filter(function (n) { return n.level === lv; }).forEach(function (n) {
 					var left = rtl ? W - colX[lv].x - colX[lv].w : colX[lv].x;
 					pos[n.key] = { x: left, y: y, w: colX[lv].w, h: H[n.key] };
@@ -237,10 +237,21 @@ sap.ui.define([
 					var dx = Math.max(30, Math.abs(p2.x - p1.x) / 2) * (p2.x >= p1.x ? 1 : -1);
 					return "M" + p1.x + " " + p1.y + " C" + (p1.x + dx) + " " + p1.y + " " + (p2.x - dx) + " " + p2.y + " " + p2.x + " " + p2.y;
 				},
-				// each line names the cards it joins and the step it goes through, for the journey's flow (control/lineagePlay.js)
+				stepPt = function (k, side) { var p = pos[k]; return { x: side > 0 ? p.x + p.w : p.x, y: p.y + 20 }; },
+				// each piece names the cards it joins (data-f, data-t), for the journey's flow (control/lineagePlay.js); through a
+				// step it is two pieces, drawn once however many columns share one
+				drawn = {},
+				piece = function (cls, f, t, p1, p2, marker) {
+					var d = curve(p1, p2), k = cls + d;
+					if (drawn[k]) { return; }
+					drawn[k] = true;
+					out.push("<path class=\"" + cls + "\" data-f=\"" + esc(f) + "\" data-t=\"" + esc(t) + "\" d=\"" + d + "\"" + (marker ? " marker-end=\"url(#" + marker + ")\"" : "") + "/>");
+				},
 				seg = function (cls, a, ac, b, bc, via, marker) {
-					out.push("<path class=\"" + cls + "\" data-f=\"" + esc(a) + "\" data-t=\"" + esc(b) + "\"" + (via ? " data-via=\"" + esc(via) + "\"" : "") + " d=\"" +
-						curve(that._anchor(a, ac, outSide, el), that._anchor(b, bc, inSide, el)) + "\" marker-end=\"url(#" + marker + ")\"/>");
+					var p1 = that._anchor(a, ac, outSide, el), p2 = that._anchor(b, bc, inSide, el);
+					if (!via) { piece(cls, a, b, p1, p2, marker); return; }
+					piece(cls, a, via, p1, stepPt(via, inSide));
+					piece(cls, via, b, stepPt(via, outSide), p2, marker);
 				},
 				mk = this.getId() + "-arr";
 			out.push("<defs><marker id=\"" + mk + "\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">" +

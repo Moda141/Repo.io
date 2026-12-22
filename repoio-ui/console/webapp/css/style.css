@@ -1210,7 +1210,8 @@ button.repoioLinPill { cursor: pointer; }
 .repoioLinPg { border: none; background: transparent; min-width: 1.6rem; height: 1.6rem; border-radius: 50%; cursor: pointer; font: inherit; font-size: 0.8125rem; color: #556b82; }
 .repoioLinPgOn { background: #ebe5ff; color: #4b32b8; font-weight: bold; }
 .repoioLinStep { position: absolute; width: 44px; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
-.repoioLinStep .repoioLinIco { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #cdd1d8; border-radius: 50%; color: #6b7280; font-size: 0.8125rem; }
+.repoioLinStep .repoioLinIco { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--sapGroup_ContentBackground, #fff); border: 1px solid #f3c5a6;
+	border-radius: 0.5rem; color: var(--sapCriticalColor, #e9730c); font-size: 1.05rem; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
 .repoioLinStepTxt { font-size: 0.6875rem; color: var(--sapContent_LabelColor, #6a6d70); white-space: nowrap; }
 .repoioLinMore { position: absolute; width: 28px; height: 28px; border-radius: 50%; border: 1px solid #d9dbde; background: var(--sapGroup_ContentBackground, #fff); color: var(--sapBrandColor); cursor: pointer; font-size: 0.875rem; }
 .repoioLinMore:hover { background: #eef5fd; }
@@ -2555,3 +2556,7 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioSlPair { gap: 0.5rem; padding: 0.25rem 0; } .repoioSlPair > .repoioSlCol { flex: 1 1 10rem; min-width: 8rem; }
 .repoioSlCheck { gap: 1rem; margin-top: 1rem; } .repoioSlRes { gap: 0.25rem 1.25rem; }
 @media (max-width: 40rem) { .repoioSlPair { flex-wrap: wrap; } .repoioDmSide { display: none; } }
+/* the ontology's legend is one line under the network, so it covers none of it */
+.repoioNetLegend.repoioNetLegendStart { inset-inline-end: 1rem; width: auto; max-width: none; padding: 0.5rem 0.875rem; }
+.repoioNetLegendStart .repoioHeliLegRows { flex-direction: row; flex-wrap: wrap; gap: 0.125rem 1.25rem; }
+.repoioNetLegendStart .repoioNetLegTitle { display: none; }

@@ -15,6 +15,7 @@ sap.ui.define([
 	"use strict";
 
 	var KIND = {
+			root: { c: "#0a1140", r: 24 },
 			domain: { c: "#5d36ff", r: 26 },
 			repo: { c: "#23808f", r: 22 },
 			group: { c: "#3fa38c", r: 12 },
@@ -24,7 +25,8 @@ sap.ui.define([
 			rule: { c: "#d9707a", r: 13 }
 		},
 		EDGE = { "in": "#c3ccd6", dup: "#d47fae", shared: "#e39a5c", problem: "#d9707a", member: "#b9c3cf" },
-		LOW = "#d9485f", MIN = 0.15, MAX = 6;
+		LOW = "#d9485f", MIN = 0.15, MAX = 6,
+		FOOT = 96;  // the legend's line under the network: a fitted view keeps clear of it
 
 	function radius(n) {
 		var k = KIND[n.kind] || KIND.golden;
@@ -39,7 +41,7 @@ sap.ui.define([
 	return Control.extend("repoio.console.control.RecordNetwork", {
 		metadata: {
 			properties: {
-				/* { nodes: [{ id, kind: domain|repo|group|golden|incoming|value|rule, near (the node a new one starts beside), label, sub, q (quality 0-100), n (count) }],
+				/* { nodes: [{ id, kind: root|domain|repo|group|golden|incoming|value|rule, near (the node a new one starts beside), label, sub, q (quality 0-100), n (count) }],
 				     edges: [{ a, b, kind: in|dup|shared|problem|member, label }] } */
 				graph: { type: "object", defaultValue: {} },
 				selected: { type: "string", defaultValue: "" },
@@ -114,8 +116,8 @@ sap.ui.define([
 			(g.nodes || []).forEach(function (n) {
 				if (idx[n.id]) { return; }
 				var o = old[n.id], a = i++ * 2.39996, d = 40 + 14 * Math.sqrt(i);
-				var m = Object.assign({}, n, { x: o ? o.x : Math.cos(a) * d, y: o ? o.y : Math.sin(a) * d, vx: 0, vy: 0, fixed: n.kind === "domain" && !o });
-				if (m.kind === "domain" && !o) { m.x = 0; m.y = 0; }
+				var m = Object.assign({}, n, { x: o ? o.x : Math.cos(a) * d, y: o ? o.y : Math.sin(a) * d, vx: 0, vy: 0, fixed: n.kind === "root" && !o });
+				if (m.kind === "root" && !o) { m.x = 0; m.y = 0; }
 				var by = !o && n.near && idx[n.near];
 				if (by) { var w = by.r + (KIND[n.kind] === KIND.golden ? 24 + 3 * Math.sqrt(i) : 150); m.x = by.x + Math.cos(a) * w; m.y = by.y + Math.sin(a) * w; }
 				m.r = radius(m); m.deg = 0;
@@ -137,7 +139,7 @@ sap.ui.define([
 			});
 			(this._edges || []).forEach(function (e) { if (e.on && e.kind !== "member") { keep[e.a] = keep[e.b] = true; } });
 			(this._nodes || []).forEach(function (n) {
-				n.on = n.kind === "domain" || (n.kind === "value" ? on.shared : n.kind === "rule" ? on.problem : !!keep[n.id] || !!n.pinned || (n.kind !== "golden" && n.kind !== "incoming"));
+				n.on = n.kind === "root" || n.kind === "domain" || (n.kind === "value" ? on.shared : n.kind === "rule" ? on.problem : !!keep[n.id] || !!n.pinned || (n.kind !== "golden" && n.kind !== "incoming"));
 			});
 			(this._edges || []).forEach(function (e) { e.on = e.on && e.s.on && e.t.on; });
 			that._nbr = {};
@@ -195,13 +197,13 @@ sap.ui.define([
 			if (!N.length || !this._w) { return; }
 			var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
 			N.forEach(function (n) { x0 = Math.min(x0, n.x - n.r); y0 = Math.min(y0, n.y - n.r); x1 = Math.max(x1, n.x + n.r); y1 = Math.max(y1, n.y + n.r); });
-			var k = Math.min(1.6, Math.min(this._w / (x1 - x0 + 120), this._h / (y1 - y0 + 120)));
-			this._z = { k: k, x: -(x0 + x1) / 2 * k, y: -(y0 + y1) / 2 * k };
+			var k = Math.min(1.6, Math.min(this._w / (x1 - x0 + 120), (this._h - FOOT) / (y1 - y0 + 120)));
+			this._z = { k: k, x: -(x0 + x1) / 2 * k, y: -(y0 + y1) / 2 * k - FOOT / 2 };
 			this._fitted = true;
 		},
 		fit: function () { this._fit(); this._paint(); },
 		relayout: function () {
-			(this._nodes || []).forEach(function (n) { if (n.kind !== "domain") { n.fixed = false; } });
+			(this._nodes || []).forEach(function (n) { if (n.kind !== "root") { n.fixed = false; } });
 			this._settle(true);
 		},
 		zoomAt: function (f, sx, sy) {
@@ -356,21 +358,22 @@ sap.ui.define([
 			if (this._on("labels")) {
 				(this._edges || []).forEach(function (e) {
 					if (!e.on || !e.label || e.kind === "member") { return; }
-					var near = focus && (e.a === focus || e.b === focus), hubFocus = near && /^(value|rule|domain|repo|group)$/.test(((that._idx || {})[focus] || {}).kind || "");
+					var near = focus && (e.a === focus || e.b === focus), hubFocus = near && /^(value|rule|root|domain|repo|group)$/.test(((that._idx || {})[focus] || {}).kind || "");
 					// a hub's links all say the hub's own name: shown on its records' side only
 					if (focus ? !near || (hubFocus && e.kind !== "dup") : z.k < 1.4) { return; }
 					that._pill(ctx, e.label, (e.s.x + e.t.x) / 2, (e.s.y + e.t.y) / 2, EDGE[e.kind], z.k, true);
 				});
 			}
 		},
-		/* what stays lit with a node: its neighbours, and for a group the records of the groups inside it */
+		/* what stays lit with a node: its neighbours, and all that is under it (a domain's repositories, a repository's or a
+		   group's groups and records) */
 		_around: function (id) {
-			var that = this, nbr = this._nbr || {}, out = Object.assign({}, nbr[id] || {}), n = (this._idx || {})[id];
-			if (n && n.kind === "group" && n.level === 1) {
-				Object.keys(nbr[id] || {}).forEach(function (k) {
-					if (that._idx[k].kind !== "group") { return; }
-					Object.keys(nbr[k] || {}).forEach(function (r) { if (that._idx[r].kind === "golden") { out[r] = true; } });
-				});
+			var nbr = this._nbr || {}, idx = this._idx || {}, out = Object.assign({}, nbr[id] || {}), q = [id],
+				depth = { root: 0, domain: 1, repo: 2, group: 3, golden: 5 }, of = function (n) { return depth[n.kind] + (n.kind === "group" && n.level === 2 ? 1 : 0); };
+			while (q.length) {
+				var n = idx[q.shift()];
+				if (!n || depth[n.kind] === undefined || n.kind === "golden") { continue; }
+				Object.keys(nbr[n.id] || {}).forEach(function (k) { if (depth[idx[k].kind] !== undefined && of(idx[k]) > of(n)) { out[k] = true; q.push(k); } });
 			}
 			return out;
 		},

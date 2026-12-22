@@ -1,6 +1,6 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
 	<!-- The ontology page, one screen (openspec/changes/ontology-helicopter-view §8): a domain's records as a network —
-	     its repository, the groups the user picks and the golden records in them; possible duplicates, data problems and
+	     the domains, a domain's repositories, a repository's groups and golden records, each opened by a press; possible duplicates, data problems and
 	     shared values over them when turned on; a search across the domains that
 	     brings a record into the network; the side panel: the network's figures, or the node picked with its links, the
 	     review queue and admin. Real data only; controller/OntologyHome.js and controller/OntologyNet.js. -->
@@ -10,15 +10,12 @@
 			<Title text="{= ${view>/onto/name} || ${i18n>onto.home.core} }" level="H1" titleStyle="H4" wrapping="false"/>
 			<ObjectStatus text="{view>/onto/home/core/sub}" state="Indication06" inverted="true" class="repoioOntoHomeVer"/>
 			<HBox renderType="Bare" class="repoioOntoHomeBarEnd" alignItems="Center">
-				<Select selectedKey="{view>/onto/home/net/domain}" items="{view>/onto/home/net/domains}" change=".onNetDomain" tooltip="{i18n>net.domain}" class="repoioNetDomain">
+				<Label text="{i18n>heli.groupBy}" labelFor="grpBy1" visible="{view>/onto/home/net/open}" class="sapUiTinyMarginEnd"/>
+				<Select id="grpBy1" visible="{view>/onto/home/net/open}" selectedKey="{view>/onto/home/net/by1}" items="{path: 'view>/onto/home/net/fields', length: 500}" change=".onGrpBy" class="repoioNetDomain">
 					<core:Item key="{view>key}" text="{view>name}"/>
 				</Select>
-				<Label text="{i18n>heli.groupBy}" labelFor="grpBy1" class="sapUiTinyMarginEnd"/>
-				<Select id="grpBy1" selectedKey="{view>/onto/home/net/by1}" items="{path: 'view>/onto/home/net/fields', length: 500}" change=".onGrpBy" class="repoioNetDomain">
-					<core:Item key="{view>key}" text="{view>name}"/>
-				</Select>
-				<Label text="{i18n>heli.thenBy}" labelFor="grpBy2" class="sapUiTinyMarginEnd"/>
-				<Select id="grpBy2" selectedKey="{view>/onto/home/net/by2}" items="{path: 'view>/onto/home/net/fields', length: 500}" change=".onGrpBy" enabled="{= !!${view>/onto/home/net/by1} }" class="repoioNetDomain">
+				<Label text="{i18n>heli.thenBy}" labelFor="grpBy2" visible="{view>/onto/home/net/open}" class="sapUiTinyMarginEnd"/>
+				<Select id="grpBy2" visible="{view>/onto/home/net/open}" selectedKey="{view>/onto/home/net/by2}" items="{path: 'view>/onto/home/net/fields', length: 500}" change=".onGrpBy" enabled="{= !!${view>/onto/home/net/by1} }" class="repoioNetDomain">
 					<core:Item key="{view>key}" text="{view>name}"/>
 				</Select>
 				<SearchField search=".onHomeSearch" placeholder="{i18n>heli.search}" width="18rem" class="repoioHeliSearch"/>
@@ -32,9 +29,9 @@
 				<BusyIndicator size="1.25rem" visible="{view>/onto/home/net/busy}" class="repoioTreeBusy"/>
 				<!-- the network's toolbar, on the end edge -->
 				<VBox class="repoioNetTools" renderType="Bare">
-					<ToggleButton icon="sap-icon://chain-link" pressed="{view>/onto/home/net/set/dup}" press=".onNetSet" tooltip="{i18n>net.tDup}" type="Transparent"/>
-					<ToggleButton icon="sap-icon://warning2" pressed="{view>/onto/home/net/set/problem}" press=".onNetSet" tooltip="{i18n>net.tProblem}" type="Transparent"/>
-					<ToggleButton icon="sap-icon://map" pressed="{view>/onto/home/net/set/shared}" press=".onNetSet" tooltip="{i18n>net.tShared}" type="Transparent"/>
+					<ToggleButton icon="sap-icon://chain-link" pressed="{view>/onto/home/net/set/dup}" enabled="{view>/onto/home/net/open}" press=".onNetSet" tooltip="{i18n>net.tDup}" type="Transparent"/>
+					<ToggleButton icon="sap-icon://warning2" pressed="{view>/onto/home/net/set/problem}" enabled="{view>/onto/home/net/open}" press=".onNetSet" tooltip="{i18n>net.tProblem}" type="Transparent"/>
+					<ToggleButton icon="sap-icon://map" pressed="{view>/onto/home/net/set/shared}" enabled="{view>/onto/home/net/open}" press=".onNetSet" tooltip="{i18n>net.tShared}" type="Transparent"/>
 					<ToggleButton icon="sap-icon://text" pressed="{view>/onto/home/net/set/labels}" press=".onNetSet" tooltip="{i18n>net.tLabels}" type="Transparent"/>
 					<ToolbarSeparator/>
 					<Button icon="sap-icon://zoom-in" type="Transparent" tooltip="{i18n>onto.zoomIn}" press=".onNetZoomIn"/>
@@ -70,27 +67,23 @@
 							<!-- nothing picked: the domain's figures and its places ranked by golden records -->
 							<!-- network, nothing picked: what the network shows, from the pages read -->
 							<VBox renderType="Bare" visible="{= !${view>/onto/home/detail} }">
-								<HBox renderType="Bare" alignItems="Center" justifyContent="SpaceBetween" visible="{= !!${view>/onto/home/net/kept} }" class="sapUiSmallMarginBottom">
-									<Text text="{i18n>grp.kept} {view>/onto/home/net/kept}"/>
-									<Button text="{i18n>heli.apply}" press=".onGrpKept"/>
-								</HBox>
-								<MessageStrip text="{i18n>grp.pick}" type="Information" showIcon="true" visible="{= !${view>/onto/home/net/kept} &amp;&amp; !${view>/onto/home/net/by1} &amp;&amp; !${view>/onto/home/net/busy} }" class="sapUiSmallMarginBottom"/>
+								<MessageStrip text="{i18n>grp.pick}" type="Information" showIcon="true" visible="{= ${view>/onto/home/net/open} &amp;&amp; !${view>/onto/home/net/by1} &amp;&amp; !${view>/onto/home/net/busy} }" class="sapUiSmallMarginBottom"/>
 								<VBox class="repoioOntoKpis" renderType="Bare">
 									<VBox class="repoioOntoKpi" renderType="Bare">
-										<Text text="{view>/onto/home/net/kpi/records}" class="repoioOntoKpiNum"/>
-										<Text text="{i18n>onto.home.fGolden}" class="repoioOntoKpiLbl"/>
+										<Text text="{view>/onto/home/net/kpi/t1}" class="repoioOntoKpiNum"/>
+										<Text text="{view>/onto/home/net/kpi/l1}" class="repoioOntoKpiLbl"/>
 									</VBox>
 									<VBox class="repoioOntoKpi" renderType="Bare">
-										<Text text="{view>/onto/home/net/kpi/groups}" class="repoioOntoKpiNum"/>
-										<Text text="{i18n>grp.kGroups}" class="repoioOntoKpiLbl"/>
+										<Text text="{view>/onto/home/net/kpi/t2}" class="repoioOntoKpiNum"/>
+										<Text text="{view>/onto/home/net/kpi/l2}" class="repoioOntoKpiLbl"/>
 									</VBox>
 									<VBox class="repoioOntoKpi" renderType="Bare">
-										<Text text="{view>/onto/home/net/kpi/drawn}" class="repoioOntoKpiNum"/>
-										<Text text="{i18n>grp.kDrawn}" class="repoioOntoKpiLbl"/>
+										<Text text="{view>/onto/home/net/kpi/t3}" class="repoioOntoKpiNum"/>
+										<Text text="{view>/onto/home/net/kpi/l3}" class="repoioOntoKpiLbl"/>
 									</VBox>
-									<VBox class="repoioOntoKpi repoioOntoKpiOnto" renderType="Bare">
-										<Text text="{view>/onto/home/net/kpi/low}" class="repoioOntoKpiNum"/>
-										<Text text="{i18n>heli.low}" class="repoioOntoKpiLbl"/>
+									<VBox class="repoioOntoKpi repoioOntoKpiOnto" renderType="Bare" visible="{= !!${view>/onto/home/net/kpi/l4} }">
+										<Text text="{view>/onto/home/net/kpi/t4}" class="repoioOntoKpiNum"/>
+										<Text text="{view>/onto/home/net/kpi/l4}" class="repoioOntoKpiLbl"/>
 									</VBox>
 								</VBox>
 								<Text text="{view>/onto/home/net/kpi/shown}"
@@ -102,7 +95,7 @@
 								</List>
 								<Title text="{view>/onto/home/net/kpi/groupsTitle}" level="H3" titleStyle="H6" class="repoioOntoHomeSub" visible="{= !!${view>/onto/home/net/kpi/groupsTitle} }"/>
 								<List items="{path: 'view>/onto/home/net/kpi/list', length: 200}" showSeparators="Inner" class="repoioOntoHomeList" visible="{= (${view>/onto/home/net/kpi/list} || []).length > 0 }">
-									<StandardListItem title="{view>title}" description="{view>desc}" info="{view>info}" icon="sap-icon://group-2" type="Navigation" press=".onNetItem"/>
+									<StandardListItem title="{view>title}" description="{view>desc}" info="{view>info}" icon="{view>icon}" type="Navigation" press=".onNetItem"/>
 								</List>
 								<Text text="{i18n>net.help}" class="repoioOntoHomeMuted sapUiSmallMarginTop"/>
 							</VBox>
