@@ -577,6 +577,17 @@ POST=$(as s -d "{\"domain\":\"customer\",\"body\":\"E2E post, @rev.$TAG@example.
 [ "$(has t "$POST")" = "['feedMention']" ] || { echo "FAILED: the mention did not reach its person"; exit 1; }
 [ "$(as r "$FEED?q=$NR" | py 'len(d["items"]) > 0')" = "True" ] || { echo "FAILED: a requester's own request is not in their feed"; exit 1; }
 [ "$(as r "$FEED?type=match" | py 'd["items"]')" = "[]" ] || { echo "FAILED: a requester sees the stewards' decisions"; exit 1; }
+# the golden record of step 10 changed by a request: its change shows once it is followed, and not before
+FR="$FEED/records"
+[ "$(as s "$FR")" = "[]" ] || { echo "FAILED: changes of records nobody follows"; exit 1; }
+as s -X PUT -d "{\"domains\":[],\"records\":[\"$MID\"],\"saved\":[]}" "$FEED/preferences" >/dev/null
+[ "$(as s "$FR" | py 'len(d) > 0 and all(x["record"] == "'"$MID"'" for x in d) and any(f["field"] == "email" for x in d for f in x["fields"])')" = "True" ] \
+  || { echo "FAILED: the followed record's changes: $(as s "$FR" | head -c 600)"; exit 1; }
+as s "$FR" | grep -q "steward@shorouk" && { echo "FAILED: a restricted value reached the feed"; exit 1; }
+as c -X PUT -d "{\"domains\":[],\"records\":[\"$MID\"],\"saved\":[]}" "$FEED/preferences" >/dev/null
+T_FR=$(for k in 1 2 3 4 5; do ms "$FR?n=$k"; done | median)
+echo "   ok: changes of a followed record only, masked, read in ${T_FR} ms (median of five)"
+[ "$T_FR" -le 1500 ] || { echo "FAILED: the followed records took $T_FR ms on the median (CI guard 1500 ms)"; exit 1; }
 T_FEED=$(for k in 1 2 3 4 5; do ms "$FEED"; done | median)
 echo "   ok: the announcement and the mention reached the right people, the feed read in ${T_FEED} ms (median of five)"
 [ "$T_FEED" -le 500 ] || { echo "FAILED: the feed took $T_FEED ms on the median (CI guard 500 ms)"; exit 1; }
