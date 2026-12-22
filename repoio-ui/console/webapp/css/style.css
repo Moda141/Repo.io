@@ -2568,3 +2568,9 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 /* a repository's state in the domain's card: a filled label on one line, the name gives way before it does */
 .repoioDoHealth { flex: none; margin-inline-start: 0.5rem; white-space: nowrap; }
 .repoioDoHealth .sapMObjStatusText { white-space: nowrap; }
+
+/* a table linked to a record's source table (Associations), and the line between them */
+.repoioLinLinked { border-style: dashed; border-color: #1f9d92; }
+.repoioLinLinked .repoioLinPill { background: #e3f5f3; color: #0f6e66; }
+.repoioLinEdgeLink { stroke: #1f9d92; stroke-width: 1.5; stroke-dasharray: 6 4; }
+.repoioLinLinkTxt { font: 500 0.6875rem "72", Arial, sans-serif; fill: #0f6e66; stroke: #fff; stroke-width: 4px; paint-order: stroke; }

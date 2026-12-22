@@ -37,7 +37,7 @@ sap.ui.define(["repoio/console/util/sourceLogo"], function (Logo) {
 			mapped.forEach(function (a) { m[a] = m0[flat(a)]; });
 			if (mapped.length) {
 				nodes.push({ key: src, level: -2, type: sys(s.source) === "c4c" ? "table" : "file", system: sys(s.source), path: [srcName(s.source), "raw." + domain],
-					name: String(s.key || ""), from: srcName(s.source), logo: Logo.of(s.source), title: "raw." + domain, meta: String(s.key || ""),
+					name: String(s.key || ""), from: srcName(s.source), logo: Logo.of(s.source), title: "raw." + domain, meta: String(s.key || ""), table: { domain: domain, source: s.source },
 					cols: mapped.map(function (a) { return [m[a], kindOf(s.values[a])]; }) });
 				mapped.forEach(function (a) { edges.push({ from: [src, m[a]], to: [stg, a], via: "t_std" }); });
 			}

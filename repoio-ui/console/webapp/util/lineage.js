@@ -5,7 +5,7 @@ sap.ui.define([], function () {
 
 	var KEYS = ["columns", "find", "home", "open", "prev", "next", "zoomIn", "zoomOut", "fit", "clear", "moreUp", "moreDown", "noColumns",
 		"type.table", "type.view", "type.file", "type.topic", "type.writeback", "type.report", "type.api", "type.step",
-		"step.ingest", "step.standardise", "step.match", "dq.ok", "dq.warn", "badge.gone", "gone.pill", "nColumns"];
+		"step.ingest", "step.standardise", "step.match", "dq.ok", "dq.warn", "badge.gone", "gone.pill", "badge.linked", "linked.pill", "nColumns"];
 
 	return {
 		texts: function (ctrl) {

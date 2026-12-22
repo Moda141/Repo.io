@@ -17,8 +17,9 @@ sap.ui.define([
 	"repoio/console/util/audit",
 	"sap/m/Dialog", "sap/m/Button", "sap/m/TextArea", "sap/m/Label",
 	"repoio/console/util/modelAttrs",
-	"repoio/console/util/journey"
-], function (Live, BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds, Req, Sens, Audit, Dialog, Button, TextArea, Label, MA, Journey) {
+	"repoio/console/util/journey",
+	"repoio/console/util/lineageLinks"
+], function (Live, BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds, Req, Sens, Audit, Dialog, Button, TextArea, Label, MA, Journey, Links) {
 	"use strict";
 
 	// history lines the platform writes that are not attributes: a merge (openspec/changes/merged-golden-records), the
@@ -264,6 +265,12 @@ sap.ui.define([
 			lin.setUpLevels(3); lin.setDownLevels(0);
 			lin.setSelected(L.first ? { node: L.home, col: L.first } : null);
 			lin.resetView();
+			// the tables linked to its source tables (Associations) join once read
+			var id = rec.id;
+			Links.read().then(function (all) {
+				var W = that._rec && that._rec.id === id ? Links.add(L, all, that._srcName.bind(that)) : L;
+				if (W.nodes.length > L.nodes.length) { lin.setNodes(W.nodes); lin.setEdges(W.edges); lin.resetView(); }
+			});
 		},
 		_provRows: function () {
 			var that = this, vm = this.viewModel(), q = (vm.getProperty("/go/provQ") || "").toLowerCase(), all = vm.getProperty("/go/provAll") || [];
@@ -310,6 +317,7 @@ sap.ui.define([
 		onLinSelect: function () { /* the control keeps the selection; nothing else depends on it here */ },
 		onLinNode: function (oEvent) {
 			var n = this.byId("goLineage").getNodes().filter(function (x) { return x.key === oEvent.getParameter("node"); })[0];
+			if (n && n.linked) { this.router().navTo("table", { source: n.linked.source, schema: "raw", table: n.linked.domain }); return; }
 			if (n && n.gone) {
 				if (this._host && this._host._go) { this._host._go(n.gone); } else { this.router().navTo("goldenRecord", { repo: this._repo, id: n.gone }); }
 				return;

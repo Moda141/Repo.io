@@ -5,8 +5,9 @@ sap.ui.define([
 	"repoio/console/util/sensitive",
 	"repoio/console/util/live",
 	"repoio/console/util/journey",
-	"repoio/console/util/journeyPlay"
-], function (BaseController, Lin, MessageToast, Sens, Live, Journey, JP) {
+	"repoio/console/util/journeyPlay",
+	"repoio/console/util/lineageLinks"
+], function (BaseController, Lin, MessageToast, Sens, Live, Journey, JP, Links) {
 	"use strict";
 
 	/* J2: full-screen column lineage of one golden record. "?col=node.column" opens with that column traced. Its journey
@@ -24,8 +25,8 @@ sap.ui.define([
 			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null, that.getOwnerComponent().getModel("users").dataLoaded()]).then(function () {
 				// opened directly (a link): the record's details are read first (openspec/changes/customer-journey-lineage)
 				var rd0 = oG.getProperty("/repos/" + a.repo);
-				return rd0 && rd0.details[a.id] ? null : Live.record(Live.domainOfRepo(a.repo), a.id).catch(function () { return null; });
-			}).then(function () {
+				return Promise.all([Links.read(), rd0 && rd0.details[a.id] ? null : Live.record(Live.domainOfRepo(a.repo), a.id).catch(function () { return null; })]);
+			}).then(function (got) {
 				var rd = oG.getProperty("/repos/" + a.repo), rec = rd && rd.rows.filter(function (r) { return r.id === a.id; })[0], vm = that.viewModel();
 				if (!rd || !rec || !rd.details[rec.id] || !rd.details[rec.id].sourceRows.length) { vm.setProperty("/gl", { title: rec ? that.text("gl.title", [rec.name, rec.id]) : that.text("go.notFound"), cols: [] }); return; }
 				// Values as the reader may see them (ADR-0022): masked without access to the repository
@@ -36,8 +37,9 @@ sap.ui.define([
 						history: (d0.history || []).map(function (h) { return Object.assign({}, h, { old: mv(h.col, h.old), new: mv(h.col, h.new) }); }),
 						requests: d0.requests || [], masterId: rec.id },
 					order = (oR.getProperty("/repoColumns/" + a.repo) || []).map(function (c) { return c.col; }),
-					L = Journey.lineage(Live.domainOfRepo(a.repo), d, that.data().getProperty("/repos/" + a.repo + "/flows"), order.length ? order : d.prov.map(function (p) { return p.col; }),
-						function (s) { var x = (that.data().getProperty("/sources") || {})[s]; return x ? x.name : s; }, rec.ruleVersion),
+					srcName = function (s) { var x = (that.data().getProperty("/sources") || {})[s]; return x ? x.name : s; },
+					L = Links.add(Journey.lineage(Live.domainOfRepo(a.repo), d, that.data().getProperty("/repos/" + a.repo + "/flows"), order.length ? order : d.prov.map(function (p) { return p.col; }),
+						srcName, rec.ruleVersion), got[0], srcName),
 					lin = that.byId("glLineage"), vals = Journey.values(d),
 					home = L.nodes.filter(function (n) { return n.home; })[0], sel = (q.col || "").split("."),
 					cols = (oR.getProperty("/repoColumns/" + a.repo) || []).reduce(function (m, c) { m[c.col] = that.lang() === "ar" ? c.ar : c.en; return m; }, {});
@@ -58,6 +60,7 @@ sap.ui.define([
 			this._steps = JP.steps(d, L, { text: this.text.bind(this), created: made, col: function (c) { return cols[c] || c; },
 				srcName: function (s) { var x = (that.data().getProperty("/sources") || {})[s]; return x ? x.name : s; },
 				crStatus: function (st) { return that.label("go.crs.", String(st || "").replace(/\s+/g, "").toLowerCase()); } });
+			this._steps.forEach(function (s) { s.shown = Links.shown(s.shown, L); });
 			this._now = now; this._hist = d.history;
 			this.byId("glLineage").setPlay(null);
 			this.viewModel().setProperty("/gl/jp", { n: this._steps.length, max: Math.max(0, this._steps.length - 1), i: this._steps.length - 1, on: false, playing: false });

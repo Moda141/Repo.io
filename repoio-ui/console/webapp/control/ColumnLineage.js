@@ -11,11 +11,12 @@
 sap.ui.define([
 	"sap/ui/core/Control",
 	"sap/ui/core/IconPool",
+	"sap/ui/core/ResizeHandler",
 	"repoio/console/control/lineagePlay"
-], function (Control, IconPool, Play) {
+], function (Control, IconPool, ResizeHandler, Play) {
 	"use strict";
 
-	var CARD_W = 290, STEP_W = 44, GAP_X = 56, GAP_Y = 18, PAGE = 12, PAD = 24, TOP = 24,
+	var CARD_W = 290, STEP_W = 44, GAP_X = 56, LINK_GAP = 190, GAP_Y = 18, PAGE = 12, PAD = 24, TOP = 24,
 		STEP_ICON = { ingest: "download", standardise: "edit", match: "combine" };
 
 	function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -53,6 +54,8 @@ sap.ui.define([
 			this._find = {};
 			this._view = null; // { x, y, k }
 		},
+
+		exit: function () { ResizeHandler.deregister(this._rh); },
 
 		/* ---------- state helpers ---------- */
 		_t: function (k) { return (this.getTexts() || {})[k] || k; },
@@ -111,10 +114,10 @@ sap.ui.define([
 						onPath = n.cols.filter(function (x) { return P.cols[P.id ? P.id(n.key, x[0]) : ""]; }),
 						shown = exp ? all.slice((pg - 1) * PAGE, pg * PAGE) : onPath,
 						sel = c.getSelected();
-					html = "<div class=\"repoioLinCard" + (n.home ? " repoioLinHome" : "") + (n.badge ? " repoioLinGone" : "") + (onPath.length ? " repoioLinOnPath" : "") + "\" data-node=\"" + esc(n.key) + "\">";
+					html = "<div class=\"repoioLinCard" + (n.home ? " repoioLinHome" : "") + (n.badge ? " repoioLin" + (n.badge === "linked" ? "Linked" : "Gone") : "") + (onPath.length ? " repoioLinOnPath" : "") + "\" data-node=\"" + esc(n.key) + "\">";
 					html += "<div class=\"repoioLinHead\" title=\"" + esc(T("type." + n.type) + " · " + n.path.join(" › ") + " · " + n.name) + "\"><div class=\"repoioLinFrom\">" +
 						(n.logo ? "<img src=\"" + esc(n.logo) + "\" alt=\"\" class=\"repoioLinLogo\"/>" : icon("database")) + "<bdi>" + esc(n.from || n.path[0]) + "</bdi><span class=\"repoioLinGrow\"></span>" +
-						(n.badge ? "<button type=\"button\" class=\"repoioLinPill\" data-act=\"open\" title=\"" + esc(T("badge." + n.badge)) + "\">" + esc(T("gone.pill")) + "</button>" : "") +
+						(n.badge ? "<button type=\"button\" class=\"repoioLinPill\" data-act=\"open\" title=\"" + esc(T("badge." + n.badge)) + "\">" + esc(T(n.badge + ".pill")) + "</button>" : "") +
 						(n.dqCount ? "<span class=\"repoioLinPill\" title=\"" + esc(T("dq.warn")) + "\">" + icon("alert") + n.dqCount + "</span>" : "") + "</div>" +
 						"<div class=\"repoioLinName\"><bdi>" + esc(n.title || n.name) + "</bdi></div>" + (n.meta ? "<div class=\"repoioLinMeta\"><bdi>" + esc(n.meta) + "</bdi></div>" : "") + "</div>" +
 						"<button type=\"button\" class=\"repoioLinToggle\" data-act=\"toggle\" aria-expanded=\"" + exp + "\"><span>" + esc(T("nColumns").replace("{0}", n.cols.length)) + "</span>" +
@@ -175,7 +178,8 @@ sap.ui.define([
 			levels.forEach(function (lv) {
 				var isStep = vis.some(function (n) { return n.level === lv && n.type === "step"; });
 				colX[lv] = { x: x, w: isStep ? STEP_W : CARD_W };
-				x += (isStep ? STEP_W : CARD_W) + GAP_X;
+				// room for the text of a link between two tables
+				x += (isStep ? STEP_W : CARD_W) + (vis.some(function (n) { return n.level === lv && n.linked; }) ? LINK_GAP : GAP_X);
 			});
 			var W = x - GAP_X + PAD, colH = {};
 			levels.forEach(function (lv) {
@@ -206,6 +210,9 @@ sap.ui.define([
 			this._drawEdges(stage.querySelector(".repoioLinEdges"), el);
 			this._wire(dom);
 			if (!this._view) { this._fit(); } else { this._apply(); }
+			// another window size: the whole lineage in sight again, unless the user has moved or zoomed it
+			ResizeHandler.deregister(this._rh);
+			this._rh = ResizeHandler.register(dom, function () { if (!that._moved) { that._fit(); } else { that._apply(); } });
 			Play.apply(this);
 			if (this._refocus) {
 				var inp = stage.querySelector("[data-node=\"" + this._refocus + "\"] input");
@@ -229,7 +236,8 @@ sap.ui.define([
 				var a = e.from[0], b = e.to[0];
 				if (!pos[a] || !pos[b]) { return; }
 				var ac = seen(a, e.from[1]), bc = seen(b, e.to[1]), k = a + "\u0001" + (ac || "") + ">" + b + "\u0001" + (bc || "");
-				if (!faint[k]) { faint[k] = { a: a, b: b, ac: ac, bc: bc, via: e.via && pos[e.via] ? e.via : null }; }
+				if (!faint[k]) { faint[k] = { a: a, b: b, ac: ac, bc: bc, via: e.via && pos[e.via] ? e.via : null, link: [] }; }
+				if (e.link && faint[k].link.indexOf(e.link) < 0) { faint[k].link.push(e.link); }
 				if (P.edges[i]) { hot.push(e); }
 			});
 			var outSide = rtl ? -1 : 1, inSide = -outSide,
@@ -257,7 +265,16 @@ sap.ui.define([
 			out.push("<defs><marker id=\"" + mk + "\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">" +
 				"<path d=\"M0 0 L10 5 L0 10 z\" class=\"repoioLinArrow\"/></marker><marker id=\"" + mk + "g\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">" +
 				"<path d=\"M0 0 L10 5 L0 10 z\" class=\"repoioLinArrowGrey\"/></marker></defs>");
-			Object.keys(faint).forEach(function (k) { var f = faint[k]; seg("repoioLinEdge", f.a, f.ac, f.b, f.bc, f.via, mk + "g"); });
+			Object.keys(faint).forEach(function (k) {
+				var f = faint[k];
+				seg("repoioLinEdge" + (f.link.length ? " repoioLinEdgeLink" : ""), f.a, f.ac, f.b, f.bc, f.via, mk + "g");
+				if (f.link.length) {
+					// what two tables are linked on, over the middle of the line
+					var p1 = that._anchor(f.a, f.ac, outSide, el), p2 = that._anchor(f.b, f.bc, inSide, el);
+					out.push("<text class=\"repoioLinLinkTxt\" direction=\"ltr\" text-anchor=\"middle\" data-f=\"" + esc(f.a) + "\" data-t=\"" + esc(f.b) + "\" x=\"" + (p1.x + p2.x) / 2 + "\" y=\"" +
+						((p1.y + p2.y) / 2 - 8) + "\">" + f.link.map(esc).join(", ") + "</text>");
+				}
+			});
 			hot.forEach(function (e) { seg("repoioLinEdgeOn", e.from[0], e.from[1], e.to[0], e.to[1], e.via && pos[e.via] ? e.via : null, mk); });
 			svg.innerHTML = out.join("");
 		},
@@ -268,7 +285,7 @@ sap.ui.define([
 		_fit: function (bAll) {
 			var vp = this._vp();
 			if (!vp || !this._pos) { return; }
-			var fit = Math.min(1, vp.clientWidth / this._W, vp.clientHeight / this._H), k = bAll ? Math.max(0.3, fit) : Math.max(0.8, Math.min(1, fit)),
+			var fit = Math.min(1, vp.clientWidth / this._W, vp.clientHeight / this._H), k = bAll ? Math.max(0.3, fit) : Math.max(0.5, Math.min(1, fit)),
 				h = this._pos[this._home().key];
 			this._view = { k: k, x: (vp.clientWidth - this._W * k) / 2, y: (vp.clientHeight - this._H * k) / 2 };
 			if (!bAll && h && this._W * k > vp.clientWidth) { this._view.x = vp.clientWidth / 2 - (h.x + h.w / 2) * k; }
@@ -282,6 +299,7 @@ sap.ui.define([
 			this._mini();
 		},
 		_zoom: function (f, cx, cy) {
+			this._moved = true;
 			var vp = this._vp(), v = this._view, k = Math.max(0.3, Math.min(1.6, v.k * f));
 			cx = cx === undefined ? vp.clientWidth / 2 : cx; cy = cy === undefined ? vp.clientHeight / 2 : cy;
 			v.x = cx - (cx - v.x) * (k / v.k); v.y = cy - (cy - v.y) * (k / v.k); v.k = k;
@@ -290,6 +308,9 @@ sap.ui.define([
 		_mini: function () {
 			var d = this.getDomRef(), vp = this._vp(), v = this._view, box = d && d.querySelector(".repoioLinMini");
 			if (!box || !this._pos) { return; }
+			// a map is for finding the way: with every card in sight it would only cover one
+			var whole = v.x >= -1 && v.y >= -1 && v.x + this._W * v.k <= vp.clientWidth + 1 && v.y + this._H * v.k <= vp.clientHeight + 1;
+			box.style.visibility = whole ? "hidden" : "";
 			var mw = box.clientWidth, mh = box.clientHeight, s = Math.min(mw / this._W, mh / this._H), ox = (mw - this._W * s) / 2, oy = (mh - this._H * s) / 2, html = "",
 				P = this._path(), that = this;
 			Object.keys(this._pos).forEach(function (k) {
@@ -309,7 +330,7 @@ sap.ui.define([
 			vp.addEventListener("mousedown", function (e) {
 				if (e.button !== 0 || e.target.closest(".repoioLinCard, .repoioLinStep, button, input")) { return; }
 				var sx = e.clientX, sy = e.clientY, ox = that._view.x, oy = that._view.y,
-					move = function (m) { that._view.x = ox + m.clientX - sx; that._view.y = oy + m.clientY - sy; that._apply(); },
+					move = function (m) { that._moved = true; that._view.x = ox + m.clientX - sx; that._view.y = oy + m.clientY - sy; that._apply(); },
 					up = function () { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); vp.classList.remove("repoioLinDrag"); };
 				vp.classList.add("repoioLinDrag");
 				window.addEventListener("mousemove", move);
@@ -321,6 +342,7 @@ sap.ui.define([
 					var r = vp.getBoundingClientRect();
 					that._zoom(e.deltaY < 0 ? 1.1 : 0.9, e.clientX - r.left, e.clientY - r.top);
 				} else {
+					that._moved = true;
 					that._view.x -= e.shiftKey ? e.deltaY : e.deltaX;
 					that._view.y -= e.shiftKey ? 0 : e.deltaY;
 					that._apply();
@@ -330,6 +352,7 @@ sap.ui.define([
 			mini.addEventListener("mousedown", function (e) {
 				var r = mini.getBoundingClientRect(), m = that._miniScale, v = that._view,
 					gx = (e.clientX - r.left - m.ox) / m.s, gy = (e.clientY - r.top - m.oy) / m.s;
+				that._moved = true;
 				v.x = vp.clientWidth / 2 - gx * v.k; v.y = vp.clientHeight / 2 - gy * v.k;
 				that._apply();
 			});
@@ -343,7 +366,7 @@ sap.ui.define([
 				else if (a === "page") { this._page[key] = Number(act.getAttribute("data-page")); this.invalidate(); }
 				else if (a === "open") { this.fireNodePress({ node: key }); }
 				else if (a === "zoom") { this._zoom(Number(act.getAttribute("data-z"))); }
-				else if (a === "fit") { this._fit(true); }
+				else if (a === "fit") { this._moved = false; this._fit(true); }
 				else if (a === "clear") { this.setSelected(null); this.fireSelect({ node: "", col: "" }); }
 				else if (a === "more") {
 					if (Number(act.getAttribute("data-side")) < 0) { this.setUpLevels(this.getUpLevels() + 1); } else { this.setDownLevels(this.getDownLevels() + 1); }
@@ -373,7 +396,7 @@ sap.ui.define([
 		},
 		/* Changing the selection or the levels re-renders but keeps the current pan and zoom. */
 		setSelected: function (v) { this.setProperty("selected", v); return this; },
-		resetView: function () { this._view = null; this.invalidate(); },
+		resetView: function () { this._view = null; this._moved = false; this.invalidate(); },
 		setPlay: function (v) { this.setProperty("play", v, true); Play.apply(this); return this; }
 	});
 });
