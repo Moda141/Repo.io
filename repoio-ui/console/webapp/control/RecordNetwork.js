@@ -16,16 +16,19 @@ sap.ui.define([
 
 	var KIND = {
 			domain: { c: "#5d36ff", r: 26 },
-			golden: { c: "#5fa3d9", r: 7 },
+			repo: { c: "#23808f", r: 22 },
+			group: { c: "#3fa38c", r: 12 },
+			golden: { c: "#5fa3d9", r: 6 },
 			incoming: { c: "#8c7ae6", r: 7 },
 			value: { c: "#e39a5c", r: 12 },
 			rule: { c: "#d9707a", r: 13 }
 		},
-		EDGE = { dup: "#d47fae", shared: "#e39a5c", problem: "#d9707a", member: "#b9c3cf" },
+		EDGE = { "in": "#c3ccd6", dup: "#d47fae", shared: "#e39a5c", problem: "#d9707a", member: "#b9c3cf" },
 		LOW = "#d9485f", MIN = 0.15, MAX = 6;
 
 	function radius(n) {
 		var k = KIND[n.kind] || KIND.golden;
+		if (n.kind === "group") { return k.r + Math.min(20, Math.log10((n.n || 0) + 1) * 4); }
 		return n.kind === "value" || n.kind === "rule" ? k.r + Math.min(18, Math.sqrt(n.n || 1) * 2.2) : k.r;
 	}
 	function hex(c, a) {
@@ -36,8 +39,8 @@ sap.ui.define([
 	return Control.extend("repoio.console.control.RecordNetwork", {
 		metadata: {
 			properties: {
-				/* { nodes: [{ id, kind: domain|golden|incoming|value|rule, label, sub, q (quality 0-100), n (count) }],
-				     edges: [{ a, b, kind: dup|shared|problem|member, label }] } */
+				/* { nodes: [{ id, kind: domain|repo|group|golden|incoming|value|rule, near (the node a new one starts beside), label, sub, q (quality 0-100), n (count) }],
+				     edges: [{ a, b, kind: in|dup|shared|problem|member, label }] } */
 				graph: { type: "object", defaultValue: {} },
 				selected: { type: "string", defaultValue: "" },
 				/* { labels: show edge labels (default true), dup, shared, problem: false to hide that kind of link and its nodes } */
@@ -113,6 +116,8 @@ sap.ui.define([
 				var o = old[n.id], a = i++ * 2.39996, d = 40 + 14 * Math.sqrt(i);
 				var m = Object.assign({}, n, { x: o ? o.x : Math.cos(a) * d, y: o ? o.y : Math.sin(a) * d, vx: 0, vy: 0, fixed: n.kind === "domain" && !o });
 				if (m.kind === "domain" && !o) { m.x = 0; m.y = 0; }
+				var by = !o && n.near && idx[n.near];
+				if (by) { var w = by.r + (KIND[n.kind] === KIND.golden ? 24 + 3 * Math.sqrt(i) : 150); m.x = by.x + Math.cos(a) * w; m.y = by.y + Math.sin(a) * w; }
 				m.r = radius(m); m.deg = 0;
 				idx[n.id] = m; nodes.push(m);
 			});
@@ -126,7 +131,7 @@ sap.ui.define([
 		},
 		/* which nodes and links show: a hidden kind of link hides it, and nodes left with no shown link */
 		_visible: function () {
-			var that = this, on = { dup: this._on("dup"), shared: this._on("shared"), problem: this._on("problem"), member: true }, keep = {};
+			var that = this, on = { dup: this._on("dup"), shared: this._on("shared"), problem: this._on("problem"), member: true, "in": true }, keep = {};
 			(this._edges || []).forEach(function (e) {
 				e.on = on[e.kind] !== false;
 			});
@@ -172,7 +177,7 @@ sap.ui.define([
 			}
 			E.forEach(function (e) {
 				var s = e.s, t = e.t, dx = t.x - s.x, dy = t.y - s.y, d = Math.sqrt(dx * dx + dy * dy) || 0.01,
-					len = e.kind === "member" ? 230 + s.r + t.r : e.kind === "dup" ? 46 + s.r + t.r : 58 + s.r + t.r,
+					len = e.kind === "member" ? 230 + s.r + t.r : e.kind === "dup" ? 46 + s.r + t.r : e.kind === "in" ? 16 + s.r + t.r : 58 + s.r + t.r,
 					k = (e.kind === "member" ? 0.012 : 0.06) * a, f = (d - len) * k;
 				var fx = dx / d * f, fy = dy / d * f;
 				s.vx += fx; s.vy += fy; t.vx -= fx; t.vy -= fy;
@@ -262,7 +267,7 @@ sap.ui.define([
 			var cv = this.getDomRef() && this.getDomRef().querySelector("canvas");
 			if (!cv || !this._w) { return; }
 			var ctx = cv.getContext("2d"), dpr = this._dpr || 1, z = this._z, that = this, sel = this.getSelected(), hot = this._hot,
-				focus = hot || sel, nb = focus ? (this._nbr || {})[focus] || {} : null, rtl = document.dir === "rtl";
+				focus = hot || sel, nb = focus ? this._around(focus) : null, rtl = document.dir === "rtl";
 			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 			ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, this._w, this._h);
 			// the console's dotted grid, moving with the view
@@ -279,12 +284,12 @@ sap.ui.define([
 			(this._edges || []).forEach(function (e) {
 				if (!e.on) { return; }
 				var on = !focus || e.a === focus || e.b === focus, col = EDGE[e.kind] || EDGE.member;
-				ctx.strokeStyle = hex(col, on ? (e.kind === "member" ? 0.45 : 0.85) : 0.1);
-				ctx.lineWidth = (e.kind === "dup" ? 2 : e.kind === "member" ? 1 : 1.4) / Math.max(0.6, z.k) * (on && focus ? 1.5 : 1);
+				ctx.strokeStyle = hex(col, on ? (e.kind === "member" || e.kind === "in" ? 0.55 : 0.85) : 0.1);
+				ctx.lineWidth = (e.kind === "dup" ? 2 : e.kind === "member" || e.kind === "in" ? 1 : 1.4) / Math.max(0.6, z.k) * (on && focus ? 1.5 : 1);
 				ctx.setLineDash(e.kind === "dup" ? [6 / z.k, 4 / z.k] : []);
 				ctx.beginPath(); ctx.moveTo(e.s.x, e.s.y); ctx.lineTo(e.t.x, e.t.y); ctx.stroke();
 				// an arrow head on member links points to the hub
-				if (e.kind !== "member" && e.kind !== "dup") {
+				if (e.kind !== "member" && e.kind !== "in" && e.kind !== "dup") {
 					var dx = e.t.x - e.s.x, dy = e.t.y - e.s.y, d = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / d, uy = dy / d,
 						hx = e.t.x - ux * (e.t.r + 2), hy = e.t.y - uy * (e.t.r + 2), al = 7 / Math.max(0.7, z.k);
 					ctx.fillStyle = hex(col, on ? 0.85 : 0.1);
@@ -305,7 +310,7 @@ sap.ui.define([
 				if (!n.on) { return; }
 				var k = KIND[n.kind] || KIND.golden, on = lit(n), col = n.color || k.c;
 				ctx.globalAlpha = on ? 1 : 0.18;
-				if (n.kind === "domain" || n.kind === "value" || n.kind === "rule") {
+				if (n.kind !== "golden" && n.kind !== "incoming") {
 					ctx.fillStyle = hex(col, 0.16);
 					ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 6, 0, 6.2832); ctx.fill();
 				}
@@ -327,7 +332,7 @@ sap.ui.define([
 					ctx.lineWidth = 2.5 / z.k; ctx.strokeStyle = "#1d2d3e";
 					ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 6 / z.k, 0, 6.2832); ctx.stroke();
 				}
-				if (n.n && (n.kind === "value" || n.kind === "rule" || n.kind === "domain")) {
+				if (n.n && n.kind !== "golden" && n.kind !== "incoming") {
 					ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
 					ctx.font = "600 " + Math.max(8, Math.min(13, n.r * 0.6)) + "px '72', Arial, sans-serif";
 					ctx.fillText(n.short || String(n.n), n.x, n.y + 0.5);
@@ -336,7 +341,7 @@ sap.ui.define([
 			});
 			// names under the nodes: the focus and its neighbours first, then hubs by size, then records when close in
 			var named = (this._nodes || []).filter(function (n) {
-				return n.on && n.label && (focus ? lit(n) : (n.kind !== "golden" && n.kind !== "incoming") || z.k >= 1.3);
+				return n.on && n.label && (focus ? lit(n) && (n.kind !== "golden" || (that._nbr[focus] || {})[n.id] || n.id === focus || z.k >= 1.3) : (n.kind !== "golden" && n.kind !== "incoming") || z.k >= 1.3);
 			}).sort(function (a, b) { return (b.id === focus) - (a.id === focus) || b.r - a.r; });
 			named.forEach(function (n) {
 				var fs = 11 / Math.max(0.8, Math.min(z.k, 1.6)), rec = n.kind === "golden" || n.kind === "incoming";
@@ -351,12 +356,23 @@ sap.ui.define([
 			if (this._on("labels")) {
 				(this._edges || []).forEach(function (e) {
 					if (!e.on || !e.label || e.kind === "member") { return; }
-					var near = focus && (e.a === focus || e.b === focus), hubFocus = near && /^(value|rule|domain)$/.test(((that._idx || {})[focus] || {}).kind || "");
+					var near = focus && (e.a === focus || e.b === focus), hubFocus = near && /^(value|rule|domain|repo|group)$/.test(((that._idx || {})[focus] || {}).kind || "");
 					// a hub's links all say the hub's own name: shown on its records' side only
 					if (focus ? !near || (hubFocus && e.kind !== "dup") : z.k < 1.4) { return; }
 					that._pill(ctx, e.label, (e.s.x + e.t.x) / 2, (e.s.y + e.t.y) / 2, EDGE[e.kind], z.k, true);
 				});
 			}
+		},
+		/* what stays lit with a node: its neighbours, and for a group the records of the groups inside it */
+		_around: function (id) {
+			var that = this, nbr = this._nbr || {}, out = Object.assign({}, nbr[id] || {}), n = (this._idx || {})[id];
+			if (n && n.kind === "group" && n.level === 1) {
+				Object.keys(nbr[id] || {}).forEach(function (k) {
+					if (that._idx[k].kind !== "group") { return; }
+					Object.keys(nbr[k] || {}).forEach(function (r) { if (that._idx[r].kind === "golden") { out[r] = true; } });
+				});
+			}
+			return out;
 		},
 		/* a small rounded label on a link */
 		_pill: function (ctx, t, x, y, col, k, strong) {

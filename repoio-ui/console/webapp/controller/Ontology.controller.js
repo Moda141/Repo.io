@@ -1,14 +1,15 @@
 /* The ontology page (openspec/changes/ontology-workspaces): one interactive screen. The network and its walk —
-   domain → repositories → golden records → source records — live in controller/OntologyHome.js, the network view in controller/OntologyNet.js; this controller
+   domain → repository → groups → golden records — live in controller/OntologyHome.js, OntologyGroups.js and OntologyNet.js; this controller
    only starts it when the page opens. */
 sap.ui.define([
 	"repoio/console/controller/BaseController",
 	"repoio/console/controller/OntologyHome",
-	"repoio/console/controller/OntologyNet"
-], function (BaseController, Home, Net) {
+	"repoio/console/controller/OntologyNet",
+	"repoio/console/controller/OntologyGroups"
+], function (BaseController, Home, Net, Groups) {
 	"use strict";
 
-	return BaseController.extend("repoio.console.controller.Ontology", Object.assign({}, Home, Net, {
+	return BaseController.extend("repoio.console.controller.Ontology", Object.assign({}, Home, Net, Groups, {
 		onInit: function () {
 			this.router().getRoute("ontology").attachPatternMatched(this._onMatched, this);
 		},

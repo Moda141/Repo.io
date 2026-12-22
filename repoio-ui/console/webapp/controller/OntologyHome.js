@@ -29,14 +29,14 @@ sap.ui.define(["repoio/console/util/goldenMap", "repoio/console/util/liveFormat"
 
 		/* the viewer's choices (domain, kinds of links shown), kept in this browser for this viewer */
 		_viewLoad: function () {
-			try { return JSON.parse(window.localStorage.getItem("repoio.ontology.view") || "{}") || {}; } catch (e) { return {}; }
+			try { return JSON.parse(window.localStorage.getItem("repoio.ontology.groups") || "{}") || {}; } catch (e) { return {}; }
 		},
 		_viewSave: function () {
-			try { window.localStorage.setItem("repoio.ontology.view", JSON.stringify({ net: (this._saved || {}).net || {} })); } catch (e) { /* no storage here: the choices last this visit */ }
+			try { window.localStorage.setItem("repoio.ontology.groups", JSON.stringify({ net: (this._saved || {}).net || {} })); } catch (e) { /* no storage here: the choices last this visit */ }
 		},
 		_D: function (key) { return (this._doms || []).filter(function (d) { return d.key === key; })[0]; },
 		_label: function (dom, field) {
-			var f = ((this._maps[dom] || {}).fields || []).filter(function (x) { return x.field === field; })[0];
+			var f = ((this._maps[dom] || {}).fields || []).filter(function (x) { return x.field === field || x.column === field; })[0];
 			return f ? (this.lang() === "ar" ? f.ar : f.en) : field;
 		},
 
