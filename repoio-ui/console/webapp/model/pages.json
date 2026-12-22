@@ -117,8 +117,7 @@
 			"onDelegate",
 			"onResubmit",
 			"onConflict",
-			"onFailed",
-			"onComment"
+			"onFailed"
 		],
 		"openRequests": [
 			"onBulkDelegate"

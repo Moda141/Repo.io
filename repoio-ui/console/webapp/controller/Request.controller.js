@@ -37,7 +37,7 @@ sap.ui.define([
 				// the names of the coded values, from the template's reference lists
 				Tpls.values(T, Tpls.listsOf(t), t.domain, t.target).then(function (x) { if (x.length && that._id === id) { that._render(); } });
 				// The request's append-only history from GET /api/v1/changeRequests/{id}/history
-				Live.history(id).then(function () { if (that._id === id) { that._render(); } });
+				Promise.all([Live.history(id), Live.comments(id)]).then(function () { if (that._id === id) { that._render(); } });
 				that.byId("rqOp").setSelectedSection(null);
 			});
 		},
@@ -154,7 +154,7 @@ sap.ui.define([
 				holderSub: h.delegated ? TT("or.slaOwner", [this.personLabel(h.slaOwner)]) : h.kind === "requester" ? TT("rq.withRequester") : "",
 				slaText: sla.state === "none" ? (r.status === "waiting" ? TT("or.sla.paused") : open ? TT("or.sla.system") : "—") : sla.state === "overdue" ? TT("or.sla.over", [Req.dur(-sla.left, TT)]) : TT("or.sla.left", [Req.dur(sla.left, TT)]),
 				slaState: ss[0], slaIcon: ss[1], slaSub: sla.due ? TT("rq.slaSub", [sla.due, sla.total]) : "",
-				tplText: (ar ? t.ar : t.en) + " · v" + r.tplVersion, whereText: (d ? this.domainName(d) : t.domain) + " · " + TT("ts.type." + t.type) + " · " + this._sysName(t.target),
+				tplText: (ar ? t.ar : t.en) + (r.template ? " · v" + r.tplVersion : ""), whereText: (d ? this.domainName(d) : t.domain) + " · " + TT("ts.type." + t.type) + " · " + this._sysName(t.target),
 				wfText: (ar ? wf.ar : wf.en) + " · " + (r.wfVersion || W.version || "v1"), wfSub: TT("rq.wfSub", [steps.filter(Req.isHuman).length, wf.writeback ? this._sysName(wf.writeback) : TT("rq.noWb")]),
 				requester: r.requester, submittedText: TT("rq.submitted", [r.submitted]),
 				steps: stepRows, pfLanes: pfLanes, pfNodes: pfNodes,
@@ -163,7 +163,7 @@ sap.ui.define([
 				// What the approver decides on, right under the progress: the first changes (or values), the rest in the section below
 				summary: values.slice(0, 4).map(function (v) { return { label: v.label, from: isChange && v.from !== "—" ? v.from : "", to: v.to, added: isChange && v.from === "—" }; }),
 				summaryTitle: TT(isChange ? "rq.sum.changes" : "rq.sum.values", [values.length]), summaryMore: values.length > 4 ? TT("rq.sum.more", [values.length - 4]) : "",
-				comments: (r.comments || []).map(function (c) { return { who: c.who, at: c.at, text: ar ? (c.ar || c.en || c.text) : (c.en || c.ar || c.text) }; }),
+				comments: (r.comments || []).map(function (c) { return { who: c.who, at: c.at, text: c.text }; }),
 				commentsTitle: TT("rq.cm.title", [(r.comments || []).length]),
 				dupOn: !!t.settings.matchCheck, dupText: TT("rq.dup." + mt.state, [mt.by ? this.personLabel(mt.by) : ""]), dupState: dupMap[mt.state][0], dupIcon: dupMap[mt.state][1],
 				dupNote: mt.state === "notDuplicate" ? "“" + (ar ? (mt.noteAr || mt.note) : (mt.noteEn || mt.note)) + "”" : "",
@@ -174,7 +174,7 @@ sap.ui.define([
 					: r.status === "waiting" ? (ar ? wb.messageAr : wb.messageEn) + " " + TT("rq.wb.resumes") : "",
 				nowCol: TT("rq.c.now", [sys]), keepText: TT("rq.wb.keep", [sys]),
 				conflict: (wb.conflict || []).map(function (c) { return { label: S.label(c.path, that.lang()), read: that._fmt(S, c.path, c.read), now: that._fmt(S, c.path, c.now), approved: that._fmt(S, c.path, c.approved) }; }),
-				auditLine: TT("rq.audit", [r.template, r.tplVersion, r.workflow, r.wfVersion || W.version || "v1"]),
+				auditLine: TT(r.template ? "rq.audit" : "rq.auditPlain", [r.template, r.tplVersion, r.workflow, r.wfVersion || W.version || "v1"]),
 				history: (r.history || []).slice().reverse().map(function (e) {
 					var s = steps.filter(function (x) { return x.key === e.step; })[0], stepName = s ? (s.kind === "apply" ? TT("cr.step.apply") : ar ? s.ar : s.en) : "";
 					return { who: e.who, at: e.at, icon: EV_ICON[e.ev] || "sap-icon://history",
@@ -234,10 +234,9 @@ sap.ui.define([
 		/* Discussion: questions and answers on the request. Conversation only — it never approves, changes values or moves the
 		   workflow, and the audit trail stays the record (CLAUDE.md §6.16). */
 		onComment: function (oEvent) {
-			var txt = (oEvent.getParameter("value") || "").trim(), r = this._r, D = this._D();
+			var txt = (oEvent.getParameter("value") || "").trim(), that = this, id = this._id, box = oEvent.getSource();
 			if (!txt) { return; }
-			(r.comments = r.comments || []).push({ at: D.now, who: this._T().me, en: txt, ar: txt });
-			this._refresh();
+			Live.comments(id, txt).then(function () { if (that._id === id) { that._render(); } }, function (e) { box.setValue(txt); MessageToast.show(e.detail || that.text("p.rf.failed")); });
 		},
 		onDelegate: function () {
 			MessageToast.show(this.text("p.rq.m7")); return; // eslint-disable-line no-unreachable

@@ -856,6 +856,15 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 				}));
 			}).catch(function () { /* keep what is shown */ });
 		},
+		/* The conversation on a request; with a text it is added first. The list keeps it when the requests are read again */
+		comments: function (crNumber, text) {
+			var reqs = C.getModel("requests"), at = function () { return (reqs.getProperty("/requests") || []).map(function (x) { return x.id; }).indexOf(crNumber); }, i = at();
+			if (i < 0) { return Promise.resolve(); }
+			var url = "api/v1/changeRequests/" + reqs.getProperty("/requests/" + i + "/uuid") + "/comments";
+			return (text ? api.post(url, { body: text }).then(function (r) { return r.body; }) : api.get(url).catch(function () { return []; })).then(function (list) {
+				if ((i = at()) > -1) { reqs.setProperty("/requests/" + i + "/comments", (list || []).map(function (c) { return { at: minute(c.at), who: c.author.displayName || c.author.username, text: c.body }; })); }
+			});
+		},
 domainOfRepo: function (repo) { var r = (C.getModel("data").getProperty("/repos") || {})[repo]; return r ? r.domainKey : String(repo || "").replace(/-master$/, ""); },
 		repoOfDomain: repoName,
 		/* The repository of a golden record, from its master ID (GR-C-… is a customer); the console does not hold every record */
