@@ -549,6 +549,15 @@ req '{"name":"مدرسة جديدة","mobile1":"01001234567","governorate":"01"}
 req '{"name":"مدرسة جديدة","mobile1":"01555000111","governorate":"99"}' | grep -q invalid_payload
 CID=$(req '{"name":"مدرسة المستقبل الجديدة","mobile1":"01555000111","governorate":"02"}' | py 'd["id"]')
 as r -H 'If-Match: "1"' -X POST "$BASE/api/v1/changeRequests/$CID/submit" >/dev/null
+# the steward's tray names the request, the requester's does not; a comment reaches the requester
+has() { as "$1" "$BASE/api/v1/notifications" | py "sorted(set(x['kind'] for x in d if x['subject'] == '$2'))"; }
+NR=$(as r "$BASE/api/v1/changeRequests/$CID" | py 'd["crNumber"]')
+[ "$(has s "$NR")$(has r "$NR")" = "['request'][]" ] || { echo "FAILED: the trays hold $(has s "$NR") and $(has r "$NR")"; exit 1; }
+as s -d '{"body":"is the phone checked?"}' "$BASE/api/v1/changeRequests/$CID/comments" >/dev/null
+[ "$(has r "$NR")" = "['comment']" ] || { echo "FAILED: the comment did not reach the requester"; exit 1; }
+T_TRAY=$(for k in 1 2 3 4 5; do ms "$BASE/api/v1/notifications"; done | median)
+echo "   ok: the request and the comment are in the right trays, read in ${T_TRAY} ms (median of five)"
+[ "$T_TRAY" -le 500 ] || { echo "FAILED: the tray took $T_TRAY ms on the median (CI guard 500 ms)"; exit 1; }
 as s -H 'If-Match: "2"' -d '{"comment":"ok"}' "$BASE/api/v1/changeRequests/$CID/approve" >/dev/null
 wait_for "the template's request Deployed" 600 deployed
 NEW=$(sql "SELECT mobile1 || '|' || governorate FROM lake.golden.customer WHERE name = 'مدرسة المستقبل الجديدة'" < /dev/null)

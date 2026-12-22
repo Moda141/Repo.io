@@ -32,7 +32,7 @@ one. It leaves the list in the change that builds it.
 | 3 | Home | Guided tours per role, page tours, preview as another role, best-practice guide per page, user guide | prototype shell | M4 (per-user "seen" flags in the profile API) | M4 | ⬜ |
 | 4 | Feeds | Activity stream (permission-filtered), follow domain / record, Announcements tab | ui-pages §3, J13, ADR-0012 | M3 (activity projection over existing events) · M4 | M4 | ⬜ |
 | 5 | Feeds | Discussions: posts to a domain channel, comments, likes, @mentions | ADR-0012 | M4 | M4 | ⬜ |
-| 6 | Shell | Notification tray (Needs you · Conversations), unread count | ui-pages §Components, ADR-0012 | M4 | M4 | ⬜ |
+| 6 | Shell | Notification tray (Needs you · Conversations), unread count | ui-pages §Components, ADR-0012 | M4 | M4 | ✅ requests, lists and templates waiting for me; comments and decisions on my work; unread count; pairs and write-back conflicts join with their slices (M7, M9) |
 | 7 | Shell | Global search in the top bar, grouped results, Arabic-aware, IDs and phones in any format | ADR-0014 | M2/M3 (OpenSearch projection) · M4 (`GET /search`) | M4 | ⬜ |
 | 8 | Shell | Side navigation from server-filtered APIs, collapsed rail, RTL / LTR, language switch | ui-pages §Shell | M4 | M4 | ⬜ |
 | 9 | Favorites | Awaiting my approval · My repo · My requests (personal shortcuts) | ui-pages §4 | M1 (the same request filters `mine`, `waiting for me`) | — | ⏸ page deferred 2026-11-29 (Mohamed). The approver inbox stays reachable from the top-bar inbox and the *Waiting for me* tab of Open change requests (row 18). |
