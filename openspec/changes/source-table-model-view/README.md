@@ -74,6 +74,14 @@ Settled with the owner on 2026-12-22, after a first version drew the model insid
 **Not yet:** using a brought column in a repository's mapping, so it reaches the golden record. It needs the join in the
 processing job and a decision on reprocessing when the other table changes.
 
+## 6b. Linked tables on the lineage (owner, 2026-12-22)
+
+A golden record's lineage (on the record and full screen) shows the tables linked to its source tables: each a dashed card
+before the source table, marked **Linked**, with the columns the link brings, and a dashed line to the source table that
+says what they are linked on ("OwnerID = EmployeeCode"). **Linked** opens the table. Both sides of a link show the other.
+Only saved links, one step away. The card names columns, not this record's values. Readers who may not see the source
+tables get the lineage without them. The lineage also opens with every card in sight on any window size.
+
 ## 7. Acceptance
 
 - A link saved on one table shows on both, after a reload.
