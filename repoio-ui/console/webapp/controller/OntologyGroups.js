@@ -90,6 +90,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "repo
 				this._netDraw();
 				this._crumbs();
 				if (!this._grp.opened[n.id]) { this._grpMore(n.id); }
+				this._netOver();
 				return false;  // the group stays, at the heart of its records
 			}
 			return false;
@@ -120,6 +121,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "repo
 			if (step < 1) { at.dom = ""; }
 			at.groups = step > 2 ? at.groups.slice(0, step - 2) : [];
 			this._walked();
+			this._netOver();
 			var id = at.groups[at.groups.length - 1];
 			if (id) { this.viewModel().setProperty("/onto/home/sel", "n:" + id); this._detailAgain(id); }
 		},
@@ -128,6 +130,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "repo
 		_grpClose: function () {
 			this._grp = null;
 			this._over = {};
+			this._rule = "";
 			this._netSeq = (this._netSeq || 0) + 1;  // a read still on its way is dropped
 			this.viewModel().setProperty("/onto/home/net/open", false);
 			this.viewModel().setProperty("/onto/home/net/busy", false);
@@ -191,6 +194,36 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "repo
 			G.order.forEach(function (id) { G.opened[id].rows.forEach(put); });
 			Object.keys(G.loose).forEach(function (id) { put(G.loose[id]); });
 			G.drawn = Object.keys(put.seen).length;
+			G.hubs = hubs;
+		},
+		/* the held records in the groups drawn: the group's count of them on its circle, and the page read, each beside the
+		   golden records of its group, in the problem's colour and with the problem named (§10) */
+		_heldBuild: function (add, edges, nodes, held) {
+			var that = this, G = this._grp, T = this.text.bind(this), hubs = G.hubs || {}, inside = this._at.groups[this._at.groups.length - 1] || "",
+				hubOf = function (k) { return ["p:" + k.join(SEP), "m:" + k[0], "p:" + k[0], inside ? "" : "m:"].filter(function (h) { return hubs[h]; })[0]; };
+			(held.byGroup || []).forEach(function (g) {
+				var k = g.keys || [], id;
+				if (!k.length) { return; }
+				id = hubOf(k);
+				if (!id && !inside) {
+					// a group that only has held records so far
+					id = "p:" + k[0];
+					hubs[id] = true;
+					add({ id: id, kind: "group", level: 1, label: that._grpName(k[0]), n: 0, short: "0", sub: that._label(G.dom, G.levels[0].field) });
+				}
+				if (!id) { return; }
+				// a second-level group counts for the first-level circle drawn above it as well
+				(id !== "p:" + k[0] && hubs["p:" + k[0]] ? [id, "p:" + k[0]] : [id]).forEach(function (h) { nodes[h].bad = (nodes[h].bad || 0) + g.records; });
+			});
+			Object.keys(nodes).forEach(function (id) { var n = nodes[id]; if (n.bad) { n.badShort = compact.format(n.bad); n.sub += " · " + T("net.badSub", [whole.format(n.bad)]); } });
+			(held.items || []).forEach(function (h) {
+				var hub = (h.group || []).length ? hubOf(h.group) : "", q = h.quality === null || h.quality === undefined ? null : Math.round(h.quality <= 1 ? h.quality * 100 : h.quality),
+					bad = (Array.isArray(h.dqFailures) ? h.dqFailures : []).map(that._ruleText, that), id = "n:" + h.sourceKey;
+				if (inside && !hub) { return; }
+				add({ id: id, kind: "incoming", label: h.name || h.sourceId || h.sourceKey, q: q, sourceKey: h.sourceKey, source: h.sourceSystem, held: true, problems: bad, problem: bad.join(" · "),
+					near: hub, pinned: !hub, sub: T("net.lHeld") + (h.sourceSystem ? " · " + h.sourceSystem.toUpperCase() : "") });
+				if (hub) { edges.push({ a: id, b: hub, kind: "in" }); }
+			});
 		},
 
 		/* ---------- a group's records, a page at a time ---------- */
@@ -231,8 +264,13 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "repo
 			if (n.rest) { items = n.rest.slice(0, 300).map(function (x) { return asItem(x, n.id === "m:" ? 1 : 2); }); } else if (p) {
 				if (p.avgQuality !== null && p.avgQuality !== undefined) { facts.push({ label: T("onto.home.quality"), value: Math.round(p.avgQuality) + "%", state: p.avgQuality < 80 ? "Error" : "None" }); }
 				facts.push({ label: T("heli.low"), value: whole.format(p.low || 0), state: p.low ? "Warning" : "None" });
+				if (n.bad) { facts.push({ label: T("net.fProblems"), value: whole.format(n.bad), state: "Error" }); }
 				if (o) { facts.push({ label: T("grp.read"), value: T("grp.of", [whole.format(o.rows.length), whole.format(o.total)]), state: "None" }); }
 				if (n.level === 1 && G.levels.length > 1) { items = this._grpPlaces(2, p.key).slice(0, 200).map(function (x) { return asItem(x, 2); }); }
+				// the records with a problem first, each with what it is
+				items = items.concat((this._netGraph.nodes || []).filter(function (x) { return x.held && x.near === n.id; }).slice(0, 100).map(function (x) {
+					return { id: "n:" + x.id, title: x.label, info: "", desc: x.problem, icon: "sap-icon://warning2" };
+				}));
 				items = items.concat(((o || {}).rows || []).slice(0, 200).map(function (r) {
 					return { id: "n:g:" + r.id, title: r.name || r.id, info: r.quality === null || r.quality === undefined || r.quality === "" ? "" : Math.round(r.quality) + "%", desc: r.id, icon: "sap-icon://product" };
 				}));

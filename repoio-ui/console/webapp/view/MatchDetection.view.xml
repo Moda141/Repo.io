@@ -225,21 +225,30 @@
 				<f:content>
 					<VBox renderType="Bare" class="repoioMdBody">
 						<!-- the records side by side -->
+						<MessageStrip text="{view>/md/it/partText}" type="Warning" showIcon="true" visible="{= !!${view>/md/it/partText} }" class="sapUiSmallMargin"/>
 						<Table items="{view>/md/it/fields}" fixedLayout="false" popinLayout="GridSmall" class="repoioDenseTable repoioMdCmp">
 							<headerToolbar>
 								<OverflowToolbar style="Clear">
 									<Title text="{i18n>md.s.fields}" level="H3"/>
 									<ToolbarSpacer/>
-									<Label text="{i18n>md.onlyDiff}" labelFor="mdOnlyDiff"/>
-									<Switch id="mdOnlyDiff" state="{view>/md/onlyDiff}" change=".onOnlyDiff" customTextOn=" " customTextOff=" "/>
+									<BusyIndicator size="1rem" visible="{view>/md/it/reading}"/>
+									<SegmentedButton id="mdShow" selectedKey="{view>/md/show}" selectionChange=".onShow" visible="{view>/md/it/live}">
+										<items>
+											<SegmentedButtonItem key="all" text="{view>/md/it/tAll}"/>
+											<SegmentedButtonItem key="match" text="{view>/md/it/tMatch}"/>
+											<SegmentedButtonItem key="diff" text="{view>/md/it/tDiff}"/>
+										</items>
+									</SegmentedButton>
+									<Label text="{i18n>md.onlyDiff}" labelFor="mdOnlyDiff" visible="{= !${view>/md/it/live} }"/>
+									<Switch id="mdOnlyDiff" state="{view>/md/onlyDiff}" change=".onOnlyDiff" customTextOn=" " customTextOff=" " visible="{= !${view>/md/it/live} }"/>
 								</OverflowToolbar>
 							</headerToolbar>
 							<columns>
 								<Column width="11rem"><Text text="{i18n>mr.cmp.field}"/></Column>
 								<Column><Text text="{view>/md/it/colA}"/></Column>
 								<Column><Text text="{view>/md/it/colB}"/></Column>
-								<Column width="10rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>md.c.compare}"/></Column>
-								<Column hAlign="End" width="5.5rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>mr.cmp.weight}"/></Column>
+								<Column width="10rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{= ${view>/md/it/live} ? ${i18n>md.c.eq} : ${i18n>md.c.compare} }"/></Column>
+								<Column width="8rem" minScreenWidth="Tablet" demandPopin="true"><Text text="{= ${view>/md/it/live} ? ${i18n>md.c.role} : ${i18n>mr.cmp.weight} }"/></Column>
 							</columns>
 							<items>
 								<ColumnListItem highlight="{view>highlight}">
@@ -247,7 +256,7 @@
 									<Text text="{view>a}" textDirection="{view>dir}" class="{view>aCls}"/>
 									<Text text="{view>b}" textDirection="{view>dir}" class="{view>bCls}"/>
 									<ObjectStatus text="{view>levelText}" state="{view>levelState}" icon="{view>levelIcon}"/>
-									<Text text="{view>wText}" class="repoioMono" textDirection="LTR"/>
+									<Text text="{view>wText}" class="{= ${view>/md/it/live} ? '' : 'repoioMono' }"/>
 								</ColumnListItem>
 							</items>
 						</Table>
@@ -282,7 +291,7 @@
 						<VBox renderType="Bare" class="repoioMdSec">
 							<Title text="{i18n>md.s.why}" level="H3"/>
 							<Text text="{view>/md/it/whyText}" class="repoioUmMuted"/>
-							<rc:EChart id="mdWhy" height="{view>/md/it/whyHeight}"/>
+							<rc:EChart id="mdWhy" height="{view>/md/it/whyHeight}" visible="{view>/md/it/hasWhy}"/>
 						</VBox>
 
 						<!-- the golden record after the merge, by the survivorship rules -->

@@ -98,7 +98,7 @@
 								<MessageStrip text="{view>/onto/home/net/kpi/missing}" type="Warning" showIcon="true" visible="{= !!${view>/onto/home/net/kpi/missing} }" class="sapUiSmallMarginTop"/>
 								<Title text="{i18n>net.topRules}" level="H3" titleStyle="H6" class="repoioOntoHomeSub" visible="{= (${view>/onto/home/net/kpi/rules} || []).length > 0 }"/>
 								<List items="{view>/onto/home/net/kpi/rules}" showSeparators="Inner" class="repoioOntoHomeList" visible="{= (${view>/onto/home/net/kpi/rules} || []).length > 0 }">
-									<StandardListItem title="{view>title}" icon="{view>icon}" info="{view>info}" infoState="Error" type="Navigation" press=".onNetItem"/>
+									<StandardListItem title="{view>title}" description="{view>desc}" icon="{view>icon}" info="{view>info}" infoState="Error" type="Navigation" press=".onNetItem"/>
 								</List>
 								<Title text="{view>/onto/home/net/kpi/groupsTitle}" level="H3" titleStyle="H6" class="repoioOntoHomeSub" visible="{= !!${view>/onto/home/net/kpi/groupsTitle} }"/>
 								<List items="{path: 'view>/onto/home/net/kpi/list', length: 200}" showSeparators="Inner" class="repoioOntoHomeList" visible="{= (${view>/onto/home/net/kpi/list} || []).length > 0 }">

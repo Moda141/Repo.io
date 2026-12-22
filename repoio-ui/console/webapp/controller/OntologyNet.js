@@ -1,12 +1,13 @@
 /* Ontology: the network view (openspec/changes/ontology-helicopter-view §8, §9) — one domain's golden records in their
-   groups (controller/OntologyGroups.js) and, when the user turns them on, what needs a steward: possible duplicates (the first page of Match review's open pairs), records failing a data
-   quality rule (the first page of the quarantine, with every rule's count), golden records sharing a value (the
+   groups (controller/OntologyGroups.js); the records a data-quality rule holds, inside the group each belongs to, in their own
+   colour and with the problem named (§10); and, when the user turns them on, possible duplicates (the first page of
+   Match review's open pairs) and golden records sharing a value (the
    domain's map, never the value itself), all meeting on the same record nodes. One page read each, only when turned on
    (rule 17). Mixed into Ontology.controller.js (CLAUDE.md rule 18). */
 sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/m/MessageToast"], function (api, GM, MessageToast) {
 	"use strict";
 
-	var PAIRS = 150, HELD = 80, GROUPS = 40, PER_GROUP = 12,
+	var PAIRS = 150, HELD = 150, GROUPS = 40, PER_GROUP = 12,
 		whole = new Intl.NumberFormat("en-US"),
 		compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 
@@ -18,7 +19,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 			this._at = { dom: "", groups: [] };
 			this._grp = null;
 			this._over = {};
-			m.setProperty("/onto/home/net", { domain: "", open: false, set: Object.assign({ dup: false, shared: false, problem: false, labels: true }, saved.set || {}), kpi: null, fields: [], by1: "", by2: "", legend: this._netLegend(), busy: false, path: [], here: "" });
+			m.setProperty("/onto/home/net", { domain: "", open: false, set: Object.assign({ dup: false, shared: false, problem: true, labels: true }, saved.held ? saved.set || {} : Object.assign({}, saved.set, { problem: true })), kpi: null, fields: [], by1: "", by2: "", legend: this._netLegend(), busy: false, path: [], here: "" });
 			this._crumbs();
 			this.byId("net").setTexts({ links: this.text("net.links") });
 			this._netSet();
@@ -28,14 +29,13 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 			var T = this.text.bind(this);
 			var set = this.viewModel().getProperty("/onto/home/net/set") || {}, dot = "sap-icon://circle-task-2";
 			return [{ color: "#0070f2", text: T("net.lDomain"), icon: dot }, { color: "#23808f", text: T("grp.repo"), icon: dot }, { color: "#3fa38c", text: T("heli.group"), icon: dot },
-				{ color: "#5fa3d9", text: T("net.lGolden"), icon: dot }, { color: "#d9485f", text: T("net.lLow"), icon: "sap-icon://circle-task" }]
-				.concat(set.dup || set.problem ? [{ color: "#8c7ae6", text: T("net.lIncoming"), icon: dot }] : [], set.shared ? [{ color: "#e39a5c", text: T("net.lValue"), icon: dot }] : [],
-					set.problem ? [{ color: "#d9707a", text: T("net.lRule"), icon: "sap-icon://warning2" }] : [], set.dup ? [{ color: "#d47fae", text: T("net.lDup"), icon: "sap-icon://chain-link" }] : []);
+				{ color: "#5fa3d9", text: T("net.lGolden"), icon: dot }, { color: "#e9730c", text: T("net.lLow"), icon: "sap-icon://circle-task" }]
+				.concat(set.problem ? [{ color: "#d9314a", text: T("net.lRule"), icon: dot }] : [], set.dup ? [{ color: "#8c7ae6", text: T("net.lIncoming"), icon: dot }] : [], set.shared ? [{ color: "#e39a5c", text: T("net.lValue"), icon: dot }] : [], set.dup ? [{ color: "#d47fae", text: T("net.lDup"), icon: "sap-icon://chain-link" }] : []);
 		},
 		_netSave: function () {
 			var m = this.viewModel();
 			this._saved = this._saved || {};
-			this._saved.net = { set: m.getProperty("/onto/home/net/set"), by: (this._saved.net || {}).by || {} };
+			this._saved.net = { held: true, set: m.getProperty("/onto/home/net/set"), by: (this._saved.net || {}).by || {} };
 			this._viewSave();
 		},
 		_netSet: function () { this.byId("net").setSettings(Object.assign({}, this.viewModel().getProperty("/onto/home/net/set"))); },
@@ -70,13 +70,20 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 			if (!G) { return Promise.resolve(); }
 			var read = function (k, p) { reads.push(p.then(function (r) { O[k] = r; }, function () { O[k] = false; })); };
 			if (set.dup && !O.pairs) { read("pairs", api.get("api/v1/stewardship/" + G.dom + "/pairs", { limit: PAIRS })); }
-			if (set.problem && !O.held) { read("held", api.get("api/v1/stewardship/" + G.dom + "/quarantine", { limit: HELD })); }
+			// the held records of where the user is: the repository's, or the group's he is in; of one rule when he picked it
+			var here = this._at.groups[this._at.groups.length - 1] || "", want = here + "\u001e" + (this._rule || "");
+			if (set.problem && O.heldFor !== want) {
+				O.heldFor = want;
+				read("held", api.get("api/v1/stewardship/" + G.dom + "/quarantine", { limit: HELD, by: G.levels.map(function (l) { return l.column; }), rule: this._rule || "",
+					eq: here ? here.slice(2).split("\u001f").map(function (v, i) { return G.levels[i].column + "=" + v; }) : [] }));
+			}
 			if (set.shared && !O.shared) { read("shared", this._grpLoad(G.dom, true)); }
 			m.setProperty("/onto/home/net/busy", reads.length > 0);
 			return Promise.all(reads).then(function () {
-				if (G !== that._grp) { return; }
+				if (G !== that._grp || (that._at.groups[that._at.groups.length - 1] || "") !== here) { return; }  // he went elsewhere meanwhile
 				m.setProperty("/onto/home/net/busy", false);
 				that._netDraw();
+				if (here) { that._detailAgain(here); }
 			});
 		},
 		_netDraw: function () {
@@ -101,7 +108,10 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 				setTimeout(function () { that.onNetSelect("g:" + r.id); }, 400);
 			});
 		},
-		_ruleText: function (k) { var B = this.getOwnerComponent().bundle; return B && B.hasText("go.dq." + k) ? this.text("go.dq." + k) : String(k || "").replace(/_/g, " "); },
+		_ruleText: function (k) {
+			var B = this.getOwnerComponent().bundle, id = ["net.bad.", "go.dq."].map(function (p) { return p + k; }).filter(function (i) { return B && B.hasText(i); })[0];
+			return id ? this.text(id) : String(k || "").replace(/_/g, " ");
+		},
 		_netBuild: function (D, pairs, held, map) {
 			var that = this, T = this.text.bind(this), nodes = {}, edges = [], names = this._netNames = this._netNames || {}, dom = D ? D.key : "",
 				add = function (n) { var o = nodes[n.id]; if (o) { Object.keys(n).forEach(function (k) { if (n[k] !== undefined && n[k] !== null && n[k] !== "") { o[k] = n[k]; } }); return o; } nodes[n.id] = n; return n; },
@@ -122,25 +132,9 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 				var a = rec(p.left), b = rec(p.right), pr = p.probability === null || p.probability === undefined ? null : Math.round(p.probability * 100);
 				edges.push({ a: a.id, b: b.id, kind: "dup", label: pr === null ? T("net.eDup") : T("net.eDupP", [pr]), pairId: p.pairId });
 			});
-			// data quality problems: a hub per rule with its full count, the page's held records around it
-			var byRule = inside ? {} : (held || {}).byRule || {};
-			Object.keys(byRule).forEach(function (k) {
-				if (!k || !byRule[k]) { return; }
-				add({ id: "q:" + k, kind: "rule", label: that._ruleText(k), n: byRule[k], short: compact.format(byRule[k]), rule: k, sub: T("net.qSub", [whole.format(byRule[k])]) });
-				edges.push({ a: "q:" + k, b: hubTo, kind: "member" });
-			});
-			(inside ? [] : (held || {}).items || []).forEach(function (h) {
-				var fails = Array.isArray(h.dqFailures) ? h.dqFailures : [];
-				var n = rec({ kind: "source", sourceKey: h.sourceKey, sourceSystem: h.sourceSystem, name: h.name || h.sourceId, quality: h.quality });
-				n.held = true;
-				fails.forEach(function (k) {
-					if (!nodes["q:" + k]) {
-						add({ id: "q:" + k, kind: "rule", label: that._ruleText(k), n: 1, short: "1", rule: k, sub: "" });
-						edges.push({ a: "q:" + k, b: hubTo, kind: "member" });
-					}
-					edges.push({ a: n.id, b: "q:" + k, kind: "problem", label: that._ruleText(k) });
-				});
-			});
+			// records a data-quality rule holds: each in its own group, with what is wrong with it (§10)
+			var byRule = (held || {}).byRule || {};
+			if (held && this._grp) { this._heldBuild(add, edges, nodes, held); }
 			// shared values: the largest groups, a hub each (the attribute, never the value)
 			var shared = map.shared || {}, field = map.sharedField ? this._label(dom, map.sharedField) : T("heli.value"), groups = {};
 			Object.keys(shared).forEach(function (id) { var g = shared[id][0]; (groups[g] = groups[g] || { size: shared[id][1], ids: [] }).ids.push(id); });
@@ -166,7 +160,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 					set.shared ? T("grp.oShared", [whole.format(Math.min(GROUPS, Object.keys(groups).length)), whole.format(Object.keys(groups).length)]) : ""].filter(Boolean).join("\n"),
 				missing: [set.dup && over.pairs === false ? T("net.noPairs") : "", set.problem && over.held === false ? T("net.noHeld") : ""].filter(Boolean).join(" "),
 				rules: Object.keys(byRule).sort(function (a, b) { return byRule[b] - byRule[a]; }).slice(0, 8).map(function (k) {
-					return { id: "q:" + k, title: that._ruleText(k), info: whole.format(byRule[k]), icon: "sap-icon://warning2" };
+					return { id: "q:" + k, title: that._ruleText(k), info: whole.format(byRule[k]), desc: that._rule === k ? T("net.ruleOn") : "", icon: "sap-icon://warning2" };
 				})
 			}));
 		},
@@ -175,6 +169,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 		/* a node picked on the network or in a list */
 		onNetSelect: function (e) {
 			var id = typeof e === "string" ? e : e.getParameter("key"), m = this.viewModel(), net = this.byId("net");
+			if (id && id.indexOf("q:") === 0) { this._rule = this._rule === id.slice(2) ? "" : id.slice(2); this._netOver(); return; }  // one problem's records, or all again
 			m.setProperty("/onto/home/sel", id ? "n:" + id : "");
 			if (id && this._grpReveal) { this._grpReveal(id); }
 			net.setSelected(id || "");
@@ -213,31 +208,30 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/goldenMap", "sap/
 		},
 		_netDetail: function (n) {
 			if (n.kind === "group") { return this._grpDetail(n); }
-			var T = this.text.bind(this), links = this.byId("net").linksOf(n.id), kinds = { dup: 0, shared: 0, problem: 0 },
-				icon = { root: "sap-icon://overview-chart", domain: "sap-icon://database", repo: "sap-icon://folder-full", golden: "sap-icon://product", incoming: "sap-icon://inbox", value: "sap-icon://map", rule: "sap-icon://warning2" }[n.kind];
+			var T = this.text.bind(this), links = this.byId("net").linksOf(n.id), kinds = { dup: 0, shared: 0 },
+				icon = { root: "sap-icon://overview-chart", domain: "sap-icon://database", repo: "sap-icon://folder-full", golden: "sap-icon://product", incoming: "sap-icon://inbox", value: "sap-icon://map" }[n.kind];
 			links.forEach(function (l) { if (kinds[l.kind] !== undefined) { kinds[l.kind]++; } });
 			var facts = [];
 			if (n.kind === "golden" || n.kind === "incoming") {
 				facts.push({ label: T("onto.home.quality"), value: n.q === null || n.q === undefined ? "—" : n.q + "%", state: n.q !== null && n.q !== undefined && n.q < 80 ? "Error" : "None" });
 				facts.push({ label: T("net.fDup"), value: String(kinds.dup), state: kinds.dup ? "Warning" : "None" });
 				facts.push({ label: T("net.fShared"), value: String(kinds.shared), state: kinds.shared ? "Warning" : "None" });
-				facts.push({ label: T("net.fProblems"), value: String(kinds.problem), state: kinds.problem ? "Error" : "None" });
+				facts.push({ label: T("net.fProblems"), value: n.problems ? n.problems.join(" · ") : "—", state: n.problems ? "Error" : "None" });
 			} else if (n.n) {
-				facts.push({ label: n.kind === "rule" ? T("net.fHeld") : n.kind === "value" ? T("net.fSharing") : T("onto.home.fGolden"), value: whole.format(n.n), state: "None" });
+				facts.push({ label: n.kind === "value" ? T("net.fSharing") : T("onto.home.fGolden"), value: whole.format(n.n), state: "None" });
 			}
 			var action = "", act = null;
 			if (n.kind === "golden" && n.masterId) { action = T("onto.home.toRecord"); act = { route: "golden", id: n.masterId }; }
 			else if (n.kind === "incoming" && n.held) { action = T("net.toHeld"); act = { route: "quarantine", id: n.sourceKey }; }
-			else if (n.kind === "rule") { action = T("net.toQuarantine"); act = { route: "quarantine" }; }
 			var pair = links.filter(function (l) { return l.kind === "dup"; })[0], pairEdge = pair && (this._netGraph.edges || []).filter(function (e) { return e.kind === "dup" && (e.a === n.id || e.b === n.id); })[0];
 			if (!act && pairEdge) { action = T("net.toPair"); act = { route: "matches", id: pairEdge.pairId }; }
 			this._netAct = act;
-			var order = { dup: 0, problem: 1, shared: 2, member: 3, "in": 4 };
+			var order = { dup: 0, shared: 1, member: 2, "in": 3 };
 			return { kind: n.sub || "", title: n.label || n.id, icon: icon, facts: facts, action: action, net: true,
 				listTitle: links.length ? T("net.linksTitle", [whole.format(links.length)]) : "",
 				items: links.sort(function (a, b) { return order[a.kind] - order[b.kind]; }).slice(0, 120).map(function (l) {
 					return { id: "n:" + l.id, title: l.node.label || l.id, info: l.label || "", desc: l.node.sub || "",
-						icon: { dup: "sap-icon://chain-link", shared: "sap-icon://map", problem: "sap-icon://warning2", member: "sap-icon://group-2", "in": l.node.kind === "golden" ? "sap-icon://product" : "sap-icon://group-2" }[l.kind] };
+						icon: { dup: "sap-icon://chain-link", shared: "sap-icon://map", member: "sap-icon://group-2", "in": l.node.kind === "golden" ? "sap-icon://product" : "sap-icon://group-2" }[l.kind] };
 				}) };
 		},
 		_netAction: function () {

@@ -2,8 +2,9 @@
  * RecordNetwork — the ontology page's network view (openspec/changes/ontology-helicopter-view §8): a domain's records
  * that matter to a steward, as a network of coloured nodes and labelled links on white. A record node (golden, or an
  * incoming source record not yet mastered), a hub for each value several golden records share (never the value, only
- * its attribute), a hub for each data-quality rule records fail, and the domain at the centre. Links say why two nodes
- * meet: "possible duplicate 97%", "same phone", the rule's name. A force layout settles over a few frames; nodes can be
+ * its attribute), and the domain at the centre. A record with a data problem has its own colour and names the problem;
+ * a group carries a badge with how many of its records have one. Links say why two nodes meet: "possible duplicate
+ * 97%", "same phone". A force layout settles over a few frames; nodes can be
  * dragged; hovering a node lights its neighbours and shows its card; zoom, pan, fit. Canvas, on the UI5 lifecycle.
  *
  * The control draws what it is given ({ nodes, edges } built by the controller from the pages it read, rule 17).
@@ -21,17 +22,16 @@ sap.ui.define([
 			group: { c: "#3fa38c", r: 12 },
 			golden: { c: "#5fa3d9", r: 6 },
 			incoming: { c: "#8c7ae6", r: 7 },
-			value: { c: "#e39a5c", r: 12 },
-			rule: { c: "#d9707a", r: 13 }
+			value: { c: "#e39a5c", r: 12 }
 		},
-		EDGE = { "in": "#c3ccd6", dup: "#d47fae", shared: "#e39a5c", problem: "#d9707a", member: "#b9c3cf" },
-		LOW = "#d9485f", MIN = 0.15, MAX = 6,
+		EDGE = { "in": "#c3ccd6", dup: "#d47fae", shared: "#e39a5c", member: "#b9c3cf" },
+		LOW = "#e9730c", BAD = "#d9314a", MIN = 0.15, MAX = 6,
 		FOOT = 96;  // the legend's line under the network: a fitted view keeps clear of it
 
 	function radius(n) {
 		var k = KIND[n.kind] || KIND.golden;
 		if (n.kind === "group") { return k.r + Math.min(20, Math.log10((n.n || 0) + 1) * 4); }
-		return n.kind === "value" || n.kind === "rule" ? k.r + Math.min(18, Math.sqrt(n.n || 1) * 2.2) : k.r;
+		return n.kind === "value" ? k.r + Math.min(18, Math.sqrt(n.n || 1) * 2.2) : k.r;
 	}
 	function hex(c, a) {
 		var v = parseInt(c.slice(1), 16);
@@ -41,11 +41,12 @@ sap.ui.define([
 	return Control.extend("repoio.console.control.RecordNetwork", {
 		metadata: {
 			properties: {
-				/* { nodes: [{ id, kind: root|domain|repo|group|golden|incoming|value|rule, near (the node a new one starts beside), label, sub, q (quality 0-100), n (count) }],
-				     edges: [{ a, b, kind: in|dup|shared|problem|member, label }] } */
+				/* { nodes: [{ id, kind: root|domain|repo|group|golden|incoming|value, near (the node a new one starts beside), label, sub, q (quality 0-100), n (count),
+				              problem (what is wrong with a record), bad and badShort (a group: how many of its records have a problem) }],
+				     edges: [{ a, b, kind: in|dup|shared|member, label }] } */
 				graph: { type: "object", defaultValue: {} },
 				selected: { type: "string", defaultValue: "" },
-				/* { labels: show edge labels (default true), dup, shared, problem: false to hide that kind of link and its nodes } */
+				/* { labels: show edge labels (default true), dup, shared: false to hide that kind of link and its nodes } */
 				settings: { type: "object", defaultValue: {} },
 				ariaLabel: { type: "string", defaultValue: "" }
 			},
@@ -119,7 +120,7 @@ sap.ui.define([
 				var m = Object.assign({}, n, { x: o ? o.x : Math.cos(a) * d, y: o ? o.y : Math.sin(a) * d, vx: 0, vy: 0, fixed: n.kind === "root" && !o });
 				if (m.kind === "root" && !o) { m.x = 0; m.y = 0; }
 				var by = !o && n.near && idx[n.near];
-				if (by) { var w = by.r + (KIND[n.kind] === KIND.golden ? 24 + 3 * Math.sqrt(i) : 150); m.x = by.x + Math.cos(a) * w; m.y = by.y + Math.sin(a) * w; }
+				if (by) { var w = by.r + (n.kind === "golden" || n.kind === "incoming" ? 24 + 3 * Math.sqrt(i) : 150); m.x = by.x + Math.cos(a) * w; m.y = by.y + Math.sin(a) * w; }
 				m.r = radius(m); m.deg = 0;
 				idx[n.id] = m; nodes.push(m);
 			});
@@ -134,13 +135,13 @@ sap.ui.define([
 		},
 		/* which nodes and links show: a hidden kind of link hides it, and nodes left with no shown link */
 		_visible: function () {
-			var that = this, on = { dup: this._on("dup"), shared: this._on("shared"), problem: this._on("problem"), member: true, "in": true }, keep = {};
+			var that = this, on = { dup: this._on("dup"), shared: this._on("shared"), member: true, "in": true }, keep = {};
 			(this._edges || []).forEach(function (e) {
 				e.on = on[e.kind] !== false;
 			});
 			(this._edges || []).forEach(function (e) { if (e.on && e.kind !== "member") { keep[e.a] = keep[e.b] = true; } });
 			(this._nodes || []).forEach(function (n) {
-				n.on = n.kind === "root" || n.kind === "domain" || (n.kind === "value" ? on.shared : n.kind === "rule" ? on.problem : !!keep[n.id] || !!n.pinned || (n.kind !== "golden" && n.kind !== "incoming"));
+				n.on = n.kind === "root" || n.kind === "domain" || (n.kind === "value" ? on.shared : !!keep[n.id] || !!n.pinned || (n.kind !== "golden" && n.kind !== "incoming"));
 			});
 			(this._edges || []).forEach(function (e) { e.on = e.on && e.s.on && e.t.on; });
 			that._nbr = {};
@@ -173,6 +174,11 @@ sap.ui.define([
 					var q = N[j], dx = q.x - p.x, dy = q.y - p.y, d2 = dx * dx + dy * dy || 0.01;
 					if (d2 > 250000) { continue; }
 					var d = Math.sqrt(d2), min = p.r + q.r + 14, f = (900 * (1 + (p.r + q.r) / 16) + (d < min ? (min - d) * 80 : 0)) / d2 * a;
+					// two circles keep room for the records around each, so one group never sits on another
+					if (p.kind !== "golden" && p.kind !== "incoming" && q.kind !== "golden" && q.kind !== "incoming") {
+						var room = p.r + q.r + 40 + 11 * (Math.sqrt(p.deg) + Math.sqrt(q.deg));
+						if (d < room) { f += (room - d) * 0.25 * a; }
+					}
 					var fx = dx / d * f, fy = dy / d * f;
 					p.vx -= fx; p.vy -= fy; q.vx += fx; q.vy += fy;
 				}
@@ -259,6 +265,7 @@ sap.ui.define([
 			el.textContent = "";
 			var t = document.createElement("div"); t.className = "repoioNetCardTitle"; t.textContent = n.label || n.id; el.appendChild(t);
 			if (n.sub) { var s = document.createElement("div"); s.className = "repoioNetCardRow"; s.textContent = n.sub; el.appendChild(s); }
+			if (n.problem) { var p = document.createElement("div"); p.className = "repoioNetCardRow repoioNetCardBad"; p.textContent = n.problem; el.appendChild(p); }
 			var c = this.linksOf(n.id).length, l = document.createElement("div"); l.className = "repoioNetCardRow";
 			l.textContent = (this._texts && this._texts.links ? this._texts.links : "Links") + ": " + c; el.appendChild(l);
 			el.style.display = "block";
@@ -308,26 +315,21 @@ sap.ui.define([
 				boxes.push(b); return true;
 			};
 			this._free = free;
-			// nodes
-			(this._nodes || []).forEach(function (n) {
+			// nodes: the records first, so a group's circle, its count and its badge stay on top of them
+			var rank = function (n) { return n.id === focus ? 2 : n.kind === "golden" || n.kind === "incoming" ? 0 : 1; };
+			(this._nodes || []).slice().sort(function (a, b) { return rank(a) - rank(b); }).forEach(function (n) {
 				if (!n.on) { return; }
-				var k = KIND[n.kind] || KIND.golden, on = lit(n), col = n.color || k.c;
+				var k = KIND[n.kind] || KIND.golden, on = lit(n), col = n.problem ? BAD : n.color || k.c;
 				ctx.globalAlpha = on ? 1 : 0.18;
 				if (n.kind !== "golden" && n.kind !== "incoming") {
 					ctx.fillStyle = hex(col, 0.16);
 					ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 6, 0, 6.2832); ctx.fill();
 				}
 				ctx.fillStyle = col;
-				ctx.beginPath();
-				if (n.kind === "rule") {
-					// a problem is a rounded diamond
-					var r = n.r * 1.08;
-					ctx.moveTo(n.x, n.y - r); ctx.lineTo(n.x + r, n.y); ctx.lineTo(n.x, n.y + r); ctx.lineTo(n.x - r, n.y); ctx.closePath();
-				} else { ctx.arc(n.x, n.y, n.r, 0, 6.2832); }
-				ctx.fill();
+				ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 6.2832); ctx.fill();
 				ctx.lineWidth = 2 / Math.max(0.7, z.k); ctx.strokeStyle = "#ffffff"; ctx.stroke();
 				// low quality: a red ring
-				if ((n.kind === "golden" || n.kind === "incoming") && n.q !== null && n.q !== undefined && n.q < 80) {
+				if ((n.kind === "golden" || n.kind === "incoming") && !n.problem && n.q !== null && n.q !== undefined && n.q < 80) {
 					ctx.lineWidth = 1.6 / Math.max(0.7, z.k); ctx.strokeStyle = hex(LOW, 0.75);
 					ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 3 / Math.max(0.7, z.k), 0, 6.2832); ctx.stroke();
 				}
@@ -339,6 +341,16 @@ sap.ui.define([
 					ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
 					ctx.font = "600 " + Math.max(8, Math.min(13, n.r * 0.6)) + "px '72', Arial, sans-serif";
 					ctx.fillText(n.short || String(n.n), n.x, n.y + 0.5);
+				}
+				// how many of a group's records have a data problem, on the edge of its circle
+				if (n.badShort) {
+					var bs = Math.max(8, Math.min(12, n.r * 0.5)), bx = n.x + (rtl ? -1 : 1) * n.r * 0.85, by = n.y - n.r * 0.85;
+					ctx.font = "600 " + bs + "px '72', Arial, sans-serif";
+					var bw = ctx.measureText(n.badShort).width + bs, bh = bs * 1.6;
+					ctx.fillStyle = BAD; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
+					ctx.beginPath(); if (ctx.roundRect) { ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, bh / 2); } else { ctx.rect(bx - bw / 2, by - bh / 2, bw, bh); }
+					ctx.fill(); ctx.stroke();
+					ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(n.badShort, bx, by + 0.5);
 				}
 				ctx.globalAlpha = 1;
 			});
@@ -354,12 +366,17 @@ sap.ui.define([
 				ctx.textAlign = "center"; ctx.textBaseline = "top";
 				ctx.lineWidth = 3 / z.k; ctx.strokeStyle = "rgba(255,255,255,0.92)"; ctx.strokeText(t, n.x, ty);
 				ctx.fillStyle = "#32363a"; ctx.fillText(t, n.x, ty);
+				if (n.problem && (n.id === focus || z.k >= 1.3)) {
+					// what is wrong with the record, under its name
+					var pt = n.problem.length > 34 ? n.problem.slice(0, 33) + "…" : n.problem, py = ty + fs * 1.2;
+					if (n.id === focus || free(n.x, py, ctx.measureText(pt).width, fs * 1.2)) { ctx.strokeText(pt, n.x, py); ctx.fillStyle = BAD; ctx.fillText(pt, n.x, py); }
+				}
 			});
 			// link labels at the middle: around the focus, or when close in; never over another label
 			if (this._on("labels")) {
 				(this._edges || []).forEach(function (e) {
 					if (!e.on || !e.label || e.kind === "member") { return; }
-					var near = focus && (e.a === focus || e.b === focus), hubFocus = near && /^(value|rule|root|domain|repo|group)$/.test(((that._idx || {})[focus] || {}).kind || "");
+					var near = focus && (e.a === focus || e.b === focus), hubFocus = near && /^(value|root|domain|repo|group)$/.test(((that._idx || {})[focus] || {}).kind || "");
 					// a hub's links all say the hub's own name: shown on its records' side only
 					if (focus ? !near || (hubFocus && e.kind !== "dup") : z.k < 1.4) { return; }
 					that._pill(ctx, e.label, (e.s.x + e.t.x) / 2, (e.s.y + e.t.y) / 2, EDGE[e.kind], z.k, true);
