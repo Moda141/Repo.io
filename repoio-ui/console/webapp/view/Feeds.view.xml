@@ -134,7 +134,7 @@
 					<VBox renderType="Bare" class="repoioFdList" items="{path: 'view>/fd/pinned', templateShareable: false}">
 						<VBox renderType="Bare" class="repoioFdCard repoioFdAnn repoioFdPinned">
 							<HBox alignItems="Center" renderType="Bare" class="repoioFdHead">
-								<Avatar src="{view>icon}" displaySize="XS" backgroundColor="Accent6" class="repoioFdSysAv" decorative="true"/>
+								<Avatar src="img/favicon.svg" displaySize="XS" backgroundColor="Transparent" class="repoioFdSysAv" decorative="true"/>
 								<VBox renderType="Bare" class="repoioFdWho">
 									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
 										<Text text="{view>title}" class="repoioFdName"/>
@@ -160,7 +160,7 @@
 							</customData>
 							<HBox alignItems="Center" renderType="Bare" class="repoioFdHead">
 								<Avatar initials="{view>initials}" displaySize="XS" backgroundColor="Accent6" decorative="true" visible="{= !${view>sys} }"/>
-								<Avatar src="sap-icon://synchronize" displaySize="XS" backgroundColor="Accent10" visible="{= !!${view>sys} }" class="repoioFdSysAv" tooltip="{view>actorText}"/>
+								<Avatar src="img/favicon.svg" displaySize="XS" backgroundColor="Transparent" visible="{= !!${view>sys} }" class="repoioFdSysAv" tooltip="{view>actorText}"/>
 								<VBox renderType="Bare" class="repoioFdWho">
 									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
 										<Text text="{view>actorText}" class="repoioFdName"/>
@@ -250,7 +250,7 @@
 						<VBox renderType="Bare" class="repoioFdCard repoioFdAnn">
 							<customData><core:CustomData key="active" value="{= ${view>active} ? 'yes' : 'no' }" writeToDom="true"/></customData>
 							<HBox alignItems="Center" renderType="Bare" class="repoioFdHead">
-								<Avatar initials="{view>initials}" displaySize="XS" backgroundColor="Accent6" decorative="true"/>
+								<Avatar src="img/favicon.svg" displaySize="XS" backgroundColor="Transparent" class="repoioFdSysAv" decorative="true"/>
 								<VBox renderType="Bare" class="repoioFdWho">
 									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
 										<Text text="{view>authorText}" class="repoioFdName"/>

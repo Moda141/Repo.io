@@ -7,6 +7,9 @@ sap.ui.define(["repoio/console/util/feedApi", "repoio/console/util/liveFormat"],
 		STATE = { submitted: "Warning", approved: "Success", deployed: "Success", rejected: "Error", withdrawn: "None", confirm: "Success", reject: "Information", release: "Success", discard: "Error" },
 		TYPE = { Create: "create", Change: "change", Deactivate: "status" };
 
+	/* The name the platform itself acts under (applying a request, for one): shown with its mark */
+	var SYSTEM = "repoio-system";
+
 	function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
 	return {
@@ -33,10 +36,10 @@ sap.ui.define(["repoio/console/util/feedApi", "repoio/console/util/liveFormat"],
 		},
 		card: function (c, x) {
 			var that = this, T = c.T, d = c.domain(x.domain), post = x.type === "post", live = x.comments.filter(function (m) { return !m.deleted; }).length,
-				by = x.actor ? x.actor.displayName || x.actor.username : "", kind = x.type === "setup" ? x.status : x.type === "match" && x.title !== "pair" ? "quarantine" : x.type,
+				by = x.actor ? x.actor.displayName || x.actor.username : "", sys = !x.actor || x.actor.username === SYSTEM, kind = x.type === "setup" ? x.status : x.type === "match" && x.title !== "pair" ? "quarantine" : x.type,
 				names = function (l) { return l.map(function (u) { return c.names[u] || u; }); };
 			return {
-				id: x.key, type: x.type, actor: by, initials: F.initials(by), sys: !x.actor, actorText: by || T("feed.system"), ago: this.ago(T, x.at), isNew: !!c.pref.lastVisit && new Date(x.at) > new Date(c.pref.lastVisit) && !(x.actor && x.actor.username === c.me),
+				id: x.key, type: x.type, actor: by, initials: F.initials(by), sys: sys, actorText: by || T("feed.system"), ago: this.ago(T, x.at), isNew: !!c.pref.lastVisit && new Date(x.at) > new Date(c.pref.lastVisit) && !(x.actor && x.actor.username === c.me),
 				where: d ? T("feed.in", [d.text]) : "", domain: x.domain, isPost: post, deleted: x.deleted, mine: post && !!x.actor && x.actor.username === c.me,
 				html: x.deleted ? "<em>" + esc(T("feed.deletedPost")) + "</em>" : post ? this.rich(c, x.body) : esc(T("feed.x." + (x.type === "setup" ? "publish" : x.type) + "." + x.status)),
 				hasObj: !post, objIcon: ICON[kind] || "", objTitle: post ? "" : x.type === "match" ? T("feed.obj." + kind) : x.type === "setup" ? x.title : x.object,

@@ -42,7 +42,7 @@ sap.ui.define([
 			var that = this, a = x.actor, who = a ? PersonLink.label(a.displayName || a.username) : this._t("feed.system");
 			return new NotificationListItem({
 				title: this._t("tray.n." + x.kind, [who, "\u2066" + x.subject + "\u2069"]), description: x.about || "", datetime: this._noteAgo(x.at), unread: x.unread,
-				showCloseButton: false, truncate: false, hideShowMoreButton: true, authorAvatarColor: "Accent6", authorPicture: ICON[x.kind] || (x.group === "needs" ? "sap-icon://task" : "sap-icon://comment"),
+				showCloseButton: false, truncate: false, hideShowMoreButton: true, authorAvatarColor: "Accent6", authorPicture: a && a.username === "repoio-system" ? "img/favicon.svg" : ICON[x.kind] || (x.group === "needs" ? "sap-icon://task" : "sap-icon://comment"),
 				priority: x.group === "needs" ? "Medium" : "None", press: function () { that._openNote(x); }
 			}).addStyleClass("repoioTrayItem");
 		},
