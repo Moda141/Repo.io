@@ -33,19 +33,25 @@ public class ChangeRequestStore {
   }
 
   public record Insert(String type, String domain, UUID repositoryId, String masterId, JsonNode payload,
-      String reason, String priority, UUID requesterId) {}
+      String reason, String priority, UUID requesterId, Origin origin) {}
+
+  /** The published template version a request was made from, its request-only values and the answer to a possible duplicate. */
+  public record Origin(String template, int version, JsonNode custom, String notDuplicate) {}
 
   public UUID insert(Insert in, int year) {
     return jdbi.inTransaction(h -> {
       long seq = h.createQuery("SELECT nextval('cr_number_seq')").mapTo(Long.class).one();
       UUID id = UUID.randomUUID();
       h.createUpdate("INSERT INTO change_request (id, cr_number, type, domain, repository_id, master_id, payload, "
-              + "reason, priority, state, requester_id) VALUES (:id, :nr, :type, :domain, :repo, :master, "
-              + "CAST(:payload AS jsonb), :reason, :priority, 'Draft', :req)")
+              + "reason, priority, state, requester_id, template, template_version, custom, not_duplicate, payload_form) VALUES (:id, :nr, :type, :domain, :repo, :master, "
+              + "CAST(:payload AS jsonb), :reason, :priority, 'Draft', :req, :tpl, :tplv, CAST(:custom AS jsonb), :nd, :form)")
           .bind("id", id).bind("nr", String.format("CR-%04d-%05d", year, seq)).bind("type", in.type())
           .bind("domain", in.domain()).bind("repo", in.repositoryId()).bind("master", in.masterId())
           .bind("payload", json(in.payload())).bind("reason", in.reason()).bind("priority", in.priority())
-          .bind("req", in.requesterId()).execute();
+          .bind("req", in.requesterId())
+          .bind("tpl", in.origin() == null ? null : in.origin().template()).bind("tplv", in.origin() == null ? null : Integer.valueOf(in.origin().version()))
+          .bind("custom", json(in.origin() == null ? null : in.origin().custom())).bind("nd", in.origin() == null ? null : in.origin().notDuplicate())
+          .bind("form", in.origin() == null ? "entity" : "model").execute();
       event(h, id, in.requesterId(), null, "Draft", null);
       return id;
     });
@@ -116,6 +122,7 @@ public class ChangeRequestStore {
         new UserRef(rs.getObject("requester_id", UUID.class), rs.getString("requester_username"),
             rs.getString("requester_display_name")),
         rs.getString("priority"), rs.getString("state"), parse(rs.getString("payload")), rs.getString("reason"),
+        rs.getString("template"), (Integer) rs.getObject("template_version"), parse(rs.getString("custom")), rs.getString("not_duplicate"),
         rs.getInt("version"), rs.getObject("created_at", OffsetDateTime.class),
         rs.getObject("updated_at", OffsetDateTime.class));
   }

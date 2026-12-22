@@ -29,18 +29,31 @@ public class ChangeRequestService {
   private final ChangeRequestStore store;
   private final RepositoryStore repositories;
   private final Domains domains;
+  private final TemplateGate templates;
   private final Clock clock;
 
   public ChangeRequestService(ChangeRequestStore store, RepositoryStore repositories, Domains domains,
-      Clock clock) {
+      TemplateGate templates, Clock clock) {
     this.store = store;
     this.repositories = repositories;
     this.domains = domains;
+    this.templates = templates;
     this.clock = clock;
   }
 
   public record NewRequest(String type, String repository, String masterId, String priority, JsonNode payload,
-      String reason) {}
+      String reason, String template, JsonNode custom, String notDuplicate) {}
+
+  /**
+   * What a request made from a template must satisfy: the published version it was filled in, checked by the template
+   * registry. Refuses with the fields at fault; answers the version the request is recorded with.
+   */
+  public interface TemplateGate {
+    int check(String template, String type, Repository repo, JsonNode payload, JsonNode custom, String notDuplicate);
+
+    /** The same check of a draft edited later, against the version it was made from. */
+    void recheck(String template, int version, Repository repo, JsonNode payload, JsonNode custom);
+  }
 
   public record Update(String priority, JsonNode payload, String reason) {}
 
@@ -60,9 +73,16 @@ public class ChangeRequestService {
     checkPriority(priority);
     checkMasterId(in.type(), repo.domain(), in.masterId());
     JsonNode payload = in.payload() == null ? domains.get("customer").validator().mapper().createObjectNode() : in.payload();
-    checkPayload(in.type(), repo.domain(), payload, in.reason(), false);
+    ChangeRequestStore.Origin origin = null;
+    if (in.template() == null) {
+      checkPayload(in.type(), repo.domain(), payload, in.reason());
+    } else {
+      checkShape(in.type(), payload, in.reason());
+      int version = templates.check(in.template(), in.type(), repo, payload, in.custom(), in.notDuplicate());
+      origin = new ChangeRequestStore.Origin(in.template(), version, in.custom(), blankToNull(in.notDuplicate()));
+    }
     UUID id = store.insert(new ChangeRequestStore.Insert(in.type(), repo.domain(), repo.id(), in.masterId(),
-        payload, blankToNull(in.reason()), priority, me.id()), ZonedDateTime.now(clock).withZoneSameInstant(ZoneOffset.UTC).getYear());
+        payload, blankToNull(in.reason()), priority, me.id(), origin), ZonedDateTime.now(clock).withZoneSameInstant(ZoneOffset.UTC).getYear());
     return store.get(id).orElseThrow();
   }
 
@@ -109,7 +129,7 @@ public class ChangeRequestService {
     checkPriority(priority);
     JsonNode payload = in.payload() == null ? cr.payload() : in.payload();
     String reason = in.reason() == null ? cr.reason() : blankToNull(in.reason());
-    checkPayload(cr.type(), cr.domain(), payload, reason, false);
+    checkAgain(cr, payload, reason);
     if (!store.update(id, v, payload, reason, priority)) {
       throw stale();
     }
@@ -123,7 +143,7 @@ public class ChangeRequestService {
       throw ProblemException.forbidden("not_requester", "Only the requester submits a request.");
     }
     requireState(cr, "Draft");
-    checkPayload(cr.type(), cr.domain(), cr.payload(), cr.reason(), false);
+    checkAgain(cr, cr.payload(), cr.reason());
     return move(cr, v, "Draft", "Submitted", me, comment);
   }
 
@@ -221,21 +241,37 @@ public class ChangeRequestService {
     }
   }
 
-  private void checkPayload(String type, String domain, JsonNode payload, String reason, boolean unused) {
+  /** A draft is checked by what it was made from: its template's version, or the domain's contract. */
+  private void checkAgain(ChangeRequest cr, JsonNode payload, String reason) {
+    if (cr.template() == null) {
+      checkPayload(cr.type(), cr.domain(), payload, reason);
+      return;
+    }
+    checkShape(cr.type(), payload, reason);
+    templates.recheck(cr.template(), cr.templateVersion(), repositories.byName(cr.repository()).orElseThrow(), payload, cr.custom());
+  }
+
+  private void checkPayload(String type, String domain, JsonNode payload, String reason) {
     if (!domains.has(domain)) {
       throw ProblemException.badRequest("unknown_domain", "Unknown domain. Domains: " + String.join(", ", Domains.NAMES) + ".");
     }
-    EntityValidator validator = domains.get(domain).validator();
+    checkShape(type, payload, reason);
+    if (!"Deactivate".equals(type)) {
+      report(domains.get(domain).validator().validate(payload, "Change".equals(type)));
+    }
+  }
+
+  /** What each type of request carries, whatever its fields are. */
+  private static void checkShape(String type, JsonNode payload, String reason) {
     if (payload == null || !payload.isObject()) {
       throw ProblemException.badRequest("payload_object", "payload must be a JSON object.");
     }
     switch (type) {
-      case "Create" -> report(validator.validate(payload, false));
+      case "Create" -> { }
       case "Change" -> {
         if (payload.isEmpty()) {
           throw ProblemException.badRequest("payload_empty", "A Change request holds at least one changed field.");
         }
-        report(validator.validate(payload, true));
       }
       case "Deactivate" -> {
         if (!payload.isEmpty()) {

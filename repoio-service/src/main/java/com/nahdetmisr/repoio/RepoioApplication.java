@@ -65,7 +65,14 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
 
     Domains domains = new Domains(env.getObjectMapper());
     RepositoryStore repositories = new RepositoryStore(jdbi);
-    ChangeRequestService requests = new ChangeRequestService(new ChangeRequestStore(jdbi, env.getObjectMapper()), repositories, domains, clock);
+    com.nahdetmisr.repoio.golden.GoldenStore golden = new com.nahdetmisr.repoio.golden.GoldenStore(config.getTrinoUrl());
+    com.nahdetmisr.repoio.modeling.Catalogue catalogue = new com.nahdetmisr.repoio.modeling.Catalogue();
+    com.nahdetmisr.repoio.modeling.ModelAttributes attributes = new com.nahdetmisr.repoio.modeling.ModelAttributes(jdbi, catalogue, domains, golden);
+    var refdata = new com.nahdetmisr.repoio.refdata.RefStore(jdbi);
+    var templateStore = new com.nahdetmisr.repoio.templates.TemplateStore(jdbi);
+    var templates = new com.nahdetmisr.repoio.templates.TemplateService(templateStore, repositories, attributes, refdata,
+        new com.nahdetmisr.repoio.templates.DuplicateCheck(golden, attributes));
+    ChangeRequestService requests = new ChangeRequestService(new ChangeRequestStore(jdbi, env.getObjectMapper()), repositories, domains, templates, clock);
 
     env.jersey().register(new com.nahdetmisr.repoio.api.ServerTimingFilter());
     env.jersey().register(new AuthFilter(sessions, users, config.isDev()));
@@ -75,11 +82,9 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     env.jersey().register(new AuthResource(users, sessions, hasher, config.isDev()));
     env.jersey().register(new UserResource(users, new UserImporter(users, hasher), hasher, sessions));
     env.jersey().register(new com.nahdetmisr.repoio.system.SystemSettingsResource(jdbi, settings));
-    env.jersey().register(new com.nahdetmisr.repoio.refdata.RefDataResource(new com.nahdetmisr.repoio.refdata.RefStore(jdbi)));
+    env.jersey().register(new com.nahdetmisr.repoio.refdata.RefDataResource(refdata));
+    env.jersey().register(new com.nahdetmisr.repoio.templates.TemplateResource(templateStore, templates));
     env.jersey().register(new EntityResource(domains));
-    com.nahdetmisr.repoio.golden.GoldenStore golden = new com.nahdetmisr.repoio.golden.GoldenStore(config.getTrinoUrl());
-    com.nahdetmisr.repoio.modeling.Catalogue catalogue = new com.nahdetmisr.repoio.modeling.Catalogue();
-    com.nahdetmisr.repoio.modeling.ModelAttributes attributes = new com.nahdetmisr.repoio.modeling.ModelAttributes(jdbi, catalogue, domains, golden);
     env.jersey().register(new RepositoryResource(repositories, domains, attributes));
     // modeling, split by responsibility (CLAUDE.md rule 18): source tables, models, flows
     env.jersey().register(new com.nahdetmisr.repoio.modeling.SourceTableResource(jdbi, catalogue, golden));
