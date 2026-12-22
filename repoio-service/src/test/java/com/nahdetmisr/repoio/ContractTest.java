@@ -77,6 +77,7 @@ class ContractTest {
         com.nahdetmisr.repoio.system.SystemSettingsResource.class,
         com.nahdetmisr.repoio.refdata.RefDataResource.class,
         com.nahdetmisr.repoio.templates.TemplateResource.class,
+        com.nahdetmisr.repoio.notifications.NotificationResource.class,
         com.nahdetmisr.repoio.jobs.JobRunResource.class,
         com.nahdetmisr.repoio.connections.ConnectionResource.class)) {
       String base = c.getAnnotation(Path.class).value();

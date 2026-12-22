@@ -96,7 +96,8 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     env.jersey().register(new com.nahdetmisr.repoio.modeling.TrainingResource(jdbi));
     env.jersey().register(new com.nahdetmisr.repoio.ui.AppStateResource(jdbi));
     env.jersey().register(new com.nahdetmisr.repoio.ui.ViewResource(jdbi));
-    env.jersey().register(new ChangeRequestResource(requests));
+    env.jersey().register(new ChangeRequestResource(requests, new com.nahdetmisr.repoio.requests.RequestComments(jdbi)));
+    env.jersey().register(new com.nahdetmisr.repoio.notifications.NotificationResource(new com.nahdetmisr.repoio.notifications.NotificationStore(jdbi)));
     env.jersey().register(new GoldenRecordResource(golden, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.golden.GoldenMapResource(golden, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.golden.GoldenLinksResource(golden, attributes));

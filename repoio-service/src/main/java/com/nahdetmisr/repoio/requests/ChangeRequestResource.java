@@ -28,10 +28,14 @@ import java.util.UUID;
 @Produces(MediaType.APPLICATION_JSON)
 public class ChangeRequestResource {
   private final ChangeRequestService service;
+  private final RequestComments comments;
 
-  public ChangeRequestResource(ChangeRequestService service) {
+  public ChangeRequestResource(ChangeRequestService service, RequestComments comments) {
     this.service = service;
+    this.comments = comments;
   }
+
+  public record NewComment(String body) {}
 
   public record TransitionRequest(String comment) {}
 
@@ -97,6 +101,26 @@ public class ChangeRequestResource {
   @Path("/{id}/history")
   public List<HistoryEntry> history(@PathParam("id") UUID id, @Context SecurityContext sc) {
     return service.history(me(sc), id);
+  }
+
+  @GET
+  @Path("/{id}/comments")
+  public List<RequestComments.Comment> comments(@PathParam("id") UUID id, @Context SecurityContext sc) {
+    service.get(me(sc), id);
+    return comments.of(id);
+  }
+
+  @POST
+  @Path("/{id}/comments")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response comment(@PathParam("id") UUID id, NewComment in, @Context SecurityContext sc) {
+    service.get(me(sc), id);
+    String body = in == null || in.body() == null ? "" : in.body().trim();
+    if (body.isEmpty() || body.length() > RequestComments.MAX) {
+      throw ProblemException.badRequest("bad_comment", "Write a comment of at most " + RequestComments.MAX + " characters.");
+    }
+    comments.add(id, me(sc).id(), body);
+    return Response.status(201).entity(comments.of(id)).build();
   }
 
   private static Response ok(ChangeRequest cr) {
