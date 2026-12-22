@@ -24,6 +24,14 @@ def request_record(d: Domain, payload: dict, form: str) -> dict:
 
 
 # ---------------------------------------------------------------- timer: approved change requests
+def _made_before(s: SparkSession, name: str, keys: list[str]) -> dict[str, str]:
+    """The master IDs of Create requests written before a restart: applying one again keeps its golden record."""
+    if not keys:
+        return {}
+    rows = s.table(f"lake.golden.{name}_xref").where(F.col("source_key").isin(keys)).select("source_key", "master_id").collect()
+    return {r.source_key: r.master_id for r in rows}
+
+
 def apply_requests(batch: DataFrame, _batch_id: int) -> None:
     if not DB_DSN:
         return
@@ -42,12 +50,15 @@ def apply_requests(batch: DataFrame, _batch_id: int) -> None:
             d, t = model_domain(D[name], setup(name)), now()
             with GOLDEN_LOCK:
                 mx = _next_master(s, d)
+                made = _made_before(s, name, [f"steward:{i[1]}" for i in items if i[3] == "Create"])
                 staged, links, deactivate, done_map = [], [], set(), {}
                 for cr_id, nr, _dom, typ, master_id, payload, version, form in items:
                     key = f"steward:{nr}"
                     if typ == "Create":
-                        mx += 1
-                        master_id = f"{d.prefix}-{mx:06d}"
+                        master_id = made.get(key)
+                        if master_id is None:
+                            mx += 1
+                            master_id = f"{d.prefix}-{mx:06d}"
                     if typ in ("Create", "Change"):
                         record = request_record(d, json.loads(payload), form)
                         values = restrict(d, d.standardise(record))
