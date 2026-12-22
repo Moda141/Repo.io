@@ -15,6 +15,7 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -184,14 +185,14 @@ public class TemplateResource {
     return get(id, sc);
   }
 
-  /** A filled form against the published version, or a steward's test of the version being written: nothing is created. */
+  /** A filled form against the published version, or (draft) a steward's test of the version being written: nothing is created. */
   @POST
   @Path("/{id}/check")
   @Consumes(MediaType.APPLICATION_JSON)
-  public TemplateService.Outcome check(@PathParam("id") String id, Values in, @Context SecurityContext sc) {
+  public TemplateService.Outcome check(@PathParam("id") String id, @QueryParam("draft") boolean draft, Values in, @Context SecurityContext sc) {
     TemplateStore.Template t = template(id);
-    boolean test = steward(sc) && t.open() != null && !offered(t);
-    if (!test && !offered(t)) {
+    boolean test = draft && steward(sc) && t.open() != null;
+    if (draft != test || !test && !offered(t)) {
       throw ProblemException.notFound("No such template.");
     }
     return service.outcome(t, test ? t.open() : t.published(), in == null ? null : in.payload(), in == null ? null : in.custom());

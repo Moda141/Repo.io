@@ -31,7 +31,7 @@ final class TemplateCheck {
       add(e, p, "repeated", "The field is on the form twice.", "الحقل موجود مرتين في الفورم.");
     }
     for (Layout.Field f : l.fields().values()) {
-      field(e, l, f, model, lists);
+      field(e, l, f, model, lists, "create".equals(type));
     }
     if (l.fields().values().stream().allMatch(Layout.Field::custom) && !"status".equals(type)) {
       add(e, "sections", "empty", "Add at least one attribute of the model to the form.", "أضف حقلًا واحدًا على الأقل من النموذج.");
@@ -55,7 +55,7 @@ final class TemplateCheck {
     return e;
   }
 
-  private static void field(List<FieldError> e, Layout l, Layout.Field f, ModelView model, Lists lists) {
+  private static void field(List<FieldError> e, Layout l, Layout.Field f, ModelView model, Lists lists, boolean create) {
     String p = f.path();
     if (!f.custom() && !model.types().containsKey(p)) {
       add(e, p, "unknown", "The published model has no such attribute.", "النموذج المنشور لا يحتوي على هذا الحقل.");
@@ -78,7 +78,8 @@ final class TemplateCheck {
       add(e, p, "default", "The default is not an approved value of its list.", "القيمة الافتراضية ليست معتمدة في القائمة.");
     }
     boolean must = f.required() || model.required().contains(p);
-    if (f.readonly() && must && f.def() == null) {
+    // a change shows the record's own value, so a read-only field is never empty there
+    if (f.readonly() && must && f.def() == null && create) {
       add(e, p, "readonly", "A required field nobody can fill needs a default.", "حقل مطلوب للقراءة فقط يحتاج قيمة افتراضية.");
     }
     for (Layout.Condition c : new Layout.Condition[] {f.condition(), f.section()}) {

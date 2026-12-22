@@ -39,7 +39,7 @@ final class RequestCheck {
         e.add(new FieldError(f.path(), "hidden", "This field does not apply to these values.", "هذا الحقل لا ينطبق على هذه القيم."));
         continue;
       }
-      if (f.readonly() && f.def() != null && !f.def().equals(v)) {
+      if (f.readonly() && !v.equals(f.def())) {
         e.add(new FieldError(f.path(), "readonly", "The template fixes this value.", "القالب يثبّت هذه القيمة."));
       }
       Set<String> codes = f.list() != null ? lists.codes(f.list()) : f.choices().isEmpty() ? null : Set.copyOf(f.choices());
