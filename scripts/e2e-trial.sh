@@ -198,6 +198,15 @@ echo "   ok: vendor and product duplicates merged, IDs GR-V / GR-P, read through
 echo "12. stewardship queues and audit through the API"
 call -b "$JAR/c" "$BASE/api/v1/stewardship/customer/pairs?status=open" | head -c 200; echo
 call -b "$JAR/c" "$BASE/api/v1/stewardship/vendor/quarantine" | head -c 200; echo
+# held records in the ontology's groups (ontology-helicopter-view §10): every held record counted in one group
+call -b "$JAR/c" "$BASE/api/v1/stewardship/customer/quarantine?by=account_type&limit=500" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert sum(g["records"] for g in d["byGroup"]) == d["total"], d
+assert all(len(i["group"]) == 1 for i in d["items"]), d
+print("   ok: %d held customers in %d groups" % (d["total"], len(d["byGroup"])))'
+code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR/c" "$BASE/api/v1/stewardship/customer/quarantine?by=mobile_1")
+[ "$code" = "400" ] || { echo "FAILED: held records grouped by a sensitive attribute gave $code"; exit 1; }
 code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR/c" -H 'Content-Type: application/json' -d '{"action":"discard"}' "$BASE/api/v1/stewardship/vendor/quarantine/excel:NOPE")
 [ "$code" = "404" ] || { echo "FAILED: decision on an unknown record gave $code"; exit 1; }
 call -b "$JAR/c" "$BASE/api/v1/audit?area=setting" | grep -q 'model:publish'
@@ -458,6 +467,9 @@ T_REC=$(for k in 100001 200002 300003 400004 250000; do ms "$BASE/api/v1/goldenR
 T_MAP=$(for k in 1 2 3 4 5; do ms "$BASE/api/v1/goldenRecords/customer/map"; done | median)
 # a grouping the user picks is counted live over the golden table (a read the user starts): its own, wider guard
 T_GROUP=$(for k in 1 2 3 4 5; do ms "$BASE/api/v1/goldenRecords/customer/map?custom=true&by=state_id&by=city&shared=mobile1&n=$k"; done | median)
+T_HELD=$(for k in 1 2 3 4 5; do ms "$BASE/api/v1/stewardship/customer/quarantine?by=state_id&limit=150&n=$k"; done | median)
+echo "   held records in their groups: ${T_HELD} ms (median of five)"
+[ "$T_HELD" -le 2000 ] || { echo "FAILED: held records in groups took $T_HELD ms on the median (CI guard 2000 ms)"; exit 1; }
 echo "   median of five uncached reads: list ${T_LIST} ms, statistics ${T_STATS} ms, a record ${T_REC} ms, the map ${T_MAP} ms, a regrouping ${T_GROUP} ms"
 for t in "list $T_LIST" "statistics $T_STATS" "record $T_REC" "map $T_MAP"; do
   set -- $t
