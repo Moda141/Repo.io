@@ -117,9 +117,10 @@ Quality thresholds stay 90 / 80: the counts are made with them.
 
 The network keeps its look and shows every golden record, not only those with problems:
 
-- **Opened step by step:** the page opens on the domains around Repo.io. A domain pressed shows its repositories; a
-  repository pressed its groups and newest golden records; a group pressed its own records. Pressed again, a node closes
-  with what is under it. One repository is open at a time.
+- **One step at a time (owner, 2026-12-22):** the page opens on the domains around Repo.io. A domain pressed gives way to
+  its repositories; a repository to its golden records in their groups; a group to its own records, itself at their heart
+  (with its second-attribute groups when there are some). Only the step the user is on is drawn. **Back** returns one
+  step, and the path over the network (All domains / Customer / repository / group) returns to any.
 - **Groups:** by one attribute, then by a second one (sensitive attributes cannot group), chosen while a repository is
   open and kept in this browser; each group carries its full count and average quality. The 36 largest groups are drawn
   and the rest stay one node, listed when picked.
