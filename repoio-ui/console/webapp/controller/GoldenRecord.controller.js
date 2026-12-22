@@ -43,8 +43,12 @@ sap.ui.define([
 	   a correction goes through "Request a change" (J3), never an inline edit. */
 	return BaseController.extend("repoio.console.controller.GoldenRecord", {
 		onInit: function () {
-			this.viewModel().setProperty("/go", {});
-			this.viewModel().setProperty("/goShowProv", false);
+			// this page exists twice (beside the list, and at the record's own address) and both show /go; the second one can
+			// be built in the background after a record is already on screen (Component._warmUp), so it never clears it
+			if (!this.viewModel().getProperty("/go")) {
+				this.viewModel().setProperty("/go", {});
+				this.viewModel().setProperty("/goShowProv", false);
+			}
 			// The record opens beside its list (GoldenRecords, flexible column layout); the record's own address opens the
 			// list with the record beside it
 			this.router().getRoute("goldenRecord").attachPatternMatched(this._onMatched, this);
