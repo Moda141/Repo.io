@@ -556,13 +556,32 @@ services:
     environment:
       PGHOST: postgres
       PGUSER: ${REPOIO_DB_USER:-repoio}
+      PGDATABASE: repoio
       PGPASSWORD: ${REPOIO_DB_PASSWORD:?set REPOIO_DB_PASSWORD in the env file}
     entrypoint:
     - /bin/sh
     - -c
     command:
-    - while true; do f=/backups/repoio-$$(date +%Y%m%d-%H%M).sql.gz; pg_dumpall | gzip > $$f.tmp && mv $$f.tmp $$f && echo
-      backup $$f; find /backups -name 'repoio-*.sql.gz' -mtime +14 -delete; sleep 86400; done
+    - "# The control plane's nightly dump, the backup setting for both services, and the status the console shows\n# (openspec/changes/system-settings).\
+      \ Written into production.yml by scripts/make-production.py.\nB=$${BACKUPS:-/backups}\nmkdir -p \"$$B/lakehouse\"\n\
+      q() { psql -qAtX -v ON_ERROR_STOP=1 -c \"$$1\"; }\nwhile true; do\n  # \"on 14\": the setting saved in System configuration,\
+      \ or the default. A database not ready keeps the last one read.\n  if p=$$(q \"SELECT coalesce((SELECT CASE WHEN (value->>'enabled')::boolean\
+      \ THEN 'on ' ELSE 'off ' END || (value->>'copies')::int FROM system_setting WHERE section = 'backup'), 'on 14')\");\
+      \ then\n    echo \"$$p\" > \"$$B/policy.tmp\" && mv \"$$B/policy.tmp\" \"$$B/policy\"\n  fi\n  read -r state keep <\
+      \ \"$$B/policy\" 2>/dev/null || { state=off; keep=14; }\n  if [ \"$$state\" = on ] && [ -z \"$$(find \"$$B\" -maxdepth\
+      \ 1 -name 'repoio-*.sql.gz' -mmin -1380)\" ]; then\n    f=$$B/repoio-$$(date +%Y%m%d-%H%M).sql.gz\n    # the dump's\
+      \ own exit code decides, not gzip's\n    if { pg_dumpall || touch \"$$f.failed\"; } | gzip > \"$$f.tmp\" && [ ! -e \"\
+      $$f.failed\" ]; then\n      mv \"$$f.tmp\" \"$$f\" && echo \"Database backup completed: $$f\"\n      ls -1 \"$$B\"/repoio-*.sql.gz\
+      \ | sort -r | tail -n +$$((keep + 1)) | while read -r old; do rm -f -- \"$$old\"; done\n    else\n      rm -f -- \"\
+      $$f.tmp\" \"$$f.failed\"; echo \"Database backup failed\" >&2\n    fi\n  fi\n  free=$$(df -Pk \"$$B\" | awk 'NR==2 {print\
+      \ $$4}')\n  report() { # kind, copies, newest\n    at=NULL; size=NULL\n    if [ -n \"$$3\" ]; then at=\"to_timestamp($$(stat\
+      \ -c %Y \"$$3\"))\"; size=$$(du -sk \"$${3%/.complete}\" | cut -f1); fi\n    q \"INSERT INTO backup_status (kind, last_at,\
+      \ copies, size_kb, free_kb, checked_at) VALUES ('$$1', $$at, $$2, $$size, $$free, now())\n       ON CONFLICT (kind)\
+      \ DO UPDATE SET last_at = EXCLUDED.last_at, copies = EXCLUDED.copies, size_kb = EXCLUDED.size_kb,\n       free_kb =\
+      \ EXCLUDED.free_kb, checked_at = now()\" || true\n  }\n  report database \"$$(ls -1 \"$$B\"/repoio-*.sql.gz 2>/dev/null\
+      \ | wc -l)\" \"$$(ls -1 \"$$B\"/repoio-*.sql.gz 2>/dev/null | sort | tail -n 1)\"\n  report lakehouse \"$$(ls -1 \"\
+      $$B\"/lakehouse/*/.complete 2>/dev/null | wc -l)\" \"$$(ls -1 \"$$B\"/lakehouse/*/.complete 2>/dev/null | sort | tail\
+      \ -n 1)\"\n  sleep \"$${EVERY:-3600}\"\ndone\n"
     volumes:
     - backups:/backups
   lakehouse-backup:
@@ -581,13 +600,17 @@ services:
     - /bin/sh
     - -c
     command:
-    - "set -eu\nmkdir -p /backups/lakehouse\nprintf '[default]\\ns3 =\\n    addressing_style = path\\n' > /tmp/aws-config\n\
-      export AWS_CONFIG_FILE=/tmp/aws-config\n\nwhile true; do\n  stamp=$$(date -u +%Y%m%d-%H%M%S)\n  dest=\"/backups/lakehouse/$$stamp\"\
-      \n  mkdir \"$$dest\"\n\n  if aws s3 sync s3://repoio \"$$dest\"       --endpoint-url \"$$REPOIO_S3_ENDPOINT\"      \
-      \ --no-progress --only-show-errors; then\n    touch \"$$dest/.complete\"\n    echo \"Lakehouse backup completed: $$dest\"\
-      \n\n    find /backups/lakehouse -mindepth 2 -maxdepth 2       -type f -name .complete -mtime +14       -exec sh -c 'for\
-      \ marker do dir=$${marker%/.complete}; rm -rf -- \"$$dir\"; done' sh {} +\n  else\n    echo \"Lakehouse backup failed:\
-      \ $$dest\" >&2\n    rm -rf -- \"$$dest\"\n  fi\n\n  sleep 86400\ndone\n"
+    - "# A nightly copy of the whole Lakehouse bucket, each in its own UTC timestamp directory (openspec/changes/system-settings).\n\
+      # Written into production.yml by scripts/make-production.py. The setting comes from the database's backup service.\n\
+      B=$${BACKUPS:-/backups}\nmkdir -p \"$$B/lakehouse\"\nprintf '[default]\\ns3 =\\n    addressing_style = path\\n' > /tmp/aws-config\n\
+      export AWS_CONFIG_FILE=/tmp/aws-config\nwhile true; do\n  state=off; keep=14\n  read -r state keep < \"$$B/policy\"\
+      \ 2>/dev/null || true\n  if [ \"$$state\" = on ] && [ -z \"$$(find \"$$B/lakehouse\" -mindepth 2 -maxdepth 2 -type f\
+      \ -name .complete -mmin -1380)\" ]; then\n    dest=$$B/lakehouse/$$(date -u +%Y%m%d-%H%M%S)\n    mkdir \"$$dest\"\n\
+      \    if aws s3 sync s3://repoio \"$$dest\" --endpoint-url \"$$REPOIO_S3_ENDPOINT\" --no-progress --only-show-errors;\
+      \ then\n      touch \"$$dest/.complete\"\n      echo \"Lakehouse backup completed: $$dest\"\n      ls -1d \"$$B\"/lakehouse/*/.complete\
+      \ | sort -r | tail -n +$$((keep + 1)) | while read -r old; do rm -rf -- \"$${old%/.complete}\"; done\n    else\n   \
+      \   echo \"Lakehouse backup failed: $$dest\" >&2\n      rm -rf -- \"$$dest\"\n    fi\n  fi\n  sleep \"$${EVERY:-3600}\"\
+      \ndone\n"
     volumes:
     - backups:/backups
 volumes:

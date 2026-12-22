@@ -5,7 +5,7 @@ the dev stack, so the two never drift (openspec/changes/p1-trial). Same services
 - no default password or key: every secret is required from the env file, and the compose stops if one is missing;
 - REPOIO_ENV=production: no admin/admin, strong first admin password, Secure session cookie (ADR-0026);
 - one public entry, an HTTPS edge (Caddy) in front of the console; every other port stays on 127.0.0.1;
-- restart policies, sizes for the 8-CPU / 48 GB VM, a nightly Postgres backup kept for 14 days;
+- restart policies, sizes for the 8-CPU / 48 GB VM, nightly copies on the server (System configuration);
 - C4C credentials only from Connections and OpenBao (ADR-0030): no C4C_* fallbacks.
 
 Usage: python3 scripts/make-production.py   (writes docker/compose/production.yml; commit it with dev.yml changes)
@@ -113,21 +113,21 @@ S["edge"] = {
     "configs": [{"source": "caddyfile", "target": "/etc/caddy/Caddyfile"}],
     "volumes": ["caddydata:/data", "caddyconfig:/config"],
 }
-# Nightly dump of the control plane (users, models, flows, connections — never a secret) kept 14 days
+# Copies on this server (openspec/changes/system-settings): the control plane (users, models, flows, connections, never a
+# secret) and the whole Lakehouse bucket. An Admin turns them on or off and sets how many are kept in System configuration;
+# both services look every hour. A copy is made when the newest is 23 hours old, so a restart makes no extra one, and older
+# copies are removed only after a new one has succeeded. The database's service reads the setting for both
+# (/backups/policy) and reports what is there (backup_status).
 S["backup"] = {
     "image": S["postgres"]["image"],
     "restart": "unless-stopped",
     "depends_on": {"postgres": {"condition": "service_healthy"}},
-    "environment": {"PGHOST": "postgres", "PGUSER": "${REPOIO_DB_USER:-repoio}",
+    "environment": {"PGHOST": "postgres", "PGUSER": "${REPOIO_DB_USER:-repoio}", "PGDATABASE": "repoio",
                     "PGPASSWORD": "${REPOIO_DB_PASSWORD:?set REPOIO_DB_PASSWORD in the env file}"},
     "entrypoint": ["/bin/sh", "-c"],
-    "command": ["while true; do f=/backups/repoio-$$(date +%Y%m%d-%H%M).sql.gz; pg_dumpall | gzip > $$f.tmp && mv $$f.tmp $$f "
-                "&& echo backup $$f; find /backups -name 'repoio-*.sql.gz' -mtime +14 -delete; sleep 86400; done"],
+    "command": [(root / "docker/backup/database.sh").read_text(encoding="utf-8").replace("$", "$$")],
     "volumes": ["backups:/backups"],
 }
-
-# Nightly copy of the Lakehouse S3 bucket, with 14-day retention.
-# Each completed backup is stored in its own UTC timestamp directory.
 S["lakehouse-backup"] = {
     "image": "amazon/aws-cli:2.32.15",
     "restart": "unless-stopped",
@@ -142,33 +142,7 @@ S["lakehouse-backup"] = {
         "AWS_EC2_METADATA_DISABLED": "true",
     },
     "entrypoint": ["/bin/sh", "-c"],
-    "command": ["""set -eu
-mkdir -p /backups/lakehouse
-printf '[default]\\ns3 =\\n    addressing_style = path\\n' > /tmp/aws-config
-export AWS_CONFIG_FILE=/tmp/aws-config
-
-while true; do
-  stamp=$$(date -u +%Y%m%d-%H%M%S)
-  dest="/backups/lakehouse/$$stamp"
-  mkdir "$$dest"
-
-  if aws s3 sync s3://repoio "$$dest" \
-      --endpoint-url "$$REPOIO_S3_ENDPOINT" \
-      --no-progress --only-show-errors; then
-    touch "$$dest/.complete"
-    echo "Lakehouse backup completed: $$dest"
-
-    find /backups/lakehouse -mindepth 2 -maxdepth 2 \
-      -type f -name .complete -mtime +14 \
-      -exec sh -c 'for marker do dir=$${marker%/.complete}; rm -rf -- "$$dir"; done' sh {} +
-  else
-    echo "Lakehouse backup failed: $$dest" >&2
-    rm -rf -- "$$dest"
-  fi
-
-  sleep 86400
-done
-"""],
+    "command": [(root / "docker/backup/lakehouse.sh").read_text(encoding="utf-8").replace("$", "$$")],
     "volumes": ["backups:/backups"],
 }
 
