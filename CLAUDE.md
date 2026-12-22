@@ -266,10 +266,11 @@ rule has a reason — understand it, then follow it.
     delete path. Types and instances live in the control plane and
     materialize into the RDF graph via the ontology track.
 16. **Feeds & announcements are awareness, never authority.** The
-    `activity` table is a control-plane read-model over events that
-    already exist (CR transitions, `changes.<entity>`, match
-    confirmations) — never build a new event pipeline for it. The
-    `announcements` table lives in the control plane with
+    stream reads events where they already are (CR transitions, steward
+    decisions, published models, templates and lists; golden record
+    changes for followed records only) — no `activity` copy (Mohamed,
+    2026-12-22) and never a new event pipeline for it. The
+    `announcement` table lives in the control plane with
     draft → audience → publish window → retire (ARCHITECTURE.md §2.7). Feed
     and announcement APIs are permission-filtered server-side; nothing
     in Feeds or on the Home strip writes master data, requests or

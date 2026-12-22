@@ -445,17 +445,14 @@ system (ADR-0015).**
 
 ### 2.7 Activity feeds & announcements — awareness, never authority
 
-**Decision: Feeds (Activity + Announcements tabs) are served from two
-Postgres control-plane tables — an `activity` read-model over events
-that already exist, and an `announcements` table with its own
-lifecycle. Neither is a write path and neither replaces the audit
-trail.**
+**Decision (amended 2026-12-22, Mohamed): Feeds reads the events from the control-plane tables that already hold them —
+there is no `activity` copy — and an `announcement` table has its own lifecycle. Neither is a write path and neither
+replaces the audit trail.**
 
-- `activity` is an append-only read-model fed from events the platform
-  already emits: ChangeRequest transitions, `changes.<entity>` topics,
-  match confirmations, workflow completions, relationship and
-  reference-data changes. **No new event pipeline** — a projection
-  writer fans existing events into the table.
+- The stream is change request transitions, steward decisions, published models, templates and reference lists, and
+  posts, of the last 90 days, read for the caller (`openspec/changes/feeds-announcements`). **No new event pipeline and no
+  second copy**; a table can be added behind the same API if the read ever gets slow. Golden record changes show for the
+  records a person follows only, read from the change log.
 - `announcements` are authored in Administration → Announcements:
   draft → audience (all users, a role, a domain) → publish window
   (from / until) → publish; pinned flag, retire. Author / publish /
@@ -482,7 +479,7 @@ trail.**
   count and opens the personal tray: *Needs you* (approval waiting,
   pair assigned, write-back conflict) and *Conversations* (replies,
   comments on my posts, mentions, grouped reactions). Produced by the
-  same projection as `activity`; each item opens its target; "Open
+  same tables as the stream; each item opens its target; "Open
   Feeds" opens the stream.
 
 ### 2.8 Analytics — reports, studio and broadcasts

@@ -23,17 +23,18 @@ Status: built 2026-12-22, in the working order M4 → M9. Implements ARCHITECTUR
 - What a person follows, saves and last read is stored per person.
 - The tray also tells of comments on my posts and threads, mentions, and likes (one line per item).
 
-## A decision to confirm
+## Decided by Mohamed (2026-12-22)
 
-ARCHITECTURE.md §2.7 names an `activity` table filled by a projection. This reads the tables that already hold the events
-instead, like the tray: nothing to keep in step and no second copy. If the read gets slow, the table can be added behind the
-same API. Mohamed asked which is better (2026-12-22); recommended: the direct read. His answer is open.
-
-**Decided (Mohamed, 2026-12-22):** field-level golden record changes show only for the records a person follows, never for
-all of them (a load changes hundreds of thousands). To build next.
+1. **Read the events where they are; no `activity` table.** Nothing to keep in step and no second copy, like the tray. If the
+   read gets slow, a table can be added behind the same API. ARCHITECTURE.md §2.7 is amended.
+2. **Golden record changes only for followed records.** A load changes hundreds of thousands. `GET /api/v1/feeds/records` reads
+   the change log for the records a person follows (at most 100, the ones followed last), by the column it is sorted on; the
+   *Following* tab puts them between the other items. It is a read of its own so the stream never waits for the lake. These
+   cards open the record; they are not commented, liked or saved.
 
 ## Acceptance
 
 - A scheduled or draft announcement reaches nobody; one for a role reaches that role only; the until time ends it.
 - A requester never receives another person's request in the feed, by any filter.
 - A post, its comment, mention and like reach the right trays; deleting leaves the placeholder.
+- A followed record's change shows in Following with its fields, masked for the reader; a record not followed is never read.
