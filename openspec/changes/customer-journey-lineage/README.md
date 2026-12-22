@@ -65,6 +65,6 @@ API already returns the change log.
 
 One outlined card per table, left to right: the source with its logo (`util/sourceLogo.js`, the marks Connections already
 uses; what Repo.io keeps carries the Repo.io mark), a red count when data quality checks failed, the table, the record's
-key, and its columns with their kind and value. A small mark over each gap names the step between (standardise, match).
-Lines go from column to column, or to the card's head when it is closed; the traced column's path stands out, and the
+key, and its columns with their kind and value. The step between two cards (standardise, match) stands on
+the lines, which go through it from column to column, or to the card's head when it is closed; the traced column's path stands out, and the
 journey's dots flow along the same lines. What it reads and what it means are unchanged.

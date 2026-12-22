@@ -117,15 +117,18 @@ Quality thresholds stay 90 / 80: the counts are made with them.
 
 The network keeps its look and shows every golden record, not only those with problems:
 
-- **From the domain down:** domain, its repository, the groups, the golden records. Group by one attribute, then by a
-  second one (sensitive attributes cannot group); each group carries its full count and average quality. The 36 largest
-  groups are drawn and the rest stay one node, listed when picked.
-- **Records a page at a time:** the 300 newest when the page opens; a group picked reads its first 200, then the next 200
+- **Opened step by step:** the page opens on the domains around Repo.io. A domain pressed shows its repositories; a
+  repository pressed its groups and newest golden records; a group pressed its own records. Pressed again, a node closes
+  with what is under it. One repository is open at a time.
+- **Groups:** by one attribute, then by a second one (sensitive attributes cannot group), chosen while a repository is
+  open and kept in this browser; each group carries its full count and average quality. The 36 largest groups are drawn
+  and the rest stay one node, listed when picked.
+- **Records a page at a time:** the 300 newest when a repository opens; a group picked reads its first 200, then the next 200
   when asked, so every record can be reached. At most 1,200 are drawn: the group read longest ago gives its place.
-- **Problems are a choice:** possible duplicates, data problems and shared values (section 8) are off when the page
-  opens; each is read and drawn over the records when turned on.
-- **Rule 17:** opening reads the domain summary and one list page. A grouping the user picks is counted live, as before;
-  one kept from another visit is offered, and counted when the user applies it.
+- **Problems are a choice:** possible duplicates, data problems and shared values (section 8) are off at
+  first; each is read and drawn over the records when turned on.
+- **Rule 17:** opening the page reads nothing from the lake (the counts are the console's own). A repository opened by the
+  user reads the domain summary, or counts the grouping they picked, and one list page.
 - `controller/OntologyGroups.js` holds the groups and their records; `OntologyNet.js` what needs a steward.
 
 ## Not in this change
