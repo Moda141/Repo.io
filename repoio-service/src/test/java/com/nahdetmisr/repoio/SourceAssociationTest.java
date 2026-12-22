@@ -46,6 +46,17 @@ class SourceAssociationTest {
         Map.of("domain", "customer", "source", "c4c"), "relation", "one_to_many", "pairs", List.of(pair("EmployeeCode", "OwnerID", "exact"))))
         .body().path("code").asText()).isEqualTo("already_linked");
 
+    // the columns it brings (§6): the other table's by default, without the one it links on; a chosen list is kept as it is
+    assertThat(steward.get(PATH + "?domain=customer&source=c4c").body().get(0).path("bring").toString()).isEqualTo("[\"FullName\"]");
+    Map<String, Object> chosen = new java.util.HashMap<>(link);
+    chosen.put("bring", List.of("Nope"));
+    assertThat(steward.put(PATH + "/" + id, chosen).body().path("code").asText()).isEqualTo("unknown_column");
+    chosen.put("bring", List.of());
+    assertThat(steward.put(PATH + "/" + id, chosen).status()).isEqualTo(200);
+    assertThat(steward.get(PATH).body().get(0).path("bring")).isEmpty();
+    assertThat(requester.get(PATH + "/columns?domain=customer&source=c4c").status()).isEqualTo(403);
+    assertThat(steward.get(PATH + "/columns?domain=customer&source=c4c").status()).isEqualTo(503);
+
     // what ingest has not seen is refused
     assertThat(steward.post(PATH, link("vendor", pair("OwnerID", "Code", "exact"))).body().path("code").asText()).isEqualTo("unknown_table");
     assertThat(steward.post(PATH, link("employee", pair("OwnerID", "Nope", "exact"))).body().path("code").asText()).isEqualTo("unknown_column");
@@ -59,10 +70,10 @@ class SourceAssociationTest {
     // no lake in this test: a suggestion says so instead of answering empty
     assertThat(steward.get(PATH + "/suggestions?domain=customer&source=c4c").status()).isEqualTo(503);
 
-    assertThat(count("SELECT count(*) FROM config_event WHERE kind = 'source'")).isEqualTo(2);
+    assertThat(count("SELECT count(*) FROM config_event WHERE kind = 'source'")).isEqualTo(3);
     assertThat(steward.delete(PATH + "/" + id).status()).isEqualTo(204);
     assertThat(steward.delete(PATH + "/" + id).status()).isEqualTo(404);
-    assertThat(count("SELECT count(*) FROM config_event WHERE kind = 'source'")).isEqualTo(3);
+    assertThat(count("SELECT count(*) FROM config_event WHERE kind = 'source'")).isEqualTo(4);
     assertThat(steward.get(PATH + "?domain=customer&source=c4c").body()).isEmpty();
   }
 

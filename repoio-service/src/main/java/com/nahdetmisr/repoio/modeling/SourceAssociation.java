@@ -8,10 +8,16 @@ import java.util.Set;
 import java.util.UUID;
 
 /** A link between two source tables (openspec/changes/source-table-model-view). */
-public record SourceAssociation(UUID id, Table from, Table to, String relation, List<Pair> pairs, String createdBy,
+public record SourceAssociation(UUID id, Table from, Table to, String relation, List<Pair> pairs, List<String> bring, String createdBy,
     OffsetDateTime createdAt, String updatedBy, OffsetDateTime updatedAt) {
   static final int MAX_PAIRS = 5;
+  static final int MAX_BRING = 50;
   private static final Set<String> RELATIONS = Set.of("one_to_one", "many_to_one", "one_to_many");
+
+  /** bring: the columns of {@code to} shown on {@code from}; null on a link saved before they could be chosen. */
+  SourceAssociation bringing(List<String> columns) {
+    return new SourceAssociation(id, from, to, relation, pairs, columns, createdBy, createdAt, updatedBy, updatedAt);
+  }
 
   /** raw.&lt;domain&gt; of one source system. */
   public record Table(String domain, String source) {
@@ -34,7 +40,7 @@ public record SourceAssociation(UUID id, Table from, Table to, String relation, 
   }
 
   /** What the console sends to save or to check. */
-  public record Draft(Table from, Table to, String relation, List<Pair> pairs) {
+  public record Draft(Table from, Table to, String relation, List<Pair> pairs, List<String> bring) {
 
     /** The draft with its pairs made plain; refuses what cannot be a link. Whether tables and columns exist is asked apart. */
     Draft valid() {
@@ -60,11 +66,16 @@ public record SourceAssociation(UUID id, Table from, Table to, String relation, 
         }
         return p.isFuzzy() ? p : new Pair(p.from(), p.to(), "exact", null);
       }).toList();
-      return new Draft(from, to, relation, plain);
+      List<String> columns = bring == null ? null : bring.stream().distinct().toList();
+      if (columns != null && (columns.size() > MAX_BRING || columns.contains(null))) {
+        throw ProblemException.badRequest("bad_columns", "A link brings at most " + MAX_BRING + " columns.");
+      }
+      return new Draft(from, to, relation, plain, columns);
     }
 
     String summary() {
-      return relation + ": " + String.join(", ", pairs.stream().map(Pair::toString).toList());
+      return relation + ": " + String.join(", ", pairs.stream().map(Pair::toString).toList())
+          + (bring == null || bring.isEmpty() ? "" : "; brings " + String.join(", ", bring));
     }
   }
 }

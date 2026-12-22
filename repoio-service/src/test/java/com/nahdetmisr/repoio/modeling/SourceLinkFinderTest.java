@@ -90,7 +90,7 @@ class SourceLinkFinderTest {
 
   @Test
   void aDraftThatCannotBeALinkIsRefused() {
-    assertThatThrownBy(() -> new Draft(CUSTOMER, CUSTOMER, "many_to_one", List.of(new Pair("a", "b", "exact", null))).valid())
+    assertThatThrownBy(() -> new Draft(CUSTOMER, CUSTOMER, "many_to_one", List.of(new Pair("a", "b", "exact", null)), null).valid())
         .isInstanceOf(ProblemException.class);
     assertThatThrownBy(() -> draft(new Pair("a", "b", "fuzzy", null)).valid()).isInstanceOf(ProblemException.class);
     assertThatThrownBy(() -> draft().valid()).isInstanceOf(ProblemException.class);
@@ -98,7 +98,7 @@ class SourceLinkFinderTest {
   }
 
   private static Draft draft(Pair... pairs) {
-    return new Draft(CUSTOMER, EMPLOYEE, "many_to_one", List.of(pairs));
+    return new Draft(CUSTOMER, EMPLOYEE, "many_to_one", List.of(pairs), null);
   }
 
   /** Answers the finder's three reads from records in memory, as Trino would. */

@@ -164,10 +164,10 @@ final class SourceLinkFinder {
 
   // ------------------------------------------------------------------ reads
   /** the record's key among its values; no source column can be named so */
-  private static final String KEY = "\u0000key";
+  static final String KEY = "\u0000key";
 
   /** The latest records of a table, one per source key. */
-  private List<Map<String, String>> latest(Table t) {
+  List<Map<String, String>> latest(Table t) {
     Map<String, Map<String, String>> byKey = new LinkedHashMap<>();
     for (JsonNode r : lake.query("SELECT source_key, record FROM raw." + t.domain() + " WHERE source_system = ? "
         + "ORDER BY received_at DESC LIMIT " + SAMPLE, t.source())) {
@@ -252,7 +252,7 @@ final class SourceLinkFinder {
     return out;
   }
 
-  private static String value(Map<String, String> r, String column) {
+  static String value(Map<String, String> r, String column) {
     return r.getOrDefault(column, "").trim();
   }
 
@@ -272,7 +272,7 @@ final class SourceLinkFinder {
     return "'" + s.replace("'", "''") + "'";
   }
 
-  private static String marks(int n) {
+  static String marks(int n) {
     return String.join(", ", Collections.nCopies(n, "?"));
   }
 

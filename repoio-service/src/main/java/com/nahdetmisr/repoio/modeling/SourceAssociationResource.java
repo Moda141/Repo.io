@@ -39,18 +39,39 @@ public class SourceAssociationResource {
   private final SourceLinkFinder finder;
   private final Catalogue catalogue;
   private final Lake lake;
+  private final Jdbi jdbi;
 
   public SourceAssociationResource(Jdbi jdbi, Catalogue catalogue, Lake lake) {
     this.store = new SourceAssociationStore(jdbi);
     this.finder = new SourceLinkFinder(lake);
     this.catalogue = catalogue;
     this.lake = lake;
+    this.jdbi = jdbi;
   }
 
   /** The links of one table, or every link when none is named (the data model). */
   @GET
   public List<SourceAssociation> list(@QueryParam("domain") String domain, @QueryParam("source") String source) {
-    return domain == null && source == null ? store.all() : store.of(table(domain, source));
+    return chosen(domain == null && source == null ? store.all() : store.of(table(domain, source)));
+  }
+
+  private List<SourceAssociation> chosen(List<SourceAssociation> links) {
+    if (links.stream().allMatch(a -> a.bring() != null)) {
+      return links;
+    }
+    Map<Table, Map<String, String>> tables = store.columns();
+    return links.stream().map(a -> SourceLinkedColumns.chosen(a, tables)).toList();
+  }
+
+  /** The columns the table's links bring from the other tables, with the table's latest records completed by them. */
+  @GET
+  @Path("/columns")
+  public SourceLinkedColumns.Answer columns(@QueryParam("domain") String domain, @QueryParam("source") String source) {
+    Table t = table(domain, source);
+    readable();
+    Map<String, SourceMappings> seen = new java.util.HashMap<>();
+    return new SourceLinkedColumns(lake).read(t, chosen(store.of(t)),
+        d -> seen.computeIfAbsent(d, k -> jdbi.withHandle(h -> SourceMappings.of(h, catalogue, k))));
   }
 
   @POST
@@ -117,6 +138,9 @@ public class SourceAssociationResource {
     for (Pair p : d.pairs()) {
       column(tables, d.from(), p.from());
       column(tables, d.to(), p.to());
+    }
+    if (d.bring() != null) {
+      d.bring().forEach(c -> column(tables, d.to(), c));
     }
     return d;
   }

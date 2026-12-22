@@ -22,7 +22,7 @@ import org.jdbi.v3.core.statement.UnableToExecuteStatementException;
 /** The saved links and the columns ingest has seen, in the control plane. Every change is audited. */
 final class SourceAssociationStore {
   private static final String SELECT = "SELECT id, from_domain, from_source, to_domain, to_source, relation, pairs::text, "
-      + "created_by, created_at, updated_by, updated_at FROM source_association ";
+      + "bring::text, created_by, created_at, updated_by, updated_at FROM source_association ";
 
   private final Jdbi jdbi;
 
@@ -46,9 +46,9 @@ final class SourceAssociationStore {
     return jdbi.inTransaction(h -> {
       try {
         h.createUpdate("INSERT INTO source_association (id, from_domain, from_source, to_domain, to_source, relation, pairs, "
-                + "created_by, updated_by) VALUES (:id, :fd, :fs, :td, :ts, :r, CAST(:p AS jsonb), :w, :w)").bind("id", id)
+                + "bring, created_by, updated_by) VALUES (:id, :fd, :fs, :td, :ts, :r, CAST(:p AS jsonb), CAST(:b AS jsonb), :w, :w)").bind("id", id)
             .bind("fd", d.from().domain()).bind("fs", d.from().source()).bind("td", d.to().domain()).bind("ts", d.to().source())
-            .bind("r", d.relation()).bind("p", ModelingSupport.json(d.pairs())).bind("w", who).execute();
+            .bind("r", d.relation()).bind("p", ModelingSupport.json(d.pairs())).bind("b", bring(d)).bind("w", who).execute();
       } catch (UnableToExecuteStatementException e) {
         if (e.getCause() instanceof SQLException s && "23505".equals(s.getSQLState())) {
           throw ProblemException.conflict("already_linked", "These two tables are already linked: open their link to change its columns.");
@@ -67,8 +67,9 @@ final class SourceAssociationStore {
       if (!old.from().equals(d.from()) || !old.to().equals(d.to())) {
         throw ProblemException.badRequest("bad_tables", "The tables of a link do not change: remove it and link the others.");
       }
-      h.createUpdate("UPDATE source_association SET relation = :r, pairs = CAST(:p AS jsonb), updated_by = :w, updated_at = now() "
-              + "WHERE id = :id").bind("r", d.relation()).bind("p", ModelingSupport.json(d.pairs())).bind("w", who).bind("id", id).execute();
+      h.createUpdate("UPDATE source_association SET relation = :r, pairs = CAST(:p AS jsonb), bring = CAST(:b AS jsonb), updated_by = :w, updated_at = now() "
+              + "WHERE id = :id").bind("r", d.relation()).bind("p", ModelingSupport.json(d.pairs())).bind("b", bring(d))
+          .bind("w", who).bind("id", id).execute();
       audit(h, who, d.from(), d.to(), "change link", d.summary());
       return find(h, id);
     });
@@ -78,7 +79,7 @@ final class SourceAssociationStore {
     jdbi.useTransaction(h -> {
       SourceAssociation old = find(h, id);
       h.createUpdate("DELETE FROM source_association WHERE id = :id").bind("id", id).execute();
-      audit(h, who, old.from(), old.to(), "remove link", new Draft(old.from(), old.to(), old.relation(), old.pairs()).summary());
+      audit(h, who, old.from(), old.to(), "remove link", new Draft(old.from(), old.to(), old.relation(), old.pairs(), old.bring()).summary());
     });
   }
 
@@ -89,6 +90,10 @@ final class SourceAssociationStore {
         .map((rs, ctx) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)})
         .forEach(r -> out.computeIfAbsent(new Table(r[0], r[1]), k -> new LinkedHashMap<>()).put(r[2], r[3] == null ? "" : r[3])));
     return out;
+  }
+
+  private static String bring(Draft d) {
+    return d.bring() == null ? null : ModelingSupport.json(d.bring());
   }
 
   private static SourceAssociation find(Handle h, UUID id) {
@@ -104,7 +109,8 @@ final class SourceAssociationStore {
     try {
       return new SourceAssociation(rs.getObject(1, UUID.class), new Table(rs.getString(2), rs.getString(3)),
           new Table(rs.getString(4), rs.getString(5)), rs.getString(6), M.readValue(rs.getString(7), new TypeReference<List<Pair>>() {}),
-          rs.getString(8), rs.getObject(9, OffsetDateTime.class), rs.getString(10), rs.getObject(11, OffsetDateTime.class));
+          rs.getString(8) == null ? null : M.readValue(rs.getString(8), new TypeReference<List<String>>() {}),
+          rs.getString(9), rs.getObject(10, OffsetDateTime.class), rs.getString(11), rs.getObject(12, OffsetDateTime.class));
     } catch (JsonProcessingException e) {
       throw new SQLException(e);
     }

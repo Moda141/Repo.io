@@ -126,30 +126,14 @@ public class SourceTableResource {
         });
     Map<String, List<SourceField>> fields = new java.util.TreeMap<>();
     sourceFields(domain, null).forEach(f -> fields.computeIfAbsent(f.sourceSystem(), k -> new ArrayList<>()).add(f));
-    // deployed mappings: source field → repository.attribute, and the sensitivity of that attribute
-    Map<String, Map<String, List<String>>> mapped = new LinkedHashMap<>();
-    Map<String, Map<String, Catalogue.AttributeDef>> sens = new LinkedHashMap<>();
     Map<String, long[]> runs = new LinkedHashMap<>();
-    jdbi.useHandle(h -> {
-      h.createQuery("SELECT f.source_system, f.mapping::text, r.name, m.attributes::text FROM sync_flow f JOIN repository r ON r.id = f.repository_id "
-          + "LEFT JOIN data_model m ON m.id = r.model_id WHERE f.domain = :d AND f.status = 'deployed'").bind("d", domain)
-          .map((rs, ctx) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4)}).list().forEach(x -> {
-            Map<String, Catalogue.AttributeDef> defs = new LinkedHashMap<>();
-            if (x[3] != null) {
-              catalogue.defs(domain, Catalogue.parse(x[3])).forEach(a -> defs.put(a.name(), a));
-            }
-            json(x[1]).forEach((attr, field) -> {
-              mapped.computeIfAbsent(x[0], k -> new LinkedHashMap<>()).computeIfAbsent(field, k -> new ArrayList<>()).add(x[2] + "." + attr);
-              if (defs.containsKey(attr)) {
-                sens.computeIfAbsent(x[0], k -> new LinkedHashMap<>()).merge(field, defs.get(attr),
-                    (a, b) -> Catalogue.LEVELS.indexOf(a.sensitivity()) >= Catalogue.LEVELS.indexOf(b.sensitivity()) ? a : b);
-              }
-            });
-          });
+    // deployed mappings: the attributes each source field feeds, and how sensitive they make it
+    SourceMappings mappings = jdbi.withHandle(h -> {
       h.createQuery("SELECT source_system, count(*), coalesce(sum(total_rows), 0), coalesce(sum(rejected_rows), 0) FROM ingest_batch "
           + "WHERE domain = :d GROUP BY source_system").bind("d", domain)
           .map((rs, ctx) -> Map.entry(rs.getString(1), new long[] {rs.getLong(2), rs.getLong(3), rs.getLong(4)})).list()
           .forEach(e -> runs.put(e.getKey(), e.getValue()));
+      return SourceMappings.of(h, catalogue, domain);
     });
     Set<String> systems = new java.util.TreeSet<>(fields.keySet());
     systems.addAll(runs.keySet());
@@ -176,7 +160,6 @@ public class SourceTableResource {
     for (String sys : systems) {
       JsonNode c = counts.get(sys);
       long[] run = runs.getOrDefault(sys, new long[] {0, 0, 0});
-      Map<String, Catalogue.AttributeDef> masks = sens.getOrDefault(sys, Map.of());
       // profile the latest records: how full each field is, and a sample
       List<Map<String, Object>> sample = new ArrayList<>();
       Map<String, Integer> filled = new LinkedHashMap<>();
@@ -194,10 +177,8 @@ public class SourceTableResource {
             if (sample.size() < SAMPLE) {
               Map<String, Object> row = new LinkedHashMap<>();
               rec.fields().forEachRemaining(e -> {
-                Catalogue.AttributeDef a = masks.get(e.getKey());
                 String v = e.getValue().isValueNode() ? e.getValue().asText() : e.getValue().toString();
-                row.put(e.getKey(), a != null && "restricted".equals(a.sensitivity())
-                    ? com.nahdetmisr.repoio.golden.GoldenMasking.maskText(v, a.mask()) : v);
+                row.put(e.getKey(), mappings.shown(sys, e.getKey(), v));
               });
               sample.add(row);
             }
@@ -214,13 +195,8 @@ public class SourceTableResource {
       Map<String, String> samples = new LinkedHashMap<>();
       fields.getOrDefault(sys, List.of()).forEach(f -> samples.put(f.field(), f.sample()));
       for (String f : names) {
-        Catalogue.AttributeDef a = masks.get(f);
-        String s = samples.get(f);
-        if (s != null && a != null && "restricted".equals(a.sensitivity())) {
-          s = com.nahdetmisr.repoio.golden.GoldenMasking.maskText(s, a.mask());
-        }
-        cols.add(new SourceColumn(f, s, n == 0 ? null : Math.round(1000.0 * filled.getOrDefault(f, 0) / n) / 10.0,
-            mapped.getOrDefault(sys, Map.of()).getOrDefault(f, List.of()), a == null ? "none" : a.sensitivity()));
+        cols.add(new SourceColumn(f, mappings.shown(sys, f, samples.get(f)), n == 0 ? null : Math.round(1000.0 * filled.getOrDefault(f, 0) / n) / 10.0,
+            mappings.to(sys, f), mappings.sensitivity(sys, f)));
       }
       out.add(new SourceTable(domain, sys, "raw." + domain, c == null ? null : c.path("records").asLong(),
           c == null ? null : c.path("row_count").asLong(), run[0], run[1], run[2],
@@ -243,15 +219,6 @@ public class SourceTableResource {
       return null;
     }
   }
-
-  private static Map<String, String> json(String s) {
-    try {
-      return s == null ? Map.of() : M.readValue(s, new com.fasterxml.jackson.core.type.TypeReference<Map<String, String>>() {});
-    } catch (IOException e) {
-      return Map.of();
-    }
-  }
-
 
   private Catalogue.Domain domain(String name) {
     return ModelingSupport.domain(catalogue, name);
