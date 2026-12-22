@@ -54,7 +54,7 @@ public class NotificationStore {
         AND b.decided_at > now() - make_interval(days => :days)
       """;
 
-  private static final String READ = "WITH n AS (" + NEEDS + "UNION ALL\n" + TALK + """
+  private static final String READ = "WITH n AS (" + NEEDS + "UNION ALL\n" + TALK + "UNION ALL\n" + FeedNotices.SQL + """
       ) SELECT n.*, a.id AS actor_id, a.display_name AS actor_name,
           NOT (n.at <= coalesce((SELECT all_until FROM notification_read_all WHERE user_id = :me), '-infinity')
             OR EXISTS (SELECT 1 FROM notification_read x WHERE x.user_id = :me AND x.key = n.key)) AS unread
