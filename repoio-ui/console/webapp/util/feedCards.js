@@ -52,6 +52,16 @@ sap.ui.define(["repoio/console/util/feedApi", "repoio/console/util/liveFormat"],
 				})
 			};
 		},
+		/* A change of a followed golden record: it opens the record, and is not discussed or saved */
+		change: function (c, x) {
+			var T = c.T, d = c.domain(x.domain), created = x.fields.every(function (f) { return f.oldValue === null; }), rest = x.count - x.fields.length,
+				value = function (v) { return "\u2068" + (v === null || v === "" ? "—" : v) + "\u2069"; };
+			return { id: x.key, type: "golden", plain: true, sys: true, actor: "", actorText: T("feed.system"), ago: this.ago(T, x.at), isNew: !!c.pref.lastVisit && new Date(x.at) > new Date(c.pref.lastVisit),
+				where: d ? T("feed.in", [d.text]) : "", domain: x.domain, html: esc(T(created ? "feed.x.golden.filled" : "feed.x.golden.changed", [x.count])), hasObj: true, objIcon: ICON.record, objTitle: x.name || x.record, objSub: x.record,
+				meta: x.source ? T("feed.from", [F.SOURCE_NAMES[F.sourceOf(x.source)] || F.sourceOf(x.source)]) : "", note: "", status: "", statusState: "None", record: x.record, canFollowRec: true, followRec: c.pref.records.indexOf(x.record) > -1,
+				lines: x.fields.map(function (f) { return c.field(x.record, f.field) + ": " + (f.oldValue === null ? "" : value(f.oldValue) + (c.ar ? " ← " : " → ")) + value(f.newValue); }).concat(rest > 0 ? [T("feed.moreFields", [rest])] : []).join("\n"),
+				openText: T("feed.openIt"), liked: false, likers: [], likesText: "", commentsText: "", thread: false, draft: "", comments: [], saved: false, deleted: false };
+		},
 		announcement: function (c, a) {
 			var live = a.state === "live";
 			return { id: a.id, title: c.ar ? a.ar : a.en, body: c.ar ? a.body_ar : a.body_en, initials: F.initials(a.author), authorText: a.author, ago: this.ago(c.T, a.from), active: live, pinned: a.pinned && live,

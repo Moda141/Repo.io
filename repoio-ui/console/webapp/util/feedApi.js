@@ -30,6 +30,9 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/directory"], func
 		comment: function (item, text) { return api.post(F + "/comments", { item: item, body: text }).then(body); },
 		removeComment: function (id) { return api.del(F + "/comments/" + id); },
 		like: function (item, on) { return api.put(F + "/likes", { item: item, liked: on }).then(body); },
+		/* Changes of the golden records the reader follows */
+		records: function () { return api.get(F + "/records").then(function (l) { return l || []; }); },
+		preference: function () { return api.get(F + "/preferences"); },
 		prefer: function (p) { return api.put(F + "/preferences", { domains: p.domains, records: p.records, saved: p.saved }); },
 		visited: function () { return api.post(F + "/visited", {}); },
 		/* "@Sara Adel" as a person types it → "@sara@example.com", the name the service knows. Longest names first. */

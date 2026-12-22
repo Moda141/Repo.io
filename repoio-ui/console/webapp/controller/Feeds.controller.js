@@ -7,8 +7,9 @@ sap.ui.define([
 	"repoio/console/util/api",
 	"repoio/console/util/feedApi",
 	"repoio/console/util/feedCards",
-	"repoio/console/util/liveFormat"
-], function (BaseController, MessageToast, MessageBox, Menu, MenuItem, http, Api, Cards, F) {
+	"repoio/console/util/liveFormat",
+	"repoio/console/util/live"
+], function (BaseController, MessageToast, MessageBox, Menu, MenuItem, http, Api, Cards, F, Live) {
 	"use strict";
 
 	/* J13 Feeds — the awareness layer (ARCHITECTURE.md §2.7, ADR-0012): what happened in the reader's domains, posts and their
@@ -17,7 +18,7 @@ sap.ui.define([
 	return BaseController.extend("repoio.console.controller.Feeds", {
 		onInit: function () {
 			this.viewModel().setProperty("/fd", { view: "activity", tab: "latest", domain: "", q: "", type: "", cards: [], anns: [], pinned: [], channels: [], tabs: {}, setup: [], post: { domain: "", text: "" } });
-			this._items = []; this._anns = []; this._open = {}; this._drafts = {}; this._names = {}; this._unread = [];
+			this._items = []; this._changes = []; this._anns = []; this._open = {}; this._drafts = {}; this._names = {}; this._unread = [];
 			this._pref = { domains: [], records: [], saved: [], lastVisit: null };
 			this.router().getRoute("feeds").attachPatternMatched(this._onMatched, this);
 			// The shell's notification tray opens an item here (also when Feeds is already on screen)
@@ -25,7 +26,7 @@ sap.ui.define([
 		},
 		_onMatched: function (oEvent) {
 			var that = this, v = (oEvent.getParameter("arguments") || {}).view, vm = this.viewModel();
-			Promise.all([http.get("api/v1/auth/me"), this.data().dataLoaded(), this.getOwnerComponent().bundleReady]).then(function (r) {
+			Promise.all([http.get("api/v1/auth/me"), this.data().dataLoaded(), this.getOwnerComponent().bundleReady, this.getOwnerComponent().getModel("rules").dataLoaded()]).then(function (r) {
 				var u = r[0].user, roles = r[0].roles || [];
 				that._me = u.username;
 				vm.setProperty("/fd/meInitials", F.initials(u.displayName || u.username));
@@ -55,6 +56,16 @@ sap.ui.define([
 			var that = this, vm = this.viewModel(), fd = vm.getProperty("/fd"), last = more && this._items[this._items.length - 1], turn = this._turn = (this._turn || 0) + 1,
 				q = { domain: this._single(fd.domain), type: fd.type, q: (fd.q || "").trim(), only: fd.tab === "latest" ? "" : fd.tab, item: fd.one || "" };
 			if (last) { q.before = last.at; q.beforeKey = last.key; }
+			// changes of followed golden records join the first page of Following; they come from the lake, so they never hold the rest up
+			if (!last) {
+				this._changes = [];
+				if (fd.tab === "following" && !q.type && !q.q && !q.item) {
+					Api.records().then(function (l) {
+						if (that._turn === turn || that._changesTurn === turn) { that._changes = l.filter(function (x) { return !q.domain || x.domain === q.domain; }); that._render(); }
+					}, function (e) { MessageToast.show((e && e.detail) || that.text("p.rf.failed")); });
+					this._changesTurn = turn;
+				}
+			}
 			vm.setProperty("/fd/busy", true);
 			return Api.page(q).then(function (r) {
 				if (that._turn !== turn) { return; }
@@ -71,18 +82,33 @@ sap.ui.define([
 			var d = (this.data().getProperty("/domains") || []).filter(function (x) { return x.id === key + "s"; })[0];
 			return d ? { text: this.domainName(d), icon: d.icon } : null;
 		},
+		/* An attribute's name in the reader's language, from the record's repository */
+		_field: function (record, name) {
+			var col = F.snake(name), c = (this.getOwnerComponent().getModel("rules").getProperty("/repoColumns/" + Live.repoOfRecord(record)) || []).filter(function (x) { return x.col === col; })[0];
+			return c ? (this.lang() === "ar" ? c.ar || c.en : c.en || c.ar) : name;
+		},
+		/* The items and the record changes in one order. While older items are still to be read, changes older than the last
+		   one shown wait for them */
+		_cards: function (c) {
+			var last = this._more && this._items.length ? new Date(this._items[this._items.length - 1].at) : 0;
+			return this._items.map(function (x) { return { at: new Date(x.at), card: Cards.card(c, x) }; })
+				.concat(this._changes.filter(function (x) { return new Date(x.at) >= last; }).map(function (x) { return { at: new Date(x.at), card: Cards.change(c, x) }; }))
+				.sort(function (a, b) { return b.at - a.at; }).map(function (x) { return x.card; });
+		},
 		_context: function () {
 			var vm = this.viewModel();
-			return { T: this.text.bind(this), ar: this.lang() === "ar", me: this._me, admin: vm.getProperty("/fd/admin"), pref: this._pref, open: this._open, drafts: this._drafts, names: this._names, domain: this._domain.bind(this) };
+			return { T: this.text.bind(this), ar: this.lang() === "ar", me: this._me, admin: vm.getProperty("/fd/admin"), pref: this._pref, open: this._open, drafts: this._drafts, names: this._names, domain: this._domain.bind(this), field: this._field.bind(this) };
 		},
 		_render: function () {
 			var that = this, T = this.text.bind(this), vm = this.viewModel(), fd = vm.getProperty("/fd"), p = this._pref, c = this._context(),
 				anns = this._anns.map(function (a) { return Cards.announcement(c, a); }), live = anns.filter(function (a) { return a.active; }).length, dom = fd.domain && this._domain(this._single(fd.domain)),
 				sum = function (t) { return that._unread.filter(function (u) { return !t || u.type === t; }).reduce(function (n, u) { return n + u.count; }, 0); };
+			var cards;
 			// what is being typed stays when the cards are drawn again
 			(fd.cards || []).forEach(function (x) { if (x.draft) { that._drafts[x.id] = x.draft; } else { delete that._drafts[x.id]; } });
+			cards = this._cards(c);
 			vm.setProperty("/fd", Object.assign(fd, {
-				cards: this._items.map(function (x) { return Cards.card(c, x); }), more: !!this._more, end: this._items.length > 0 && !this._more && !fd.one, empty: !this._items.length,
+				cards: cards, more: !!this._more, end: cards.length > 0 && !this._more && !fd.one, empty: !cards.length,
 				emptyTitle: fd.tab === "saved" ? T("feed.empty.saved") : fd.tab === "following" ? T("feed.empty.following") : fd.q || fd.type || fd.tab === "important" || fd.one ? T("feed.empty.filter") : dom ? T("feed.empty.domain", [dom.text]) : T("feed.empty.all"),
 				emptyText: fd.tab === "saved" ? T("feed.empty.savedText") : fd.tab === "following" ? T("feed.empty.followingText") : T("feed.empty.text"),
 				post: { domain: fd.domain || (fd.post && fd.post.domain) || (p.domains[0] || "customer") + "s", text: (fd.post && fd.post.text) || "" },
@@ -146,7 +172,7 @@ sap.ui.define([
 		_ctx: function (oEvent) { return oEvent.getSource().getBindingContext("view").getObject(); },
 		_item: function (key) { return this._items.filter(function (x) { return x.key === key; })[0]; },
 		onOpen: function (oEvent) {
-			var t = Cards.target(this._item(this._ctx(oEvent).id));
+			var c = this._ctx(oEvent), t = c.plain ? { route: "goldenRecord", args: { repo: Live.repoOfRecord(c.record), id: c.record } } : Cards.target(this._item(c.id));
 			if (t) { this.router().navTo(t.route, t.args); }
 		},
 		onCardMenu: function (oEvent) {

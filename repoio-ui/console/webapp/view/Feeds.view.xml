@@ -169,9 +169,9 @@
 									</HBox>
 									<Link text="{view>where}" press=".onDomainChip" class="repoioFdWhere"/>
 								</VBox>
-								<ToggleButton icon="sap-icon://bookmark" pressed="{view>saved}" press=".onSave" type="Transparent" class="repoioFdToggle"
+								<ToggleButton icon="sap-icon://bookmark" pressed="{view>saved}" press=".onSave" visible="{= !${view>plain} }" type="Transparent" class="repoioFdToggle"
 									tooltip="{= ${view>saved} ? ${i18n>feed.unsave} : ${i18n>feed.save} }"/>
-								<Button icon="sap-icon://overflow" type="Transparent" press=".onCardMenu" tooltip="{i18n>feed.more.actions}"/>
+								<Button icon="sap-icon://overflow" type="Transparent" press=".onCardMenu" visible="{= !${view>plain} }" tooltip="{i18n>feed.more.actions}"/>
 							</HBox>
 							<FormattedText htmlText="{view>html}" class="repoioFdBody"/>
 							<!-- What it is about: opens the object -->
@@ -182,6 +182,7 @@
 										<Link text="{view>objTitle}" press=".onOpen" class="repoioFdObjTitle"/>
 										<Text text="{view>objSub}" visible="{= !!${view>objSub} }" class="repoioUmMuted"/>
 									</HBox>
+									<Text text="{view>lines}" visible="{= !!${view>lines} }" renderWhitespace="true" class="repoioFdLines"/>
 									<Text text="{view>meta}" class="repoioUmMuted" wrapping="true"/>
 									<Text text="“{view>note}”" visible="{= !!${view>note} }" class="repoioFdNote"/>
 								</VBox>
@@ -190,9 +191,9 @@
 							<!-- Footer: like, comment, open the object; who liked it -->
 							<HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" renderType="Bare" class="repoioFdFoot" visible="{= !!(!${view>deleted}) }">
 								<HBox alignItems="Center" wrap="Wrap" renderType="Bare">
-									<ToggleButton icon="{= ${view>liked} ? 'sap-icon://heart' : 'sap-icon://heart-2' }" text="{i18n>feed.like}" pressed="{view>liked}" press=".onLike" enabled="{= !!${view>/fd/canWrite} }"
+									<ToggleButton icon="{= ${view>liked} ? 'sap-icon://heart' : 'sap-icon://heart-2' }" text="{i18n>feed.like}" visible="{= !${view>plain} }" pressed="{view>liked}" press=".onLike" enabled="{= !!${view>/fd/canWrite} }"
 										type="Transparent" class="repoioFdLike" tooltip="{= ${view>liked} ? ${i18n>feed.unlike} : ${i18n>feed.like} }"/>
-									<ToggleButton icon="sap-icon://comment" text="{view>commentsText}" pressed="{view>thread}" press=".onThread" type="Transparent" class="repoioFdCmtBtn"/>
+									<ToggleButton icon="sap-icon://comment" text="{view>commentsText}" visible="{= !${view>plain} }" pressed="{view>thread}" press=".onThread" type="Transparent" class="repoioFdCmtBtn"/>
 									<Button text="{view>openText}" icon="sap-icon://action" type="Transparent" press=".onOpen" visible="{= !!${view>hasObj} }"/>
 									<ToggleButton text="{= ${view>followRec} ? ${i18n>feed.followingRec} : ${i18n>feed.followRec} }" icon="sap-icon://add-favorite"
 										pressed="{view>followRec}" press=".onFollowRecord" type="Transparent" visible="{= !!${view>canFollowRec} }"/>

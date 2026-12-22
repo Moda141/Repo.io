@@ -31,6 +31,7 @@
 				<uxap:actions>
 					<Button text="{i18n>go.request}" type="Emphasized" icon="sap-icon://request" press=".onRequest"/>
 					<ToggleButton text="{i18n>go.showProv}" icon="sap-icon://chain-link" type="Transparent" pressed="{view>/goShowProv}" press=".onShowProv"/>
+					<ToggleButton text="{= ${view>/goFollow} ? ${i18n>feed.followingRec} : ${i18n>feed.followRec} }" icon="sap-icon://add-favorite" type="Transparent" pressed="{view>/goFollow}" press=".onFollow"/>
 					<Button text="{i18n>go.lineage}" type="Transparent" press=".onLineage"/>
 					<Button icon="sap-icon://action" type="Transparent" tooltip="{i18n>gr.share}" press=".onShare"/>
 				</uxap:actions>

@@ -18,8 +18,9 @@ sap.ui.define([
 	"sap/m/Dialog", "sap/m/Button", "sap/m/TextArea", "sap/m/Label",
 	"repoio/console/util/modelAttrs",
 	"repoio/console/util/journey",
-	"repoio/console/util/lineageLinks"
-], function (Live, BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds, Req, Sens, Audit, Dialog, Button, TextArea, Label, MA, Journey, Links) {
+	"repoio/console/util/lineageLinks",
+	"repoio/console/util/followRecord"
+], function (Live, BaseController, Lin, MessageToast, Popover, List, StandardListItem, VBox, Text, ImageRequest, Rating, Sem, Kinds, Req, Sens, Audit, Dialog, Button, TextArea, Label, MA, Journey, Links, Follow) {
 	"use strict";
 
 	// history lines the platform writes that are not attributes: a merge (openspec/changes/merged-golden-records), the
@@ -42,7 +43,7 @@ sap.ui.define([
 
 	/* J2: one golden record, read only. Every value shows where it came from (source, survivorship rule, model version);
 	   a correction goes through "Request a change" (J3), never an inline edit. */
-	return BaseController.extend("repoio.console.controller.GoldenRecord", {
+	return BaseController.extend("repoio.console.controller.GoldenRecord", Object.assign({}, Follow, {
 		onInit: function () {
 			// this page exists twice (beside the list, and at the record's own address) and both show /go; the second one can
 			// be built in the background after a record is already on screen (Component._warmUp), so it never clears it
@@ -69,6 +70,7 @@ sap.ui.define([
 			var that = this, a = { repo: repo, id: id }, oG = this.getOwnerComponent().getModel("golden"), oR = this.getOwnerComponent().getModel("rules");
 			this._host = host;
 			this._repo = a.repo; this._id = a.id;
+			this._readFollow(a.id);
 			Promise.all([oG.dataLoaded(), oR.dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null, this.getOwnerComponent().getModel("templates").dataLoaded(), this.getOwnerComponent().getModel("requests").dataLoaded(), this.getOwnerComponent().getModel("users").dataLoaded()]).then(function () {
 				// The record, its source records and change log from GET /api/v1/goldenRecords/{domain}/{masterId}
 				return Live.record(Live.domainOfRepo(a.repo), a.id).catch(function () { return null; });
@@ -387,5 +389,5 @@ sap.ui.define([
 			try { navigator.clipboard.writeText(window.location.href).catch(function () { /* clipboard blocked */ }); } catch (e) { /* clipboard blocked */ }
 			MessageToast.show(this.text("gr.t.share"));
 		}
-	});
+	}));
 });
