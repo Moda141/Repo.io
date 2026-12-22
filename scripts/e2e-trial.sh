@@ -505,6 +505,19 @@ LINK='{"from":{"domain":"employee","source":"e2e_teams"},"to":{"domain":"employe
 json -d "$(printf '%s' "$LINK" | sed 's/"compare":"exact"/"compare":"fuzzy","minSimilarity":100/')" "$SA/check" | grep -q '"linked":10'
 json -d "$LINK" "$SA" >/dev/null
 [ "$(json "$SA?domain=employee&source=e2e_people" | py 'len(d)')" = "1" ] || { echo "FAILED: the link is not on its other table"; exit 1; }
+# the columns the link brings (source-table-model-view §6): on the ten records with one manager, not on the others
+json "$SA/columns?domain=employee&source=e2e_teams" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+l = d["links"][0]
+assert (d["sampled"], l["state"], l["linked"], l["several"]) == (12, "ok", 10, 0), d["links"]
+keys = [c["key"] for c in d["columns"]]
+assert keys and all(k.startswith("e2e_people.employee.") for k in keys) and "e2e_people.employee.EmployeeCode" not in keys, keys
+assert sum(1 for r in d["rows"] if any(r.get(k) for k in keys)) == 10, d["rows"][:3]
+print("   ok: %d linked columns on the table, values on 10 of its 12 records" % len(keys))' || { echo "FAILED: the linked columns"; exit 1; }
+T_LC=$(for k in 1 2 3 4 5; do ms "$SA/columns?domain=employee&source=e2e_teams&n=$k"; done | median)
+echo "   linked columns read in ${T_LC} ms (median of five)"
+[ "$T_LC" -le 3000 ] || { echo "FAILED: the linked columns took $T_LC ms on the median (CI guard 3000 ms)"; exit 1; }
 T_SA=$(for k in 1 2 3 4 5; do ms "$SA?domain=employee&source=e2e_people"; done | median)
 echo "   ok: suggested in ${T_SUG} ms, checked, saved; the page reads its links in ${T_SA} ms (median of five)"
 [ "$T_SA" -le 1000 ] || { echo "FAILED: reading a table's links took $T_SA ms on the median (CI guard 1000 ms)"; exit 1; }
