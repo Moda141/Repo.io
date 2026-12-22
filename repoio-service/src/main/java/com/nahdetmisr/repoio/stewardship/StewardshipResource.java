@@ -282,20 +282,22 @@ public class StewardshipResource {
   public ObjectNode quarantine(@PathParam("domain") String domain, @QueryParam("status") @DefaultValue("open") String status,
       @QueryParam("limit") @DefaultValue("50") int limit, @QueryParam("offset") @DefaultValue("0") int offset,
       @QueryParam("rule") List<String> rules, @QueryParam("source") List<String> sources, @QueryParam("q") String q,
-      @Context SecurityContext sc) {
+      @QueryParam("by") List<String> by, @QueryParam("eq") List<String> eq, @Context SecurityContext sc) {
     Domains.Domain d = attributes.golden(domain);  // the name attribute is the model's (ADR-0028)
     DqRules dq = DqRules.of(jdbi, d.name());  // what a held record failed, with the values it was held for
     StringBuilder ruleCols = new StringBuilder();
     dq.columns(d).forEach(c -> ruleCols.append(", CAST(\"").append(c).append("\" AS varchar) AS \"v_").append(c).append('"'));
     // One page, filtered on the server; the counts per rule and per source apply the other filters (each card counts
     // what the other filters leave), and total applies all of them.
-    Filter all = filter(d, status, rules, sources, q);
+    QuarantineGroups groups = new QuarantineGroups(d, by, eq);  // the ontology's groups, when it asks for them
+    Filter all = filter(d, status, rules, sources, q).and(groups.where(), groups.values());
     // the page, its total and the two filter cards are independent reads: run side by side (performance-baseline)
     var rowsF = store.async("SELECT source_key, source_system, source_id, batch_id, CAST(received_at AS varchar) AS received_at, "
         + d.nameColumn() + " AS name, json_format(CAST(dq_failures AS JSON)) AS dq_failures, quality_score, status, "
-        + "CAST(resolved_at AS varchar) AS resolved_at, resolved_by" + ruleCols + " FROM quarantine." + d.name() + all.where
+        + "CAST(resolved_at AS varchar) AS resolved_at, resolved_by" + ruleCols + groups.columns() + " FROM quarantine." + d.name() + all.where
         + " ORDER BY received_at DESC, source_key OFFSET " + Math.max(0, offset) + " LIMIT " + Math.max(1, Math.min(limit, 500)),
         all.params.toArray());
+    var groupsF = groups.grouped() ? store.async(groups.countsSql("quarantine." + d.name(), all.where), all.params.toArray()) : null;
     // the total, the oldest and both cards from one read: each card leaves out its own filter (performance-baseline)
     List<String> rs = clean(rules);
     List<String> ss = clean(sources);
@@ -307,6 +309,8 @@ public class StewardshipResource {
       wp.add(like);
       wp.add(like);
     }
+    w.append(groups.where());
+    wp.addAll(groups.values());
     Counts c = new Counts("quarantine." + d.name(), w.toString(), wp);
     List<String> both = new ArrayList<>();
     if (!rs.isEmpty()) {
@@ -341,7 +345,13 @@ public class StewardshipResource {
       it.put("status", r.path("status").asText());
       it.put("pendingAction", waiting.get(r.path("source_key").asText()));
       it.set("values", dq.values(d, r, r.path("dq_failures"), privileged));
+      if (groups.grouped()) {
+        it.set("group", groups.keysOf(r));
+      }
     });
+    if (groupsF != null) {
+      out.set("byGroup", groups.counts(GoldenStore.get(groupsF)));
+    }
     Counts.Answer a = Counts.Answer.of(countsF);
     ObjectNode byRule = out.putObject("byRule");
     a.card("byRule").forEach(byRule::put);
@@ -354,6 +364,11 @@ public class StewardshipResource {
   }
 
   private record Filter(String where, List<Object> params) {
+    Filter and(String more, List<String> values) {
+      List<Object> p = new ArrayList<>(params);
+      p.addAll(values);
+      return new Filter(where + more, p);
+    }
   }
 
   private static Filter filter(Domains.Domain d, String status, List<String> rules, List<String> sources, String q) {

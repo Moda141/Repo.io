@@ -16,7 +16,7 @@ import java.util.List;
  * with counts, and master IDs in groups of 2 to {@link #SHARED_MAX} — the shared attribute's values never leave.
  * Split from {@link GoldenMapResource} (rule 18): this class owns the SQL and the field rules, the resource HTTP.
  */
-final class GoldenMapQuery {
+public final class GoldenMapQuery {
   private static final ObjectMapper M = new ObjectMapper();
   static final int SHARED_MAX = 50;
   /** The most master IDs a live answer lists in shared groups; the console reads them for the records it draws. */
@@ -47,7 +47,7 @@ final class GoldenMapQuery {
   }
 
   /** An attribute a user may group by: its values become group names, so not an array and not sensitive. */
-  static Domains.Field groupable(Domains.Domain d, String name) {
+  public static Domains.Field groupable(Domains.Domain d, String name) {
     Domains.Field f = find(d, name);
     String c = f == null ? null : f.classification();
     return f == null || f.array() || !(c == null || "none".equals(c) || "public".equals(c) || "internal".equals(c)) ? null : f;
