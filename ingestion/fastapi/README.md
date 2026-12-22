@@ -22,3 +22,10 @@ The live C4C pull is the Airflow DAG `customer__customer-master__sync__c4c_custo
 (`ingestion/airflow/dags/customer/customer-master/sync/`), paused until `C4C_BASE_URL`, `C4C_USERNAME` and
 `C4C_PASSWORD` are set. It reads `CorporateAccountCollection` page by page (resumable), publishes the OData fields as
 they are (key `ObjectID`), and lists each run under Data jobs with a link to the Airflow run.
+
+## Search worker (openspec/changes/global-search)
+
+`python -m repoio_ingest.search_worker` (container `repoio-search`) keeps the golden records' search projection in OpenSearch:
+it follows `changes.<domain>`, and builds a domain's index again when its model changes, when the counts differ and once a
+day. `search_index.py` says what a document holds; a restricted attribute is never in it. Settings: `REPOIO_SEARCH_URL`,
+`REPOIO_TRINO_HTTP`, `REPOIO_KAFKA_BOOTSTRAP`, `REPOIO_DB_DSN`, `REPOIO_DOMAINS`, `REPOIO_SEARCH_CHECK_SECONDS`.

@@ -133,3 +133,9 @@ fallback if OpenSearch cannot be operated.
 - **Amends:**
   - CLAUDE.md rule 12 and the technology table;
   - ARCHITECTURE.md §5 (the projection is not the read path).
+
+## Note · as built (2026-12-22, openspec/changes/global-search) — to confirm
+
+OpenSearch holds the golden records only. The other types are read from Postgres at the moment of the search, not indexed
+as §3 says: they are hundreds of rows, so there is no second copy to keep and no delay. The API is the one of §2, so
+moving them into the index later changes nothing for its callers. The salted hash of the national ID (§4) is not built.

@@ -438,6 +438,8 @@ s = SparkSession.builder.getOrCreate()
 t = s.table("lake.golden.customer")
 i = F.col("id")
 made = {"master_id": F.concat(F.lit("GR-C-9"), F.lpad(i.cast("string"), 6, "0")),
+        # named, with a phone each, for the search of step 30
+        "name": F.concat(F.lit("مكتبة تجريبية رقم "), i.cast("string")), "mobile1": F.concat(F.lit("+2010"), F.lpad(i.cast("string"), 8, "0")),
         "status": F.when(i % 20 == 0, F.lit("Deactivated")).otherwise(F.lit("Active")),
         "quality_score": (F.lit(60) + i % 40).cast("double"),
         "source_keys": F.array(F.concat(F.lit("syn:"), i.cast("string"))),
@@ -643,5 +645,38 @@ T_DQ=$(for k in 1 2 3 4 5; do ms "$DQ/tests"; done | median)
 T_FAIL=$(for k in 1 2 3 4 5; do curl -sS --fail-with-body -b "$JAR/s" -o /dev/null -w '%{time_total}\n' "$DQ/tests/$TID/failing"; done | median)
 echo "   ok: the tests listed in ${T_DQ} ms, the failing records read in ${T_FAIL} ms (median of five)"
 [ "$T_DQ" -le 500 ] && [ "$T_FAIL" -le 3000 ] || { echo "FAILED: the test pages are slow (CI guards 500 and 3000 ms)"; exit 1; }
+
+echo "30. The top bar's search: golden records by any spelling, phone or ID, and who finds what (openspec/changes/global-search)"
+SE="$BASE/api/v1/search"
+# look <user> <words> [more curl arguments]: type:id of what is found, the best first
+look() { local who=$1 q=$2; shift 2; as "$who" -G --data-urlencode "q=$q" --data-urlencode "limit=20" "$@" "$SE" | py '" ".join(h["type"] + ":" + h["id"] for h in d["hits"])'; }
+sees() { look "$@" | grep -q "$WANT"; }
+indexed() { [ "$($PG "SELECT documents >= 500000 AND error IS NULL FROM search_index WHERE domain = 'customer'")" = "t" ]; }
+wait_for "the 500,000 golden records in the index" 900 indexed || { $PG "SELECT * FROM search_index"; $COMPOSE logs --tail 40 repoio-search; exit 1; }
+WANT=$(sql "SELECT master_id FROM lake.golden.customer WHERE mobile1 = '+201555000111' AND merged_into IS NULL")
+[ -n "$WANT" ] || { echo "FAILED: the golden record of step 27 is gone"; exit 1; }
+for q in 'مدرسه المُستقبل الجد' '+20 155 500 0111' '٠١٥٥٥٠٠٠١١١' "$WANT"; do sees s "$q" || { echo "FAILED: a steward does not find $WANT by '$q': $(look s "$q")"; exit 1; }; done
+sees r 'مدرسه المستقبل الجديده' || { echo "FAILED: a requester does not find a record by its name"; exit 1; }
+sees r '01555000111' && { echo "FAILED: a requester found a record by a sensitive phone"; exit 1; }
+as s -G --data-urlencode "q=01555000111" "$SE" | grep -q '01555000111' && { echo "FAILED: a sensitive phone is shown in full"; exit 1; }
+WANT="test:DQ-$TID"; sees s 'E2E mob' || { echo "FAILED: the test is not found"; exit 1; }
+sees r 'E2E mob' && { echo "FAILED: a requester found a data quality test"; exit 1; }
+WANT="request:$NR"; { sees r "$NR" && sees s "$NR"; } || { echo "FAILED: the request is not found"; exit 1; }
+# a changed name is found in its new form
+GID=$(sql "SELECT master_id FROM lake.golden.customer WHERE mobile1 = '+201555000111' AND merged_into IS NULL")
+CID=$(as r -d "{\"type\":\"Change\",\"repository\":\"customer-master\",\"masterId\":\"$GID\",\"payload\":{\"name\":\"أكاديمية النجوم الزاهرة\"}}" "$BASE/api/v1/changeRequests" | py 'd["id"]')
+as r -H 'If-Match: "1"' -X POST "$BASE/api/v1/changeRequests/$CID/submit" >/dev/null
+as s -H 'If-Match: "2"' -d '{"comment":"ok"}' "$BASE/api/v1/changeRequests/$CID/approve" >/dev/null
+wait_for "request Deployed" 240 deployed
+WANT="golden:$GID"
+wait_for "the new name in the search" 60 sees s 'اكاديميه النجوم'
+T_SE=$(for k in 'مكتبه تجريبيه 4' 'تجريبية رقم 31' '01000123' 'GR-C-9400' 'مكتبة'; do curl -sS --fail-with-body -b "$JAR/s" -o /dev/null -w '%{time_total}\n' -G --data-urlencode "q=$k" "$SE"; done | median)
+echo "   ok: found by spelling, phone and ID, each person their own; searched among 500,000 records in ${T_SE} ms (median of five)"
+[ "$T_SE" -le 1000 ] || { echo "FAILED: the search took $T_SE ms on the median (CI guard 1000 ms)"; exit 1; }
+# without the index the rest is still answered, and said
+$COMPOSE stop opensearch >/dev/null 2>&1
+[ "$(as s -G --data-urlencode "q=E2E mob" "$SE" | py 'd["goldenAvailable"], d["counts"]["test"] >= 1')" = "(False, True)" ] || { echo "FAILED: the search without its index"; exit 1; }
+$COMPOSE start opensearch >/dev/null 2>&1
+WANT="golden:$GID"; wait_for "the index again" 180 sees s 'اكاديميه النجوم'
 
 echo "trial e2e OK"

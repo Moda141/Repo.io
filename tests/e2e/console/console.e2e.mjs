@@ -179,6 +179,15 @@ async function run(lang) {
   await go("data-quality/tests/new/edit");
   await page.locator("[id$='---dqEdit--dqeCols'] li >> visible=true").nth(1).waitFor({ timeout: 30000 });
   ok("a data quality test is listed, opens with its results, and the builder shows the model's columns");
+  // the top bar finds the record that step 30 of scripts/e2e-trial.sh renamed, by another spelling, and opens it
+  const bar = page.locator("[id$='navSearch'] input >> visible=true").first();
+  await bar.click();
+  await bar.pressSequentially("اكاديميه النجوم");
+  await seen(page, /أكاديمية النجوم الزاهرة/).waitFor({ timeout: 20000 });
+  await shot("search");
+  await bar.press("Enter");
+  await page.locator("[id$='---goldenRecord'] >> visible=true").first().waitFor({ timeout: 30000 });
+  ok("the top bar finds a golden record by another spelling and opens it");
   await shot("feeds");
   for (const h of ["", "domains", "stewardship/matches", "stewardship/quarantine", "admin/audit", "requests/new"]) { await go(h); }
   ok("home, domains, match detection, quarantine, audit and catalog open");
