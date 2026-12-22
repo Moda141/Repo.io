@@ -36,6 +36,7 @@ sap.ui.define([
 				mv.links = r || [];
 				mv.hints = mv.hints.filter(function (h) { return !that._mvLinkOf(h.a, h.b); });  // linked now: no longer a suggestion
 				that._mvShow();
+				that._lcLoad();
 			}, function (e) { if (that._mv === mv) { that._mvFail(e); } });
 		},
 		_mvFail: function (e) { MessageBox.error(api.message(e, this.lang() === "ar")); },
@@ -67,7 +68,7 @@ sap.ui.define([
 			mv.added.forEach(add);
 			var rows = mv.links.filter(function (l) { return idOf(l.from) === me || idOf(l.to) === me; }).map(function (l) {
 				var turned = idOf(l.from) !== me, other = that._mvTable(turned ? l.from : l.to);
-				return { id: l.id, other: other.id, target: other.name + " \u00b7 " + other.sub, on: pairsText(turned ? { pairs: l.pairs.map(function (p) {
+				return { id: l.id, brings: turned || !(l.bring || []).length ? "\u2014" : l.bring.slice(0, 6).join(", ") + (l.bring.length > 6 ? " " + T("lc.more", [l.bring.length - 6]) : ""), other: other.id, target: other.name + " \u00b7 " + other.sub, on: pairsText(turned ? { pairs: l.pairs.map(function (p) {
 					return { from: p.to, to: p.from, compare: p.compare, minSimilarity: p.minSimilarity }; }) } : l).join("\n"),
 					relation: T("sl.rel." + (turned ? { many_to_one: "one_to_many", one_to_many: "many_to_one", one_to_one: "one_to_one" }[l.relation] : l.relation)),
 					by: l.updatedBy, at: String(l.updatedAt || "").slice(0, 10) };
@@ -84,9 +85,13 @@ sap.ui.define([
 				texts: { link: T("mv.dot"), saved: T("mv.saved"), suggested: T("mv.suggested"), zoomIn: T("lin.zoomIn"), zoomOut: T("lin.zoomOut"), fit: T("lin.fit") } });
 		},
 		_mvTree: function (tables) {
-			var q = (this._mv.q || "").trim().toLowerCase();
+			var that = this, q = (this._mv.q || "").trim().toLowerCase();
 			return tables.map(function (t) {
-				return { id: t.id, text: t.name + " \u00b7 " + t.sub, mark: "", nodes: t.columns.filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) > -1; }).map(function (c) {
+				// a table's own columns, then those its links bring from the others
+				var cols = t.columns.concat([].concat.apply([], that._lcBrings(t).map(function (l) {
+					return l.bring.map(function (c) { return { name: c + " \u2190 " + that._lcSource(l.to) }; });
+				})));
+				return { id: t.id, text: t.name + " \u00b7 " + t.sub, mark: "", nodes: cols.filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) > -1; }).map(function (c) {
 					return { id: t.id, text: c.name, mark: c.digits ? "09" : "AZ", nodes: [] }; }) };
 			}).filter(function (t) { return !q || t.nodes.length; });
 		},
@@ -136,17 +141,16 @@ sap.ui.define([
 		/* The selected table's latest records, as its own page shows them (restricted values masked by the service) */
 		_dmPreview: function () {
 			var that = this, box = this.byId("dmData"), id = this._mv.sel, t = refOf(id), x = this._mvEntry(t),
-				show = function () {
-					var X = that._mvEntry(t) || { columns: [], sample: [] }, name = that._mvTable(t);
+				show = function (linked) {
+					var X = that._lcWith(that._mvEntry(t) || { columns: [], sample: [] }, linked), name = that._mvTable(t);
 					if (that._mv.sel !== id) { return; }
 					box.setBusy(false);
 					box.destroyItems();
 					box.addItem(Grid.create({ title: that.text("mv.preview", [name.name + " \u00b7 " + name.sub, X.sample.length]), noData: that.text("mv.noRows"),
-						columns: X.columns.map(function (c) { return { key: c.name, label: c.name, width: "10rem" }; }), rows: X.sample }));
+						columns: X.columns.map(function (c) { return { key: c.name, label: c.from ? c.tech + " \u00b7 " + c.from.split(" \u00b7 ")[0] : c.name, width: "10rem" }; }), rows: X.sample }));
 				};
-			if (x && x.sample.length) { show(); return; }
 			box.setBusyIndicatorDelay(0).setBusy(true);
-			Live.profileTable(t.source, t.domain).then(show);
+			Promise.all([this._lcRead(t).catch(function () { return null; }), x && x.sample.length ? null : Live.profileTable(t.source, t.domain)]).then(function (r) { show(r[0]); });
 		},
 
 		/* ---------- the window's toolbar and canvas ---------- */

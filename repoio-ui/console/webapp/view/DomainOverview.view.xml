@@ -149,7 +149,7 @@
 										<VBox renderType="Bare" class="repoioDoItem">
 											<HBox justifyContent="SpaceBetween" alignItems="Center" renderType="Bare">
 												<Link text="{view>name}" press=".onRepo" wrapping="false" emphasized="true"/>
-												<ObjectStatus text="{view>healthText}" state="{view>healthState}" icon="{view>healthIcon}"/>
+												<ObjectStatus text="{view>healthText}" state="{view>healthState}" inverted="true" class="repoioDoHealth"/>
 											</HBox>
 											<Text text="{view>meta}" class="repoioUmMuted" wrapping="false"/>
 										</VBox>

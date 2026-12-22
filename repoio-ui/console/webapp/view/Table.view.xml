@@ -86,11 +86,14 @@
 					<uxap:subSections><uxap:ObjectPageSubSection>
 						<VBox renderType="Bare">
 							<!-- Column list laid out like Datasphere attributes: business and technical name, data type, semantic type, label column -->
+							<MessageStrip text="{view>/tb/lcNote}" type="Warning" showIcon="true" visible="{= !!${view>/tb/lcNote} }" class="sapUiSmallMarginBottom"/>
 							<VBox class="repoioTbCard" renderType="Bare">
 								<t:Table rows="{view>/tb/columns}" selectionMode="None" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{i18n>lin.noColumns}">
 									<t:rowMode><trm:Fixed rowCount="{= ${view>/tb/columns}.length ? Math.min(${view>/tb/columns}.length, 15) : 7 }"/></t:rowMode>
 									<t:extension>
 										<OverflowToolbar style="Clear">
+											<BusyIndicator size="1rem" visible="{view>/tb/lcBusy}"/>
+											<Text text="{i18n>lc.busy}" class="repoioUmMuted" visible="{view>/tb/lcBusy}"/>
 											<ToolbarSpacer/>
 											<SearchField value="{view>/tb/cq}" liveChange=".onColSearch" placeholder="{i18n>lin.find}" width="14rem"/>
 										</OverflowToolbar>
@@ -100,11 +103,12 @@
 											<t:label><core:Icon src="sap-icon://key" tooltip="{i18n>tb.key}" class="repoioTbKeyHead"/></t:label>
 											<t:template><core:Icon src="sap-icon://key" visible="{= !!${view>key} }" tooltip="{i18n>tb.key}" class="repoioTbKey"/></t:template>
 										</t:Column>
-										<t:Column minWidth="150" width="13rem">
+										<t:Column minWidth="150" width="18rem">
 											<t:label><Label text="{i18n>dsp.businessName}"/></t:label>
 											<t:template><HBox alignItems="Center" renderType="Bare">
 												<Text text="{view>label}" wrapping="false"/>
 												<ObjectStatus text="{i18n>tb.pii}" icon="sap-icon://private" state="Information" visible="{= !!${view>pii} }" class="repoioClassTag"/>
+												<ObjectStatus text="{view>from}" icon="sap-icon://chain-link" state="Indication06" tooltip="{i18n>lc.used}" visible="{= !!${view>from} }" class="sapUiTinyMarginBegin"/>
 											</HBox></t:template>
 										</t:Column>
 										<t:Column minWidth="130" width="11rem">
@@ -165,6 +169,7 @@
 								<columns>
 									<Column><Text text="{i18n>sl.to}"/></Column>
 									<Column><Text text="{i18n>sl.pairs}"/></Column>
+									<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>lc.col}"/></Column>
 									<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>sl.relation}"/></Column>
 									<Column minScreenWidth="Desktop" demandPopin="true"><Text text="{i18n>mv.changed}"/></Column>
 									<Column width="4rem" hAlign="End"><core:InvisibleText text="{i18n>sl.edit}"/></Column>
@@ -173,6 +178,7 @@
 									<ColumnListItem>
 										<HBox renderType="Bare" alignItems="Center"><core:Icon src="sap-icon://table-view" class="sapUiTinyMarginEnd" decorative="true"/><Link text="{view>target}" press=".onAssoc"/></HBox>
 										<Text text="{view>on}" textDirection="LTR"/>
+										<Text text="{view>brings}" textDirection="LTR"/>
 										<Text text="{view>relation}"/>
 										<Text text="{view>at} · {view>by}"/>
 										<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>mv.edit}" press=".onAssocEdit"/>

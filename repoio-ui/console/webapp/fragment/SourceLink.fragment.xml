@@ -36,6 +36,13 @@
 				</HBox>
 			</VBox>
 			<Text text="{i18n>sl.pairsHint}" class="repoioUmMuted"/>
+			<VBox renderType="Bare" class="sapUiSmallMarginTop">
+				<Label text="{view>/sl/bringLabel}" labelFor="slBring" wrapping="true"/>
+				<MultiComboBox id="slBring" width="100%" selectedKeys="{view>/sl/bring}" selectionChange=".onSlBring" showSelectAll="true" items="{path: 'view>/sl/toCols', templateShareable: false, length: 1000}">
+					<core:Item key="{view>name}" text="{view>name}"/>
+				</MultiComboBox>
+				<Text text="{i18n>lc.hint}" class="repoioUmMuted"/>
+			</VBox>
 			<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioSlCheck">
 				<Button text="{i18n>sl.check}" icon="sap-icon://inspection" press=".onSlCheck" enabled="{= !${view>/sl/checking} }"/>
 				<BusyIndicator size="1rem" visible="{view>/sl/checking}"/>

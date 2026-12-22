@@ -20,9 +20,11 @@ sap.ui.define([
 			if (!saved) { (drawn || []).forEach(function (p) { pairs.push({ from: p.from, to: p.to, compare: "exact", minSimilarity: 90 }); }); }
 			if (!pairs.length) { pairs.push({ from: "", to: "", compare: "exact", minSimilarity: 90 }); }
 			var tf = this._mvTable(from), tt = this._mvTable(to), byName = function (a, b) { return a.name.localeCompare(b.name); };
-			this.viewModel().setProperty("/sl", { id: saved ? saved.id : "", title: T(saved ? "sl.edit" : "sl.new"), from: { domain: from.domain, source: from.source },
+			// what the link brings to its first table: the saved choice, or the other table's columns no pair names
+			var toCols = tt.columns.sort(byName), chosen = saved && saved.bring;
+			this.viewModel().setProperty("/sl", { bring: chosen ? saved.bring.slice() : this._slBring(toCols, pairs), bringAuto: !chosen, bringLabel: T("lc.choose", [tt.name, tf.name]), id: saved ? saved.id : "", title: T(saved ? "sl.edit" : "sl.new"), from: { domain: from.domain, source: from.source },
 				to: { domain: to.domain, source: to.source }, fromName: tf.name + " · " + tf.sub, toName: tt.name + " · " + tt.sub,
-				fromCols: tf.columns.sort(byName), toCols: tt.columns.sort(byName), relation: saved ? saved.relation : "many_to_one", pairs: pairs,
+				fromCols: tf.columns.sort(byName), toCols: toCols, relation: saved ? saved.relation : "many_to_one", pairs: pairs,
 				check: null, checking: false, saving: false, error: "" });
 			this._slFrag = this._slFrag || Fragment.load({ id: this.getView().getId(), name: "repoio.console.fragment.SourceLink", controller: this }).then(function (d) {
 				that.getView().addDependent(d);
@@ -31,7 +33,15 @@ sap.ui.define([
 			this._slFrag.then(function (d) { d.open(); });
 		},
 		onSlClose: function () { this.byId("slDialog").close(); },
-		onSlChanged: function () { this.viewModel().setProperty("/sl/check", null); this.viewModel().setProperty("/sl/error", ""); },
+		_slBring: function (cols, pairs) {
+			return cols.map(function (c) { return c.name; }).filter(function (c) { return !pairs.some(function (p) { return p.to === c; }); }).slice(0, 30);
+		},
+		onSlBring: function () { this.viewModel().setProperty("/sl/bringAuto", false); },
+		onSlChanged: function () {
+			// until the user picks the columns himself, a column used for the link is not brought as well
+			var s = this.viewModel().getProperty("/sl");
+			if (s.bringAuto) { this.viewModel().setProperty("/sl/bring", this._slBring(s.toCols, s.pairs)); }
+			this.viewModel().setProperty("/sl/check", null); this.viewModel().setProperty("/sl/error", ""); },
 		onSlAddPair: function () {
 			var p = this.viewModel().getProperty("/sl/pairs");
 			this.viewModel().setProperty("/sl/pairs", p.concat([{ from: "", to: "", compare: "exact", minSimilarity: 90 }]));
@@ -47,7 +57,7 @@ sap.ui.define([
 			var s = this.viewModel().getProperty("/sl");
 			if (s.pairs.some(function (p) { return !p.from || !p.to; })) { this.viewModel().setProperty("/sl/error", this.text("sl.choose")); return null; }
 			this.viewModel().setProperty("/sl/error", "");
-			return { from: s.from, to: s.to, relation: s.relation, pairs: s.pairs.map(function (p) {
+			return { from: s.from, to: s.to, relation: s.relation, bring: s.bring, pairs: s.pairs.map(function (p) {
 				return { from: p.from, to: p.to, compare: p.compare, minSimilarity: p.compare === "fuzzy" ? p.minSimilarity : null };
 			}) };
 		},

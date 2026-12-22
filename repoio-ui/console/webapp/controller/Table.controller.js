@@ -11,12 +11,13 @@ sap.ui.define([
 	"repoio/console/util/dq",
 	"repoio/console/util/live",
 	"repoio/console/controller/TableModelView",
-	"repoio/console/controller/SourceLinkEditor"
-], function (BaseController, MessageToast, Column, ColumnListItem, Text, ObjectStatus, VBox, Grid, Sem, DQ, Live, ModelView, LinkEditor) {
+	"repoio/console/controller/SourceLinkEditor",
+	"repoio/console/controller/TableLinkedColumns"
+], function (BaseController, MessageToast, Column, ColumnListItem, Text, ObjectStatus, VBox, Grid, Sem, DQ, Live, ModelView, LinkEditor, LinkedColumns) {
 	"use strict";
 
 	/* Source table (SAP Datasphere Data Builder table editor pattern). Read only; sample values from model/tables.json. */
-	return BaseController.extend("repoio.console.controller.Table", Object.assign({}, ModelView, LinkEditor, {
+	return BaseController.extend("repoio.console.controller.Table", Object.assign({}, ModelView, LinkEditor, LinkedColumns, {
 		onInit: function () {
 			this.viewModel().setProperty("/tb", { preview: false, pv: "data", max: false, tf: "all", cq: "" });
 			this.router().getRoute("table").attachPatternMatched(this._onMatched, this);
@@ -33,6 +34,17 @@ sap.ui.define([
 			})).then(function () { that._show(); });
 		},
 
+		_colRows: function (X) {
+			var T = this.text.bind(this), ar = this.lang() === "ar";
+			return X.columns.map(function (c) {
+				return { key: c.key, label: ar ? c.ar : c.en, name: c.tech || c.name, from: c.from || "", type: c.type, notNull: c.notNull, pii: c.pii,
+					semantic: c.semantic || "none", semText: T("tb.sem." + (c.semantic || "none")), labelCol: c.labelCol || "",
+					termText: c.term ? (ar ? c.termAr : c.termEn) : "", nullText: c.nullPct.toFixed(1) + "%", nullNum: c.nullPct.toFixed(1), nullKpi: c.nullPct >= 1,
+					nullState: c.nullPct >= 20 ? "Error" : c.nullPct >= 5 ? "Warning" : "Success",
+					usedText: c.from ? T("lc.used") : c.usedIn.length ? c.usedIn.map(function (u) { return u.repo; }).join(", ") : T("src.notUsed") };
+			});
+		},
+
 		_show: function () {
 			var that = this, T = this.text.bind(this), a = this._a, D = this.data(), ar = this.lang() === "ar", n = this.fmt.num,
 				S = D.getProperty("/sources/" + a.source), tbl = S && S.tables.filter(function (t) { return t.schema === a.schema && t.id === a.table; })[0],
@@ -41,13 +53,8 @@ sap.ui.define([
 			var repos = D.getProperty("/repos"), domains = D.getProperty("/domains");
 			this._key = a.source + "." + a.schema + "." + a.table;
 			this._X = X;
-			this._cols = X.columns.map(function (c) {
-				return { key: c.key, label: ar ? c.ar : c.en, name: c.name, type: c.type, notNull: c.notNull, pii: c.pii,
-					semantic: c.semantic || "none", semText: T("tb.sem." + (c.semantic || "none")), labelCol: c.labelCol || "",
-					termText: c.term ? (ar ? c.termAr : c.termEn) : "", nullText: c.nullPct.toFixed(1) + "%", nullNum: c.nullPct.toFixed(1), nullKpi: c.nullPct >= 1,
-					nullState: c.nullPct >= 20 ? "Error" : c.nullPct >= 5 ? "Warning" : "Success",
-					usedText: c.usedIn.length ? c.usedIn.map(function (u) { return u.repo; }).join(", ") : T("src.notUsed") };
-			});
+			this._Xown = X;
+			this._cols = this._colRows(X);
 			/* The checks are this table's test cases (Data quality → Test cases, source-table level): one list, one result,
 			   each row opens its test and its last nightly run. */
 			var dqm = this._dq, mine = (dqm.getProperty("/tests") || []).filter(function (t) {
@@ -124,7 +131,7 @@ sap.ui.define([
 		_grids: function () {
 			var that = this, X = this._X, ar = this.lang() === "ar", T = this.text.bind(this), n = this.fmt.num,
 				tb = this.viewModel().getProperty("/tb"),
-				cols = X.columns.map(function (c) { return { key: c.name, label: c.name, sub: ar ? c.ar : c.en, mono: c.key, bad: true, width: c.type === "Date" ? "8rem" : "11rem" }; });
+				cols = X.columns.map(function (c) { return { key: c.name, label: c.from ? c.tech + " \u00b7 " + c.from.split(" \u00b7 ")[0] : c.name, sub: c.from || (ar ? c.ar : c.en), mono: c.key, bad: true, width: c.type === "Date" ? "8rem" : "11rem" }; });
 			[["tbDataBox", "_gData"], ["tbErrBox", "_gErr"]].forEach(function (x) { if (that[x[1]]) { that[x[1]].destroy(); that[x[1]] = null; } that.byId(x[0]).destroyItems(); });
 			this._gData = Grid.create({ title: T("tb.gridData", [tb.name, X.sample.length, n(this.data().getProperty("/sources/" + this._a.source).tables
 				.filter(function (t) { return t.id === that._a.table; })[0].rows)]), columns: cols, rows: X.sample, fixed: 1, itemsText: T("tb.items"),

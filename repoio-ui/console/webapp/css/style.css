@@ -2564,3 +2564,7 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioNetLegendStart .repoioNetLegTitle { display: none; }
 .repoioNetPath { position: absolute; top: 0.75rem; inset-inline-start: 1rem; z-index: 3; gap: 0.75rem; max-width: calc(100% - 6rem); }
 .repoioHeliResults { top: 3.75rem; }
+
+/* a repository's state in the domain's card: a filled label on one line, the name gives way before it does */
+.repoioDoHealth { flex: none; margin-inline-start: 0.5rem; white-space: nowrap; }
+.repoioDoHealth .sapMObjStatusText { white-space: nowrap; }
