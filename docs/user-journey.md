@@ -564,21 +564,19 @@ workflow → deletion blocked, deprecate instead.
 4. DQ suites and results are inspectable per run (Great Expectations
    results surfaced, not summarized away).
    **Test cases** lists every test with its last pass rate against its
-   threshold and its last 14 runs, failing tests first. Repository gate
-   tests run in the stream on every batch and hold a failing record in
-   quarantine or flag the value for a steward; source-table tests profile
-   the source every night and only warn. A Data Steward makes simple tests
-   in the visual builder — drags a check (not empty, unique, in a
-   reference list, matches a pattern, length, range, required when …)
-   onto a column, sets its threshold and what a failure does, tries it on
-   sample records. Flag and warn-only tests at the default threshold go live
-   at once; a test that holds records, or a threshold below the default
-   (platform default or the repository's own target), waits for a second
-   person's approval. Complex tests are
-   written in Python in the same editor: tried on sample records in an
-   isolated worker (no network, allowed packages only) and activated only
-   after a second person's review. Both are stored as Great Expectations
-   expectations.
+   threshold and its last 14 runs, failing tests first. A repository test
+   that holds or flags is applied to every arriving record before
+   matching; every test is measured over its whole table each night, and
+   on "Run now". A Data Steward makes a test in the visual builder — drags
+   a check (not empty, unique, in a reference list, matches a pattern,
+   length, range, required when …) onto a column, sets its threshold and
+   what a failure does, tries it on sample records with the stream's own
+   engine (sensitive values masked). Flag and warn-only tests at the
+   platform's threshold go live at once; a test that holds records, or
+   asks for less, waits in the tray of the other Data Stewards, and any
+   of them approves it or sends it back. A changed test keeps running
+   as it was until its new version is approved. Python tests arrive with
+   M8 in the same editor, always reviewed.
    **Alerts** holds the operational alert rules (when · where · who ·
    how) and the alerts they fired; an alert links to its cause and is
    acknowledged, then resolved with a note.

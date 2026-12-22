@@ -62,7 +62,8 @@ and deployment. The copy outside the server waits: he is still trying the tool o
 1. **M4** — reference data (`openspec/changes/reference-data`, built 2026-12-22) → template registry, studio and request
    form on it (`request-templates`, built 2026-12-22) → comments on requests and notifications
    (`request-comments-notifications`, built 2026-12-22) → announcements and
-   feeds (`feeds-announcements`, built 2026-12-22) → test cases (data quality) → global search.
+   feeds (`feeds-announcements`, built 2026-12-22) → test cases (`data-quality-tests-m3`, built 2026-12-22; Python tests in
+   M8, alerts in M6) → global search.
 2. **M5** — Entra ID sign-in, roles and domain grants, MCP server with `prompt_shield`, API tokens and rate limits.
 3. **M6** — health, metrics and alerts first (they serve the trial VM too); Helm on AKS when there is a cluster.
 4. **M7** — Flowable behind its adapter, the designer saving and publishing, delegation and send back.
@@ -72,7 +73,8 @@ and deployment. The copy outside the server waits: he is still trying the tool o
 **Built, not yet tried on a server (kept up to date; Mohamed tries them end to end):** backup on / off and its copies on
 the VM; reference lists from a real Excel file; a template written, reviewed and published by two people; the duplicate
 check and the tray on the VM's 882,000 customers (CI times them on 500,000 made-up records); two people editing the same
-draft at once.
+draft at once; a data quality test that holds records written and approved by two people, and the nightly measure on the
+VM's customers (CI measures 500,000 made-up records).
 
 Needed from outside before each can finish: an Entra ID app registration (M5), an AKS staging cluster (M6), a C4C test
 tenant with a user allowed to write (M9).

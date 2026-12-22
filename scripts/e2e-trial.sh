@@ -592,4 +592,56 @@ T_FEED=$(for k in 1 2 3 4 5; do ms "$FEED"; done | median)
 echo "   ok: the announcement and the mention reached the right people, the feed read in ${T_FEED} ms (median of five)"
 [ "$T_FEED" -le 500 ] || { echo "FAILED: the feed took $T_FEED ms on the median (CI guard 500 ms)"; exit 1; }
 
+echo "29. A steward's data quality test holds what fails it, and is measured on 500,000 records (openspec/changes/data-quality-tests-m3)"
+DQ="$BASE/api/v1/dq"
+dqt() { printf '{"domain":"customer","level":"repository","column":"mobile1","check":"pattern","nameAr":"موبايل مصري","nameEn":"E2E mobile","params":{"regex":"[+]201[0-9]{9}"},"threshold":99,"severity":"%s","submit":%s}' "$1" "$2"; }
+# tried on sample records by the stream's own engine; the attribute is confidential, so its examples are masked
+as s -d "$(dqt quarantine false)" "$DQ/tests/preview" | tee "$JAR/try.json" | py 'd["sample"] > 0 and d["checked"] > 0 and all(x is None or "•" in x for x in d["examples"])' | grep -qx True \
+  || { echo "FAILED: the preview: $(cat "$JAR/try.json")"; exit 1; }
+trial() { curl -sS --fail-with-body -b "$JAR/s" -H 'Content-Type: application/json' -o /dev/null -w '%{time_total}\n' -d "$(dqt quarantine false)" "$DQ/tests/preview"; }
+T_TRY=$(for k in 1 2 3 4 5; do trial; done | median)
+echo "   ok: a test tried on sample records in ${T_TRY} ms (median of five)"
+[ "$T_TRY" -le 5000 ] || { echo "FAILED: the preview took $T_TRY ms on the median (CI guard 5000 ms)"; exit 1; }
+# it can hold records: another steward approves it, never its author
+T=$(as s -d "$(dqt quarantine true)" "$DQ/tests"); TID=$(echo "$T" | py 'd["id"]')
+[ "$(echo "$T" | py 'd["open"]["status"], d["live"]')" = "('inReview', None)" ] || { echo "FAILED: a test that holds records did not wait: $T"; exit 1; }
+[ "$(has t "$TID")$(has s "$TID")" = "['dqTest'][]" ] || { echo "FAILED: the trays hold $(has t "$TID") and $(has s "$TID")"; exit 1; }
+curl -sS -b "$JAR/s" -H 'Content-Type: application/json' -d '{"revision":1}' "$DQ/tests/$TID/approve" | grep -q own_work || { echo "FAILED: an author approved their own test"; exit 1; }
+as t -d '{"revision":1}' "$DQ/tests/$TID/approve" >/dev/null
+gate_has() { as s "$BASE/api/v1/stewardship/customer/quarantine?limit=1" | py '[r["nameEn"] for r in d["rules"] if r["id"] == "test_'"$TID"'"]' | grep -qx "\['E2E mobile'\]"; }
+wait_for "the gate to take the approved test, named as its author named it" 120 gate_has
+# a landline is no mobile: held by the test; the other account goes on
+{ head -1 "$FIXTURE"; echo 'E2E-DQ-1,مكتبة الاختبار,02,0223456789,,01,القاهرة,1000,10,01'; echo 'E2E-DQ-2,مكتبة التجربة,02,01098765432,,01,القاهرة,1000,10,01'; } > "$JAR/dq.csv"
+call -b "$JAR/c" -F "file=@$JAR/dq.csv;type=text/csv" "$INGEST/ingest/v1/customer/files?source=c4c&key=Account%20ID" >/dev/null
+held_by_test() { [ "$(sql "SELECT count(*) FROM lake.quarantine.customer WHERE source_key = 'c4c:E2E-DQ-1' AND status = 'open' AND contains(dq_failures, 'test_$TID')")" = "1" ]; }
+wait_for "the failing record in Quarantine because of the test" 300 held_by_test
+went_on() { [ "$(sql "SELECT count(*) FROM lake.staged.customer WHERE source_key = 'c4c:E2E-DQ-2'")" = "1" ]; }
+wait_for "the record that passes, staged" 120 went_on
+[ "$(as s "$DQ/tests/$TID/failing" | py 'd["held"]')" -ge 1 ] || { echo "FAILED: the test's page does not show what it holds"; exit 1; }
+# measured over the whole table: 500,000 synthetic staged records, one in a hundred with a landline
+$COMPOSE exec -T repoio-stream sh -c 'cat > /tmp/synthetic_staged.py' <<'PY'
+from pyspark.sql import SparkSession, functions as F
+s = SparkSession.builder.getOrCreate()
+t = s.table("lake.staged.customer")
+i = F.col("id")
+n = F.lpad(i.cast("string"), 8, "0")
+made = {"source_key": F.concat(F.lit("syn:"), i.cast("string")), "source_system": F.lit("syn"), "source_id": i.cast("string"), "name": F.concat(F.lit("Synthetic "), i.cast("string")),
+        "mobile1": F.when(i % 100 == 0, F.concat(F.lit("+202"), n)).otherwise(F.concat(F.lit("+2010"), n)), "received_at": F.current_timestamp()}
+s.range(1, 500001).select(*[(made[f.name] if f.name in made else F.lit(None)).cast(f.dataType).alias(f.name) for f in t.schema.fields]) \
+    .writeTo("lake.staged.customer").append()
+PY
+OUT=$($COMPOSE exec -T repoio-stream bash -c '. /opt/repoio/spark-args.sh; spark-submit --master "local[1]" --driver-memory 1g "${SPARK_ARGS[@]}" /tmp/synthetic_staged.py' \
+  < /dev/null 2>&1) || { echo "FAILED: writing the synthetic records: $(echo "$OUT" | grep -v '^\s*at ' | tail -5)"; exit 1; }
+idle() { [ "$(as s "$DQ/tests/$TID" | py 'd["running"]')" = "False" ]; }
+wait_for "the run made when the test started" 300 idle
+as s -d "{\"tests\":[$TID]}" "$DQ/runs" >/dev/null
+START=$(date +%s)
+measured() { as s "$DQ/tests/$TID" | py 'bool(d["results"]) and d["results"][-1]["kind"] == "manual" and d["results"][-1]["checked"] >= 500000 and 98.9 < d["results"][-1]["passRate"] < 99.1' | grep -qx True; }
+wait_for "the whole table measured" 420 measured || { as s "$DQ/tests/$TID" | py 'd["results"]'; $COMPOSE logs --tail 40 repoio-runs; exit 1; }
+echo "   ok: 500,000 records measured within $(( $(date +%s) - START )) s of Run now: $(as s "$DQ/tests/$TID" | py '"%s failed of %s" % (d["results"][-1]["failed"], d["results"][-1]["checked"])')"
+T_DQ=$(for k in 1 2 3 4 5; do ms "$DQ/tests"; done | median)
+T_FAIL=$(for k in 1 2 3 4 5; do curl -sS --fail-with-body -b "$JAR/s" -o /dev/null -w '%{time_total}\n' "$DQ/tests/$TID/failing"; done | median)
+echo "   ok: the tests listed in ${T_DQ} ms, the failing records read in ${T_FAIL} ms (median of five)"
+[ "$T_DQ" -le 500 ] && [ "$T_FAIL" -le 3000 ] || { echo "FAILED: the test pages are slow (CI guards 500 and 3000 ms)"; exit 1; }
+
 echo "trial e2e OK"

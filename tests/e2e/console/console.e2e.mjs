@@ -16,7 +16,7 @@ const seen = (page, re) => page.locator(`text=${re} >> visible=true`).first();
 
 const PENDING = ["connections", "workflows", "workflows/new",
   "jobs/streams", "analytics/reports", "analytics/broadcasts", "integration/api",
-  "data-quality/tests", "data-quality/alerts"];
+  "data-quality/alerts"];
 
 async function run(lang) {
   const browser = await chromium.launch();
@@ -170,6 +170,15 @@ async function run(lang) {
   await go("feeds");
   await seen(page, /E2E post/).waitFor({ timeout: 20000 });
   ok("the announcement is listed and the post is in Feeds");
+  // the data quality test of step 29: listed with its result, and its page with the results and what it holds
+  await go("data-quality/tests");
+  await seen(page, word(/E2E mobile/, /موبايل مصري/)).click();
+  await page.locator("[id$='---dqTest--dqtChart'] canvas >> visible=true").first().waitFor({ timeout: 30000 });
+  await seen(page, word(/Held now/, /محجوز الآن/)).waitFor({ timeout: 20000 });
+  await shot("dq-test");
+  await go("data-quality/tests/new/edit");
+  await page.locator("[id$='---dqEdit--dqeCols'] li >> visible=true").nth(1).waitFor({ timeout: 30000 });
+  ok("a data quality test is listed, opens with its results, and the builder shows the model's columns");
   await shot("feeds");
   for (const h of ["", "domains", "stewardship/matches", "stewardship/quarantine", "admin/audit", "requests/new"]) { await go(h); }
   ok("home, domains, match detection, quarantine, audit and catalog open");
