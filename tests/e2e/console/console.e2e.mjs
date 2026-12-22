@@ -70,10 +70,20 @@ async function run(lang) {
   const link = page.url();
   if (/GR-C-|customer-master/.test(decodeURIComponent(link.split("#")[1] || ""))) { fail(`the address bar shows the record: ${link}`); }
   if (!/\?s=[A-Z2-7]{26}$/.test(link)) { fail(`the record's link has no key: ${link}`); }
-  const other = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: await ctx.storageState() })).newPage();
+  const second = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: await ctx.storageState() });
+  // the other pages are built in the background, slowly here, so the record page's own copy is always built after the
+  // record is on screen: it used to clear it (2026-12-22)
+  await second.addInitScript(() => { window.requestIdleCallback = (fn) => setTimeout(fn, 900); });
+  const other = await second.newPage();
   await other.goto(link);
   await seen(other, new RegExp(mid)).waitFor({ timeout: 60000 });
-  await other.close();
+  await other.waitForFunction(() => {
+    const E = sap.ui.require("sap/ui/core/Element");
+    return !!(E && E.registry.filter((e) => /---goldenRecord$/.test(e.getId())).length);
+  }, null, { timeout: 60000 });
+  await other.waitForTimeout(500);
+  if (!(await seen(other, new RegExp(mid)).isVisible())) { fail(`record ${mid} went blank once the other pages were built`); }
+  await second.close();
   ok(`record link is opaque (${link.split("#")[1]}) and opens ${mid} in another session`);
 
   await go("golden/vendors");
