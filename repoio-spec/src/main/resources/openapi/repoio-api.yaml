@@ -730,6 +730,225 @@ paths:
       responses:
         '204': {description: Done.}
         '400': {$ref: '#/components/responses/Problem'}
+  /api/v1/announcements:
+    get:
+      tags: [announcements]
+      operationId: announcements
+      description: ADMIN only. Every announcement with its state now.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Announcement'}}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [announcements]
+      operationId: createAnnouncement
+      description: ADMIN only. Creates a draft, or publishes it at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AnnouncementInput'}
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Announcement'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/announcements/current:
+    get:
+      tags: [announcements]
+      operationId: currentAnnouncements
+      description: What reaches the caller now, or did in the last 90 days.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Announcement'}}
+  /api/v1/announcements/reach:
+    get:
+      tags: [announcements]
+      operationId: announcementReach
+      description: ADMIN only. Active users of a role, or all of them.
+      parameters:
+        - {name: role, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {type: object, properties: {users: {type: integer}}}
+        '400': {$ref: '#/components/responses/Problem'}
+  /api/v1/announcements/{id}:
+    put:
+      tags: [announcements]
+      operationId: saveAnnouncement
+      description: ADMIN only. Changes a draft, scheduled or live announcement; publish true publishes a draft.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AnnouncementInput'}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Announcement'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '412': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [announcements]
+      operationId: deleteAnnouncement
+      description: ADMIN only. Deletes a draft.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '204': {description: Done.}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/announcements/{id}/retire:
+    post:
+      tags: [announcements]
+      operationId: retireAnnouncement
+      description: ADMIN only. Ends it now.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Announcement'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/feeds:
+    get:
+      tags: [feeds]
+      operationId: feed
+      description: The stream for the caller, newest first, 20 a page (ADR-0012).
+      parameters:
+        - {name: domain, in: query, schema: {type: string}}
+        - {name: type, in: query, schema: {type: string, enum: [post, request, match, setup]}}
+        - {name: q, in: query, schema: {type: string}}
+        - {name: only, in: query, schema: {type: string, enum: [important, following, saved]}}
+        - {name: item, in: query, schema: {type: string}}
+        - {name: before, in: query, schema: {type: string, format: date-time}}
+        - {name: beforeKey, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FeedPage'}
+        '400': {$ref: '#/components/responses/Problem'}
+  /api/v1/feeds/posts:
+    post:
+      tags: [feeds]
+      operationId: postToFeed
+      description: STEWARD or ADMIN. A post to one domain; @username mentions a person.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [domain, body], properties: {domain: {type: string}, body: {type: string, maxLength: 2000}}}
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FeedItem'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/feeds/posts/{id}:
+    delete:
+      tags: [feeds]
+      operationId: deletePost
+      description: Its author, or an admin.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '204': {description: Done.}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/feeds/comments:
+    post:
+      tags: [feeds]
+      operationId: commentInFeed
+      description: STEWARD or ADMIN. A comment on an item the caller sees.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [item, body], properties: {item: {type: string}, body: {type: string, maxLength: 1000}}}
+      responses:
+        '201':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FeedItem'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/feeds/comments/{id}:
+    delete:
+      tags: [feeds]
+      operationId: deleteFeedComment
+      description: Its author, or an admin.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '204': {description: Done.}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/feeds/likes:
+    put:
+      tags: [feeds]
+      operationId: likeInFeed
+      description: STEWARD or ADMIN. Likes an item or a comment, or takes it back.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [item, liked], properties: {item: {type: string}, liked: {type: boolean}}}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FeedItem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/feeds/preferences:
+    put:
+      tags: [feeds]
+      operationId: feedPreferences
+      description: What the caller follows and saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {domains: {type: array, items: {type: string}}, records: {type: array, items: {type: string}}, saved: {type: array, items: {type: string}}}}
+      responses:
+        '204': {description: Done.}
+        '400': {$ref: '#/components/responses/Problem'}
+  /api/v1/feeds/visited:
+    post:
+      tags: [feeds]
+      operationId: feedVisited
+      description: Everything until now is read.
+      responses:
+        '204': {description: Done.}
   /api/v1/system-settings:
     get:
       tags: [system]
@@ -2266,6 +2485,63 @@ components:
         template: {$ref: '#/components/schemas/RequestTemplate'}
         versions: {type: array, items: {$ref: '#/components/schemas/TemplateVersion'}}
         problems: {type: array, items: {type: object}}
+    Announcement:
+      type: object
+      properties:
+        id: {type: integer}
+        type: {type: string, enum: [info, maintenance, release]}
+        titleEn: {type: string}
+        titleAr: {type: string}
+        bodyEn: {type: string}
+        bodyAr: {type: string}
+        audienceRole: {type: [string, 'null'], description: 'null: everyone'}
+        from: {type: [string, 'null'], format: date-time}
+        until: {type: [string, 'null'], format: date-time}
+        pinned: {type: boolean}
+        state: {type: string, enum: [draft, scheduled, live, expired, retired]}
+        author: {type: string}
+        revision: {type: integer}
+        updatedAt: {type: string, format: date-time}
+    AnnouncementInput:
+      type: object
+      required: [type, titleEn, titleAr, audience]
+      properties:
+        revision: {type: integer}
+        type: {type: string, enum: [info, maintenance, release]}
+        titleEn: {type: string, maxLength: 120}
+        titleAr: {type: string, maxLength: 120}
+        bodyEn: {type: string, maxLength: 400}
+        bodyAr: {type: string, maxLength: 400}
+        audience: {type: string, enum: [all, role]}
+        role: {type: string, enum: [ADMIN, STEWARD, REQUESTER]}
+        from: {type: string, format: date-time}
+        until: {type: [string, 'null'], format: date-time}
+        pinned: {type: boolean}
+        publish: {type: boolean}
+    FeedItem:
+      type: object
+      properties:
+        key: {type: string}
+        type: {type: string, enum: [post, request, match, setup]}
+        at: {type: string, format: date-time}
+        actor: {type: [object, 'null']}
+        domain: {type: [string, 'null']}
+        status: {type: string}
+        object: {type: [string, 'null']}
+        title: {type: [string, 'null']}
+        record: {type: [string, 'null']}
+        body: {type: [string, 'null']}
+        deleted: {type: boolean}
+        likes: {type: array, items: {type: string}}
+        comments: {type: array, items: {type: object}}
+    FeedPage:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/FeedItem'}}
+        more: {type: boolean}
+        unread: {type: array, items: {type: object}}
+        preference: {type: object}
+        people: {type: array, items: {type: object}}
     RequestComment:
       type: object
       properties:
@@ -2278,10 +2554,10 @@ components:
       properties:
         key: {type: string}
         group: {type: string, enum: [needs, talk]}
-        kind: {type: string, enum: [request, list, template, publish, comment, approved, rejected, deployed, sentBack, listApproved, listRejected]}
+        kind: {type: string, enum: [request, list, template, publish, comment, approved, rejected, deployed, sentBack, listApproved, listRejected, feedMention, feedComment, feedLike]}
         at: {type: string, format: date-time}
         actor: {type: [object, 'null']}
-        subject: {type: string, description: 'The request number, list code or template id'}
+        subject: {type: string, description: 'The request number, list code, template id or feed item'}
         about: {type: [string, 'null']}
         unread: {type: boolean}
     TemplateOutcome:
