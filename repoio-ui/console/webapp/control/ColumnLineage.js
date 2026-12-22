@@ -1,10 +1,10 @@
 /*
- * ColumnLineage — column-level lineage graph (J2) in stages from left to right (source, staged, golden, consumers), each
- * with its title over it and a dashed line before the next, where the step between them (standardise, match) sits at the top. One
- * white card per table, view, file, topic or consumer: its name, a dot for what needs attention, its number of columns;
- * opened, its columns. Grey connectors from column to column (to the card's head when it is closed), and the full path
- * of a selected column highlighted. A closed card shows the columns on that path; the home card lists every column with
- * "Find column" and pages. Pan by dragging, zoom with Ctrl + wheel or the buttons, a
+ * ColumnLineage — column-level lineage graph (J2), left to right: one outlined card per table, view, file, topic or
+ * consumer — its source with its logo, a red count when data quality checks failed, its table, the record's key, and its
+ * columns with their kind and value — and a small mark over each gap for the step between (standardise, match). Grey
+ * connectors run from column to column, or to the card's head when it is closed; the full path of a selected column is
+ * highlighted. A closed card shows the columns on that path; the home card is open, a long one with "Find column" and
+ * pages. Pan by dragging, zoom with Ctrl + wheel or the buttons, a
  * minimap in the corner, and "<" / ">" to show more levels. Mirrors for RTL. Plain DOM + SVG, no third-party library;
  * the control owns no lineage rules: nodes and edges are built by util/journey from the record API and the flows.
  */
@@ -15,7 +15,7 @@ sap.ui.define([
 ], function (Control, IconPool, Play) {
 	"use strict";
 
-	var CARD_W = 290, STEP_W = 44, GAP_X = 56, GAP_Y = 18, PAGE = 10, PAD = 32, STAGE_H = 64,
+	var CARD_W = 290, STEP_W = 44, GAP_X = 40, GAP_Y = 18, PAGE = 12, PAD = 24, TOP = 56,
 		STEP_ICON = { ingest: "download", standardise: "edit", match: "combine" };
 
 	function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -112,17 +112,14 @@ sap.ui.define([
 						shown = exp ? all.slice((pg - 1) * PAGE, pg * PAGE) : onPath,
 						sel = c.getSelected();
 					html = "<div class=\"repoioLinCard" + (n.home ? " repoioLinHome" : "") + (n.badge ? " repoioLinGone" : "") + (onPath.length ? " repoioLinOnPath" : "") + "\" data-node=\"" + esc(n.key) + "\">";
-					html += "<div class=\"repoioLinHead\" title=\"" + esc(T("type." + n.type) + " · " + n.path.join(" › ") + " · " + n.name) + "\">" +
-						"<div class=\"repoioLinName\"><bdi>" + esc(n.name) + "</bdi></div>" +
-						(n.badge ? "<span class=\"repoioLinDot repoioLinDot-gone\"></span>" : "") + (n.dq === "warn" ? "<span class=\"repoioLinDot repoioLinDot-warn\"></span>" : "") +
-						"<span class=\"repoioLinGrow\"></span><button type=\"button\" class=\"repoioLinToggle\" data-act=\"toggle\" aria-expanded=\"" + exp + "\" aria-label=\"" + esc(T("columns") + ": " + n.cols.length + " · " + n.name) + "\">" +
-						"<span class=\"repoioLinCount\">" + n.cols.length + "</span>" + icon(exp ? "slim-arrow-up" : "slim-arrow-down") + "</button></div>";
-					if (exp || n.badge || n.dq === "warn" || onPath.length) {
-						html += "<div class=\"repoioLinSub\"><bdi class=\"repoioLinPath\">" + n.path.map(esc).join(" › ") + "</bdi>" +
-							(n.dq === "warn" ? "<span class=\"repoioLinPill repoioLinPill-warn\">" + esc(T("dq.pill")) + "</span>" : "") +
-							(n.badge ? "<button type=\"button\" class=\"repoioLinPill repoioLinPill-gone\" data-act=\"open\" title=\"" + esc(T("open")) + "\">" + esc(T("badge." + n.badge)) + "</button>" : "") + "</div>";
-					}
-					if (exp) {
+					html += "<div class=\"repoioLinHead\" title=\"" + esc(T("type." + n.type) + " · " + n.path.join(" › ") + " · " + n.name) + "\"><div class=\"repoioLinFrom\">" +
+						(n.logo ? "<img src=\"" + esc(n.logo) + "\" alt=\"\" class=\"repoioLinLogo\"/>" : icon("database")) + "<bdi>" + esc(n.from || n.path[0]) + "</bdi><span class=\"repoioLinGrow\"></span>" +
+						(n.badge ? "<button type=\"button\" class=\"repoioLinPill\" data-act=\"open\" title=\"" + esc(T("badge." + n.badge)) + "\">" + esc(T("gone.pill")) + "</button>" : "") +
+						(n.dqCount ? "<span class=\"repoioLinPill\" title=\"" + esc(T("dq.warn")) + "\">" + icon("alert") + n.dqCount + "</span>" : "") + "</div>" +
+						"<div class=\"repoioLinName\"><bdi>" + esc(n.title || n.name) + "</bdi></div>" + (n.meta ? "<div class=\"repoioLinMeta\"><bdi>" + esc(n.meta) + "</bdi></div>" : "") + "</div>" +
+						"<button type=\"button\" class=\"repoioLinToggle\" data-act=\"toggle\" aria-expanded=\"" + exp + "\"><span>" + esc(T("nColumns").replace("{0}", n.cols.length)) + "</span>" +
+						icon(exp ? "slim-arrow-up" : "slim-arrow-down") + "</button>";
+					if (exp && n.cols.length > PAGE) {
 						html += "<div class=\"repoioLinFind\">" + icon("search") + "<input type=\"search\" data-act=\"find\" value=\"" + esc(c._find[n.key] || "") + "\" placeholder=\"" +
 							esc(T("find")) + "\" aria-label=\"" + esc(T("find")) + "\"/></div>";
 					}
@@ -133,6 +130,7 @@ sap.ui.define([
 								val = v[x[0]];
 							html += "<div class=\"repoioLinCol" + (on ? " repoioLinColOn" : "") + (isSel ? " repoioLinColSel" : "") + "\" data-col=\"" + esc(x[0]) +
 								"\" role=\"button\" tabindex=\"0\" aria-pressed=\"" + !!isSel + "\">" +
+								"<span class=\"repoioLinKind\" aria-hidden=\"true\">" + (x[1] === "date" ? icon("calendar") : x[1] === "number" ? "#" : "Tt") + "</span>" +
 								"<span class=\"repoioLinColName\"><bdi>" + esc(x[0]) + "</bdi>" + (val ? "<span class=\"repoioLinVal\"><bdi>" + esc(val) + "</bdi></span>" : "") + "</span>" + "</div>";
 						});
 						html += "</div>";
@@ -184,10 +182,10 @@ sap.ui.define([
 				var ns = vis.filter(function (n) { return n.level === lv; });
 				colH[lv] = ns.reduce(function (s, n) { H[n.key] = el[n.key].offsetHeight; return s + H[n.key]; }, 0) + GAP_Y * (ns.length - 1);
 			});
-			var Hmax = Math.max.apply(null, levels.map(function (lv) { return colH[lv]; })) + PAD + STAGE_H + 16, pos = {};
+			var Hmax = Math.max.apply(null, levels.map(function (lv) { return colH[lv]; })) + PAD + TOP, pos = {};
 			levels.forEach(function (lv) {
-				// cards start under their stage's title; a step stands beside the titles, on the line between two stages
-				var isStep = vis.some(function (n) { return n.level === lv && n.type === "step"; }), y = isStep ? 8 : STAGE_H + 8;
+				// cards start in one line; a step stands over the gap between two of them
+				var isStep = vis.some(function (n) { return n.level === lv && n.type === "step"; }), y = isStep ? 4 : TOP;
 				vis.filter(function (n) { return n.level === lv; }).forEach(function (n) {
 					var left = rtl ? W - colX[lv].x - colX[lv].w : colX[lv].x;
 					pos[n.key] = { x: left, y: y, w: colX[lv].w, h: H[n.key] };
@@ -196,7 +194,6 @@ sap.ui.define([
 					y += H[n.key] + GAP_Y;
 				});
 			});
-			this._stages(stage, levels, colX, W, Hmax, rtl);
 			stage.style.width = W + "px";
 			stage.style.height = Hmax + "px";
 			this._pos = pos; this._W = W; this._H = Hmax;
@@ -217,31 +214,9 @@ sap.ui.define([
 			}
 		},
 
-		/* Each stage's title over its cards, and a dashed line between two stages (through the step between them) */
-		_stages: function (stage, levels, colX, W, H, rtl) {
-			var that = this, before = null, at = function (x, w) { return rtl ? W - x - w : x; };
-			levels.forEach(function (lv) {
-				var c = colX[lv];
-				if (lv % 1) { return; }  // a step has no title: it stands on the line
-				var t = document.createElement("div"), key = lv < 0 ? (lv === -1 ? "stage.staged" : "stage.source") : lv === 0 ? "stage.golden" : "stage.used";
-				t.className = "repoioLinStageHead";
-				t.textContent = that._t(key);
-				t.style.left = at(c.x, c.w) + "px";
-				t.style.width = c.w + "px";
-				stage.appendChild(t);
-				if (before) {
-					var l = document.createElement("div");
-					l.className = "repoioLinDivider";
-					l.style.left = at((before.x + before.w + c.x) / 2, 0) + "px";
-					l.style.height = H + "px";
-					stage.insertBefore(l, stage.firstChild);
-				}
-				before = c;
-			});
-		},
 		_anchor: function (key, col, side, el) {
 			var p = this._pos[key], card = el[key], row = col && card && card.querySelector(".repoioLinCol[data-col=\"" + (window.CSS && CSS.escape ? CSS.escape(col) : col) + "\"]"),
-				y = row ? p.y + row.offsetTop + row.offsetHeight / 2 : p.y + (card.querySelector(".repoioLinHead") ? 20 : p.h / 2);
+				y = row ? p.y + row.offsetTop + row.offsetHeight / 2 : p.y + (card.querySelector(".repoioLinHead") ? card.querySelector(".repoioLinToggle").offsetTop + 16 : p.h / 2);
 			return { x: side > 0 ? p.x + p.w : p.x, y: y };
 		},
 		_drawEdges: function (svg, el) {

@@ -5,7 +5,7 @@
      ColumnLineage control draws.
    - values(): the values shown under the column names: the staged record's own, and the golden record's.
    - events(): the record's journey in time order, oldest first. */
-sap.ui.define([], function () {
+sap.ui.define(["repoio/console/util/sourceLogo"], function (Logo) {
 	"use strict";
 
 	var HOME = "golden", GONE = "gone_",
@@ -14,6 +14,8 @@ sap.ui.define([], function () {
 
 	function flat(k) { return String(k).toLowerCase().replace(/_/g, ""); }
 	function filled(v) { return v !== null && v !== undefined && v !== ""; }
+	/* what a column holds, from the record's own value: for the mark before its name */
+	function kindOf(v) { v = String(v === null || v === undefined ? "" : v).trim(); return /^\d{4}-\d{2}-\d{2}/.test(v) ? "date" : /^[+-]?[\d.,]+$/.test(v) ? "number" : "text"; }
 	function sys(source) { return String(source || "").indexOf("c4c") === 0 ? "c4c" : "csv"; }
 
 	/* flows: the repository's flows ({ sourceSystem, mapping: attribute → source field }); attrs: the model's attributes
@@ -35,21 +37,23 @@ sap.ui.define([], function () {
 			mapped.forEach(function (a) { m[a] = m0[flat(a)]; });
 			if (mapped.length) {
 				nodes.push({ key: src, level: -2, type: sys(s.source) === "c4c" ? "table" : "file", system: sys(s.source), path: [srcName(s.source), "raw." + domain],
-					name: String(s.key || ""), cols: mapped.map(function (a) { return [m[a], "text"]; }) });
+					name: String(s.key || ""), from: srcName(s.source), logo: Logo.of(s.source), title: "raw." + domain, meta: String(s.key || ""),
+					cols: mapped.map(function (a) { return [m[a], kindOf(s.values[a])]; }) });
 				mapped.forEach(function (a) { edges.push({ from: [src, m[a]], to: [stg, a], via: "t_std" }); });
 			}
 			nodes.push({ key: stg, level: -1, type: "table", system: "iceberg", path: ["Iceberg", "staged." + domain], name: String(s.key || ""),
-				dq: (s.dq || []).length ? "warn" : "ok", cols: have.map(function (a) { return [a, "text"]; }) });
+				from: "Repo.io", logo: Logo.REPOIO, title: "staged." + domain, meta: String(s.key || ""), dq: (s.dq || []).length ? "warn" : "ok", dqCount: (s.dq || []).length,
+				cols: have.map(function (a) { return [a, kindOf(s.values[a])]; }) });
 			have.filter(function (a) { return gold.indexOf(a) > -1; }).forEach(function (a) { edges.push({ from: [stg, a], to: [HOME, a], via: "t_match" }); });
 		});
 		if (nodes.some(function (n) { return n.level === -2; })) { nodes.push({ key: "t_std", level: -1.5, type: "step", name: "standardise", engine: "Model mapping · Great Expectations" }); }
 		nodes.push({ key: "t_match", level: -0.5, type: "step", name: "match", engine: "Splink · survivorship" + (ruleVersion ? (/^\d+$/.test(String(ruleVersion)) ? " v" : " ") + ruleVersion : "") });
-		nodes.push({ key: HOME, level: 0, type: "table", system: "iceberg", path: ["Iceberg", "golden." + domain], name: "golden." + domain, home: true,
-			cols: gold.map(function (a) { return [a, "text"]; }) });
+		nodes.push({ key: HOME, level: 0, type: "table", system: "iceberg", path: ["Iceberg", "golden." + domain], name: "golden." + domain, home: true, from: "Repo.io", logo: Logo.REPOIO,
+			title: "golden." + domain, meta: d.masterId || "", cols: gold.map(function (a) { return [a, kindOf((d.prov.filter(function (p) { return p.col === a; })[0] || {}).value)]; }) });
 		// golden records merged into this one: deactivated, each a card into the match step (it opens that record)
 		merged(d).forEach(function (id) {
 			var k = GONE + id;
-			nodes.push({ key: k, level: -1, type: "table", system: "iceberg", path: ["Iceberg", "golden." + domain], name: id, badge: "gone", gone: id,
+			nodes.push({ key: k, level: -1, type: "table", system: "iceberg", path: ["Iceberg", "golden." + domain], name: id, badge: "gone", gone: id, from: "Repo.io", logo: Logo.REPOIO, title: "golden." + domain, meta: id,
 				cols: [["status", "text"], ["merged_into", "text"]] });
 			if (gold[0]) { edges.push({ from: [k, "merged_into"], to: [HOME, gold[0]], via: "t_match" }); }
 		});
