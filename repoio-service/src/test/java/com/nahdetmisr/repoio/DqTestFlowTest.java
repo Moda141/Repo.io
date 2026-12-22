@@ -63,7 +63,7 @@ class DqTestFlowTest {
     assertThat(waiting.path("open").path("status").asText()).isEqualTo("inReview");
     int rev = waiting.path("open").path("revision").asInt();
     assertThat(kinds(other)).contains("dqTest");
-    assertThat(kinds(author)).doesNotContain("dqTest");
+    assertThat(author.get("/api/v1/notifications").body().toString()).doesNotContain("\"dqTest:" + id + ":");  // never asked to approve their own
     assertThat(author.post(T + "/" + id + "/approve", Map.of("revision", rev)).code()).isEqualTo("own_work");
     assertThat(other.put(T + "/" + id, hold).code()).isEqualTo("not_author");
     assertThat(other.post(T + "/" + id + "/reject", Map.of("revision", rev)).code()).isEqualTo("note_required");

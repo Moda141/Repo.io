@@ -67,3 +67,10 @@ and flows stages nothing, and flow filters run in Spark first (`openspec/changes
 ## Related specs
 
 `openspec/changes/lakehouse-foundation`, `openspec/changes/mdm-processing-m3`, `openspec/changes/stream-restart`, `openspec/changes/table-maintenance`, ADR-0011, ADR-0020, ADR-0027.
+
+## Data quality tests (openspec/changes/data-quality-tests-m3)
+
+`dq_tests.py` holds what a steward's test means, once, for the three places it runs: the gate (`dq.py`, every micro-batch),
+the measure (`dq_run.py`, the whole table, in `python run.py runs`) and the preview (`dq_preview.py`, `POST /evaluate` on
+`REPOIO_DQ_PREVIEW_PORT`, default 8090, inside the platform's network only). The night's measure starts at `REPOIO_DQ_HOUR`
+(UTC, default 1). Results go to `dq_run` and `dq_result` in the control plane: counts and a few source keys, no values.
