@@ -1688,7 +1688,7 @@ button.repoioLinPill { cursor: pointer; }
 [data-rc~="diff"].sapMText { color: var(--sapCriticalTextColor, #b44f00); font-weight: bold; }
 [data-rc~="dlqHot"].sapMLnk { color: var(--sapNegativeColor, #bb0000); font-weight: bold; }
 .repoioDqeTag[data-rc~="sel"].sapMGenericTag { outline: 2px solid var(--sapContent_FocusColor, var(--sapBrandColor)); outline-offset: 1px; }
-.repoioGrFilter.repoioDqeLevelBox { width: 20rem; }
+.repoioGrFilter.repoioDqeLevelBox { width: 19.5rem; min-width: 19.5rem; max-width: none; flex: 0 0 19.5rem; }
 /* Alerts */
 .repoioAlTabs.sapMITB > .sapMITH { padding-inline: 1rem; }
 .repoioAl .repoioAlCh { gap: 0.375rem; margin-top: 0.125rem; color: var(--sapContent_IconColor); }
