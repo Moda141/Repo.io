@@ -567,4 +567,18 @@ T_DUP=$(for k in 1 2 3 4 5; do ck $k; done | median)
 echo "   ok: list approved, template published, duplicate held, the request is a golden record; the duplicate check on 500,000 records took ${T_DUP} ms (median of five)"
 [ "$T_DUP" -le 3000 ] || { echo "FAILED: the duplicate check took $T_DUP ms on the median (CI guard 3000 ms)"; exit 1; }
 
+echo "28. An announcement for the stewards, a post with a mention, and who sees what in Feeds (openspec/changes/feeds-announcements)"
+FROM=$(date -u -d '1 minute ago' +%Y-%m-%dT%H:%M:%SZ)
+as c -d "{\"type\":\"info\",\"titleEn\":\"E2E notice\",\"titleAr\":\"إعلان تجربة\",\"audience\":\"role\",\"role\":\"STEWARD\",\"from\":\"$FROM\",\"pinned\":true,\"publish\":true}" "$BASE/api/v1/announcements" >/dev/null
+anns() { as "$1" "$BASE/api/v1/announcements/current" | py 'len(d)'; }
+[ "$(anns s)$(anns r)" = "10" ] || { echo "FAILED: the announcement reaches $(anns s) of the stewards' and $(anns r) of the requesters' pages"; exit 1; }
+FEED="$BASE/api/v1/feeds"
+POST=$(as s -d "{\"domain\":\"customer\",\"body\":\"E2E post, @rev.$TAG@example.com please look\"}" "$FEED/posts" | py 'd["key"]')
+[ "$(has t "$POST")" = "['feedMention']" ] || { echo "FAILED: the mention did not reach its person"; exit 1; }
+[ "$(as r "$FEED?q=$NR" | py 'len(d["items"]) > 0')" = "True" ] || { echo "FAILED: a requester's own request is not in their feed"; exit 1; }
+[ "$(as r "$FEED?type=match" | py 'd["items"]')" = "[]" ] || { echo "FAILED: a requester sees the stewards' decisions"; exit 1; }
+T_FEED=$(for k in 1 2 3 4 5; do ms "$FEED"; done | median)
+echo "   ok: the announcement and the mention reached the right people, the feed read in ${T_FEED} ms (median of five)"
+[ "$T_FEED" -le 500 ] || { echo "FAILED: the feed took $T_FEED ms on the median (CI guard 500 ms)"; exit 1; }
+
 echo "trial e2e OK"

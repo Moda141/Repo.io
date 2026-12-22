@@ -16,7 +16,7 @@ const seen = (page, re) => page.locator(`text=${re} >> visible=true`).first();
 
 const PENDING = ["connections", "workflows", "workflows/new",
   "jobs/streams", "analytics/reports", "analytics/broadcasts", "integration/api",
-  "admin/announcements", "data-quality/tests", "data-quality/alerts", "feeds"];
+  "data-quality/tests", "data-quality/alerts"];
 
 async function run(lang) {
   const browser = await chromium.launch();
@@ -159,11 +159,18 @@ async function run(lang) {
   if (await keep.inputValue() !== want) { fail(`System configuration kept ${await keep.inputValue()} copies, not ${want}`); }
   ok("System configuration saves the backup setting");
   // a button whose backend is not built is never offered as if it worked (model/pages.json, later)
-  await go("admin/announcements");
-  const off = page.locator("[id$='---announcements'] button >> visible=true", { hasText: word(/New|Create/, /جديد|إنشاء/) }).first();
+  await go("data-quality/alerts");
+  const off = page.locator("[id$='---dqAlerts'] button >> visible=true", { hasText: word(/New/, /جديد/) }).first();
   await off.waitFor({ state: "visible", timeout: 20000 });
-  if (await off.isEnabled()) { fail("Announcements offers a new one before its backend exists"); }
+  if (await off.isEnabled()) { fail("Alerts offers a new rule before its backend exists"); }
   ok("a page waiting for its backend offers no action");
+  // the announcement and the post of scripts/e2e-trial.sh step 28
+  await go("admin/announcements");
+  await seen(page, word(/E2E notice/, /إعلان تجربة/)).waitFor({ timeout: 20000 });
+  await go("feeds");
+  await seen(page, /E2E post/).waitFor({ timeout: 20000 });
+  ok("the announcement is listed and the post is in Feeds");
+  await shot("feeds");
   for (const h of ["", "domains", "stewardship/matches", "stewardship/quarantine", "admin/audit", "requests/new"]) { await go(h); }
   ok("home, domains, match detection, quarantine, audit and catalog open");
 
