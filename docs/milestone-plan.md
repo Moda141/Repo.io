@@ -56,6 +56,20 @@ VM customers: train the customers draft, preview with the learned weights, revie
 publish and apply. The order resumes on 2026-12-15 (Mohamed): the two open step 1 checks, then that trial, then step 3.1 and
 onward.
 
+**Working order M4 to M9 (2026-12-22, Mohamed: "start from M4 to M9"):** one slice at a time, each with its spec, tests
+and deployment. The copy outside the server waits: he is still trying the tool out.
+
+1. **M4** — reference data (`openspec/changes/reference-data`) → template registry, studio and request form on it →
+   comments on requests and notifications → announcements and feeds → test cases (data quality) → global search.
+2. **M5** — Entra ID sign-in, roles and domain grants, MCP server with `prompt_shield`, API tokens and rate limits.
+3. **M6** — health, metrics and alerts first (they serve the trial VM too); Helm on AKS when there is a cluster.
+4. **M7** — Flowable behind its adapter, the designer saving and publishing, delegation and send back.
+5. **M8** — isolated Python workers for Script steps.
+6. **M9** — connections for ERP, SQL Server and REST; write-back to C4C with the ETag (ADR-0021 amendment).
+
+Needed from outside before each can finish: an Entra ID app registration (M5), an AKS staging cluster (M6), a C4C test
+tenant with a user allowed to write (M9).
+
 **Deferred until after the working order (decided 2026-12-14, Mohamed):** work started out of order stays where it
 is and resumes only after the last step above; new ideas that come up go to the end of this list, not into the order.
 - ~~`console-read-path` steps 3–4~~ — brought forward and done 2026-12-15 (summary table, CI check on 500k records).
