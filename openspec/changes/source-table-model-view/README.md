@@ -10,14 +10,18 @@ table stores a link between source tables. The owner wants to link a source tabl
 
 ## 2. What the user sees
 
-- The Associations section becomes the data model view: this table in the middle, linked tables around it as cards with
-  their columns. A saved link is a solid line, a suggestion a dashed one, with a legend.
-- **Add table** offers the source tables the user may read. A link is made by dragging a column onto another, or by
-  choosing both columns in a pop-up (the keyboard path).
-- A line opens the pop-up: column pairs (one or more), exact or fuzzy with a least similarity per pair, relation (one to
-  one, many to one, one to many) and the check result. Save, or remove the link after a confirmation.
-- No links yet: one line of text and the Add table button, not an empty grid.
-- English and Arabic, LTR and RTL.
+Settled with the owner on 2026-12-22, after a first version drew the model inside the page:
+
+- **Associations** on the source table page is a table: the linked table, the linked columns, the relation, who changed it
+  and when, and an edit button; **Add link** and **Open data model** above it.
+- **The data model is a window** over the page: on one side the tables and their columns with a search; the canvas, each
+  table a small card with its rows and columns, each link an arrow with its comparison on it (= exact, ≈ fuzzy); below, the
+  selected table's latest records (restricted values masked by the service). The selected table and those linked to it
+  stand out, the others are muted. A dashed arrow is a suggestion.
+- A link is made by dragging a card's dot onto another card, by **Add link** (the keyboard and touch path), or from a
+  suggestion. An arrow opens the link: its column pairs (one to five), exact or fuzzy with a least similarity per pair,
+  the relation, and the check. Save, or remove it after a confirmation.
+- Cards are moved, the canvas panned and zoomed. English and Arabic.
 
 ## 3. Smart suggestions
 

@@ -107,8 +107,9 @@
      SAP Datasphere Data Builder pattern (General, Columns, Associations,
      Business purpose, Data quality review, Dependent objects, docked
      data preview as grid tables with Data and Errors). Both read only,
-     except Associations: a data model view whose links stewards and
-     admins draw (`openspec/changes/source-table-model-view`).
+     except Associations: links to other source tables, with a data
+     model window, that stewards and
+     admins edit (`openspec/changes/source-table-model-view`).
      Data previews (table, ontology record links) use one grid table
      look: title with count, bordered columns, multi-value columns as
      tokens. [J2]
