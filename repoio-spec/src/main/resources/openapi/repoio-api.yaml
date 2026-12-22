@@ -662,6 +662,128 @@ paths:
                           sensitivity: {type: string}
                     sample: {type: array, items: {type: object}}
         '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/source-associations:
+    get:
+      tags: [modeling]
+      operationId: listSourceAssociations
+      description: >-
+        The links of a source table to others, whichever side it is on: what its data model view draws
+        (openspec/changes/source-table-model-view). Stewards and admins, as every operation here.
+      parameters:
+        - {name: domain, in: query, required: true, schema: {$ref: '#/components/schemas/Domain'}}
+        - {name: source, in: query, required: true, schema: {type: string}, description: The table's source system.}
+      responses:
+        '200':
+          description: The links, oldest first.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/SourceAssociation'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [modeling]
+      operationId: createSourceAssociation
+      description: Links two source tables. One link per two tables; it describes how they relate and merges no record. Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SourceAssociationInput'}
+      responses:
+        '201':
+          description: The link.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SourceAssociation'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/source-associations/suggestions:
+    get:
+      tags: [modeling]
+      operationId: suggestSourceAssociations
+      description: >-
+        The columns that likely link a source table to the others, best first, from the likeness of their names and the
+        share of the latest records' values the other column holds. Reads the other tables' raw rows, so only when the
+        user asks. Column names and shares only, never values. Nothing is saved.
+      parameters:
+        - {name: domain, in: query, required: true, schema: {$ref: '#/components/schemas/Domain'}}
+        - {name: source, in: query, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: The suggestions.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    to: {$ref: '#/components/schemas/SourceTableRef'}
+                    fromColumn: {type: string}
+                    toColumn: {type: string}
+                    confidence: {type: number, description: 0 to 1.}
+                    nameLikeness: {type: number, description: 0 to 1.}
+                    shared: {type: number, description: Share of the sampled values the other column holds.}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/source-associations/check:
+    post:
+      tags: [modeling]
+      operationId: checkSourceAssociation
+      description: What a link, saved or not, does on the latest records of its first table. Counts only. Nothing is saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SourceAssociationInput'}
+      responses:
+        '200':
+          description: The sampled records by what they link to.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sampled: {type: integer}
+                  linked: {type: integer, description: Linked to one record.}
+                  unmatched: {type: integer}
+                  several: {type: integer, description: More than one record matches.}
+                  empty: {type: integer, description: A column of the link is empty.}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/source-associations/{id}:
+    put:
+      tags: [modeling]
+      operationId: updateSourceAssociation
+      description: Changes a link's relation and columns; its tables stay. Audited.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SourceAssociationInput'}
+      responses:
+        '200':
+          description: The link.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SourceAssociation'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [modeling]
+      operationId: deleteSourceAssociation
+      description: Removes a link. The source tables and their records stay as they are. Audited.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '204': {description: Removed.}
+        '404': {$ref: '#/components/responses/Problem'}
   /api/v1/domains/{domain}/source-fields:
     get:
       tags: [modeling]
@@ -1642,6 +1764,43 @@ components:
         type: {$ref: '#/components/schemas/AttributeType'}
         sensitivity: {$ref: '#/components/schemas/Sensitivity'}
         mask: {$ref: '#/components/schemas/MaskingRule'}
+    SourceTableRef:
+      type: object
+      description: A source table, raw.<domain> of one source system.
+      required: [domain, source]
+      properties:
+        domain: {$ref: '#/components/schemas/Domain'}
+        source: {type: string}
+    SourceAssociationInput:
+      type: object
+      required: [from, to, relation, pairs]
+      properties:
+        from: {$ref: '#/components/schemas/SourceTableRef'}
+        to: {$ref: '#/components/schemas/SourceTableRef'}
+        relation: {type: string, enum: [one_to_one, many_to_one, one_to_many]}
+        pairs:
+          type: array
+          minItems: 1
+          maxItems: 5
+          description: Every pair must agree.
+          items:
+            type: object
+            required: [from, to, compare]
+            properties:
+              from: {type: string}
+              to: {type: string}
+              compare: {type: string, enum: [exact, fuzzy]}
+              minSimilarity: {type: [integer, 'null'], minimum: 50, maximum: 100, description: Percent; fuzzy pairs only.}
+    SourceAssociation:
+      allOf:
+        - {$ref: '#/components/schemas/SourceAssociationInput'}
+        - type: object
+          properties:
+            id: {type: string, format: uuid}
+            createdBy: {type: string}
+            createdAt: {type: string, format: date-time}
+            updatedBy: {type: string}
+            updatedAt: {type: string, format: date-time}
     SourceField:
       type: object
       properties:

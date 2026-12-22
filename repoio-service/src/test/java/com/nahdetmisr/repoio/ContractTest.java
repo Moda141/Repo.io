@@ -69,6 +69,7 @@ class ContractTest {
     for (Class<?> c : List.of(AuthResource.class, UserResource.class, EntityResource.class, RepositoryResource.class,
         ChangeRequestResource.class, GoldenRecordResource.class, com.nahdetmisr.repoio.golden.GoldenMapResource.class, com.nahdetmisr.repoio.golden.GoldenLinksResource.class, StewardshipResource.class, AuditResource.class,
         com.nahdetmisr.repoio.modeling.SourceTableResource.class,
+        com.nahdetmisr.repoio.modeling.SourceAssociationResource.class,
         com.nahdetmisr.repoio.modeling.ModelResource.class, com.nahdetmisr.repoio.modeling.FlowResource.class, com.nahdetmisr.repoio.modeling.RematchResource.class, com.nahdetmisr.repoio.modeling.RematchMoveResource.class,
         com.nahdetmisr.repoio.modeling.TrainingResource.class,
         com.nahdetmisr.repoio.ui.AppStateResource.class,
