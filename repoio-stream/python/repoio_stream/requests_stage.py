@@ -10,9 +10,18 @@ from pyspark.sql import functions as F
 from .domain import Domain
 from .ingest_stage import restrict
 from .master_stage import _next_master, survive_masters
+from .model import to_record
 from .settings import DB_DSN, KAFKA, SYSTEM_USER, now
 from .state import D, GOLDEN_LOCK, model_domain, setup
 from .tables import _df
+
+def request_record(d: Domain, payload: dict, form: str) -> dict:
+    """A request made from a template holds the model's attribute names; one sent without a template holds the domain
+    contract's. Both become the record standardise reads."""
+    if form != "model":
+        return payload
+    return to_record(d, payload, {k: k for k in payload}, list(payload))
+
 
 # ---------------------------------------------------------------- timer: approved change requests
 def apply_requests(batch: DataFrame, _batch_id: int) -> None:
@@ -21,7 +30,7 @@ def apply_requests(batch: DataFrame, _batch_id: int) -> None:
     import psycopg
     s = batch.sparkSession
     with psycopg.connect(DB_DSN) as conn:
-        crs = conn.execute("SELECT id, cr_number, domain, type, master_id, payload::text, version FROM change_request "
+        crs = conn.execute("SELECT id, cr_number, domain, type, master_id, payload::text, version, payload_form FROM change_request "
                            "WHERE state = 'Approved' AND domain = ANY(%s) ORDER BY updated_at LIMIT 200",
                            (list(D),)).fetchall()
         by_domain: dict[str, list] = {}
@@ -34,15 +43,16 @@ def apply_requests(batch: DataFrame, _batch_id: int) -> None:
             with GOLDEN_LOCK:
                 mx = _next_master(s, d)
                 staged, links, deactivate, done_map = [], [], set(), {}
-                for cr_id, nr, _dom, typ, master_id, payload, version in items:
+                for cr_id, nr, _dom, typ, master_id, payload, version, form in items:
                     key = f"steward:{nr}"
                     if typ == "Create":
                         mx += 1
                         master_id = f"{d.prefix}-{mx:06d}"
                     if typ in ("Create", "Change"):
-                        values = restrict(d, d.standardise(json.loads(payload)))
+                        record = request_record(d, json.loads(payload), form)
+                        values = restrict(d, d.standardise(record))
                         if typ == "Change":  # only the changed fields are steward values; the rest stays empty
-                            given = set(json.loads(payload))
+                            given = set(record)
                             values = {c: (values.get(c) if f.get("json") in given or f.get("parent") in given else
                                           ([] if c in d.union_cols else None))
                                       for c, f in [(x["column"], x) for x in d.scalars + d.lists + d.structs]} | \
