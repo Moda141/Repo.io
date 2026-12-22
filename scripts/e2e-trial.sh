@@ -470,4 +470,31 @@ echo "   links resolved over every domain: ${T_LINKS} ms (median of five)"
 [ "$T_LINKS" -le 5000 ] || { echo "FAILED: links took $T_LINKS ms on the median (CI guard 5000 ms)"; exit 1; }
 echo "   ok: no slowdown on 500,000 records"
 
+echo "26. Two source tables are linked: suggested, checked, saved on both (openspec/changes/source-table-model-view)"
+python3 - "$JAR" <<'PY'
+import csv, sys
+def write(name, head, rows):
+    with open(f"{sys.argv[1]}/{name}.csv", "w", newline="") as f:
+        csv.writer(f).writerows([head] + rows)
+write("people", ["EmployeeCode", "FullName"], [[f"E2E{100 + i}", f"Person {i}"] for i in range(12)])
+write("teams", ["TeamNo", "ManagerCode"], [[f"T{i}", f"E2E{100 + i}"] for i in range(10)] + [["T98", "E2E999"], ["T99", ""]])
+PY
+call -b "$JAR/c" -F "file=@$JAR/people.csv;type=text/csv" "$INGEST/ingest/v1/employee/files?source=e2e_people&key=EmployeeCode" >/dev/null
+call -b "$JAR/c" -F "file=@$JAR/teams.csv;type=text/csv" "$INGEST/ingest/v1/employee/files?source=e2e_teams&key=TeamNo" >/dev/null
+raw_people() { [ "$(sql "SELECT count(DISTINCT source_key) FROM lake.raw.employee WHERE source_system IN ('e2e_people', 'e2e_teams')" < /dev/null)" = "24" ]; }
+wait_for "both tables in raw.employee" 300 raw_people
+SA="$BASE/api/v1/source-associations"
+T_SUG=$(ms "$SA/suggestions?domain=employee&source=e2e_teams" | python3 -c 'print(round(float(input()) * 1000))')
+json "$SA/suggestions?domain=employee&source=e2e_teams" | py '[(x["to"]["source"], x["fromColumn"], x["toColumn"]) for x in d][0]' \
+  | grep -q "('e2e_people', 'ManagerCode', 'EmployeeCode')" || { echo "FAILED: the shared key is not the first suggestion"; json "$SA/suggestions?domain=employee&source=e2e_teams"; exit 1; }
+LINK='{"from":{"domain":"employee","source":"e2e_teams"},"to":{"domain":"employee","source":"e2e_people"},"relation":"many_to_one","pairs":[{"from":"ManagerCode","to":"EmployeeCode","compare":"exact"}]}'
+[ "$(json -d "$LINK" "$SA/check" | py '(d["sampled"], d["linked"], d["unmatched"], d["several"], d["empty"])')" = "(12, 10, 1, 0, 1)" ] \
+  || { echo "FAILED: the check counts $(json -d "$LINK" "$SA/check")"; exit 1; }
+json -d "$(printf '%s' "$LINK" | sed 's/"compare":"exact"/"compare":"fuzzy","minSimilarity":100/')" "$SA/check" | grep -q '"linked":10'
+json -d "$LINK" "$SA" >/dev/null
+[ "$(json "$SA?domain=employee&source=e2e_people" | py 'len(d)')" = "1" ] || { echo "FAILED: the link is not on its other table"; exit 1; }
+T_SA=$(for k in 1 2 3 4 5; do ms "$SA?domain=employee&source=e2e_people"; done | median)
+echo "   ok: suggested in ${T_SUG} ms, checked, saved; the page reads its links in ${T_SA} ms (median of five)"
+[ "$T_SA" -le 1000 ] || { echo "FAILED: reading a table's links took $T_SA ms on the median (CI guard 1000 ms)"; exit 1; }
+
 echo "trial e2e OK"
