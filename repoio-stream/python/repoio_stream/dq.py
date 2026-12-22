@@ -6,6 +6,8 @@ import great_expectations as gx
 from great_expectations.data_context.types.base import ProgressBarsConfig
 import pandas as pd
 
+from . import dq_tests
+
 _KIND = {
     "not_null": lambda e: gx.expectations.ExpectColumnValuesToNotBeNull(column=e["column"]),
     "equals_true": lambda e: gx.expectations.ExpectColumnValuesToBeInSet(column=e["column"], value_set=[True]),
@@ -15,8 +17,10 @@ _KIND = {
 
 
 class Gate:
-    def __init__(self, cfg: dict):
-        self.expectations = cfg["dq"]["expectations"]
+    def __init__(self, cfg: dict, tests: list[dict] | None = None):
+        """The model's own expectations, then the stewards' tests (dq_tests.gate_tests) over their prepared columns."""
+        self.tests = {dq_tests.key(t): t for t in tests or []}
+        self.expectations = cfg["dq"]["expectations"] + [{"id": k, "severity": t["gate"]} for k, t in self.tests.items()]
         self.context = gx.get_context(mode="ephemeral")
         # no progress bars: one "Calculating Metrics" line per micro-batch filled the log (openspec/changes/stream-restart)
         self.context.variables.progress_bars = ProgressBarsConfig(globally=False, metric_calculations=False)
@@ -25,7 +29,8 @@ class Gate:
         self.suite = gx.ExpectationSuite(name="customer_gate")
         self.ids = []
         for e in self.expectations:
-            self.suite.add_expectation(_KIND[e["kind"]](e))
+            test = self.tests.get(e["id"])
+            self.suite.add_expectation(dq_tests.expectation(test, e["id"]) if test else _KIND[e["kind"]](e))
             self.ids.append(e["id"])
         self.suite = self.context.suites.add(self.suite)
 
@@ -34,10 +39,14 @@ class Gate:
         df = df.reset_index(drop=True)
         failures: list[list[str]] = [[] for _ in range(len(df))]
         if len(df):
-            batch = self.batch_def.get_batch(batch_parameters={"dataframe": df})
+            seen = df.assign(**{k: dq_tests.prepare(t, df) for k, t in self.tests.items()})
+            batch = self.batch_def.get_batch(batch_parameters={"dataframe": seen})
             res = batch.validate(self.suite, result_format={"result_format": "COMPLETE"})
             for r in res.results:
                 eid = self._id_for(r)
+                why = dq_tests.raised(r)
+                if why:  # nothing is held by a check that could not run; the log says which
+                    print(f"repoio: data quality check {eid} could not run: {why}", flush=True)
                 for i in (r.result or {}).get("unexpected_index_list") or []:
                     failures[int(i)].append(eid)
         holds = {e["id"] for e in self.expectations if e["severity"] == "hold"}

@@ -19,6 +19,7 @@ from pyspark.sql import SparkSession
 from .control import _db, publish_dq_rules, read_setup
 from .domain import DOMAINS
 from .domain import Domain
+from .dq_tests import gate_tests
 from .ingest_stage import ingest, reprocess
 from .maintenance import due as maintenance_due
 from .master_stage import master_query
@@ -34,6 +35,13 @@ from .settings import CHECKPOINTS, CONFIG_DIR, DB_DSN, ENV, HEAVY_RUNS, KAFKA
 from .state import D, GOLDEN_LOCK, RAW_LOCK, SETUP
 from .tables import ddl, evolve
 from .upkeep import maintain, summary_tick
+
+def take_tests(name: str, st: dict) -> None:
+    """The stewards' tests in the domain's gate, and the rules the console names a held record's failures from."""
+    hold = bool((st["model"].get("match") or {}).get("holdFindings"))
+    st["gate_tests"], st["gate"] = gate_tests(st.get("tests") or [], st["attributes"], hold), None
+    publish_dq_rules(name, D[name], st["cfg"], st["gate_tests"])
+
 
 def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
     """Starts a domain's queries once it has a repository or an ingest run, and re-merges raw when its model or flows
@@ -74,7 +82,7 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
                     print(f"repoio: {name} tables gained columns {', '.join(added)}", flush=True)
                 new["cfg"] = effective(D[name], new["model"])
                 new["attributes"] = attribute_names(new["cfg"]["attributes"])
-                publish_dq_rules(name, D[name], new["cfg"])
+                take_tests(name, new)
             if new.get("cfg"):
                 new["stage_stamps"] = {src: stage_stamp(new["cfg"], f.get("mapping")) for src, f in new["flows"].items()}
             if new.get("stamp") != old.get("stamp"):
@@ -86,6 +94,10 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
                             n = reprocess(s, D[name], new)
                 if n is not None:
                     print(f"repoio: {name} model or flows changed; {n} raw records merged again", flush=True)
+            elif old.get("cfg") and new.get("tests") != old.get("tests"):
+                with RAW_LOCK:  # between two micro-batches: the next one is checked with the new tests
+                    old["tests"] = new.get("tests")
+                    take_tests(name, old)
         if started and maintenance_due(last_maint, time.monotonic(), t0, every, first):
             for name in sorted(started):
                 maintain(s, name)

@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 import json
 
+from . import dq_tests
 from .domain import Domain
 from .model import attributes
 from .model import effective
@@ -43,10 +44,41 @@ def read_setup() -> dict[str, dict]:
             if dom in out and out[dom].get("model"):
                 out[dom]["flows"][src] = {"key": key, "mapping": mapping, "filters": filters or []}
                 out[dom]["stamp"].append(f"{src}:{dep}:{json.dumps(filters or [], sort_keys=True)}")
+        # apart from the stamp: a test changed or approved applies from the next record on, raw is not merged again for it
+        for dom, tests in read_tests(conn, list(out)).items():
+            out[dom]["tests"] = tests
     return out
 
 
-def dq_rules(d: Domain, cfg: dict) -> list[dict]:
+def read_tests(conn, domains) -> dict[str, list[dict]]:
+    """The live version of every data quality test of the domains, a list check with its values: the codes of the list
+    and those the systems use for them (openspec/changes/data-quality-tests-m3)."""
+    out: dict[str, list[dict]] = {}
+    lists: dict[tuple, list[str]] = {}
+    for tid, dom, level, src, col, check, ver, params, sev, threshold in conn.execute(
+            "SELECT t.id, t.domain, t.level, t.source_system, t.column_name, t.check_type, v.version, v.params, v.severity, "
+            "v.threshold FROM dq_test t JOIN dq_test_version v ON v.test = t.id AND v.version = t.live_version "
+            "WHERE NOT t.paused AND t.domain = ANY(%s) ORDER BY t.id", (list(domains),)).fetchall():
+        t = {"id": tid, "level": level, "source": src, "column": col, "check": check, "version": ver, "params": params,
+             "severity": sev, "threshold": float(threshold)}
+        if check == "inList":
+            k = (params.get("list"), src)
+            if k not in lists:
+                lists[k] = list_values(conn, *k)
+            t["values"] = lists[k]
+        out.setdefault(dom, []).append(t)
+    return out
+
+
+def list_values(conn, code: str | None, system: str | None = None) -> list[str]:
+    """What a reference list accepts: its codes in use and the systems' codes for them (one system's, for its table)."""
+    return [x for (x,) in conn.execute(
+        "SELECT code FROM ref_value WHERE list = %(l)s AND NOT retired UNION SELECT c.system_code FROM ref_value_code c "
+        "JOIN ref_value v ON v.list = c.list AND v.code = c.code WHERE c.list = %(l)s AND NOT v.retired "
+        "AND (%(s)s::text IS NULL OR c.system = %(s)s) ORDER BY 1", {"l": code, "s": system}).fetchall()]
+
+
+def dq_rules(d: Domain, cfg: dict, tests: list[dict] | None = None) -> list[dict]:
     """The data-quality rules a domain's stream applies, as the console shows them on a held record: the columns a
     rule reads (a derived column names the ones it is made of: being contactable is the phones and the e-mail), what
     it expects, and whether it holds or flags (openspec/changes/match-rules-in-model §5)."""
@@ -58,6 +90,8 @@ def dq_rules(d: Domain, cfg: dict) -> list[dict]:
         expected = {"not_null": "a value", "equals_true": "at least one of " + ", ".join(cols),
                     "regex": f"matches {value}", "min": f"at least {value}", "max": f"at most {value}"}.get(kind, kind if value is None else f"{kind} {value}")
         out.append({"id": e["id"], "column": col, "kind": kind, "severity": e["severity"], "columns": cols, "expected": expected})
+    out += [{"id": dq_tests.key(t), "column": t["column"], "kind": t["check"], "severity": t["gate"], "columns": dq_tests.columns(t),
+             "expected": dq_tests.expected(t)} for t in tests or []]
     return out
 
 
@@ -72,10 +106,10 @@ def write_dq_rules(domain: str, rules: list[dict], version: str | None) -> None:
                          (domain, r["id"], r["column"], r["kind"], r["severity"], r["columns"], r["expected"], version))
 
 
-def publish_dq_rules(name: str, d: Domain, cfg: dict) -> None:
+def publish_dq_rules(name: str, d: Domain, cfg: dict, tests: list[dict] | None = None) -> None:
     """Writes what a held record can fail, for the console; never stops the stream (it tries again at the next model)."""
     try:
-        write_dq_rules(name, dq_rules(d, cfg), cfg.get("version"))
+        write_dq_rules(name, dq_rules(d, cfg, tests), cfg.get("version"))
     except Exception as e:  # noqa: BLE001
         print(f"repoio: {name} data-quality rules not written: {str(e).splitlines()[0][:300] if str(e) else type(e).__name__}", flush=True)
 

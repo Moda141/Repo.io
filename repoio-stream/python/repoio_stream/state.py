@@ -27,7 +27,7 @@ def setup(name: str) -> dict | None:
 
 def _gate(st: dict) -> Gate:
     if st.get("gate") is None:
-        st["gate"] = Gate(st["cfg"])
+        st["gate"] = Gate(st["cfg"], st.get("gate_tests"))
     return st["gate"]
 
 
