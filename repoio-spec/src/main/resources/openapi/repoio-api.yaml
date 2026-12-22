@@ -673,6 +673,63 @@ paths:
               schema: {$ref: '#/components/schemas/TemplateOutcome'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/changeRequests/{id}/comments:
+    get:
+      tags: [changeRequests]
+      operationId: requestComments
+      description: The conversation on a request, for its requester and the stewards.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: The comments, oldest first.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/RequestComment'}}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [changeRequests]
+      operationId: commentOnRequest
+      description: Adds a comment. It never moves the request.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [body], properties: {body: {type: string, maxLength: 2000}}}
+      responses:
+        '201':
+          description: The conversation with the new comment.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/RequestComment'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/notifications:
+    get:
+      tags: [notifications]
+      operationId: notifications
+      description: The caller's own tray (ADR-0012), unread first, at most 50.
+      responses:
+        '200':
+          description: The notifications.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Notification'}}
+  /api/v1/notifications/read:
+    post:
+      tags: [notifications]
+      operationId: readNotifications
+      description: Marks one notification (key) or, without a key, everything until now as read.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {key: {type: string, maxLength: 200}}}
+      responses:
+        '204': {description: Done.}
+        '400': {$ref: '#/components/responses/Problem'}
   /api/v1/system-settings:
     get:
       tags: [system]
@@ -2209,6 +2266,24 @@ components:
         template: {$ref: '#/components/schemas/RequestTemplate'}
         versions: {type: array, items: {$ref: '#/components/schemas/TemplateVersion'}}
         problems: {type: array, items: {type: object}}
+    RequestComment:
+      type: object
+      properties:
+        id: {type: integer}
+        at: {type: string, format: date-time}
+        author: {type: object}
+        body: {type: string}
+    Notification:
+      type: object
+      properties:
+        key: {type: string}
+        group: {type: string, enum: [needs, talk]}
+        kind: {type: string, enum: [request, list, template, publish, comment, approved, rejected, deployed, sentBack, listApproved, listRejected]}
+        at: {type: string, format: date-time}
+        actor: {type: [object, 'null']}
+        subject: {type: string, description: 'The request number, list code or template id'}
+        about: {type: [string, 'null']}
+        unread: {type: boolean}
     TemplateOutcome:
       type: object
       required: [errors, matches, duplicatesChecked]
