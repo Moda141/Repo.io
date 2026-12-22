@@ -1195,6 +1195,25 @@ paths:
               schema: {$ref: '#/components/schemas/SystemSettings'}
         '400': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/search:
+    get:
+      tags: [search]
+      operationId: search
+      description: Finds golden records and everything else the caller may open. What they may not open is left out before counting; sensitive phones are matched for stewards and admins only and shown masked.
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 100}, description: 'Words (each begins a word of the name, Arabic or English), an ID, a source key or a phone in any format.'}
+        - {name: type, in: query, schema: {type: string, enum: [golden, request, repository, table, test, list, template, person]}}
+        - {name: domain, in: query, schema: {$ref: '#/components/schemas/Domain'}}
+        - {name: source, in: query, schema: {type: string}}
+        - {name: owner, in: query, schema: {type: string}, description: The beginning of the owner's name; golden records have none.}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 5}, description: Results of each type.}
+      responses:
+        '200':
+          description: The results, the best first.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchResults'}
+        '400': {$ref: '#/components/responses/Problem'}
   /api/v1/system-settings:
     get:
       tags: [system]
@@ -3061,6 +3080,31 @@ components:
               name: {type: [string, 'null']}
               value: {type: [string, 'null']}
               held: {type: boolean}
+    SearchResults:
+      type: object
+      required: [hits, counts, goldenAvailable]
+      properties:
+        hits: {type: array, items: {$ref: '#/components/schemas/SearchHit'}}
+        counts: {type: object, additionalProperties: {type: integer}, description: All that were found, by type.}
+        goldenAvailable: {type: boolean, description: False when golden records cannot be searched now.}
+    SearchHit:
+      type: object
+      required: [type, id, score]
+      properties:
+        type: {type: string}
+        id: {type: string}
+        titleEn: {type: [string, 'null']}
+        titleAr: {type: [string, 'null']}
+        domain: {type: [string, 'null']}
+        source: {type: [string, 'null']}
+        owner: {type: [string, 'null']}
+        status: {type: [string, 'null']}
+        detail: {type: [string, 'null'], description: 'A golden record - its place; a request - its type and record; a table - its columns; a test - its column; a list - its values; a person - their job.'}
+        quality: {type: [number, 'null']}
+        phones: {type: array, items: {type: string}}
+        sourceKeys: {type: array, items: {type: string}}
+        updated: {type: [string, 'null'], format: date-time}
+        score: {type: number}
     SystemSettings:
       type: object
       required: [session, backup, dataQuality, backupStatus]
