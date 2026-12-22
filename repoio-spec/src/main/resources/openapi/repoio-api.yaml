@@ -26,6 +26,7 @@ tags:
     description: Connections made in the console; credentials in the secret store (ADR-0030).
   - name: console
   - name: system
+  - name: refdata
     description: Console support — opaque links (ADR-0032).
 security:
   - session: []
@@ -262,6 +263,196 @@ paths:
               schema: {$ref: '#/components/schemas/User'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/refdata/lists:
+    get:
+      tags: [refdata]
+      operationId: refLists
+      description: >-
+        Reference lists (ADR-0017), all of them or those that serve a domain and a system.
+      parameters:
+        - {name: domain, in: query, required: false, schema: {type: string}}
+        - {name: system, in: query, required: false, schema: {type: string}}
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/RefList'}}
+        '401': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [refdata]
+      operationId: createRefList
+      description: >-
+        STEWARD. Creates a list; its creator owns it and the backup approves what the owner proposes. The code comes from the English name.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RefListIn'}
+      responses:
+        '201':
+          description: The result.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RefList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/refdata/lists/{code}:
+    get:
+      tags: [refdata]
+      operationId: refList
+      description: >-
+        STEWARD or ADMIN. A list with every value, the waiting changes and the decided batches.
+      parameters:
+        - {name: code, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RefListDetail'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [refdata]
+      operationId: deleteRefList
+      description: >-
+        The owner. Deletes a list no other list hangs under.
+      parameters:
+        - {name: code, in: path, required: true, schema: {type: string}}
+      responses:
+        '204':
+          description: Done.
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/refdata/lists/{code}/values:
+    get:
+      tags: [refdata]
+      operationId: refValues
+      description: >-
+        The choices a form offers: approved values valid in the system, under a parent when one is given.
+      parameters:
+        - {name: code, in: path, required: true, schema: {type: string}}
+        - {name: domain, in: query, required: true, schema: {type: string}}
+        - {name: system, in: query, required: true, schema: {type: string}}
+        - {name: parent, in: query, required: false, schema: {type: string}}
+        - {name: leavesOnly, in: query, required: false, schema: {type: boolean}}
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/RefValue'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/refdata/lists/{code}/template.xlsx:
+    get:
+      tags: [refdata]
+      operationId: refTemplate
+      description: >-
+        STEWARD or ADMIN. The Excel template, filled with the present values.
+      parameters:
+        - {name: code, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: {type: string, format: binary}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/refdata/lists/{code}/upload:
+    post:
+      tags: [refdata]
+      operationId: uploadRefValues
+      description: >-
+        STEWARD. Checks a file row by row; with commit the accepted rows wait for approval as one batch.
+      parameters:
+        - {name: code, in: path, required: true, schema: {type: string}}
+        - {name: commit, in: query, required: false, schema: {type: boolean}}
+        - {name: file, in: query, required: false, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+            schema: {type: string, format: binary}
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RefUploadReport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/refdata/lists/{code}/values/{value}/retire:
+    post:
+      tags: [refdata]
+      operationId: retireRefValue
+      description: >-
+        STEWARD. Proposes to retire a value with no active value under it.
+      parameters:
+        - {name: code, in: path, required: true, schema: {type: string}}
+        - {name: value, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RefList'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/refdata/lists/{code}/batches/{id}/approve:
+    post:
+      tags: [refdata]
+      operationId: approveRefBatch
+      description: >-
+        The list's owner, or its backup when the owner proposed the batch. Publishes a new version of the list.
+      parameters:
+        - {name: code, in: path, required: true, schema: {type: string}}
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {note: {type: [string, 'null'], maxLength: 500}}}
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RefList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/refdata/lists/{code}/batches/{id}/reject:
+    post:
+      tags: [refdata]
+      operationId: rejectRefBatch
+      description: >-
+        The list's owner, or its backup when the owner proposed the batch. Needs a note.
+      parameters:
+        - {name: code, in: path, required: true, schema: {type: string}}
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {note: {type: [string, 'null'], maxLength: 500}}}
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RefList'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /api/v1/system-settings:
     get:
       tags: [system]
@@ -1758,6 +1949,112 @@ components:
         application/json:
           schema: {$ref: '../json/schema/entity/changeRequest.json'}
   schemas:
+    RefScope:
+      type: object
+      required: [domain, system]
+      properties:
+        domain: {type: string, enum: [customer, vendor, product, employee]}
+        system: {type: string, pattern: '^[a-z][a-z0-9_]{1,19}$'}
+    RefLevel:
+      type: object
+      required: [ar, en]
+      properties: {ar: {type: string}, en: {type: string}}
+    RefListIn:
+      type: object
+      required: [nameAr, nameEn, kind, scope, backup]
+      properties:
+        nameAr: {type: string, maxLength: 120}
+        nameEn: {type: string, maxLength: 120}
+        kind: {type: string, enum: [flat, parent, levels]}
+        parentList: {type: [string, 'null']}
+        levels: {type: array, maxItems: 5, items: {$ref: '#/components/schemas/RefLevel'}}
+        leavesOnly: {type: boolean}
+        scope: {type: array, minItems: 1, items: {$ref: '#/components/schemas/RefScope'}}
+        backup: {type: string}
+    RefBatch:
+      type: object
+      required: [id, source, status, proposedBy, proposedAt, changes]
+      properties:
+        id: {type: string, format: uuid}
+        source: {type: string, enum: [upload, retire]}
+        fileName: {type: [string, 'null']}
+        status: {type: string, enum: [proposed, approved, rejected]}
+        proposedBy: {type: string}
+        proposedAt: {type: string, format: date-time}
+        decidedBy: {type: [string, 'null']}
+        decidedAt: {type: [string, 'null'], format: date-time}
+        note: {type: [string, 'null']}
+        changes: {type: integer}
+    RefList:
+      type: object
+      required: [code, nameAr, nameEn, kind, levels, leavesOnly, origin, owner, backup, version, scope, approved, retired, children]
+      properties:
+        code: {type: string}
+        nameAr: {type: string}
+        nameEn: {type: string}
+        kind: {type: string, enum: [flat, parent, levels]}
+        parentList: {type: [string, 'null']}
+        levels: {type: array, items: {$ref: '#/components/schemas/RefLevel'}}
+        leavesOnly: {type: boolean}
+        origin: {type: string, enum: [upload, source]}
+        owner: {type: string}
+        backup: {type: string}
+        version: {type: integer}
+        updatedAt: {type: string, format: date-time}
+        scope: {type: array, items: {$ref: '#/components/schemas/RefScope'}}
+        approved: {type: integer}
+        retired: {type: integer}
+        open:
+          description: The batch waiting for approval.
+          oneOf: [{$ref: '#/components/schemas/RefBatch'}, {type: 'null'}]
+        children: {type: array, items: {type: string}}
+    RefValue:
+      type: object
+      required: [code, nameAr, nameEn, level, parents, systems, codes, retired]
+      properties:
+        code: {type: string}
+        nameAr: {type: string}
+        nameEn: {type: string}
+        level: {type: integer}
+        parents: {type: array, items: {type: string}}
+        systems: {type: array, description: Empty for every system of the list., items: {type: string}}
+        codes: {type: object, description: The code in a system where it differs., additionalProperties: {type: string}}
+        retired: {type: boolean}
+    RefListDetail:
+      type: object
+      required: [list, values, proposed, history]
+      properties:
+        list: {$ref: '#/components/schemas/RefList'}
+        values: {type: array, items: {$ref: '#/components/schemas/RefValue'}}
+        proposed:
+          type: array
+          items:
+            type: object
+            required: [action, value]
+            properties:
+              action: {type: string, enum: [new, changed, retire]}
+              value: {$ref: '#/components/schemas/RefValue'}
+        history: {type: array, items: {$ref: '#/components/schemas/RefBatch'}}
+    RefUploadReport:
+      type: object
+      required: [committed, added, changed, unchanged, rejected, rows]
+      properties:
+        committed: {type: boolean}
+        added: {type: integer}
+        changed: {type: integer}
+        unchanged: {type: integer}
+        rejected: {type: integer}
+        rows:
+          type: array
+          items:
+            type: object
+            required: [line, code, status, errors]
+            properties:
+              line: {type: integer}
+              code: {type: string}
+              status: {type: string, enum: [new, changed, unchanged, rejected]}
+              errors: {type: array, items: {type: object}}
+              value: {$ref: '#/components/schemas/RefValue'}
     SessionSettings:
       type: object
       required: [idleMinutes, absoluteHours]
