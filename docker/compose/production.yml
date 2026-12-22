@@ -357,6 +357,7 @@ services:
       REPOIO_BOOTSTRAP_ADMIN_PASSWORD: ${REPOIO_ADMIN_PASSWORD:?set REPOIO_ADMIN_PASSWORD (12+ characters)}
       REPOIO_TRINO_URL: jdbc:trino://trino:8080/lake
       REPOIO_AIRFLOW_API_URL: http://airflow:8080
+      REPOIO_DQ_PREVIEW_URL: http://repoio-runs:8090
       REPOIO_SECRETS_URL: http://openbao:8200
       REPOIO_SECRETS_TOKEN_FILE: /run/repoio-secrets/service
       C4C_CA_CERTIFICATE: ${C4C_CA_CERTIFICATE:-}

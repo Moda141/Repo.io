@@ -24,7 +24,7 @@ final class DqRules {
   private static final Pattern COLUMN = Pattern.compile("[a-z][a-z0-9_]{0,62}");
 
   /** One rule as the console shows it. */
-  record Rule(String id, String column, String kind, String severity, List<String> columns, String expected) {}
+  record Rule(String id, String column, String kind, String severity, List<String> columns, String expected, String nameAr, String nameEn) {}
 
   private final List<Rule> rules;
 
@@ -35,10 +35,11 @@ final class DqRules {
   static DqRules of(Jdbi jdbi, String domain) {
     List<Rule> out = new ArrayList<>();
     try {
-      jdbi.useHandle(h -> h.createQuery("SELECT rule_id, column_name, kind, severity, columns, expected FROM dq_rule "
-              + "WHERE domain = :d ORDER BY rule_id").bind("d", domain)
+      jdbi.useHandle(h -> h.createQuery("SELECT r.rule_id, r.column_name, r.kind, r.severity, r.columns, r.expected, v.name_ar, v.name_en FROM dq_rule r "
+              + "LEFT JOIN dq_test t ON r.rule_id = 'test_' || t.id LEFT JOIN dq_test_version v ON v.test = t.id AND v.version = t.live_version "
+              + "WHERE r.domain = :d ORDER BY r.rule_id").bind("d", domain)
           .map((rs, ctx) -> new Rule(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
-              List.of((String[]) rs.getArray(5).getArray()), rs.getString(6)))
+              List.of((String[]) rs.getArray(5).getArray()), rs.getString(6), rs.getString(7), rs.getString(8)))
           .forEach(out::add));
     } catch (RuntimeException e) {
       // before the stream has written them (or before the migration): the page names the rules only
@@ -62,7 +63,7 @@ final class DqRules {
     ArrayNode a = M.createArrayNode();
     rules.forEach(r -> {
       ObjectNode o = a.addObject();
-      o.put("id", r.id()).put("column", r.column()).put("kind", r.kind()).put("severity", r.severity()).put("expected", r.expected());
+      o.put("id", r.id()).put("column", r.column()).put("kind", r.kind()).put("severity", r.severity()).put("expected", r.expected()).put("nameAr", r.nameAr()).put("nameEn", r.nameEn());
       ArrayNode cs = o.putArray("columns");
       r.columns().forEach(cs::add);
     });

@@ -30,6 +30,22 @@ public class SystemSettings {
     }
   }
 
+  /** Data quality tests: the pass rates asked for, which changes a second Data Steward approves (hold or all), the preview's sample. */
+  public record DataQuality(double repositoryThreshold, double sourceThreshold, String approvalFor, int previewSample) {
+    DataQuality valid() {
+      if (repositoryThreshold < 50 || repositoryThreshold > 100 || sourceThreshold < 50 || sourceThreshold > 100) {
+        throw ProblemException.badRequest("out_of_range", "Pass rates: from 50 to 100.");
+      }
+      range("Records tried", previewSample, 100, 10000);
+      if (!"hold".equals(approvalFor) && !"all".equals(approvalFor)) {
+        throw ProblemException.badRequest("out_of_range", "Approval: for tests that can hold records, or for every test.");
+      }
+      return this;
+    }
+  }
+
+  private static final DataQuality DQ = new DataQuality(99, 95, "hold", 1000);
+
   private final Jdbi jdbi;
   private final Session deployed;
   private volatile Session session;
@@ -55,6 +71,16 @@ public class SystemSettings {
   public Backup backup() {
     return read("backup").map(v -> new Backup(v.path("enabled").asBoolean(true), v.path("copies").asInt(14)))
         .orElse(new Backup(true, 14));
+  }
+
+  public DataQuality dataQuality() {
+    return read("dataQuality").map(v -> new DataQuality(v.path("repositoryThreshold").asDouble(DQ.repositoryThreshold()),
+        v.path("sourceThreshold").asDouble(DQ.sourceThreshold()), v.path("approvalFor").asText(DQ.approvalFor()),
+        v.path("previewSample").asInt(DQ.previewSample()))).orElse(DQ);
+  }
+
+  public void save(DataQuality q, String by) {
+    write("dataQuality", dataQuality(), q.valid(), by);
   }
 
   public void save(Session s, String by) {

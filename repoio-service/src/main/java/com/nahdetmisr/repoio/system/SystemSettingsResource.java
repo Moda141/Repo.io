@@ -23,12 +23,14 @@ public class SystemSettingsResource {
   /** What the backup service last reported about one kind of copy. */
   public record Copy(String kind, OffsetDateTime lastAt, int copies, Long sizeKb, Long freeKb, OffsetDateTime checkedAt) {}
 
-  public record Settings(SystemSettings.Session session, SystemSettings.Backup backup, List<Copy> backupStatus) {}
+  public record Settings(SystemSettings.Session session, SystemSettings.Backup backup, SystemSettings.DataQuality dataQuality, List<Copy> backupStatus) {}
 
   /** The values sent; a missing one is refused, never read as zero. */
   public record SessionIn(Integer idleMinutes, Integer absoluteHours) {}
 
   public record BackupIn(Boolean enabled, Integer copies) {}
+
+  public record DataQualityIn(Double repositoryThreshold, Double sourceThreshold, String approvalFor, Integer previewSample) {}
 
   private final Jdbi jdbi;
   private final SystemSettings settings;
@@ -40,7 +42,7 @@ public class SystemSettingsResource {
 
   @GET
   public Settings get() {
-    return new Settings(settings.session(), settings.backup(), jdbi.withHandle(h -> h.createQuery(
+    return new Settings(settings.session(), settings.backup(), settings.dataQuality(), jdbi.withHandle(h -> h.createQuery(
             "SELECT kind, last_at, copies, size_kb, free_kb, checked_at FROM backup_status ORDER BY kind")
         .map((rs, ctx) -> new Copy(rs.getString("kind"), rs.getObject("last_at", OffsetDateTime.class), rs.getInt("copies"),
             (Long) rs.getObject("size_kb"), (Long) rs.getObject("free_kb"), rs.getObject("checked_at", OffsetDateTime.class))).list()));
@@ -65,6 +67,18 @@ public class SystemSettingsResource {
       throw ProblemException.badRequest("values_required", "Send enabled and copies.");
     }
     settings.save(new SystemSettings.Backup(in.enabled(), in.copies()), sc.getUserPrincipal().getName());
+    return get();
+  }
+
+  @PUT
+  @Path("/dataQuality")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Settings dataQuality(DataQualityIn in, @Context SecurityContext sc) {
+    if (in == null || in.repositoryThreshold() == null || in.sourceThreshold() == null || in.approvalFor() == null || in.previewSample() == null) {
+      throw ProblemException.badRequest("values_required", "Send repositoryThreshold, sourceThreshold, approvalFor and previewSample.");
+    }
+    settings.save(new SystemSettings.DataQuality(in.repositoryThreshold(), in.sourceThreshold(), in.approvalFor(), in.previewSample()),
+        sc.getUserPrincipal().getName());
     return get();
   }
 }

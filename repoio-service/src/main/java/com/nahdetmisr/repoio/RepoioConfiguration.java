@@ -40,6 +40,12 @@ public class RepoioConfiguration extends Configuration {
   /** A company network's root certificate for HTTPS to C4C (PEM text or a file path); empty for none. */
   private String c4cCaCertificate = "";
 
+  /** Tries data quality tests on a sample: the runs worker's address, inside the platform's network. Empty: previews answer 503. */
+  private String dqPreviewUrl = "";
+
+  @JsonProperty public String getDqPreviewUrl() { return dqPreviewUrl; }
+  @JsonProperty public void setDqPreviewUrl(String u) { this.dqPreviewUrl = u == null ? "" : u.trim(); }
+
   @JsonProperty public String getC4cCaCertificate() { return c4cCaCertificate; }
   @JsonProperty public void setC4cCaCertificate(String c) { this.c4cCaCertificate = c == null ? "" : c; }
 

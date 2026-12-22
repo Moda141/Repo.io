@@ -219,6 +219,8 @@ services:
       REPOIO_TRINO_URL: jdbc:trino://trino:8080/lake
       # "Run now" in Data jobs (openspec/changes/console-run-now); local Airflow makes every user an admin
       REPOIO_AIRFLOW_API_URL: http://airflow:8080
+      # Tries a data quality test on sample values, with the gate's own code (the runs worker; no published port)
+      REPOIO_DQ_PREVIEW_URL: http://repoio-runs:8090
       # Connection credentials (ADR-0030): written to OpenBao with the service's own token
       REPOIO_SECRETS_URL: http://openbao:8200
       REPOIO_SECRETS_TOKEN_FILE: /run/repoio-secrets/service

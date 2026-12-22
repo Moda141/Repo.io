@@ -16,12 +16,12 @@ import org.jdbi.v3.core.Handle;
  * sensitive the field is (the most sensitive attribute wins). Split from SourceTableResource (CLAUDE.md rule 18), for
  * every page that shows a source table's values.
  */
-final class SourceMappings {
+public final class SourceMappings {
   /** source system → field → "repository.attribute" */
   private final Map<String, Map<String, List<String>>> mapped = new LinkedHashMap<>();
   private final Map<String, Map<String, Catalogue.AttributeDef>> attributes = new LinkedHashMap<>();
 
-  static SourceMappings of(Handle h, Catalogue catalogue, String domain) {
+  public static SourceMappings of(Handle h, Catalogue catalogue, String domain) {
     SourceMappings out = new SourceMappings();
     h.createQuery("SELECT f.source_system, f.mapping::text, r.name, m.attributes::text FROM sync_flow f JOIN repository r ON r.id = f.repository_id "
         + "LEFT JOIN data_model m ON m.id = r.model_id WHERE f.domain = :d AND f.status = 'deployed'").bind("d", domain)
@@ -54,6 +54,12 @@ final class SourceMappings {
   String shown(String source, String field, String value) {
     Catalogue.AttributeDef a = attribute(source, field);
     return value != null && a != null && "restricted".equals(a.sensitivity()) ? GoldenMasking.maskText(value, a.mask()) : value;
+  }
+
+  /** The value where any sensitive one is masked, confidential ones too (a test's examples). */
+  public String hidden(String source, String field, String value) {
+    Catalogue.AttributeDef a = attribute(source, field);
+    return value == null || a == null || "none".equals(a.sensitivity()) ? value : GoldenMasking.maskText(value, a.mask() == null ? "full" : a.mask());
   }
 
   private Catalogue.AttributeDef attribute(String source, String field) {

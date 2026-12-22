@@ -32,6 +32,9 @@ public class NotificationStore {
       UNION ALL
       SELECT 'publish:' || v.template || ':' || v.version, 'needs', 'publish', v.updated_at, v.approver, v.template, v.body ->> 'en'
       FROM request_template_version v WHERE :steward AND v.status = 'approved' AND v.author = :user
+      UNION ALL
+      SELECT 'dqTest:' || v.test || ':' || v.version || ':' || v.revision, 'needs', 'dqTest', v.updated_at, v.author, v.test::text, v.name_en
+      FROM dq_test_version v WHERE :steward AND v.status = 'inReview' AND v.author <> :user
       """;
 
   /** What others said or decided about this person's work, in the last weeks. */
@@ -48,6 +51,12 @@ public class NotificationStore {
       UNION ALL
       SELECT 'sentBack:' || v.template || ':' || v.version || ':' || v.revision, 'talk', 'sentBack', v.updated_at, NULL, v.template, left(v.note, 140)
       FROM request_template_version v WHERE v.status = 'draft' AND v.note IS NOT NULL AND v.author = :user AND v.updated_at > now() - make_interval(days => :days)
+      UNION ALL
+      SELECT 'dqTestBack:' || v.test || ':' || v.version || ':' || v.revision, 'talk', 'dqTestBack', v.updated_at, NULL, v.test::text, left(v.note, 140)
+      FROM dq_test_version v WHERE v.status = 'draft' AND v.note IS NOT NULL AND v.author = :user AND v.updated_at > now() - make_interval(days => :days)
+      UNION ALL
+      SELECT 'dqTestLive:' || v.test || ':' || v.version, 'talk', 'dqTestLive', v.updated_at, v.approver, v.test::text, v.name_en
+      FROM dq_test_version v WHERE v.status = 'approved' AND v.approver IS NOT NULL AND v.author = :user AND v.updated_at > now() - make_interval(days => :days)
       UNION ALL
       SELECT 'listDone:' || b.id, 'talk', 'list' || initcap(b.status), b.decided_at, b.decided_by, b.list, left(b.note, 140)
       FROM ref_batch b WHERE b.status IN ('approved', 'rejected') AND b.proposed_by = :user AND b.decided_by <> :user
