@@ -106,7 +106,8 @@ public final class GoldenMasking {
     return c;
   }
 
-  static ObjectNode maskChange(Domains.Domain d, ObjectNode change, UserPrincipal me) {
+  /** One entry of the change log as the caller may see it; its field under the name the API uses. */
+  public static ObjectNode maskChange(Domains.Domain d, ObjectNode change, UserPrincipal me) {
     String column = change.path("field").asText();
     Domains.Field f = d.byColumn(column);
     String cls = f == null ? null : f.classification();

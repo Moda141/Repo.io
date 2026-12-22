@@ -42,10 +42,12 @@ public class FeedResource {
 
   private final FeedStore feed;
   private final Discussion discussion;
+  private final FollowedRecords records;
 
-  public FeedResource(FeedStore feed, Discussion discussion) {
+  public FeedResource(FeedStore feed, Discussion discussion, FollowedRecords records) {
     this.feed = feed;
     this.discussion = discussion;
+    this.records = records;
   }
 
   @GET
@@ -62,6 +64,13 @@ public class FeedResource {
       throw ProblemException.badRequest("bad_filter", "before is the time of the last item, as it was sent.");
     }
     return feed.page(me(sc), new FeedStore.Query(domain, type, q == null || q.isBlank() ? null : q.trim(), only, item, at, beforeKey));
+  }
+
+  /** What changed on the golden records the caller follows, newest first. Read from the lake, so apart from the stream. */
+  @GET
+  @Path("/records")
+  public List<FollowedRecords.Change> records(@Context SecurityContext sc) {
+    return records.of(me(sc), feed.preference(me(sc).id()).records());
   }
 
   @POST
@@ -118,6 +127,12 @@ public class FeedResource {
     String k = item(me(sc), key).key();
     discussion.like(k, me(sc).id(), in.liked());
     return item(me(sc), k);
+  }
+
+  @GET
+  @Path("/preferences")
+  public FeedStore.Preference preferences(@Context SecurityContext sc) {
+    return feed.preference(me(sc).id());
   }
 
   @PUT

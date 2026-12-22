@@ -163,6 +163,10 @@ public class FeedStore {
         + "ON CONFLICT (user_id) DO UPDATE SET last_visit = now()").bind("me", me).execute());
   }
 
+  public Preference preference(UUID me) {
+    return jdbi.withHandle(h -> preference(h, me));
+  }
+
   private static Preference preference(Handle h, UUID me) {
     return h.createQuery("SELECT * FROM feed_preference WHERE user_id = :me").bind("me", me)
         .map((rs, c) -> new Preference(strings(rs, "domains"), strings(rs, "records"), strings(rs, "saved"), rs.getObject("last_visit", OffsetDateTime.class)))
