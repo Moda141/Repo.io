@@ -81,6 +81,7 @@ class ContractTest {
         com.nahdetmisr.repoio.feed.AnnouncementResource.class,
         com.nahdetmisr.repoio.feed.FeedResource.class,
         com.nahdetmisr.repoio.dq.DqTestResource.class,
+        com.nahdetmisr.repoio.search.SearchResource.class,
         com.nahdetmisr.repoio.jobs.JobRunResource.class,
         com.nahdetmisr.repoio.connections.ConnectionResource.class)) {
       String base = c.getAnnotation(Path.class).value();

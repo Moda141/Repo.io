@@ -86,6 +86,8 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     env.jersey().register(new com.nahdetmisr.repoio.templates.TemplateResource(templateStore, templates));
     env.jersey().register(new com.nahdetmisr.repoio.dq.DqTestResource(new com.nahdetmisr.repoio.dq.DqTestStore(jdbi), new com.nahdetmisr.repoio.dq.DqRecords(golden,
         attributes, jdbi, new com.nahdetmisr.repoio.dq.DqEvaluator.Http(config.getDqPreviewUrl())), attributes, refdata, settings));
+    env.jersey().register(new com.nahdetmisr.repoio.search.SearchResource(new com.nahdetmisr.repoio.search.CatalogSearch(jdbi),
+        new com.nahdetmisr.repoio.search.GoldenSearch(new com.nahdetmisr.repoio.search.OpenSearchIndex(config.getSearchUrl()), attributes::published)));
     env.jersey().register(new EntityResource(domains));
     env.jersey().register(new RepositoryResource(repositories, domains, attributes));
     // modeling, split by responsibility (CLAUDE.md rule 18): source tables, models, flows

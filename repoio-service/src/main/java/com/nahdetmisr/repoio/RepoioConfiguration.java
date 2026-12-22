@@ -40,6 +40,12 @@ public class RepoioConfiguration extends Configuration {
   /** A company network's root certificate for HTTPS to C4C (PEM text or a file path); empty for none. */
   private String c4cCaCertificate = "";
 
+  /** The golden records' search projection (ADR-0014): OpenSearch, inside the platform's network. Empty: golden records are not searched. */
+  private String searchUrl = "";
+
+  @JsonProperty public String getSearchUrl() { return searchUrl; }
+  @JsonProperty public void setSearchUrl(String u) { this.searchUrl = u == null ? "" : u.trim(); }
+
   /** Tries data quality tests on a sample: the runs worker's address, inside the platform's network. Empty: previews answer 503. */
   private String dqPreviewUrl = "";
 
