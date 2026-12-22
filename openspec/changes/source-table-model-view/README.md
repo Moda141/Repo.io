@@ -77,7 +77,8 @@ processing job and a decision on reprocessing when the other table changes.
 ## 6b. Linked tables on the lineage (owner, 2026-12-22)
 
 A golden record's lineage (on the record and full screen) shows the tables linked to its source tables: each a dashed card
-before the source table, marked **Linked**, with the columns the link brings, and a dashed line to the source table that
+before the source table, marked **Linked**, with its source's logo (a source the user uploaded carries the file's) and the
+columns the link brings, and a dashed line through an **Associations** step, as Standardise and Match, to the source table; it
 says what they are linked on ("OwnerID = EmployeeCode"). **Linked** opens the table. Both sides of a link show the other.
 Only saved links, one step away. The card names columns, not this record's values. Readers who may not see the source
 tables get the lineage without them. The lineage also opens with every card in sight on any window size.
