@@ -851,6 +851,17 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/FeedPage'}
         '400': {$ref: '#/components/responses/Problem'}
+  /api/v1/feeds/records:
+    get:
+      tags: [feeds]
+      operationId: followedRecordChanges
+      description: What changed on the golden records the caller follows, in the last 90 days, masked as on the record's page.
+      responses:
+        '200':
+          description: The changes, newest first, at most 50.
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/FollowedChange'}}
   /api/v1/feeds/posts:
     post:
       tags: [feeds]
@@ -930,6 +941,16 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
   /api/v1/feeds/preferences:
+    get:
+      tags: [feeds]
+      operationId: readFeedPreferences
+      description: What the caller follows and saved, and the last visit.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {type: object}
     put:
       tags: [feeds]
       operationId: feedPreferences
@@ -2534,6 +2555,17 @@ components:
         deleted: {type: boolean}
         likes: {type: array, items: {type: string}}
         comments: {type: array, items: {type: object}}
+    FollowedChange:
+      type: object
+      properties:
+        key: {type: string}
+        at: {type: string, format: date-time}
+        domain: {type: string}
+        record: {type: string}
+        name: {type: [string, 'null']}
+        source: {type: [string, 'null'], description: 'The source record the values came from'}
+        count: {type: integer, description: 'Fields changed; fields holds the first six'}
+        fields: {type: array, items: {type: object, properties: {field: {type: string}, oldValue: {type: [string, 'null']}, newValue: {type: [string, 'null']}}}}
     FeedPage:
       type: object
       properties:
