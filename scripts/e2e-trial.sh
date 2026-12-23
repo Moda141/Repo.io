@@ -441,6 +441,13 @@ w, q = t["result"]["weights"], t["result"]["quality"]
 assert w["comparisons"] and all(lv["m"] is not None and lv["u"] is not None for c in w["comparisons"].values() for lv in c), w
 print("   ok: weights for", ", ".join(sorted(w["comparisons"])), "on", t["records"], "records; decided pairs measured:", q.get("pairs"))
 ' || { echo "FAILED: the training"; json "$BASE/api/v1/models/$V3ID/train"; echo; $COMPOSE logs --tail 80 repoio-runs repoio-stream; exit 1; }
+# thresholds suggested from the decided pairs (openspec/changes/threshold-suggestion): the trial has only a few
+json "$BASE/api/v1/models/$V3ID/threshold-suggestion?wrongMerge=10&missed=5" | python3 -c '
+import json, sys
+s = json.load(sys.stdin)
+assert s["state"] == "few_decisions" and s["confirmed"] + s["rejected"] < s["needed"] and "suggested" not in s, s
+print("   ok: no thresholds suggested from", s["confirmed"] + s["rejected"], "decided pairs, and said why")
+' || { echo "FAILED: the threshold suggestion"; json "$BASE/api/v1/models/$V3ID/threshold-suggestion"; exit 1; }
 
 echo "24. The unfiltered list and the statistics come from the stream's summary, with the same answers (openspec/changes/console-read-path §3)"
 summary_current() { [ "$(stats_total)" = "$(sql "SELECT count(*) FROM lake.golden.customer" < /dev/null)" ]; }
