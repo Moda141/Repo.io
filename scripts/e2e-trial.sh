@@ -645,6 +645,23 @@ wait_for "the failing record in Quarantine because of the test" 300 held_by_test
 went_on() { [ "$(sql "SELECT count(*) FROM lake.staged.customer WHERE source_key = 'c4c:E2E-DQ-2'")" = "1" ]; }
 wait_for "the record that passes, staged" 120 went_on
 [ "$(as s "$DQ/tests/$TID/failing" | py 'd["held"]')" -ge 1 ] || { echo "FAILED: the test's page does not show what it holds"; exit 1; }
+# corrected and run again (openspec/changes/held-record-correction): it passes, keeps the correction while the source says the same,
+# and follows the source as soon as it says something else
+HELD="$BASE/api/v1/stewardship/customer/quarantine"
+code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR/s" -H 'Content-Type: application/json' -d '{"action":"correct","comment":"x","values":{"fax":"1"}}' "$HELD/c4c:E2E-DQ-1")
+[ "$code" = "400" ] || { echo "FAILED: a value for an attribute the model has not gave $code"; exit 1; }
+as s -d '{"action":"correct","comment":"called the shop","values":{"mobile1":"01011112222"}}' "$HELD/c4c:E2E-DQ-1" >/dev/null
+mobile_is() { [ "$(sql "SELECT mobile1 FROM lake.golden.customer WHERE contains(source_keys, 'c4c:E2E-DQ-1')")" = "$1" ]; }
+wait_for "the corrected record mastered with its new mobile" 300 mobile_is +201011112222
+[ "$(sql "SELECT max(status) FROM lake.quarantine.customer WHERE source_key = 'c4c:E2E-DQ-1'")" = "fixed" ] || { echo "FAILED: the corrected record is still held"; exit 1; }
+upload_dq() { call -b "$JAR/c" -F "file=@$JAR/dq.csv;type=text/csv" "$INGEST/ingest/v1/customer/files?source=c4c&key=Account%20ID" >/dev/null; }
+city_is() { [ "$(sql "SELECT city FROM lake.staged.customer WHERE source_key = 'c4c:E2E-DQ-1'")" = "$1" ]; }
+sed -i 's/^\(E2E-DQ-1,.*\)القاهرة/\1حلوان/' "$JAR/dq.csv"; upload_dq
+wait_for "the same mobile from the source, with another city" 300 city_is حلوان
+mobile_is +201011112222 || { echo "FAILED: the correction was lost while the source did not change"; exit 1; }
+sed -i 's/0223456789/01033334444/' "$JAR/dq.csv"; upload_dq
+wait_for "the source's own fix takes over" 300 mobile_is +201033334444
+echo "   ok: corrected, kept while the source says the same, given up when it says something else"
 # measured over the whole table: 500,000 synthetic staged records, one in a hundred with a landline
 $COMPOSE exec -T repoio-stream sh -c 'cat > /tmp/synthetic_staged.py' <<'PY'
 from pyspark.sql import SparkSession, functions as F
