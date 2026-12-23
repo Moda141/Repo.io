@@ -1,72 +1,44 @@
-<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:rc="repoio.console.control">
-	<!-- ADR-0013 §1: cost-based thresholds for one segment. The proposal comes from the API (calibrated scores, exhaustive
-	     search under the review capacity and the false-merge ceiling); "Apply to draft" only changes the draft model version. -->
-	<Dialog id="tsDlg" title="{view>/mr/ts/title}" contentWidth="60rem" resizable="true" draggable="true" class="repoioOptDlg">
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+	<!-- Suggested thresholds (openspec/changes/threshold-suggestion): the service's search over the pairs stewards decided.
+	     "Use in the draft" fills the draft's two thresholds; saving and publishing stay with the owner. -->
+	<Dialog id="tsDlg" title="{i18n>opt.ts.btn}" contentWidth="40rem" resizable="true" draggable="true" class="repoioOptDlg">
 		<content>
 			<VBox renderType="Bare" class="repoioOptBody">
-				<MessageStrip text="{i18n>opt.ts.intro}" type="Information" showIcon="true"/>
+				<Text text="{i18n>opt.ts.intro}"/>
 				<FlexBox wrap="Wrap" alignItems="End" renderType="Bare" class="repoioOptInputs">
 					<VBox renderType="Bare">
-						<Label text="{i18n>opt.ts.segment}" labelFor="tsSeg"/>
-						<Select id="tsSeg" selectedKey="{view>/mr/ts/seg}" items="{path: 'view>/mr/ts/segs', templateShareable: false}" change=".onTsChange" width="12rem">
-							<core:Item key="{view>key}" text="{view>text}"/>
-						</Select>
+						<Label text="{i18n>opt.ts.wrongMerge}" labelFor="tsFm" wrapping="true"/>
+						<StepInput id="tsFm" value="{view>/mr/ts/wrongMerge}" min="1" max="1000" step="1" change=".onTsChange" width="9rem"/>
 					</VBox>
 					<VBox renderType="Bare">
-						<Label text="{i18n>opt.c.falseMerge}" labelFor="tsFm" tooltip="{i18n>opt.c.falseMergeTip}"/>
-						<StepInput id="tsFm" value="{view>/mr/ts/c/falseMerge}" min="1" max="1000" step="5" change=".onTsChange" width="8rem"/>
-					</VBox>
-					<VBox renderType="Bare">
-						<Label text="{i18n>opt.c.falseSplit}" labelFor="tsFs" tooltip="{i18n>opt.c.falseSplitTip}"/>
-						<StepInput id="tsFs" value="{view>/mr/ts/c/falseSplit}" min="0" max="1000" step="1" change=".onTsChange" width="8rem"/>
-					</VBox>
-					<VBox renderType="Bare">
-						<Label text="{i18n>opt.c.review}" labelFor="tsRv"/>
-						<StepInput id="tsRv" value="{view>/mr/ts/c/review}" min="0" max="100" step="1" change=".onTsChange" width="8rem"/>
-					</VBox>
-					<VBox renderType="Bare">
-						<Label text="{i18n>opt.c.capacity}" labelFor="tsCap"/>
-						<StepInput id="tsCap" value="{view>/mr/ts/c/capacity}" min="0" max="1000" step="5" change=".onTsChange" width="8rem"/>
-					</VBox>
-					<VBox renderType="Bare">
-						<Label text="{i18n>opt.c.ceiling}" labelFor="tsCeil"/>
-						<StepInput id="tsCeil" value="{view>/mr/ts/c/fmCeiling}" min="0" max="20" step="0.5" displayValuePrecision="1" change=".onTsChange" width="8rem"/>
+						<Label text="{i18n>opt.ts.missed}" labelFor="tsFs" wrapping="true"/>
+						<StepInput id="tsFs" value="{view>/mr/ts/missed}" min="1" max="1000" step="1" change=".onTsChange" width="9rem"/>
 					</VBox>
 				</FlexBox>
-				<Text text="{i18n>opt.c.relative}" class="repoioUmMuted"/>
-				<MessageStrip text="{view>/mr/ts/calText}" type="{view>/mr/ts/calType}" showIcon="true"/>
-				<FlexBox wrap="Wrap" alignItems="Start" renderType="Bare" class="repoioOptCols">
-					<VBox renderType="Bare" class="repoioOptCol">
-						<Table items="{path: 'view>/mr/ts/rows', templateShareable: false}" class="repoioDenseTable" fixedLayout="false">
-							<columns>
-								<Column><Text text="{i18n>opt.ts.measure}"/></Column>
-								<Column hAlign="End" width="8rem"><Text text="{i18n>opt.ts.current}"/></Column>
-								<Column hAlign="End" width="8rem"><Text text="{i18n>opt.ts.suggested}"/></Column>
-							</columns>
-							<items>
-								<ColumnListItem>
-									<Text text="{view>label}"/>
-									<ObjectNumber number="{view>cur}" state="{view>curState}" textDirection="LTR"/>
-									<ObjectNumber number="{view>best}" state="{view>bestState}" emphasized="{view>strong}" textDirection="LTR"/>
-								</ColumnListItem>
-							</items>
-						</Table>
-						<MessageStrip text="{view>/mr/ts/note}" type="{view>/mr/ts/noteType}" showIcon="true" visible="{= !!${view>/mr/ts/note} }"/>
-					</VBox>
-					<VBox renderType="Bare" class="repoioOptCol">
-						<Title text="{i18n>opt.ts.chartCost}" level="H4" titleStyle="H6"/>
-						<rc:EChart id="tsChart" height="13rem" ariaLabel="{i18n>opt.ts.chartCost}"/>
-						<Title text="{i18n>opt.ts.chartCal}" level="H4" titleStyle="H6"/>
-						<rc:EChart id="tsCal" height="11rem" ariaLabel="{i18n>opt.ts.chartCal}"/>
-					</VBox>
-				</FlexBox>
+				<MessageStrip text="{view>/mr/ts/note}" type="{= ${view>/mr/ts/noteType} || 'Information' }" showIcon="true" visible="{= !!${view>/mr/ts/note} }"/>
+				<Table items="{path: 'view>/mr/ts/rows', templateShareable: false}" class="repoioDenseTable" fixedLayout="false" busy="{view>/mr/ts/busy}"
+					visible="{= !!${view>/mr/ts/busy} || ${view>/mr/ts/rows/length} > 0 }">
+					<columns>
+						<Column><Text text="{i18n>opt.ts.measure}"/></Column>
+						<Column hAlign="End" width="8rem"><Text text="{i18n>opt.ts.current}"/></Column>
+						<Column hAlign="End" width="8rem"><Text text="{i18n>opt.ts.suggested}"/></Column>
+					</columns>
+					<items>
+						<ColumnListItem>
+							<Text text="{view>label}"/>
+							<Text text="{view>cur}" textDirection="LTR"/>
+							<ObjectNumber number="{view>best}" textDirection="LTR"/>
+						</ColumnListItem>
+					</items>
+				</Table>
+				<Text text="{view>/mr/ts/evidence}" class="repoioUmMuted" visible="{= !!${view>/mr/ts/evidence} }"/>
 			</VBox>
 		</content>
 		<beginButton>
-			<Button text="{i18n>opt.applyDraft}" type="Emphasized" enabled="{view>/mr/ts/canApply}" press=".onTsApply"/>
+			<Button text="{i18n>opt.ts.use}" type="Emphasized" enabled="{= !!${view>/mr/ts/best} }" press=".onTsApply"/>
 		</beginButton>
 		<endButton>
-			<Button text="{i18n>common.close}" press=".onOptClose"/>
+			<Button text="{i18n>common.close}" press=".onTsClose"/>
 		</endButton>
 	</Dialog>
 </core:FragmentDefinition>

@@ -1,4 +1,4 @@
-/* Models & rules: decision optimisation (ADR-0013, suggestions only, applied to the draft model version) and the
+/* Models & rules: suggested thresholds (ADR-0013, suggestions only, applied to the draft model version) and the
    Splink settings the matching service builds from the model. Split out of ModelsRules.controller.js (CLAUDE.md rule 18);
    mixed into that controller, so `this` is the page's controller. */
 sap.ui.define([
@@ -7,159 +7,56 @@ sap.ui.define([
 	"sap/m/Button",
 	"sap/m/TextArea",
 	"sap/m/MessageStrip",
-	"repoio/console/util/optimise",
+	"repoio/console/util/live",
 	"sap/ui/core/Fragment"
-], function (MessageToast, Dialog, Button, TextArea, MessageStrip, Opt, Fragment) {
+], function (MessageToast, Dialog, Button, TextArea, MessageStrip, Live, Fragment) {
 	"use strict";
 
 	return {
-	/* ---------- decision optimisation (ADR-0013): suggestions only, applied to the draft model version ---------- */
-	_opt: function () { return this.getOwnerComponent().getModel("optimise"); },
-	_frag: function (name) {
-		var that = this;
-		this._frags = this._frags || {};
-		if (!this._frags[name]) {
-			this._frags[name] = Fragment.load({ id: this.getView().getId(), name: "repoio.console.fragment." + name, controller: this }).then(function (d) {
-				that.getView().addDependent(d); return d;
-			});
-		}
-		return Promise.all([this._frags[name], this._opt().dataLoaded()]).then(function (a) { return a[0]; });
+	/* ---------- suggested thresholds (openspec/changes/threshold-suggestion): the service computes them from the pairs
+	   stewards decided; applying fills the draft's two thresholds, nothing else ---------- */
+	onSuggestThresholds: function () {
+		var that = this, vm = this.viewModel();
+		this._tsDlg = this._tsDlg || Fragment.load({ id: this.getView().getId(), name: "repoio.console.fragment.ThresholdSuggest", controller: this }).then(function (d) {
+			that.getView().addDependent(d);
+			return d;
+		});
+		vm.setProperty("/mr/ts", { wrongMerge: 10, missed: 5, busy: true, rows: [] });
+		this._tsDlg.then(function (d) { d.open(); that.onTsChange(); });
 	},
-	onOptClose: function (oEvent) { oEvent.getSource().getParent().close(); },
-	_pct: function (v, d) { return (v * 100).toFixed(d === undefined ? 1 : d); },
-	_num1: function (v) { return v >= 100 ? Math.round(v).toLocaleString("en-US") : v.toFixed(1); },
-
-	/* §1 Cost-based thresholds per segment */
-	onSuggestThresholds: function (oEvent) {
-		var that = this, m = this._model(), ctx = oEvent.getSource().getBindingContext("view"), vm = this.viewModel();
-		this._frag("ThresholdSuggest").then(function (d) {
-			var data = (that._opt().getProperty("/thresholds") || {})[m.repo];
-			if (!data) { MessageToast.show(that.text("opt.ts.noLabels", [that._t(m)])); return; }
-			var segs = (m.segments || []).filter(function (s) { return data[s.key]; });
-			vm.setProperty("/mr/ts", { title: that.text("opt.ts.title", [that._t(m)]), segs: segs.map(function (s) { return { key: s.key, text: that._t(s) }; }),
-				seg: ctx && ctx.getProperty("key") && data[ctx.getProperty("key")] ? ctx.getProperty("key") : segs[0].key,
-				c: JSON.parse(JSON.stringify(that._opt().getProperty("/costs"))) });
-			that._tsCompute();
-			d.open();
+	onTsChange: function () {
+		var that = this, vm = this.viewModel(), ts = vm.getProperty("/mr/ts"), m = this._model(), asked = this._tsAsked = {};
+		vm.setProperty("/mr/ts/busy", true);
+		// compared with the thresholds on the page, saved or not
+		Live.thresholdSuggestion(m.apiId, { wrongMerge: ts.wrongMerge, missed: ts.missed, review: m.consolidation.review, autoMerge: m.consolidation.autoMerge }).then(function (r) {
+			if (that._tsAsked === asked) { that._tsShow(r); }
+		}, function (e) {
+			if (that._tsAsked === asked) { vm.setProperty("/mr/ts", Object.assign({}, ts, { busy: false, rows: [], best: null, note: (e && e.detail) || that.text("p.rf.failed"), noteType: "Error" })); }
 		});
 	},
-	onTsChange: function () { this._tsCompute(); },
-	_tsCompute: function () {
-		var that = this, vm = this.viewModel(), T = this.text.bind(this), ts = vm.getProperty("/mr/ts"), m = this._model(), s = this._seg(m, ts.seg),
-			data = this._opt().getProperty("/thresholds/" + m.repo + "/" + ts.seg), bands = this._opt().getProperty("/bands"),
-			cur = { review: this._eff(m, s, "review"), auto: m.consolidation.auto ? this._eff(m, s, "autoMerge") : 1 },
-			r = Opt.thresholds(data, bands, ts.c, cur), b = r.best, c = r.current, flagged = data.ece > 0.25,
-			over = function (e) { return e.reviews > ts.c.capacity + 1e-9 || e.fmRate * 100 > ts.c.fmCeiling + 1e-9; },
-			thr = function (v) { return v >= 1 ? T("opt.ts.noAuto") : v.toFixed(2); };
-		this._ts = r;
-		var rows = [
-			{ label: T("opt.ts.review"), cur: thr(c.review), best: b ? thr(b.review) : "—" },
-			{ label: T("opt.ts.auto"), cur: thr(c.auto), best: b ? thr(b.auto) : "—" },
-			{ label: T("opt.ts.fm"), cur: this._num1(c.fm), best: b ? this._num1(b.fm) : "—", curState: c.fmRate * 100 > ts.c.fmCeiling ? "Error" : "None" },
-			{ label: T("opt.ts.fs"), cur: this._num1(c.fs), best: b ? this._num1(b.fs) : "—" },
-			{ label: T("opt.ts.reviews"), cur: this._num1(c.reviews), best: b ? this._num1(b.reviews) : "—", curState: c.reviews > ts.c.capacity ? "Error" : "None" },
-			{ label: T("opt.ts.fmRate"), cur: this._pct(c.fmRate, 2) + "%", best: b ? this._pct(b.fmRate, 2) + "%" : "—", curState: c.fmRate * 100 > ts.c.fmCeiling ? "Error" : "None" },
-			{ label: T("opt.ts.cost"), cur: this._num1(c.cost), best: b ? this._num1(b.cost) : "—", strong: true, bestState: b && b.cost < c.cost - 1e-9 ? "Success" : "None" }
-		];
-		var note = "", noteType = "None";
-		if (!b) { note = T("opt.ts.infeasible"); noteType = "Error"; }
-		else if (over(c)) { note = T("opt.ts.curOver", [this._num1(c.reviews), ts.c.capacity, this._pct(c.fmRate, 2), ts.c.fmCeiling]); noteType = "Warning"; }
-		else if (b.cost < c.cost - 1e-9) { note = T("opt.ts.saves", [this._num1(c.cost - b.cost), this._pct((c.cost - b.cost) / c.cost, 0)]); noteType = "Success"; }
-		else { note = T("opt.ts.same"); noteType = "Information"; }
-		if (b && b.review >= this._eff(m, s, "request")) { note += " " + T("opt.ts.raiseRequest", [this._n(this._eff(m, s, "request")), this._n(Math.min(b.review + 0.01, 0.99))]); }
-		vm.setProperty("/mr/ts/rows", rows);
-		vm.setProperty("/mr/ts/note", note);
-		vm.setProperty("/mr/ts/noteType", noteType);
-		vm.setProperty("/mr/ts/canApply", !!b && !flagged && (b.review !== c.review || b.auto !== c.auto));
-		vm.setProperty("/mr/ts/calText", flagged ? T("opt.ts.calBad", [data.labelled, data.ece.toFixed(2)]) : T("opt.ts.calOk", [data.labelled, data.matches, data.ece.toFixed(2)]));
-		vm.setProperty("/mr/ts/calType", flagged ? "Warning" : "Information");
-		// Charts: expected cost per day by auto-merge threshold (best review at each), and calibration
-		var C = this.colors, rtl = this.isRtl(), pts = r.curve.filter(function (p) { return p.auto >= 0.8; });
-		this.byId("tsChart").setOption({
-			animation: false, grid: { left: 10, right: 16, top: 16, bottom: 10, containLabel: true },
-			xAxis: { type: "category", inverse: rtl, data: pts.map(function (p) { return p.auto >= 1 ? T("opt.ts.noAutoShort") : p.auto.toFixed(2); }),
-				axisLabel: { color: C.label, interval: 3 } },
-			yAxis: { type: "value", position: rtl ? "right" : "left", axisLabel: { color: C.label }, splitLine: { lineStyle: { color: C.grid } } },
-			tooltip: { trigger: "axis", valueFormatter: function (v) { return v === null || v === undefined ? "—" : Math.round(v).toLocaleString("en-US"); } },
-			series: [{ type: "line", name: T("opt.ts.cost"), data: pts.map(function (p) { return p.cost === null ? null : Math.round(p.cost * 10) / 10; }), connectNulls: false,
-				symbolSize: 4, lineStyle: { color: C.brand, width: 2 }, itemStyle: { color: C.brand },
-				markLine: { symbol: "none", label: { color: C.text, formatter: "{b}" }, data: [
-					{ name: T("opt.ts.current"), xAxis: pts.findIndex(function (p) { return Math.abs(p.auto - c.auto) < 1e-9; }), lineStyle: { color: C.neutral, type: "dashed" },
-						label: { position: "insideStartTop" } },
-					b ? { name: T("opt.ts.suggested"), xAxis: pts.findIndex(function (p) { return Math.abs(p.auto - b.auto) < 1e-9; }), lineStyle: { color: C.pos },
-						label: { position: "insideEndTop" } } : null
-				].filter(function (x) { return x && x.xAxis > -1; }) } }]
-		});
-		this.byId("tsCal").setOption({
-			animation: false, grid: { left: 10, right: 16, top: 12, bottom: 10, containLabel: true },
-			xAxis: { type: "value", min: 0.5, max: 1, inverse: rtl, axisLabel: { color: C.label } },
-			yAxis: { type: "value", min: 0, max: 1, position: rtl ? "right" : "left", axisLabel: { color: C.label }, splitLine: { lineStyle: { color: C.grid } } },
-			tooltip: { trigger: "item" },
-			series: [
-				{ type: "line", name: T("opt.ts.perfect"), data: [[0.5, 0.5], [1, 1]], symbol: "none", lineStyle: { color: C.neutral, type: "dashed" } },
-				{ type: "line", name: T("opt.ts.observed"), data: data.reliability.map(function (x) { return [x.score, x.observed]; }), symbolSize: 6,
-					lineStyle: { color: flagged ? C.crit : C.brand }, itemStyle: { color: flagged ? C.crit : C.brand } }
-			]
-		});
+	_tsShow: function (r) {
+		var vm = this.viewModel(), T = this.text.bind(this), n = this.fmt.num, b = r.suggested, c = r.current, ok = r.state === "ok", all = (r.confirmed || 0) + (r.rejected || 0),
+			same = ok && b.review === c.review && b.autoMerge === c.autoMerge,
+			row = function (key, f) { return { label: T("opt.ts." + key), cur: f(c), best: ok ? f(b) : "\u2014" }; },
+			notes = { not_trained: ["Warning"], few_decisions: ["Warning", n(all), r.needed, r.neededOfEach, n(r.confirmed || 0), n(r.rejected || 0)], poor_likelihood: ["Warning", r.gap],
+				no_evidence_in_range: ["Warning"], ok: same ? ["Information"] : ["Success", n(ok ? c.cost - b.cost : 0)] }[r.state];
+		vm.setProperty("/mr/ts", Object.assign({}, vm.getProperty("/mr/ts"), {
+			busy: false, best: same || !ok ? null : b, evidence: ok ? T("opt.ts.evidence", [n(all), n(r.confirmed), n(r.rejected)]) : "",
+			note: T("opt.ts.st." + (same ? "same" : r.state), notes.slice(1)), noteType: notes[0],
+			rows: !c ? [] : [row("auto", function (o) { return o.autoMerge.toFixed(2); }), row("review", function (o) { return o.review.toFixed(2); }),
+				row("fm", function (o) { return n(o.wrongMerges); }), row("fs", function (o) { return n(o.missedDuplicates); }),
+				row("reviews", function (o) { return n(o.reviews); }), row("cost", function (o) { return n(o.cost); })]
+		}));
 	},
 	onTsApply: function () {
-		var vm = this.viewModel(), ts = vm.getProperty("/mr/ts"), m = this._model(), s = this._seg(m, ts.seg), b = this._ts.best,
-			req = this._eff(m, s, "request");
-		s.own = { autoMerge: Math.round(b.auto * 100) / 100, review: Math.round(b.review * 100) / 100, request: b.review >= req ? Math.min(Math.round((b.review + 0.01) * 100) / 100, 0.99) : req };
+		var vm = this.viewModel(), b = vm.getProperty("/mr/ts/best");
+		vm.setProperty("/mr/m/consolidation/review", b.review);
+		vm.setProperty("/mr/m/consolidation/autoMerge", b.autoMerge);
 		this.byId("tsDlg").close();
-		MessageToast.show(this.text("opt.ts.applied", [this._t(s)]));
 		this.onEdit();
+		MessageToast.show(this.text("opt.ts.applied"));
 	},
-
-	/* §3 Blocking rule selection within the comparison budget */
-	onSuggestBlocking: function () {
-		var that = this, m = this._model();
-		this._frag("BlockingSuggest").then(function (d) {
-			var b = (that._opt().getProperty("/blocking") || {})[m.repo];
-			if (!b) { MessageToast.show(that.text("opt.ts.noLabels", [that._t(m)])); return; }
-			that._bsBest = Opt.blocking(b);
-			that._bsOn = that._bsBest.chosen.slice();
-			that._bsCompute();
-			d.open();
-		});
-	},
-	_bsKey: function (f) { return f.slice().sort().join("|"); },
-	_bsCompute: function () {
-		var that = this, vm = this.viewModel(), T = this.text.bind(this), m = this._model(), b = this._opt().getProperty("/blocking/" + m.repo),
-			best = this._bsBest, cov = Opt.coverage(b, this._bsOn), cur = m.blocking.map(function (x) { return that._bsKey(x.fields); }),
-			curOn = b.candidates.map(function (c) { return cur.indexOf(that._bsKey(c.fields)) > -1; }), curCov = Opt.coverage(b, curOn),
-			over = cov.comparisons > b.budget;
-		vm.setProperty("/mr/bs", {
-			title: T("opt.bs.title", [this._t(m)]), intro: T("opt.bs.intro", [this._int(b.budget), this._int(b.batch), b.truePairs]),
-			recall: this._pct(cov.covered / b.truePairs), recallState: cov.covered >= best.covered ? "Success" : "None",
-			recallText: T("opt.bs.recallText", [cov.covered, b.truePairs]),
-			compText: this._int(cov.comparisons), compPct: Math.min(100, cov.comparisons / b.budget * 100), compState: over ? "Error" : "Success",
-			budgetText: T("opt.bs.ofBudget", [this._int(b.budget)]),
-			curRecall: this._pct(curCov.covered / b.truePairs), curText: T("opt.bs.curText", [curCov.covered, this._int(curCov.comparisons)]),
-			unreach: T("opt.bs.unreach", [b.truePairs - best.reachable, best.reachable - best.covered]),
-			canApply: !over && this._bsOn.some(Boolean),
-			rows: b.candidates.map(function (c, i) {
-				var r = { fields: c.fields };
-				that._decorateBlk(r);
-				return { i: i, on: !!that._bsOn[i], text: r.text, fieldsText: c.fields.join(" + "), compText: that._int(c.comparisons),
-					compState: c.comparisons > b.budget ? "Error" : "None", capText: T("opt.bs.cap", [c.captured.length]),
-					suggested: best.chosen[i], current: curOn[i], over: c.comparisons > b.budget };
-			})
-		});
-	},
-	onBsToggle: function (oEvent) {
-		var i = oEvent.getSource().getBindingContext("view").getProperty("i");
-		this._bsOn[i] = oEvent.getParameter("selected");
-		this._bsCompute();
-	},
-	onBsReset: function () { this._bsOn = this._bsBest.chosen.slice(); this._bsCompute(); },
-	onBsApply: function () {
-		var m = this._model(), b = this._opt().getProperty("/blocking/" + m.repo), on = this._bsOn;
-		m.blocking = b.candidates.filter(function (c, i) { return on[i]; }).map(function (c) { return { fields: c.fields.slice() }; });
-		this.byId("bsDlg").close();
-		MessageToast.show(this.text("opt.bs.applied", [m.blocking.length]));
-		this.onEdit();
-	},
+	onTsClose: function () { this.byId("tsDlg").close(); },
 
 	/* ---------- the Splink settings the matching service builds from this model (read-only preview) ---------- */
 	_splinkText: function (m) {

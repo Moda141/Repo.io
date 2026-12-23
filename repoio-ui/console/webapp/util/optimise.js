@@ -1,7 +1,6 @@
 /*
  * Decision optimisation (ADR-0013) — PROTOTYPE STAND-IN for the server.
  * In the product these answers come from the API (OR-Tools / CP-SAT, server-side):
- *   POST /models/{id}/segments/{seg}/threshold-suggestion, POST /models/{id}/blocking-suggestion,
  *   POST /stewardship/assignment-proposals, GET /stewardship/clusters?state=conflict,
  *   POST /workflows/assignment-proposals (ADR-0019: approval tasks of team steps, the same CP-SAT service).
  * The console never decides: it shows a proposal, and a person applies it (to a draft model version,
@@ -10,71 +9,6 @@
  */
 sap.ui.define([], function () {
 	"use strict";
-
-	/* Expected daily outcome of a (review, auto-merge) threshold pair on calibrated match rates.
-	   Bands at or above `auto` merge, bands from `review` up to `auto` go to review, the rest stay apart.
-	   A review is assumed to be decided correctly. */
-	function evaluate(seg, bands, review, auto, c) {
-		var fm = 0, fs = 0, rv = 0, merged = 0;
-		bands.forEach(function (b, i) {
-			var v = seg.daily[i] || 0, p = seg.calibrated[i] || 0;
-			if (b >= auto - 1e-9) { fm += v * (1 - p); merged += v; } else if (b >= review - 1e-9) { rv += v; } else { fs += v * p; }
-		});
-		return { review: review, auto: auto, fm: fm, fs: fs, reviews: rv, merged: merged,
-			fmRate: merged ? fm / merged : 0, cost: fm * c.falseMerge + fs * c.falseSplit + rv * c.review };
-	}
-
-	/* Cost-based thresholds: the pair that minimises the expected daily cost subject to the review capacity and
-	   the false-merge ceiling (exhaustive on the 0.01 band grid; auto = 1.00 means "no auto-merge"). */
-	function thresholds(seg, bands, c, current) {
-		var grid = bands.concat([1]), best = null, feasible = 0, curve = [];
-		grid.forEach(function (auto) {
-			var bestAt = null;
-			grid.forEach(function (review) {
-				if (review > auto + 1e-9) { return; }
-				var e = evaluate(seg, bands, review, auto, c), ok = e.reviews <= c.capacity + 1e-9 && e.fmRate * 100 <= c.fmCeiling + 1e-9;
-				if (!ok) { return; }
-				feasible++;
-				if (!bestAt || e.cost < bestAt.cost) { bestAt = e; }
-				if (!best || e.cost < best.cost - 1e-9) { best = e; }
-			});
-			curve.push({ auto: auto, cost: bestAt ? bestAt.cost : null });
-		});
-		return { best: best, feasible: feasible, curve: curve,
-			current: current ? evaluate(seg, bands, current.review, current.auto, c) : null };
-	}
-
-	/* Blocking: budgeted maximum coverage of the labelled true pairs (exact over all subsets of the candidates).
-	   The comparison count of a set is the sum of its rules (an upper bound: Splink removes pairs found twice). */
-	function blocking(b) {
-		var n = b.candidates.length, best = null;
-		for (var mask = 1; mask < (1 << n); mask++) {
-			var comps = 0, seen = {}, cov = 0, k = 0;
-			for (var i = 0; i < n; i++) {
-				if (!(mask & (1 << i))) { continue; }
-				k++; comps += b.candidates[i].comparisons;
-				b.candidates[i].captured.forEach(function (p) { if (!seen[p]) { seen[p] = 1; cov++; } });
-			}
-			if (comps > b.budget) { continue; }
-			if (!best || cov > best.covered || (cov === best.covered && (k < best.k || (k === best.k && comps < best.comparisons)))) {
-				best = { mask: mask, covered: cov, comparisons: comps, k: k };
-			}
-		}
-		var all = {};
-		b.candidates.forEach(function (c) { c.captured.forEach(function (p) { all[p] = 1; }); });
-		best.reachable = Object.keys(all).length;
-		best.chosen = b.candidates.map(function (c, i) { return !!(best.mask & (1 << i)); });
-		return best;
-	}
-	function coverage(b, chosen) {
-		var seen = {}, cov = 0, comps = 0;
-		b.candidates.forEach(function (c, i) {
-			if (!chosen[i]) { return; }
-			comps += c.comparisons;
-			c.captured.forEach(function (p) { if (!seen[p]) { seen[p] = 1; cov++; } });
-		});
-		return { covered: cov, comparisons: comps };
-	}
 
 	/* Steward assignment proposal. Hard: domain grant, not out of office, segregation of duties (never the
 	   requester), daily capacity, existing assignments fixed. Objective (lexicographic): most urgent first
@@ -154,5 +88,5 @@ sap.ui.define([], function () {
 		return { rows: rows, best: best };
 	}
 
-	return { sla: sla, evaluate: evaluate, thresholds: thresholds, blocking: blocking, coverage: coverage, assign: assign, cluster: cluster, closure: closure };
+	return { sla: sla, assign: assign, cluster: cluster, closure: closure };
 });

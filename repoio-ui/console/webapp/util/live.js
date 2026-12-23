@@ -66,7 +66,7 @@ data: function () { return { domains: [], repos: {}, sources: {}, connections: [
 sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, containers: {}, entitiesByDomain: {}, catalogues: {} }; },
 		api: function () { return { apis: [], apps: [], tokens: [], webhooks: [], events: [], mcp: { version: 0, changed: "", changedBy: "", roles: [], tools: [], sessions: [] }, usage: { days: [], clients: [], log: [] } }; },
 		rules: function () { return { methods: {}, samples: [], models: [], checkCatalog: [], repoColumns: {}, rules: [], preview: {} }; },
-		optimise: function () { return { bands: [], costs: {}, thresholds: {}, blocking: {}, stewards: [], clusters: [], approvals: {} }; },
+		optimise: function () { return { stewards: [], clusters: [], approvals: {} }; },
 		tables: function () { return { terms: {}, tables: {} }; },
 		dq: function () { return { now: nowText(), days: [], dims: [], checks: [], presets: [], refLists: [], pythonTemplate: "", allowedPackages: [], tests: [], alertRules: [], alerts: [] }; },
 		refdata: function () { return { me: "", systemNames: {}, lists: [] }; }
@@ -761,6 +761,8 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 		/* Training a draft's match weights (openspec/changes/match-training): its latest run (null: none) */
 		training: function (apiId) { return api.getQuiet("api/v1/models/" + apiId + "/train"); },
 		trainingStart: function (apiId) { return api.post("api/v1/models/" + apiId + "/train").then(function (r) { return r.body; }); },
+		/* The thresholds that cost least on the pairs stewards decided (openspec/changes/threshold-suggestion) */
+		thresholdSuggestion: function (apiId, params) { return api.get("api/v1/models/" + apiId + "/threshold-suggestion", params); },
 		rematch: function (apiId) { return api.getQuiet("api/v1/models/" + apiId + "/rematch"); },
 		rematchStart: function (apiId) { return api.post("api/v1/models/" + apiId + "/rematch").then(function (r) { return r.body; }); },
 		rematchCancel: function (runId) { return api.post("api/v1/rematch/" + runId + "/cancel").then(function (r) { return r.body; }); },

@@ -257,6 +257,7 @@
 											</VBox>
 										</FlexBox>
 										<Text text="{i18n>mr.con.autoHint}" class="repoioUmMuted"/>
+										<HBox renderType="Bare" class="sapUiSmallMarginTop"><Button text="{i18n>opt.ts.btn}" icon="sap-icon://lightbulb" press=".onSuggestThresholds" enabled="{= !!${view>/mr/m/apiId} }"/></HBox>
 									</VBox>
 								</VBox>
 							</IconTabFilter>

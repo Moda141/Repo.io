@@ -18,7 +18,6 @@ sap.ui.define([
 	"sap/ui/core/Item",
 	"sap/ui/core/ListItem",
 	"sap/ui/layout/form/SimpleForm",
-	"repoio/console/util/optimise",
 	"sap/ui/core/Fragment",
 	"sap/m/List",
 	"sap/m/StandardListItem",
@@ -28,7 +27,7 @@ sap.ui.define([
 	"repoio/console/controller/ModelsRulesMove",
 	"repoio/console/controller/ModelsRulesSurvive"
 ], function (BaseController, Audit, MessageToast, MessageBox, Dialog, Button, Label, Select, Input, Text, TextArea, MultiComboBox, MessageStrip,
-	StepInput, CheckBox, Switch, Item, ListItem, SimpleForm, Opt, Fragment, List, StandardListItem, Runs, Match, Optimise, Move, Survive) {
+	StepInput, CheckBox, Switch, Item, ListItem, SimpleForm, Fragment, List, StandardListItem, Runs, Match, Optimise, Move, Survive) {
 	"use strict";
 
 	var DEFAULT_LEVELS = { jw: [0.95, 0.9], lev: [1, 2] },
