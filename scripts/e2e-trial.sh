@@ -704,4 +704,24 @@ $COMPOSE stop opensearch >/dev/null 2>&1
 $COMPOSE start opensearch >/dev/null 2>&1
 WANT="golden:$GID"; wait_for "the index again" 180 sees s 'اكاديميه النجوم'
 
+echo "31. Who reviews which possible duplicate (openspec/changes/pair-assignment)"
+G2=$(sql "SELECT master_id FROM lake.golden.customer WHERE master_id <> '$GID' AND merged_into IS NULL ORDER BY master_id LIMIT 1")
+# a pair between the review and auto-merge thresholds, written as the matching writes it
+sql "INSERT INTO lake.matched.customer_pairs (pair_id, left_uid, right_uid, match_probability, match_weight, decision, model_version, status, created_at) VALUES ('e2e-pair-1', 'g:$G2', 'g:$GID', 0.87, 2.7, 'review', 'e2e', 'open', current_timestamp)" >/dev/null
+PAIRS="$BASE/api/v1/stewardship/customer/pairs"
+has() { as "$1" "$PAIRS?assigned=$2&limit=500" | py '"e2e-pair-1" in [p["pairId"] for p in d["items"]] and d["total"] >= 1'; }
+wait_for "the pair in the queue of nobody" 90 sh -c "curl -sS -b '$JAR/s' '$PAIRS?assigned=none&limit=500' | grep -q e2e-pair-1"
+T_NAME=$(as t "$BASE/api/v1/auth/me" | py 'd["user"]["username"]'); S_NAME=$(as s "$BASE/api/v1/auth/me" | py 'd["user"]["username"]')
+as s -X PUT -d "{\"pairs\":[\"e2e-pair-1\"],\"assignee\":\"$S_NAME\"}" "$PAIRS/assignments" >/dev/null
+as s -X PUT -d "{\"pairs\":[\"e2e-pair-1\"],\"assignee\":\"$T_NAME\",\"note\":\"your area\"}" "$PAIRS/assignments" >/dev/null
+[ "$(has t me) $(has s me) $(has s none)" = "True False False" ] || { echo "FAILED: the pair is not in the right queue: $(has t me) $(has s me) $(has s none)"; exit 1; }
+[ "$(as t "$PAIRS?assigned=me" | py '[(p["assignee"], p["owner"]) for p in d["items"] if p["pairId"] == "e2e-pair-1"][0] == (sys.argv[2], sys.argv[3])' "$T_NAME" "$S_NAME")" = "True" ] \
+  || { echo "FAILED: the SLA did not stay with the first steward"; exit 1; }
+as t "$BASE/api/v1/notifications" | grep -q '"kind":"pair"' || { echo "FAILED: the steward given the pair is not told"; exit 1; }
+code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR/s" -X PUT -H 'Content-Type: application/json' -d '{"pairs":["e2e-pair-1","nope"],"assignee":null}' "$PAIRS/assignments")
+[ "$code" = "409" ] || { echo "FAILED: an unknown pair among the others gave $code"; exit 1; }
+as t -d '{"action":"reject","comment":"two shops"}' "$PAIRS/e2e-pair-1" >/dev/null
+[ "$(has t me)" = "False" ] || { echo "FAILED: a decided pair still waits for its steward"; exit 1; }
+echo "   ok: taken, handed on with its SLA kept, told in the tray, gone once decided"
+
 echo "trial e2e OK"
