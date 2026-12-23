@@ -85,6 +85,17 @@ class ModelingTest {
     assertThat(steward.put("/api/v1/models/" + modelId, Map.of("name", "Stores")).body().path("match").path("segmentBy").asText())
         .isEqualTo("store_code");
 
+    // which source wins (openspec/changes/survivorship-per-attribute): checked at publish, kept through other edits
+    Map<String, Object> badWinners = Map.of("attributes", Map.of("owner_mobile", Map.of("rule", "longest")),
+        "groups", List.of(Map.of("name", "One", "attributes", List.of("store_code"), "rule", "recent")));
+    assertThat(steward.put("/api/v1/models/" + modelId, Map.of("survivorship", badWinners)).status()).isEqualTo(200);
+    assertThat(steward.post("/api/v1/models/" + modelId + "/publish", null).body().path("detail").asText())
+        .contains("owner_mobile: the rule is").contains("two attributes or more");
+    steward.put("/api/v1/models/" + modelId, Map.of("survivorship",
+        Map.of("attributes", Map.of("owner_mobile", Map.of("rule", "priority", "sources", List.of("excel"))))));
+    assertThat(steward.put("/api/v1/models/" + modelId, Map.of("name", "Stores")).body().path("survivorship").path("attributes")
+        .path("owner_mobile").path("sources").get(0).asText()).isEqualTo("excel");
+
     // the flow maps source fields to the model's attributes; deploying needs the name mapped
     Http.Res flow = steward.post("/api/v1/flows", Map.of("repositoryId", repoId, "sourceSystem", "excel",
         "mapping", Map.of("store_code", "Code")));
@@ -100,6 +111,8 @@ class ModelingTest {
     assertThat(filtered.status()).isEqualTo(200);
     assertThat(steward.put("/api/v1/flows/" + flowId, Map.of("name", "Excel stores")).body().path("filters").get(0).path("val").asText())
         .isEqualTo("02, 03");
+    // a source whose flow came after the model is in the model's order at once, last
+    assertThat(steward.get("/api/v1/models/" + modelId).body().path("sourcePriority").toString()).isEqualTo("[\"excel\"]");
     JsonNode deployed = steward.post("/api/v1/flows/" + flowId + "/deploy", null).body();
     assertThat(deployed.path("status").asText()).isEqualTo("deployed");
     assertThat(deployed.path("filters").get(0).path("op").asText()).isEqualTo("in");
