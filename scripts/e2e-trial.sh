@@ -423,6 +423,35 @@ json "$BASE/api/v1/goldenRecords/customer/$(master_of E2E-1003)" | python3 -c 'i
   || { echo "FAILED: the golden record has no merge mark field"; exit 1; }
 echo "   ok: applied, $GOT golden records as previewed"
 
+echo "22b. Three accounts joined through each other, two of them in different states: a chain for the stewards, not one golden record (openspec/changes/match-chains)"
+{ head -1 "$FIXTURE"
+  echo "E2E-2001,قرطاسية الواحة الكبرى,02,01277700011,,02,الجيزة,1000,10,01"
+  echo "E2E-2002,قرطاسية الواحة الكبرى,02,01277700011,,,,1000,10,01"
+  echo "E2E-2003,قرطاسية الواحة الكبرى,02,01277700011,,04,أسيوط,1000,10,01"; } > "$JAR/chain.csv"
+call -b "$JAR/c" -F "file=@$JAR/chain.csv;type=text/csv" "$INGEST/ingest/v1/customer/files?source=c4c&key=Account%20ID" >/dev/null
+all_linked() { [ -n "$(master_of E2E-2001)" ] && [ -n "$(master_of E2E-2002)" ] && [ -n "$(master_of E2E-2003)" ]; }
+wait_for "the three accounts linked" 600 all_linked
+masters_of_chain() { sql "SELECT count(DISTINCT master_id) FROM lake.golden.customer_xref WHERE source_key IN ('c4c:E2E-2001', 'c4c:E2E-2002', 'c4c:E2E-2003')" < /dev/null; }
+[ "$(masters_of_chain)" = "3" ] || { echo "FAILED: the chain was merged into $(masters_of_chain)"; exit 1; }
+CHAINS="$BASE/api/v1/stewardship/customer/chains"
+listed() { json "$CHAINS" | py 'd["total"]' | grep -qx 1; }
+wait_for "the chain listed" 60 listed || { json "$CHAINS"; $COMPOSE logs --tail 60 repoio-stream; exit 1; }
+json "$CHAINS" | python3 -c '
+import json, sys
+c = json.load(sys.stdin)["items"][0]
+key = [r["sourceKey"][-4:] for r in c["records"]]
+group = {k: r["group"] for k, r in zip(key, c["records"])}
+assert sorted(key) == ["2001", "2002", "2003"] and c["exact"] and len(c["pairs"]) == 2, c
+assert group["2001"] != group["2003"] and group["2002"] in (group["2001"], group["2003"]), group
+assert [l["weight"] for l in c["links"] if {key[l["a"]], key[l["b"]]} == {"2001", "2003"}] == [None], c["links"]
+for p in c["pairs"]:
+    print(p["pairId"], "confirm" if c["records"][p["a"]]["group"] == c["records"][p["b"]]["group"] else "reject")
+' > "$JAR/split.txt" || { echo "FAILED: the split of the chain"; json "$CHAINS"; exit 1; }
+while read -r P A; do json -d "{\"action\":\"$A\"}" "$BASE/api/v1/stewardship/customer/pairs/$P" >/dev/null < /dev/null; done < "$JAR/split.txt"
+two_left() { [ "$(masters_of_chain)" = "2" ] && json "$CHAINS" | py 'd["total"]' | grep -qx 0; }
+wait_for "the split applied" 240 two_left || { masters_of_chain; json "$CHAINS"; exit 1; }
+echo "   ok: not merged alone, the best split suggested, accepted as ordinary decisions: two golden records"
+
 echo "23. Training a draft's match weights from the data (openspec/changes/match-training)"
 V3ID=$(json "$BASE/api/v1/models/$V2ID" | python3 -c '
 import json, sys
