@@ -1997,6 +1997,55 @@ paths:
           content:
             application/json:
               schema: {type: object}
+  /api/v1/streams:
+    get:
+      tags: [jobs]
+      operationId: listStreams
+      description: >-
+        STEWARD or ADMIN. The mastering job's streams, one per domain that has started, as the job reports them every 20
+        seconds. A stream without a report for 90 seconds is stopped.
+      responses:
+        '200':
+          description: The streams by domain.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [domain, parts, history]
+                  properties:
+                    domain: {$ref: '#/components/schemas/Domain'}
+                    parts:
+                      type: array
+                      description: ingest (standardise, data quality) and master (match, survivorship).
+                      items:
+                        type: object
+                        required: [part, state, busy, startedAt, reportedAt, waiting]
+                        properties:
+                          part: {type: string, enum: [ingest, master]}
+                          state: {type: string, enum: [running, stopped, failed]}
+                          busy: {type: boolean, description: A batch is running now.}
+                          startedAt: {type: string, format: date-time}
+                          reportedAt: {type: string, format: date-time}
+                          batchAt: {type: [string, 'null'], format: date-time, description: The last batch that had records.}
+                          records: {type: [integer, 'null'], description: Records in that batch.}
+                          rate: {type: [number, 'null'], description: Records per second of that batch.}
+                          lookedAt: {type: [string, 'null'], format: date-time, description: When the query last looked for new records.}
+                          waiting: {type: integer, description: Records it had not read then.}
+                          error: {type: [string, 'null'], description: The class of the last error the job ended on.}
+                          errorAt: {type: [string, 'null'], format: date-time}
+                    history:
+                      type: array
+                      description: The most records waiting in each 5 minutes of the last hour.
+                      items:
+                        type: object
+                        properties:
+                          at: {type: string, format: date-time}
+                          records: {type: integer}
+                    held: {type: [integer, 'null'], description: Records held in Quarantine; null when the lake does not answer.}
+                    heldLastHour: {type: [integer, 'null'], description: Of those, received in the last hour.}
+        '403': {$ref: '#/components/responses/Problem'}
   /api/v1/navigation:
     get:
       tags: [console]
