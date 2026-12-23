@@ -66,7 +66,7 @@ data: function () { return { domains: [], repos: {}, sources: {}, connections: [
 sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, containers: {}, entitiesByDomain: {}, catalogues: {} }; },
 		api: function () { return { apis: [], apps: [], tokens: [], webhooks: [], events: [], mcp: { version: 0, changed: "", changedBy: "", roles: [], tools: [], sessions: [] }, usage: { days: [], clients: [], log: [] } }; },
 		rules: function () { return { methods: {}, samples: [], models: [], checkCatalog: [], repoColumns: {}, rules: [], preview: {} }; },
-		optimise: function () { return { stewards: [], clusters: [], approvals: {} }; },
+		optimise: function () { return { stewards: [], approvals: {} }; },
 		tables: function () { return { terms: {}, tables: {} }; },
 		dq: function () { return { now: nowText(), days: [], dims: [], checks: [], presets: [], refLists: [], pythonTemplate: "", allowedPackages: [], tests: [], alertRules: [], alerts: [] }; },
 		refdata: function () { return { me: "", systemNames: {}, lists: [] }; }
@@ -787,6 +787,23 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 		decidePair: function (domain, target, action, comment) {
 			return api.post("api/v1/stewardship/" + domain + "/pairs/" + encodeURIComponent(target), { action: action, comment: comment || null })
 				.then(function () { return load("stewardship", true); });
+		},
+		/* Several decisions one after the other (the job applies them in this order), the queue read again once; stops at a refusal */
+		decidePairs: function (domain, decisions) {
+			var again = function () { return load("stewardship", true); };
+			return decisions.reduce(function (p, x) {
+				return p.then(function () { return api.post("api/v1/stewardship/" + domain + "/pairs/" + encodeURIComponent(x.id), { action: x.action, comment: null }); });
+			}, Promise.resolve()).then(again, function (e) { return again().then(function () { throw e; }); });
+		},
+		/* Chains of possible duplicates waiting for a steward (openspec/changes/match-chains) */
+		chains: function (domains) {
+			return Promise.all(domains.map(function (d) {
+				return api.get("api/v1/stewardship/" + d + "/chains").then(function (r) {
+					return { total: r.total, items: r.items.map(function (c) { return Object.assign(c, { domain: d }); }) };
+				});
+			})).then(function (rs) {
+				return { total: rs.reduce(function (n, r) { return n + r.total; }, 0), items: rs.reduce(function (a, r) { return a.concat(r.items); }, []) };
+			});
 		},
 		/* The pairs stewards confirmed or rejected, the newest first: one page of each decision per domain, and how many in all */
 		pairsDecided: function (domains) {

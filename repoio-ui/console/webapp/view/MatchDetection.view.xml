@@ -103,7 +103,6 @@
 										<VBox renderType="Bare" class="repoioClMain">
 											<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
 												<Text text="{view>title}" class="repoioGrName"/>
-												<Text text="{view>id}" class="repoioUmMuted repoioMono" textDirection="LTR"/>
 											</HBox>
 											<Text text="{view>names}" class="repoioUmMuted"/>
 											<Text text="{view>summary}"/>

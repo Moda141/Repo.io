@@ -21,15 +21,16 @@ sap.ui.define([
 	"repoio/console/util/views",
 	"repoio/console/controller/MatchPair",
 	"repoio/console/controller/MatchAssign",
-	"repoio/console/controller/MatchDecided"
-], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people, Directory, GridFit, Views, MatchPair, MatchAssign, MatchDecided) {
+	"repoio/console/controller/MatchDecided",
+	"repoio/console/controller/MatchChains"
+], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people, Directory, GridFit, Views, MatchPair, MatchAssign, MatchDecided, MatchChains) {
 	"use strict";
 
 	var NUMBER_CHECKS = ["phoneGolden", "phoneOpenCr", "nationalId"];
 
 	/* J5: Match detection — one queue, four views of it (consolidation pairs, stopped requests, second approvals, decided).
 	   The console sends decisions to the match review API; it never merges records itself. */
-	return BaseController.extend("repoio.console.controller.MatchDetection", Object.assign({}, MatchAssign, MatchDecided, {
+	return BaseController.extend("repoio.console.controller.MatchDetection", Object.assign({}, MatchAssign, MatchDecided, MatchChains, {
 		onInit: function () {
 			GridFit.attach(this.byId("mdTable"));
 			this.viewModel().setProperty("/md", { page: 1, size: 50, tab: "pairs", layout: "OneColumn", f: { q: "", seg: [], bands: [], age: [], assigned: "" }, filterMode: "compact", onlyDiff: false, show: "all",
@@ -61,6 +62,7 @@ sap.ui.define([
 				// the pairs are read again on every visit: a re-match or a sync may have added some since (one page per domain
 				// with a repository, whatever the queue held at sign-in)
 				that._loadDecided();
+				that._loadChains();
 				var known = that._q.pairs.length && a.id && that._find(a.id);
 				return (known ? Promise.resolve() : that._loadPairs()).then(function () {
 					if (a.id) { that._open(a.id); } else { that.viewModel().setProperty("/md/layout", "OneColumn"); that._openId = null; that._refresh(); }
@@ -196,7 +198,7 @@ sap.ui.define([
 			this._syncSelection();
 			vm.setProperty("/md/pcount", this._ptotal());
 			vm.setProperty("/md/count", { pairs: this._ptotal(), requests: q.requests.length, second: q.second.length, decided: Math.max(this._decidedTotal || 0, q.decided.length),
-				clusters: this._clusters() });
+				clusters: (this._chains || { total: 0 }).total });
 			vm.setProperty("/md/listTitle", T("md.list." + tab, [tab === "pairs" ? this.fmt.num(this._ptotal()) : rows.length]));
 			vm.setProperty("/md/noData", T("md.none." + tab));
 			vm.setProperty("/md/col2", T("md.col2." + tab));
@@ -413,83 +415,6 @@ sap.ui.define([
 			this.byId("asDlg").close();
 			this._refresh();
 			MessageToast.show(this.text("opt.as.applied", [n]));
-		},
-
-		/* §4 Clusters: conflicting components (simple joining would chain records together) */
-		_clusters: function () {
-			var that = this, T = this.text.bind(this), comps = this._opt().getProperty("/clusters") || [];
-			this._clDone = this._clDone || {};
-			this.viewModel().setProperty("/md/cl", comps.map(function (c) {
-				var best = Opt.cluster(c), k = Object.keys(best.labels.reduce(function (o, l) { o[l] = 1; return o; }, {})).length;
-				return { id: c.id, title: that._t(c), names: c.records.map(function (r) { return r.name; }).join(" · "),
-					summary: T("opt.cl.summary", [c.records.length, k, that._segText(c.segment)]), done: !!that._clDone[c.id],
-					stateText: that._clDone[c.id] ? T("opt.cl.sent") : T("opt.cl.conflict") };
-			}));
-			return comps.filter(function (c) { return !that._clDone[c.id]; }).length;
-		},
-		onCluster: function (oEvent) {
-			var that = this, id = oEvent.getSource().getBindingContext("view").getProperty("id");
-			this._frag("ClusterResolve").then(function (d) { that._clusterShow(id); d.open(); });
-		},
-		_clusterShow: function (id) {
-			var that = this, T = this.text.bind(this), vm = this.viewModel(), c = (this._opt().getProperty("/clusters") || []).filter(function (x) { return x.id === id; })[0],
-				s = this._seg(c.segment), m = this._model(), review = s && s.own && s.own.review !== undefined ? s.own.review : m.consolidation.review,
-				best = Opt.cluster(c), clo = Opt.closure(c, review), letter = function (i) { return String.fromCharCode(65 + i); },
-				norm = function (lab) { var map = {}, n = 0; return lab.map(function (l) { if (map[l] === undefined) { map[l] = ++n; } return map[l]; }); },
-				bl = norm(best.labels), cl = norm(clo), nB = Math.max.apply(null, bl), nC = Math.max.apply(null, cl),
-				states = ["Indication05", "Indication04", "Indication06", "Indication07", "Indication08"],
-				key = function (a, b) { return Math.min(a, b) + "-" + Math.max(a, b); },
-				must = {}, cannot = {};
-			(c.must || []).forEach(function (p) { must[key(p[0], p[1])] = 1; });
-			(c.cannot || []).forEach(function (p) { cannot[key(p[0], p[1])] = 1; });
-			this._clOpen = { c: c, labels: bl };
-			vm.setProperty("/md/clx", {
-				title: c.id + " · " + this._t(c), why: (this.lang() === "ar" ? c.whyAr : c.whyEn) + " " + T("opt.cl.whyTail", [review.toFixed(2)]),
-				closureN: String(nC), closureUnit: T(nC === 1 ? "opt.cl.record1" : "opt.cl.recordN"), bestN: String(nB), bestUnit: T(nB === 1 ? "opt.cl.record1" : "opt.cl.recordN"),
-				done: !!this._clDone[c.id], svg: this._clusterSvg(c, bl),
-				records: c.records.map(function (r, i) {
-					return { letter: letter(i), name: r.name, sub: r.id + " · " + that._srcName(r.src) + " · " + r.info, clusterText: T("opt.cl.clusterN", [bl[i]]),
-						clusterState: states[(bl[i] - 1) % states.length] };
-				}),
-				pairs: c.edges.map(function (e) {
-					var same = bl[e.a] === bl[e.b], k = key(e.a, e.b), fixed = must[k] ? T("opt.cl.fixedMust") : cannot[k] ? T("opt.cl.fixedCannot") : "";
-					return { pair: letter(e.a) + "–" + letter(e.b), prob: e.prob.toFixed(3), weight: (e.w > 0 ? "+" : "") + e.w.toFixed(1),
-						closure: e.prob >= review ? T("opt.cl.joined") : "—",
-						decision: (same ? T("opt.cl.same") : T("opt.cl.distinct")) + (fixed ? " · " + fixed : ""),
-						state: same ? "Success" : "Information", icon: same ? "sap-icon://combine" : "sap-icon://split",
-						highlight: e.prob >= review && !same ? "Warning" : "None" };
-				})
-			});
-		},
-		/* Small circular graph of the component (decorative; the tables carry the same information) */
-		_clusterSvg: function (c, labels) {
-			var n = c.records.length, W = 340, H = 260, cx = W / 2, cy = H / 2 - 6, R = 88, pos = [], esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); },
-				fills = ["#d1efff", "#ffe8c4", "#e5daf9", "#d5f4e3", "#fde2ee"], strokes = ["#0064d9", "#c35500", "#7a3ec7", "#188918", "#c0399f"], out = [];
-			for (var i = 0; i < n; i++) { var a = -Math.PI / 2 + i * 2 * Math.PI / n; pos.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); }
-			var key = function (a, b) { return Math.min(a, b) + "-" + Math.max(a, b); }, must = {}, cannot = {};
-			(c.must || []).forEach(function (p) { must[key(p[0], p[1])] = 1; });
-			(c.cannot || []).forEach(function (p) { cannot[key(p[0], p[1])] = 1; });
-			c.edges.forEach(function (e) {
-				var p = pos[e.a], q = pos[e.b], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, k = key(e.a, e.b), pos_ = e.w > 0;
-				out.push("<line x1='" + p[0].toFixed(1) + "' y1='" + p[1].toFixed(1) + "' x2='" + q[0].toFixed(1) + "' y2='" + q[1].toFixed(1) + "' stroke='" + (pos_ ? "#30914c" : "#d22020") +
-					"' stroke-width='" + (1 + Math.min(Math.abs(e.w), 9) / 2.2).toFixed(1) + "'" + (pos_ ? "" : " stroke-dasharray='5 4'") + " stroke-opacity='0.75'/>");
-				var lbl = (e.w > 0 ? "+" : "") + e.w.toFixed(1) + (must[k] ? " =" : cannot[k] ? " ≠" : "");
-				out.push("<text x='" + mx.toFixed(1) + "' y='" + (my - 4).toFixed(1) + "' text-anchor='middle' font-size='11' fill='#32363a' paint-order='stroke' stroke='#fff' stroke-width='3' direction='ltr'>" + esc(lbl) + "</text>");
-			});
-			pos.forEach(function (p, i) {
-				var g = (labels[i] - 1) % fills.length;
-				out.push("<circle cx='" + p[0].toFixed(1) + "' cy='" + p[1].toFixed(1) + "' r='17' fill='" + fills[g] + "' stroke='" + strokes[g] + "' stroke-width='2'/>");
-				out.push("<text x='" + p[0].toFixed(1) + "' y='" + (p[1] + 4).toFixed(1) + "' text-anchor='middle' font-size='13' font-weight='700' fill='" + strokes[g] + "'>" + String.fromCharCode(65 + i) + "</text>");
-				out.push("<text x='" + p[0].toFixed(1) + "' y='" + (p[1] + (p[1] > cy ? 32 : -24)).toFixed(1) + "' text-anchor='middle' font-size='11' fill='#556b82'>" + esc(c.records[i].name) + "</text>");
-			});
-			return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 " + W + " " + H + "' width='100%' style='max-width:" + W + "px' role='img' aria-hidden='true' class='repoioClSvg'>" + out.join("") + "</svg>";
-		},
-		onClusterAccept: function () {
-			var o = this._clOpen, n = o.c.edges.length;
-			this._clDone[o.c.id] = true;
-			this.byId("clDlg").close();
-			this._refresh();
-			MessageToast.show(this.text("opt.cl.accepted", [n, o.c.id]));
 		},
 
 		/* ---------- one item: the comparison ---------- */
