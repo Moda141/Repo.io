@@ -604,11 +604,12 @@ queue-and-detail layout as Match detection. Filter by rule (with
 counts), repository, source, status and severity; each record shows the
 failed Great Expectations checks (column, value, expected), the record
 as received, its run (link to Data jobs) and its history. Actions:
-reprocess (passes once the source sent a fix); correct and reprocess
-(a recorded manual correction with a reason, optionally sent to the
-source through the write-back workflow, since a correction made only
-here is overwritten by the next sync); accept as an exception or
-discard (a reason and a second steward, never silent). Reprocess the
+reprocess (after a rule, a list or a test was fixed); correct and
+reprocess (a recorded manual correction with a reason: it stands in for
+the source's value until the source sends another one; sending it to the
+source comes with write-back, M9); accept as an exception or discard (a
+reason, never silent; a second steward comes with the approval workflows,
+M7). A record fixed in its source leaves the queue by itself. Reprocess the
 selected records, or everything held by one rule after the rule or its
 reference list was fixed.
 
