@@ -1007,11 +1007,11 @@ html[dir="rtl"] .repoioJdArrow { transform: scaleX(-1); }
 .repoioConnForm { padding: 0.25rem 0.5rem; }
 .repoioConnLock { color: var(--sapContent_LabelColor, #6a6d70); margin-inline-end: 0.375rem; }
 /* Streams (J10) */
-.repoioStAlert { margin: 0.75rem 1rem 0; width: auto; }
 .repoioStKpis { gap: 0.75rem; padding: 0.75rem 1rem 0; }
 .repoioStKpi { flex: 1 1 12rem; min-width: 12rem; padding: 0.625rem 1rem; }
 .repoioStKpiLbl.sapMText { font-size: 0.75rem; color: var(--sapContent_LabelColor, #6a6d70); }
-.repoioStKpiVal .sapMObjectNumberText { font-size: 1.25rem; white-space: nowrap; }
+.repoioStKpiVal .sapMObjectNumberText { font-size: 1.25rem; line-height: 1.75rem; white-space: nowrap; }
+.repoioStKpiVal .sapMObjectNumberUnit { margin-inline-start: 0.25rem; }
 .repoioStKpiHint.sapMText { font-size: 0.6875rem; color: var(--sapContent_LabelColor, #6a6d70); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .repoioStChart { margin: 0.75rem 1rem; }
 .repoioStSub.sapMText { font-size: 0.6875rem; color: var(--sapContent_LabelColor, #6a6d70); }
@@ -1019,11 +1019,10 @@ html[dir="rtl"] .repoioJdArrow { transform: scaleX(-1); }
 .repoioStArrow { font-size: 0.5rem; color: #a0a7ae; margin: 0 0.125rem; }
 .repoioStStage.sapMText { font-size: 0.6875rem; line-height: 1.125rem; padding: 0 0.375rem; border-radius: 0.5625rem; border: 1px solid #c9d2db; background: var(--sapGroup_ContentBackground, #fff); color: var(--sapTextColor, #32363a); }
 .repoioStStage[data-st="ok"] { border-color: #a6d8b6; background: #eef8f1; color: #256f3a; }
-.repoioStStage[data-st="warn"] { border-color: #f0c78b; background: #fff6e8; color: #8a5300; }
 .repoioStStage[data-st="error"] { border-color: #f2a5a5; background: #fdeeee; color: #a51d1d; }
 .repoioStStage[data-st="idle"] { color: #8a9199; border-style: dashed; }
-.repoioStDlqHot.sapMLnk { color: var(--sapNegativeColor, #bb0000); font-weight: bold; }
 .repoioStFlow.sapMText { margin-inline-start: 0.75rem; }
+.repoioApiOwner > .repoioStName.sapMText { flex: 0 0 auto; }
 .repoioStStages { margin-top: 0.25rem; }
 .repoioStArrow { transform: scaleX(var(--repoio-dir, 1)); }
 [dir="rtl"] .repoioStArrow { --repoio-dir: -1; }

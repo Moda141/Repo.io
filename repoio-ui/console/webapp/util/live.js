@@ -57,7 +57,7 @@ data: function () { return { domains: [], repos: {}, sources: {}, connections: [
 			history: [], sod: [], reviews: [], navAccess: {}, sensitiveAccess: {} }; },
 		templates: function () { return { me: "", grants: DOMAINS.map(PLURAL), refLists: {}, workflows: [], starters: {}, systems: {}, systemNames: {}, scope: {},
 			schema: {}, widgets: {}, types: [], identifiers: [], scopeSystems: [], templates: [] }; },
-		runs: function () { return { now: nowText(), jobs: [], runs: [], streams: [], streamsAlert: { dlqPerHour: null } }; },
+		runs: function () { return { now: nowText(), jobs: [], runs: [] }; },
 		// batch: the review list's "select eligible" helper (pairs at or above minProb, at most max per batch); a list setting, not a match rule
 		stewardship: function () { return { me: "", slaDays: 3, batch: { minProb: 0.95, max: 50 }, prior: null, weights: {}, training: { since: 0 }, pairs: [], requests: [], second: [], decided: [], rules: [], quarantine: [] }; },
 		admin: function () { return { now: nowText(), system: { auth: {}, mail: {}, regional: { language: "ar", timezone: "Africa/Cairo" }, retention: {}, dataQuality: { repoTargets: [] }, customProps: [] }, audit: [] }; },

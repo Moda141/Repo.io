@@ -28,7 +28,7 @@
 		"system",
 		"refdata",
 		"refList", "templates", "template", "feeds", "announcements",
-		"dqTests", "dqTest", "dqEdit", "apiReference"
+		"dqTests", "dqTest", "dqEdit", "apiReference", "streams"
 	],
 	"pending": {
 		"connections": {
@@ -43,10 +43,6 @@
 		"workflow": {
 			"nav": "newWorkflow",
 			"milestone": "M7"
-		},
-		"streams": {
-			"nav": "dataJobs",
-			"milestone": "M4"
 		},
 		"reports": {
 			"nav": "reports",

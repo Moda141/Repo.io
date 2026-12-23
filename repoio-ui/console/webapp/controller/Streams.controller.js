@@ -1,82 +1,101 @@
 sap.ui.define([
 	"repoio/console/controller/BaseController",
 	"sap/m/MessageToast",
+	"sap/m/MessageBox",
 	"repoio/console/util/semantic",
-	"repoio/console/util/refresh"
-], function (BaseController, MessageToast, Sem, Refresh) {
+	"repoio/console/util/streams"
+], function (BaseController, MessageToast, MessageBox, Sem, Streams) {
 	"use strict";
 
-	var STAGES = ["standardise", "dq", "match", "survivorship"],
-		STATUS = Sem.GROUPS.service,
-		LAG_WARN = 10000, BEHIND_WARN = 600;
+	var STATUS = Sem.GROUPS.service, EVERY = 20000, // as often as the job reports
+		MANY = 10000, LONG = 600; // waiting records, or seconds to catch up, shown as a warning
 
-	/* Streams (J10 step 1): one Spark Structured Streaming job per entity; lag, checkpoints, throughput and the DLQ. */
+	/* Streams (J10 step 1): one mastering stream per domain; what waits, its last batch, its speed and what it held. */
 	return BaseController.extend("repoio.console.controller.Streams", {
 		onInit: function () {
-			this.viewModel().setProperty("/st", { rows: [], kpis: [] });
+			this.viewModel().setProperty("/st", { rows: [], kpis: [], titleN: "" });
 			this.router().getRoute("streams").attachPatternMatched(this._onMatched, this);
+			this.router().attachRouteMatched(function (e) { this._away = e.getParameter("name") !== "streams";
+				if (this._away) { clearTimeout(this._next); } }, this);
+		},
+		onExit: function () { clearTimeout(this._next); },
+		_onMatched: function () { this._away = false; this.loading(this._read()); },
+		/* Reads, draws, and reads again while the page is open; a failed read keeps what is shown and is said once */
+		_read: function () {
+			var that = this;
+			if (this._reading) { return this._reading; }
+			clearTimeout(this._next);
+			this._reading = Streams.read().then(function (list) { that._failed = false; that._build(list); return true; }, function (e) {
+				if (!that._failed) { MessageBox.error((e && e.detail) || that.text("p.rf.failed")); }
+				that._failed = true;
+				return false;
+			}).then(function (ok) {
+				that._reading = null;
+				if (!that._away) { that._next = setTimeout(function () { that._read(); }, EVERY); }
+				return ok;
+			});
+			return this._reading;
 		},
 
-		_onMatched: function () {
-			var that = this, oM = this.getOwnerComponent().getModel("runs");
-			oM.dataLoaded().then(function () { that._d = oM.getData(); that._build(); });
-		},
-
-		_ago: function (sTs) {
-			var min = Math.round((new Date(this._d.now.replace(" ", "T")) - new Date(sTs.replace(" ", "T"))) / 60000);
+		_since: function (iso) { return Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); },
+		_ago: function (iso) {
+			var min = this._since(iso);
 			return min < 1 ? this.text("st.justNow") : min < 60 ? this.text("st.minAgo", [min]) : this.text("st.hAgo", [Math.floor(min / 60), min % 60]);
 		},
-		_age: function (sTs) {
-			var min = Math.round((new Date(this._d.now.replace(" ", "T")) - new Date(sTs.replace(" ", "T"))) / 60000);
+		_dur: function (iso) {
+			var min = this._since(iso);
 			return min < 60 ? this.text("st.durM", [min]) : this.text("st.durH", [Math.floor(min / 60), min % 60]);
 		},
-		_behind: function (s) {
-			return s < 60 ? this.text("st.behindS", [s]) : s < 3600 ? this.text("st.behindM", [Math.round(s / 60)]) : this.text("st.behindH", [Math.floor(s / 3600), Math.round((s % 3600) / 60)]);
+		_catchUp: function (s) {
+			if (!s.waiting) { return this.text("st.upToDate"); }
+			return !s.catchUp ? "" : s.catchUp < 60 ? this.text("st.catchS") : s.catchUp < 3600 ? this.text("st.catchM", [Math.round(s.catchUp / 60)])
+				: this.text("st.catchH", [Math.floor(s.catchUp / 3600), Math.round((s.catchUp % 3600) / 60)]);
 		},
-
-		_build: function () {
-			var that = this, ar = this.lang() === "ar", vm = this.viewModel(), limit = this._d.streamsAlert.dlqPerHour, c = this.colors;
-			var rows = this._d.streams.map(function (s) {
-				var st = STATUS[s.status], hot = s.dlqHour >= limit, lagBad = s.lag >= LAG_WARN || s.behindSec >= BEHIND_WARN;
-				return Object.assign({}, s, {
-					title: ar ? s.title_ar : s.title_en, flowText: s.from + " → " + s.to, flowTip: s.from + " → " + s.to + " · " + that.text("st.group") + ": " + s.group,
-					statusText: that.text("st.status." + s.status), statusState: st[0], statusIcon: st[1],
-					stages: STAGES.map(function (k, i) {
-						return { first: i === 0, state: s.stages[k], text: that.text("st.stage." + k), tip: that.text("st.stage." + k) + ": " + that.text("st.state." + s.stages[k]) };
-					}),
-					lagText: s.lag.toLocaleString("en-US"), lagState: s.status === "failed" ? "Error" : lagBad ? "Warning" : "None", behindText: that._behind(s.behindSec),
-					checkpointText: that._ago(s.checkpoint), rateText: that.text("st.rate", [s.rate]),
-					dlqText: s.dlq.toLocaleString("en-US"), dlqAlert: hot, dlqHourText: that.text("st.dlqHour", [s.dlqHour]),
-					highlight: s.status === "failed" || hot ? "Error" : lagBad ? "Warning" : "None"
-				});
+		_row: function (s) {
+			var T = this.text.bind(this), num = this.fmt.num, st = STATUS[s.status], slow = s.waiting >= MANY || s.catchUp >= LONG;
+			return Object.assign({}, s, {
+				title: this.lang() === "ar" ? s.name[0] : s.name[1], flowText: s.from + " \u2192 " + s.to,
+				statusText: T("st.status." + s.status), statusState: st[0], statusIcon: st[1],
+				statusTip: s.status === "running" ? T("st.since", [this._dur(s.startedAt)]) : T("st.lastReport", [this._ago(s.reportedAt)]) + (s.status === "failed" ? " \u00b7 " + s.error : ""),
+				stages: s.stages.map(function (k, i) {
+					return { first: i === 0, state: k.state, text: T("st.stage." + k.key), tip: T("st.stage." + k.key) + ": " + T("st.state." + k.state) };
+				}),
+				waitingText: num(s.waiting), waitingState: s.status !== "running" && s.waiting ? "Error" : slow ? "Warning" : "None", catchText: this._catchUp(s),
+				batchText: s.batchAt ? this._ago(s.batchAt) : T("st.noBatch"), batchSub: s.busy ? T("st.busy") : s.records ? T("st.batchOf", [num(s.records)]) : "",
+				rateText: s.rate ? T("st.rate", [num(Math.round(s.rate))]) : "", heldText: s.held === null || s.held === undefined ? "" : num(s.held), heldHourText: T("st.dlqHour", [num(s.heldLastHour)]),
+				highlight: s.status === "failed" ? "Error" : s.status === "stopped" || slow ? "Warning" : "None"
 			});
-			var running = rows.filter(function (r) { return r.status === "running"; }).length,
-				maxLag = rows.reduce(function (m, r) { return r.lag > m.lag ? r : m; }, rows[0]),
-				dlq = rows.reduce(function (n, r) { return n + r.dlq; }, 0),
-				oldest = rows.reduce(function (m, r) { return r.checkpoint < m.checkpoint ? r : m; }, rows[0]),
-				hot = rows.filter(function (r) { return r.dlqAlert; });
+		},
+		_build: function (list) {
+			var vm = this.viewModel(), rows = list.map(this._row, this);
 			vm.setProperty("/st/rows", rows);
-			if (!rows.length) { vm.setProperty("/st/titleN", this.text("st.titleN", [0])); vm.setProperty("/st/kpis", []); this.byId("stChart").setOption({ series: [] }); return; }
 			vm.setProperty("/st/titleN", this.text("st.titleN", [rows.length]));
-			vm.setProperty("/st/kpis", [
-				{ label: this.text("st.k.running"), value: running + " / " + rows.length, unit: "", state: running < rows.length ? "Error" : "Success", hint: this.text("st.k.runningHint") },
-				{ label: this.text("st.k.maxLag"), value: maxLag.lagText, unit: this.text("st.records"), state: maxLag.lagState, hint: maxLag.title + " · " + maxLag.behindText },
-				{ label: this.text("st.k.dlq"), value: dlq.toLocaleString("en-US"), unit: this.text("st.records"), state: hot.length ? "Error" : "None", hint: this.text("st.k.dlqHint") },
-				{ label: this.text("st.k.checkpoint"), value: this._age(oldest.checkpoint), unit: "", state: oldest.status === "failed" ? "Error" : "None", hint: oldest.title }
-			]);
-			vm.setProperty("/st/alertText", hot.length ? this.text("st.alert", [hot.map(function (r) { return r.title; }).join(", "), hot[0].dlqHour, limit, hot[0].dlqReason || ""]) : "");
-			this._hot = hot[0];
-			var rtl = this.isRtl(), pal = [c.brand, c.crit, c.neg];
-			this.byId("stChart").setOption({
-				animation: false, color: pal,
+			vm.setProperty("/st/kpis", rows.length ? this._kpis(rows) : []);
+			this._chart(rows);
+		},
+		_kpis: function (rows) {
+			var T = this.text.bind(this), num = this.fmt.num, running = rows.filter(function (r) { return r.status === "running"; }).length,
+				most = rows.reduce(function (m, r) { return r.waiting > m.waiting ? r : m; }, rows[0]), held = rows.reduce(function (n, r) { return n + (r.held || 0); }, 0),
+				last = rows.reduce(function (m, r) { return r.batchAt > m.batchAt ? r : m; }, rows[0]);
+			return [
+				{ label: T("st.k.running"), value: running + " / " + rows.length, unit: "", state: running < rows.length ? "Error" : "Success", hint: T("st.k.runningHint") },
+				{ label: T("st.k.maxLag"), value: num(most.waiting), unit: T("st.records"), state: most.waitingState, hint: most.waiting ? most.title + (most.catchText ? " \u00b7 " + most.catchText : "") : T("st.upToDate") },
+				{ label: T("st.k.dlq"), value: num(held), unit: T("st.records"), state: "None", hint: T("st.k.dlqHint") },
+				{ label: T("st.k.lastBatch"), value: last.batchAt ? last.batchText : "-", unit: "", state: "None", hint: last.batchAt ? last.title + (last.batchSub ? " \u00b7 " + last.batchSub : "") : T("st.noBatch") }
+			];
+		},
+		_chart: function (rows) {
+			var c = this.colors, rtl = this.isRtl(), ago = [];
+			for (var m = 55; m > 0; m -= 5) { ago.push("-" + m); }
+			this.byId("stChart").setOption(!rows.length ? { series: [] } : {
+				animation: false, color: [c.brand, c.info, c.crit, c.neg],
 				grid: { left: rtl ? 12 : 52, right: rtl ? 52 : 12, top: 28, bottom: 40 },
 				legend: { top: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 11, color: c.label } },
 				tooltip: { trigger: "axis" },
 				xAxis: { type: "category", inverse: rtl, name: this.text("st.axisMin"), nameLocation: "middle", nameGap: 22, nameTextStyle: { fontSize: 10, color: c.label },
-					data: ["-55", "-50", "-45", "-40", "-35", "-30", "-25", "-20", "-15", "-10", "-5", this.text("st.now")],
-					axisTick: { show: false }, axisLabel: { fontSize: 10, color: c.label }, axisLine: { lineStyle: { color: c.grid } } },
-				yAxis: { type: "value", position: rtl ? "right" : "left", splitLine: { lineStyle: { color: c.grid } }, axisLabel: { fontSize: 10, color: c.label } },
-				series: rows.map(function (r) { return { name: r.title, type: "line", symbolSize: 4, data: r.lagHist }; })
+					data: ago.concat([this.text("st.now")]), axisTick: { show: false }, axisLabel: { fontSize: 10, color: c.label }, axisLine: { lineStyle: { color: c.grid } } },
+				yAxis: { type: "value", minInterval: 1, position: rtl ? "right" : "left", splitLine: { lineStyle: { color: c.grid } }, axisLabel: { fontSize: 10, color: c.label } },
+				series: rows.map(function (r) { return { name: r.title, type: "line", symbolSize: 4, data: r.history }; })
 			});
 		},
 
@@ -86,13 +105,19 @@ sap.ui.define([
 			oEvent.getSource().setSelectedKey("streams");
 			if (k === "runs") { this.router().navTo("jobs"); }
 		},
-		onRefresh: function () { Refresh(this, ["runs"], function () { this._build(); }, "st.refreshed"); },
-		onOpenRuns: function (oEvent) {
-			var job = oEvent.getSource().getBindingContext("view").getProperty("job"),
-				run = this._d.runs.filter(function (r) { return r.job === job; }).sort(function (a, b) { return a.start < b.start ? 1 : -1; })[0];
-			if (run) { this.router().navTo("jobRun", { runId: run.id }); }
+		onRefresh: function () {
+			var that = this;
+			this._failed = false;
+			this._read().then(function (ok) { if (ok) { MessageToast.show(that.text("st.refreshed")); } });
 		},
-		onOpenDlq: function () { this.navKey("quarantine"); },
-		onDlqAlert: function () { this.navKey("quarantine"); }
+		/* The domain's latest pull or upload; the runs are read only when asked for */
+		onOpenRuns: function (oEvent) {
+			var that = this, d = oEvent.getSource().getBindingContext("view").getProperty("domain"), oM = this.getOwnerComponent().getModel("runs");
+			oM.dataLoaded().then(function () {
+				var run = oM.getProperty("/runs").filter(function (r) { return r.job.indexOf(d + "_") === 0; }).sort(function (a, b) { return a.start < b.start ? 1 : -1; })[0];
+				if (run) { that.router().navTo("jobRun", { runId: run.id }); } else { MessageToast.show(that.text("st.noRun")); }
+			});
+		},
+		onOpenDlq: function () { this.navKey("quarantine"); }
 	});
 });
