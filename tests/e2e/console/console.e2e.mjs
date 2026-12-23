@@ -15,7 +15,7 @@ const fail = (m) => { throw new Error(m); };
 const seen = (page, re) => page.locator(`text=${re} >> visible=true`).first();
 
 const PENDING = ["connections", "workflows", "workflows/new",
-  "jobs/streams", "analytics/reports", "analytics/broadcasts", "integration/api",
+  "analytics/reports", "analytics/broadcasts", "integration/api",
   "data-quality/alerts"];
 
 async function run(lang) {
@@ -207,6 +207,11 @@ async function run(lang) {
     if (empty) { fail(`#/${h}: ${empty} message strip(s) shown without text`); }
   }
   ok("list tables stay in place while their page loads, and no strip shows empty");
+
+  // the streams as the mastering job reports them (openspec/changes/stream-status)
+  await go("jobs/streams");
+  await page.locator(".repoioStTable .repoioStName >> visible=true").first().waitFor({ timeout: 30000 }).catch(() => fail("streams: no stream listed"));
+  ok("the streams are listed as the mastering job reports them");
 
   for (const h of PENDING) {
     await go(h);

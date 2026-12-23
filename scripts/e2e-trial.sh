@@ -752,6 +752,8 @@ T_ST=$(for k in 1 2 3 4 5; do curl -sS --fail-with-body -b "$JAR/s" -o /dev/null
 [ "$T_ST" -le 1000 ] || { echo "FAILED: the streams took $T_ST ms on the median (CI guard 1000 ms)"; exit 1; }
 $COMPOSE stop repoio-stream >/dev/null 2>&1
 wait_for "the stopped stream shown as stopped" 180 stream_is "[['stopped', 'stopped']]"
+$COMPOSE start repoio-stream >/dev/null 2>&1  # the console's checks come next
+wait_for "the started stream shown as running again" 240 stream_is "[['running', 'running']]"
 echo "   ok: running with its last batch, stopped once it no longer reports, read in ${T_ST} ms (median of five)"
 
 echo "trial e2e OK"
