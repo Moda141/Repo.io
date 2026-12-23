@@ -2555,6 +2555,7 @@ paths:
         - {name: slaDays, in: query, schema: {type: integer, default: 3}}
         - {name: pending, in: query, description: only keeps the pairs waiting for a second steward, exclude leaves them out., schema: {type: string, enum: [only, exclude]}}
         - {name: q, in: query, description: Part of a side's key or the pair ID., schema: {type: string}}
+        - {name: assigned, in: query, description: 'Whose pairs - me, none (nobody has them) or a username.', schema: {type: string}}
       responses:
         '200':
           description: A page of pairs. total applies every filter; byBand and byAge the other filters; pendingCount the pairs waiting for a second steward.
@@ -2572,6 +2573,31 @@ paths:
                   pendingCount: {type: integer}
         '403': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/stewardship/{domain}/pairs/assignments:
+    put:
+      tags: [stewardship]
+      operationId: assignPairs
+      description: >-
+        STEWARD or ADMIN. Gives open pairs to a data steward, or puts them back in the queue. The first person given a pair
+        keeps its SLA (owner) when it is handed on. All of them or none.
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pairs]
+              properties:
+                pairs: {type: array, minItems: 1, maxItems: 500, items: {type: string}}
+                assignee: {type: [string, 'null'], description: A username; null puts the pairs back in the queue.}
+                note: {type: [string, 'null'], maxLength: 500}
+      responses:
+        '204': {description: Assigned.}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /api/v1/stewardship/{domain}/pairs/{pairId}:
     post:
       tags: [stewardship]
