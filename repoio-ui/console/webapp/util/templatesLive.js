@@ -45,6 +45,13 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/refApi"], functio
 		}) }];
 	}
 
+	/* A row of a table as it is sent: its filled cells, as text */
+	function cells(r) {
+		var o = {};
+		Object.keys(r).forEach(function (k) { if (k.charAt(0) !== "_" && r[k] !== undefined && r[k] !== null && r[k] !== "") { o[k] = String(r[k]); } });
+		return o;
+	}
+
 	var L = {
 		/* Everything the template pages read. repos: domain → repository name with a published model. */
 		load: function (me, roles, domains, repos, systemsOf, B) {
@@ -70,7 +77,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/refApi"], functio
 		/* The codes of the lists a template's fields are bound to */
 		listsOf: function (w) {
 			var out = [], add = function (c) { if (c && out.indexOf(c) < 0) { out.push(c); } };
-			(w.customFields || []).forEach(function (c) { add(c.list); });
+			(w.customFields || []).forEach(function (c) { add(c.list); (c.columns || []).forEach(function (x) { add(x.list); }); });
 			(w.sections || []).forEach(function (s) { (s.fields || []).forEach(function (f) { add(f.list); }); });
 			return out;
 		},
@@ -108,7 +115,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/refApi"], functio
 			Object.keys(values).forEach(function (k) {
 				var v = values[k];
 				if (v === undefined || v === null || v === "") { if (k.indexOf("c:") !== 0 && v === "") { out.payload[k] = ""; } return; }
-				if (k.indexOf("c:") === 0) { out.custom[k.slice(2)] = Array.isArray(v) ? v.join(", ") : String(v); } else { out.payload[k] = String(v); }
+				if (k.indexOf("c:") === 0) { if (Array.isArray(v) && typeof v[0] === "object") { out.custom[k.slice(2)] = v.map(cells); } else if (!Array.isArray(v) || v.length) { out.custom[k.slice(2)] = Array.isArray(v) ? v.join(", ") : String(v); } } else { out.payload[k] = String(v); }
 			});
 			return out;
 		},

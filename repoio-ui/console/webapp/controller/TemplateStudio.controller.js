@@ -15,13 +15,14 @@ sap.ui.define([
 	"sap/ui/core/dnd/DragInfo", "sap/ui/core/dnd/DropInfo",
 	"sap/ui/layout/Grid", "sap/ui/layout/GridData", "sap/ui/unified/FileUploader", "sap/base/i18n/ResourceBundle",
 	"repoio/console/util/templatesLive",
-	"repoio/console/util/templateLife"
+	"repoio/console/util/templateLife",
+	"repoio/console/controller/TemplateTable"
 ], function (BaseController, Tpl, JSONModel, MessageToast, MessageBox,
 	VBox, HBox, FlexBox, Title, Text, Label, Link, Button, Input, TextArea, MaskInput, Select, ComboBox, MultiComboBox,
 	MultiInput, Token, RadioButtonGroup, RadioButton, StepInput, DatePicker, Switch, CheckBox, SegmentedButton, SegmentedButtonItem,
 	List, CustomListItem, StandardListItem, Table, Column, ColumnListItem, Toolbar, ToolbarSpacer, ObjectStatus, MessageStrip, Panel,
 	SelectDialog, Dialog, MessagePopover, MessageItem, Item, ListItem, Icon, CustomData, DragInfo, DropInfo,
-	Grid, GridData, FileUploader, ResourceBundle, Tpls, Life) {
+	Grid, GridData, FileUploader, ResourceBundle, Tpls, Life, Rows) {
 	"use strict";
 
 	var clone = Tpl.clone,
@@ -44,8 +45,9 @@ sap.ui.define([
 		bare = function (o) { return Object.assign({ renderType: "Bare" }, o || {}); };
 
 	/* Template studio (J6, ADR-0015): writes a version of a template of the registry. Its life — saving, review, publishing —
-	   is in util/templateLife.js; the engine that reads a layout in util/templates.js. */
-	return BaseController.extend("repoio.console.controller.TemplateStudio", Object.assign({}, Life, {
+	   is in util/templateLife.js; the engine that reads a layout in util/templates.js, tables in
+	   TemplateTable.js. */
+	return BaseController.extend("repoio.console.controller.TemplateStudio", Object.assign({}, Life, Rows, {
 		onInit: function () {
 			this._m = new JSONModel({ mode: "design", pLang: "ar", fq: "", can: {}, editable: false, dirty: false });
 			this.getView().setModel(this._m, "ts");
@@ -447,6 +449,7 @@ sap.ui.define([
 		_customDefRows: function (path, editable) {
 			var that = this, c = (this._w.customFields || []).filter(function (x) { return "c:" + x.key === path; })[0], rows = [];
 			if (!c) { return rows; }
+			if (c.type === "array") { rows.push(this._columnsRow(c, editable)); }
 			var sync = function (keep) { that.S.setCustom(that._w.customFields, that._w.sections); that._changed(keep); };
 			rows.push(this._row(this.text("ts.cf.nameAr"), new Input({ value: c.ar, textDirection: "RTL", editable: editable, change: function (e) { c.ar = e.getParameter("value"); sync(true); that._renderCanvas(); that._renderPalette(); } }), "", true));
 			rows.push(this._row(this.text("ts.cf.nameEn"), new Input({ value: c.en, textDirection: "LTR", editable: editable, change: function (e) { c.en = e.getParameter("value"); sync(true); that._renderCanvas(); that._renderPalette(); } }), "", true));
@@ -501,6 +504,7 @@ sap.ui.define([
 				dlg.close();
 				that._addField("c:" + key, null, null);
 				that._readLists();
+				if (def.type === "array") { that._editColumns(def); }
 			} }),
 			endButton: new Button({ text: this.text("common.cancel"), press: function () { dlg.close(); } }),
 			afterClose: function () { dlg.destroy(); } });
@@ -656,40 +660,6 @@ sap.ui.define([
 				new Text({ text: this.text("ts.p.refList") + ": " }).addStyleClass("sapUiTinyMarginEnd"),
 				new Link({ text: (ar ? L.ar : L.en) || d.list, press: function () { that.router().navTo("refList", { id: d.list }); } }),
 				new Text({ text: d.list, textDirection: "LTR" }).addStyleClass("repoioUmMuted repoioMono sapUiTinyMarginBegin")] })).addStyleClass("repoioTsListSrc");
-		},
-		_propsTable: function (c, d, editable) {
-			var that = this, items = [new Title({ text: this.text("ts.p.table"), level: "H5" })];
-			items.push(new HBox(bare({ items: [
-				this._row(this.text("ts.p.minRows"), new StepInput({ min: d.minItems || 0, max: 20, value: c.minRows || 0, enabled: editable, width: "100%", change: function (e) { c.minRows = e.getParameter("value"); that._changed(true); that._renderCanvas(); } }),
-					d.minItems ? this.text("ts.p.minSchema", [d.minItems]) : ""),
-				this._row(this.text("ts.p.maxRows"), new StepInput({ min: 0, max: 50, value: c.maxRows || 0, enabled: editable, width: "100%", change: function (e) { var v = e.getParameter("value"); if (v) { c.maxRows = v; } else { delete c.maxRows; } that._changed(true); that._renderCanvas(); } }),
-					this.text("ts.p.maxHint"))
-			] })).addStyleClass("repoioTsTwo"));
-			items.push(this._row(this.text("ts.p.unique"), new MultiComboBox({ width: "100%", editable: editable, selectedKeys: c.unique || [],
-				items: (d.columns || []).map(function (col) { return new Item({ key: col.path, text: that.L(col.path, c.path) }); }),
-				selectionFinish: function (e) { var k = e.getSource().getSelectedKeys(); if (k.length) { c.unique = k; } else { delete c.unique; } that._changed(true); that._renderCanvas(); } }), this.text("ts.p.uniqueHint")));
-			// Columns: start from the schema's columns; the template may hide optional ones and tighten the rest
-			var cols = this.S.columns(c), colBox = new VBox(bare()).addStyleClass("repoioTsCols2");
-			var sync = function () { c.columns = cols.filter(function (x) { return x._on !== false; }).map(function (x) { var o = clone(x); delete o._on; return o; }); that._changed(true); that._renderCanvas(); };
-			(d.columns || []).forEach(function (sc) {
-				var col = cols.filter(function (x) { return x.path === sc.path; })[0];
-				if (!col) { col = { path: sc.path, _on: false }; cols.push(col); }
-				var ws = that.S.widgets(sc.path, c.path);
-				colBox.addItem(new VBox(bare({ items: [
-					new CheckBox({ text: that.L(sc.path, c.path) + (sc.required ? " *" : ""), selected: col._on !== false, enabled: editable && !sc.required, tooltip: sc.required ? that.text("ts.p.colSchemaReq") : "",
-						select: function (e) { col._on = e.getParameter("selected"); sync(); } }).addStyleClass("repoioTsColName"),
-					new FlexBox(bare({ wrap: "Wrap", alignItems: "Center", items: [
-						new Select({ width: "11rem", enabled: editable && ws.length > 1, selectedKey: col.widget || ws[0], items: ws.map(function (x) { return new Item({ key: x, text: that.text("ts.w." + x) }); }),
-							change: function (e) { var k = e.getSource().getSelectedKey(); if (k === ws[0]) { delete col.widget; } else { col.widget = k; } sync(); } }),
-						new CheckBox({ text: that.text("ts.p.colReq"), selected: !!(sc.required || col.required), enabled: editable && !sc.required, select: function (e) { if (e.getParameter("selected")) { col.required = true; } else { delete col.required; } sync(); } }),
-						sc.parent ? new CheckBox({ text: that.text("ts.p.colCascade", [that.L(sc.parent, c.path)]), selected: !!col.cascade, enabled: editable, select: function (e) { if (e.getParameter("selected")) { col.cascade = true; } else { delete col.cascade; } sync(); } }) : new Text({ visible: false })
-					] })).addStyleClass("repoioTsColOpts")
-				].concat(sc.list || sc.enum ? [that._listSource(sc)] : []) })).addStyleClass("repoioTsColRow" + (col._on === false ? " repoioTsColOff" : "")));
-			});
-			items.push(new Label({ text: this.text("ts.p.columns") }));
-			items.push(colBox);
-			items.push(new Text({ text: this.text("ts.p.tableRule") }).addStyleClass("repoioMuted repoioTsPropHint"));
-			return new VBox(bare({ items: items })).addStyleClass("repoioTsPropGroup");
 		},
 		_propsSection: function (box) {
 			var that = this, s = this._w.sections[this._sel.si], editable = this._m.getProperty("/editable");
@@ -858,6 +828,7 @@ sap.ui.define([
 				put = function (v) {
 					if (!row) { that._set(c.path, v); return; }
 					if (v === undefined || v === "" || (Array.isArray(v) && !v.length)) { delete row[c.path]; } else { row[c.path] = v; }
+					if (that._progress) { that._progress(); } // the request form counts and saves
 					// A parent column changed: the row's cascade children no longer fit and are cleared
 					var kids = (that.S.def(arrayPath).columns || []).filter(function (k) { return k.parent === c.path; });
 					if (kids.length) { kids.forEach(function (k) { delete row[k.path]; }); setTimeout(that._renderPreview.bind(that), 0); }
@@ -980,53 +951,6 @@ sap.ui.define([
 			});
 			items.push(new Text({ text: this._pt("ts.pv.uploadNote") }).addStyleClass("repoioMuted repoioTsHelp"));
 			return new VBox(bare({ items: items })).addStyleClass("repoioTsUpload");
-		},
-		/* An array as an editable table: a row per item, a cell per column, rows added and removed within the limits.
-		   An existing row (pre-filled) is never deleted: removing it marks the sales area to be blocked. */
-		_table: function (c, d, lang) {
-			var that = this, rows = this._pv[c.path] = this._pv[c.path] || [], cols = this.S.columns(c),
-				live = rows.filter(function (r) { return !r._block; }).length, full = c.maxRows && live >= c.maxRows;
-			var tbl = new Table({ fixedLayout: false, noDataText: this._pt("ts.pv.noRows"),
-				headerToolbar: new Toolbar({ style: "Clear", content: [
-					new Text({ text: this._pt("ts.pv.rows", [live]) + (c.minRows || c.maxRows ? " · " + this._pt("ts.pv.limits", [c.minRows || 0, c.maxRows || "∞"]) : "") }).addStyleClass("repoioMuted"),
-					new ToolbarSpacer(),
-					new Button({ text: this._pt("ts.pv.addRow"), icon: "sap-icon://add", enabled: !c.readonly && !full, press: function () { rows.push({}); that._renderPreview(); } })
-				] }),
-				columns: cols.map(function (col) {
-					var cd = that.S.def(col.path, c.path) || {};
-					return new Column({ header: new Label({ text: that.L(col.path, c.path, lang), required: !!(cd.required || col.required), wrapping: true }), minScreenWidth: "", demandPopin: false });
-				}).concat([new Column({ width: "8rem", hAlign: "End", header: new Text({ text: "" }) })])
-			}).addStyleClass("repoioTsPvTable");
-			rows.forEach(function (r, i) {
-				var cells = cols.map(function (col) {
-					var cd = that.S.def(col.path, c.path) || {};
-					// A blocked row, and the key of an existing row, are shown as text: the key identifies the line to the source system
-					if (r._block || (r._existing && (c.unique || []).indexOf(col.path) >= 0)) { return new Text({ text: cd.list ? that._valText(cd.list, r[col.path], lang) : (r[col.path] || "") }); }
-					return that._ctl(Object.assign({}, col, { readonly: c.readonly }), cd, r, lang, c.path);
-				});
-				var act = r._existing
-					? (r._block ? new VBox(bare({ items: [new ObjectStatus({ text: that._pt("ts.pv.willBlock"), state: "Warning", icon: "sap-icon://locked" }),
-						new Link({ text: that._pt("ts.pv.undo"), press: function () { delete r._block; that._renderPreview(); } })] }))
-						: new Button({ icon: "sap-icon://locked", type: "Transparent", tooltip: that._pt("ts.pv.blockRow"), enabled: !c.readonly, press: function () { r._block = true; that._renderPreview(); } }))
-					: new Button({ icon: "sap-icon://delete", type: "Transparent", tooltip: that._pt("ts.pv.removeRow"), enabled: !c.readonly, press: function () { rows.splice(i, 1); that._renderPreview(); } });
-				tbl.addItem(new ColumnListItem({ cells: cells.concat([act]), highlight: r._block ? "Warning" : r._existing ? "None" : "Information" }));
-			});
-			return tbl;
-		},
-		_cards: function (c, d, lang) {
-			var that = this, rows = this._pv[c.path] = this._pv[c.path] || [], cols = this.S.columns(c), full = c.maxRows && rows.length >= c.maxRows;
-			var box = new VBox(bare()).addStyleClass("repoioTsPvCards");
-			rows.forEach(function (r, i) {
-				var g = new Grid({ defaultSpan: "XL4 L4 M6 S12", hSpacing: 1, vSpacing: 0.5 });
-				cols.forEach(function (col) {
-					var cd = that.S.def(col.path, c.path) || {};
-					g.addContent(new VBox(bare({ items: [new Label({ text: that.L(col.path, c.path, lang), required: !!(cd.required || col.required) }), that._ctl(col, cd, r, lang, c.path)] })));
-				});
-				box.addItem(new Panel({ headerToolbar: new Toolbar({ style: "Clear", content: [new Title({ text: that._pt("ts.pv.item", [i + 1]), level: "H6" }), new ToolbarSpacer(),
-					new Button({ icon: "sap-icon://delete", type: "Transparent", enabled: !c.readonly, press: function () { rows.splice(i, 1); that._renderPreview(); } })] }), content: [g] }).addStyleClass("repoioTsPvCard"));
-			});
-			box.addItem(new Button({ text: this._pt("ts.pv.addRow"), icon: "sap-icon://add", enabled: !c.readonly && !full, press: function () { rows.push({}); that._renderPreview(); } }));
-			return box;
 		},
 		/* Test submit: the request validation and duplicate check, without creating a request */
 		onTestSubmit: function () {

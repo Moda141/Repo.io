@@ -23,8 +23,8 @@ sap.ui.define([
 		jobs = function (list, dagList) { return R.jobs(list, dagList, repoName); },
 		STALE_MS = 15000;
 
-	/* Request-only fields an author can define; attachments and tables follow with their own slices */
-	var CUSTOM_TYPES = ["text", "longtext", "number", "date", "bool", "ref"];
+	/* Request-only fields an author can define; attachments wait for ADR-0034 */
+	var CUSTOM_TYPES = ["text", "longtext", "number", "date", "bool", "ref", "array"];
 
 	/* Empty shapes: every list empty, every lookup empty — what the pages read before (or without) data */
 	var SHAPES = {

@@ -56,6 +56,7 @@ sap.ui.define([], function () {
 		available: function (path, sys) { return !!this.src(path, sys); },
 		def: function (path, arrayPath) {
 			if (!arrayPath && path && path.indexOf("c:") === 0) { return (this._custom || {})[path]; }
+			if (arrayPath && arrayPath.indexOf("c:") === 0) { return (((this._custom || {})[arrayPath] || {}).columns || []).filter(function (c) { return c.path === path; })[0]; }
 			var d = this._defs[arrayPath ? arrayPath + "/" + path : path], l = !arrayPath && (this._lists || {})[path];
 			// an attribute the author bound to a reference list is offered as that list
 			return d && l ? Object.assign({}, d, { type: "ref", list: l.list, parent: l.parent }) : d;
@@ -77,7 +78,9 @@ sap.ui.define([], function () {
 					lst = "enum:" + c.key;
 					self.T.refLists[lst] = { en: c.en, ar: c.ar, enum: true, values: c.enum.map(function (v) { return { code: v.code, en: v.en, ar: v.ar, systems: [] }; }) };
 				}
-				m["c:" + c.key] = { path: "c:" + c.key, en: c.en, ar: c.ar, type: c.type, list: lst, enum: c.enum, help: c.help, required: false, custom: true, match: !!c.match, src: sys };
+				m["c:" + c.key] = { path: "c:" + c.key, en: c.en, ar: c.ar, type: c.type, list: lst, enum: c.enum, help: c.help, required: false, custom: true, match: !!c.match, src: sys,
+					// the columns the author defined for a table (openspec/changes/request-tables)
+					columns: c.type === "array" ? (c.columns || []).map(function (x) { return Object.assign({ src: sys }, x); }) : undefined };
 			});
 			this._custom = m;
 		},
@@ -157,6 +160,7 @@ sap.ui.define([], function () {
 			if (type.key === "create" && !tpl.settings.matchCheck) { add("error", "ts.chk.matchRequired"); }
 			(tpl.settings.matchFields || []).forEach(function (p) { if (!onForm[p]) { add("error", "ts.chk.matchFieldOff", [p]); } });
 			(tpl.customFields || []).forEach(function (c) {
+				if (c.type === "array" && !(c.columns || []).length) { add("error", "ts.chk.noColumns", ["c:" + c.key], onForm["c:" + c.key]); }
 				if ((c.type === "ref" || c.type === "refMulti") && !(c.enum && c.enum.length >= 2) && !self.T.refLists[c.list]) { add("error", "ts.chk.customNoList", ["c:" + c.key], onForm["c:" + c.key]); }
 			});
 			tpl.sections.forEach(function (s, si) {
