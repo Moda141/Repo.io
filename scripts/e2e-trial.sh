@@ -195,6 +195,31 @@ call -b "$JAR/c" "$BASE/api/v1/goldenRecords/vendor/$VID" | head -c 300; echo
 call -b "$JAR/c" "$BASE/api/v1/goldenRecords/product/stats"; echo
 echo "   ok: vendor and product duplicates merged, IDs GR-V / GR-P, read through the API"
 
+echo "11b. a second source for the vendors: which source wins, per attribute (openspec/changes/survivorship-per-attribute)"
+printf 'sourceId,name,tax_number,phone,city\nE2E-S-1,دار الطباعة الحديثة ساب,123456789,0223456789,Alexandria\n' > "$JAR/sap.csv"
+call -b "$JAR/c" -F "file=@$JAR/sap.csv;type=text/csv" "$INGEST/ingest/v1/vendor/files?source=sap&key=sourceId" | grep -q '"records":1'
+json -X POST "$BASE/api/v1/flows/$(flow "$VREPO" sap '{"name":"name","taxNumber":"tax_number","phone":"phone","address.city":"city"}')/deploy" >/dev/null
+# its flow came after the model: it is in the order at once, last
+[ "$(json "$BASE/api/v1/models/$VMODEL" | py '",".join(d["sourcePriority"])')" = "excel,sap" ] || { echo "FAILED: the new source is not in the model's order"; exit 1; }
+vendor_of() { sql "SELECT $1 FROM lake.golden.vendor WHERE contains(source_keys, 'sap:E2E-S-1') AND contains(source_keys, 'excel:E2E-V-1')"; }
+joined() { [ "$(vendor_of master_id)" = "$VID" ]; }
+wait_for "the SAP vendor joined the golden record of its Excel twin" 600 joined
+case "$(vendor_of name)" in *ساب*) echo "FAILED: the last source gave the name"; exit 1;; esac
+# version 2: the name from SAP; phone and city together from Excel
+V2=$(json "$BASE/api/v1/models/$VMODEL" | python3 -c 'import json, sys
+m = json.load(sys.stdin)
+print(json.dumps({"repositoryId": m["repositoryId"], "name": m["name"], "attributes": m["attributes"], "required": m["required"],
+                  "sourcePriority": ["sap", "excel"], "match": m["match"],
+                  "survivorship": {"attributes": {}, "groups": [{"name": "Contact", "attributes": ["phone", "city"], "rule": "priority", "sources": ["excel"]}]}}))' \
+  | json -d @- "$BASE/api/v1/models" | py 'd["id"]')
+json -X POST "$BASE/api/v1/models/$V2/publish" >/dev/null
+sap_name() { [ "$(vendor_of name)" = "دار الطباعة الحديثة ساب" ]; }
+wait_for "the name from SAP" 600 sap_name
+[ "$(vendor_of city)" = "Giza" ] || { echo "FAILED: the city did not stay with its group's source: $(vendor_of city)"; exit 1; }
+[ "$(sql "SELECT source_key FROM lake.golden.vendor_change_log WHERE master_id = '$VID' AND field = 'name' ORDER BY changed_at DESC LIMIT 1")" = "sap:E2E-S-1" ] \
+  || { echo "FAILED: the change log does not name the source of the new value"; exit 1; }
+echo "   ok: one golden vendor: the name from SAP, phone and city from Excel, the change log names the source"
+
 echo "12. stewardship queues and audit through the API"
 call -b "$JAR/c" "$BASE/api/v1/stewardship/customer/pairs?status=open" | head -c 200; echo
 call -b "$JAR/c" "$BASE/api/v1/stewardship/vendor/quarantine" | head -c 200; echo
