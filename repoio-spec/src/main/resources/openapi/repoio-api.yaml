@@ -3,7 +3,7 @@ info:
   title: Repo.io API
   version: 0.1.0-m1
   description: |
-    Repo.io master data API — M1 slice 1 (Customer, change requests, sign-in, users).
+    Repo.io master data API.
     Entity schemas are the JSON Schemas in repoio-spec (json/schema/...); this file references them.
     Authentication: the session cookie `repoio_session` set by POST /api/v1/auth/signin (ADR-0026).
     Errors: application/problem+json.
@@ -11,13 +11,21 @@ servers:
   - url: /
 tags:
   - name: auth
+    description: Sign-in, the session and the password.
   - name: users
+    description: Users, their roles and their import from Excel.
   - name: customers
+    description: The master data domains and their schemas.
   - name: repositories
+    description: Repositories and the schema of their published model.
   - name: changeRequests
+    description: Requests to create or change a golden record, their approval and comments.
   - name: goldenRecords
+    description: Golden records with their sources and history, filtered, counted and masked for the caller.
   - name: stewardship
+    description: Possible duplicates and held records, who reviews them and what was decided.
   - name: audit
+    description: Who did what and when.
   - name: modeling
     description: Repositories, models and Data sync flows the user configures (openspec/changes/model-driven-mastering).
   - name: jobs
@@ -25,10 +33,23 @@ tags:
   - name: connections
     description: Connections made in the console; credentials in the secret store (ADR-0030).
   - name: console
+    description: Console support - the menu, opaque links (ADR-0032), saved views, this document.
   - name: system
+    description: System configuration.
   - name: refdata
+    description: Reference lists, their values per system and their approval (ADR-0017).
   - name: templates
-    description: Console support — opaque links (ADR-0032).
+    description: Request templates, from draft to published (ADR-0015).
+  - name: dq
+    description: Data quality tests, their approval, runs and results.
+  - name: feeds
+    description: Activity, posts and comments.
+  - name: announcements
+    description: Announcements and who they reach.
+  - name: notifications
+    description: The caller's tray.
+  - name: search
+    description: One search over golden records and everything the caller can open.
 security:
   - session: []
 paths:
@@ -1965,6 +1986,17 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /api/v1/openapi:
+    get:
+      tags: [console]
+      operationId: apiContract
+      description: This document as JSON, with every schema it names inside it. Any signed-in user.
+      responses:
+        '200':
+          description: OpenAPI 3.1.
+          content:
+            application/json:
+              schema: {type: object}
   /api/v1/navigation:
     get:
       tags: [console]
