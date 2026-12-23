@@ -30,6 +30,7 @@ from .model import names as attribute_names
 from .rematch_tick import rematch_tick
 from .requests_stage import apply_requests, apply_steward_actions
 from .restage import stage_stamp
+from . import heartbeat
 from . import runs
 from .settings import CHECKPOINTS, CONFIG_DIR, DB_DSN, ENV, HEAVY_RUNS, KAFKA
 from .state import D, GOLDEN_LOCK, RAW_LOCK, SETUP
@@ -132,4 +133,12 @@ def main() -> None:
     s.readStream.format("rate").option("rowsPerSecond", 1).load().writeStream.foreachBatch(summary_tick) \
         .queryName("summary").option("checkpointLocation", f"{CHECKPOINTS}/summary") \
         .trigger(processingTime=ENV("REPOIO_SUMMARY_TRIGGER", "20 seconds")).start()
-    supervise(s, names, trigger)
+    heartbeat.start(s)
+    try:
+        supervise(s, names, trigger)
+    except Exception as e:
+        try:
+            heartbeat.failed(s, e)
+        except Exception as x:  # noqa: BLE001 - the first error is the one that counts
+            print(f"repoio: the end of the job was not reported: {type(x).__name__}", flush=True)
+        raise
