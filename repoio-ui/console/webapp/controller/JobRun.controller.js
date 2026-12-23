@@ -158,7 +158,7 @@ sap.ui.define([
 					return { tsText: R.date(m.ts, lang), cat: m.cat, catText: that.text("jr.cat." + m.cat),
 						catState: m.cat === "error" ? "Error" : m.cat === "warning" ? "Warning" : "Information",
 						catIcon: m.cat === "error" ? "sap-icon://error" : m.cat === "warning" ? "sap-icon://alert" : "sap-icon://message-information",
-						text: R.msg(that, m.key, m.args, lang), detail: m.detail };
+						text: R.msg(that, m.key, m.args, lang), detail: m.detail, more: that._explained(m) };
 				}).filter(function (m) { return (!cat || m.cat === cat) && (!q || m.text.toLowerCase().indexOf(q) > -1); });
 			if (!vm.getProperty("/jd/masc")) { a.reverse(); }
 			this._mrows = a;
@@ -181,8 +181,9 @@ sap.ui.define([
 		onMsgSort: function () { var vm = this.viewModel(); vm.setProperty("/jd/masc", !vm.getProperty("/jd/masc")); this._msgs(); },
 
 		onMsgDetail: function (oEvent) {
-			var o = oEvent.getSource().getBindingContext("view").getObject(),
-				oDlg = new Dialog({
+			var o = oEvent.getSource().getBindingContext("view").getObject(), oDlg;
+			if (o.more) { this._openError(); return; }
+			oDlg = new Dialog({
 					title: o.text, contentWidth: "40rem", resizable: true,
 					content: [new Text({ text: o.detail, textDirection: "LTR", renderWhitespace: true }).addStyleClass("repoioMono repoioJdDetail")],
 					endButton: new Button({ text: this.text("common.close"), press: function () { oDlg.close(); } }),

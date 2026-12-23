@@ -12,7 +12,8 @@ user is not forced to go to Airflow". Target: M4, row 44 (J10 step 2).
 4. A source system's refusal keeps the source's own words (C4C's error text), not only its number.
 5. Stewards and admins only, as the runs are. Values that look like a password, a token or a secret are masked, and a log is
    cut to its last 1,000 lines. When Airflow does not answer, the page says so and keeps the reason it has.
-6. The link to Airflow stays for whoever wants it.
+6. "View details" of a failure or of rejected rows opens the same details in a dialog (Mohamed, 2026-12-23 15:03).
+7. The link to Airflow stays for whoever wants it.
 
 ## Shape
 

@@ -1,0 +1,27 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+	<!-- Why a run failed: on its page, and in the dialog a message's View details opens (openspec/changes/run-error-details) -->
+	<VBox renderType="Bare">
+		<Text text="{view>/jd/err/reason}" visible="{= !!${view>/jd/err/reason} }" class="repoioJdReason"/>
+		<Text text="{view>/jd/err/note}" visible="{= !!${view>/jd/err/note} }" class="repoioJrHint"/>
+		<Label text="{i18n>jr.e.where}" visible="{= !!${view>/jd/err/where} }" class="sapUiSmallMarginTop"/>
+		<Text text="{view>/jd/err/where}" visible="{= !!${view>/jd/err/where} }" renderWhitespace="true" textDirection="LTR" class="repoioMono repoioJdLog"/>
+		<Label text="{i18n>jr.e.log}" visible="{= !!${view>/jd/err/log} }" class="sapUiSmallMarginTop"/>
+		<ScrollContainer height="16rem" vertical="true" horizontal="false" focusable="true" visible="{= !!${view>/jd/err/log} }">
+			<Text text="{view>/jd/err/log}" renderWhitespace="true" textDirection="LTR" class="repoioMono repoioJdLog"/>
+		</ScrollContainer>
+		<Table items="{view>/jd/err/rows}" visible="{= ${view>/jd/err/rows}.length > 0 }" growing="true" growingThreshold="50" class="repoioDenseTable">
+			<headerToolbar><OverflowToolbar style="Clear"><Title text="{view>/jd/err/rowsTitle}" level="H4"/></OverflowToolbar></headerToolbar>
+			<columns>
+				<Column width="6rem"><Text text="{i18n>jr.e.line}"/></Column>
+				<Column width="12rem"><Text text="{i18n>jr.e.id}"/></Column>
+				<Column width="12rem"><Text text="{i18n>jr.e.field}"/></Column>
+				<Column><Text text="{i18n>jr.e.why}"/></Column>
+			</columns>
+			<items>
+				<ColumnListItem>
+					<Text text="{view>line}"/><Text text="{view>id}" textDirection="LTR"/><Text text="{view>field}" textDirection="LTR"/><Text text="{view>text}"/>
+				</ColumnListItem>
+			</items>
+		</Table>
+	</VBox>
+</core:FragmentDefinition>

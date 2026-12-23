@@ -1,6 +1,8 @@
 /* The run page: why the run failed (openspec/changes/run-error-details). Mixed into JobRun.controller.js (CLAUDE.md rule 18),
    so `this` is the page's controller. */
-sap.ui.define(["sap/m/MessageToast", "repoio/console/util/runError"], function (MessageToast, RunError) {
+sap.ui.define([
+	"sap/m/MessageToast", "sap/m/Dialog", "sap/m/Button", "sap/ui/core/Fragment", "repoio/console/util/runError"
+], function (MessageToast, Dialog, Button, Fragment, RunError) {
 	"use strict";
 
 	return {
@@ -24,8 +26,23 @@ sap.ui.define(["sap/m/MessageToast", "repoio/console/util/runError"], function (
 					function (e) { set({ reason: r.error, note: said(e) }); });
 			}
 		},
+		/* The messages the error details explain: a failure, and the rows an upload rejected */
+		_explained: function (m) { return m.cat === "error" || m.key === "jr.m.rejected"; },
+		/* View details of such a message: the error, where it happened and the log, or the rejected rows */
+		_openError: function () {
+			var that = this;
+			Fragment.load({ name: "repoio.console.fragment.RunError", controller: this }).then(function (oBody) {
+				var oDlg = new Dialog({ title: that.text("jr.e.title"), contentWidth: "56rem", contentHeight: "70%", resizable: true, draggable: true, content: [oBody.addStyleClass("sapUiSmallMargin")],
+					busyIndicatorDelay: 0, busy: "{view>/jd/err/busy}",
+					beginButton: new Button({ text: that.text("jr.e.copy"), icon: "sap-icon://copy", press: function () { that.onCopyError(); } }),
+					endButton: new Button({ text: that.text("common.close"), press: function () { oDlg.close(); } }),
+					afterClose: function () { oDlg.destroy(); } });
+				that.getView().addDependent(oDlg);
+				oDlg.open();
+			});
+		},
 		onCopyError: function () {
-			var that = this, e = this.viewModel().getProperty("/jd/err"), text = [e.reason, e.where, e.log].filter(Boolean).join("\n\n");
+			var that = this, e = this.viewModel().getProperty("/jd/err"), text = [e.reason, e.where, e.log].concat((e.rows || []).map(function (x) { return [x.line, x.id, x.field, x.text].join("\t"); })).filter(Boolean).join("\n\n");
 			navigator.clipboard.writeText(text).then(function () { MessageToast.show(that.text("jr.e.copied")); }, function () { MessageToast.show(that.text("jr.e.notCopied")); });
 		}
 	};
