@@ -63,6 +63,8 @@ async function run(lang) {
   await go("golden/customers");
   await seen(page, /GR-C-\d{6,}/).waitFor({ timeout: 30000 });
   ok("golden customers listed from the API (prototype list layout)");
+  await page.locator(".repoioRtCell .sapMRI >> visible=true").first().waitFor({ timeout: 20000 });
+  ok("the listed records carry their stars");
   await shot("golden-customers");
   const mid = (await seen(page, /GR-C-\d{6,}/).textContent()).match(/GR-C-\d{6,}/)[0];
   await go(`golden-records/customer-master/${mid}`);

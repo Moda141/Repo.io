@@ -219,6 +219,16 @@ wait_for "the name from SAP" 600 sap_name
 [ "$(sql "SELECT source_key FROM lake.golden.vendor_change_log WHERE master_id = '$VID' AND field = 'name' ORDER BY changed_at DESC LIMIT 1")" = "sap:E2E-S-1" ] \
   || { echo "FAILED: the change log does not name the source of the new value"; exit 1; }
 echo "   ok: one golden vendor: the name from SAP, phone and city from Excel, the change log names the source"
+# its stars (openspec/changes/record-rating): two source systems hold it, and how far they agree is measured
+AGREE=$(vendor_of source_agreement); [ -n "$AGREE" ] || { echo "FAILED: no source agreement on a vendor of two sources"; exit 1; }
+json "$BASE/api/v1/goldenRecords/vendor/ratings?id=$VID" | python3 -c '
+import json, sys
+r = json.load(sys.stdin)["ratings"][sys.argv[1]]
+met = {f["key"]: f["met"] for f in r["factors"]}
+assert met["sources"] and met["fresh"] and met["agreement"] == (float(sys.argv[2]) >= 0.8), (r, sys.argv[2])
+assert r["stars"] == sum(met.values()) and r["score"] == 20 * r["stars"] and len(met) == 5, r' "$VID" "$AGREE" \
+  || { echo "FAILED: the rating of the vendor of two sources"; exit 1; }
+echo "   ok: the vendor is rated: held by two sources that agree on $AGREE of their values"
 
 echo "12. stewardship queues and audit through the API"
 call -b "$JAR/c" "$BASE/api/v1/stewardship/customer/pairs?status=open" | head -c 200; echo
@@ -511,6 +521,10 @@ done
 T_LINKS=$(for k in 1 2 3 4 5; do ms "$BASE/api/v1/goldenRecords/customer/links?field=account_type&n=$k"; done | median)
 echo "   links resolved over every domain: ${T_LINKS} ms (median of five)"
 [ "$T_LINKS" -le 5000 ] || { echo "FAILED: links took $T_LINKS ms on the median (CI guard 5000 ms)"; exit 1; }
+# the stars of a page of 50 records, asked for after the page shows (openspec/changes/record-rating)
+T_RATE=$(for k in 1 2 3 4 5; do ms "$BASE/api/v1/goldenRecords/customer/ratings?$(for i in $(seq 1 50); do printf 'id=GR-C-9%06d&' $((k * 90000 + i)); done)"; done | median)
+echo "   the ratings of 50 records: ${T_RATE} ms (median of five)"
+[ "$T_RATE" -le 1500 ] || { echo "FAILED: the ratings took $T_RATE ms on the median (CI guard 1500 ms)"; exit 1; }
 echo "   ok: no slowdown on 500,000 records"
 
 echo "26. Two source tables are linked: suggested, checked, saved on both (openspec/changes/source-table-model-view)"
@@ -735,6 +749,9 @@ G2=$(sql "SELECT master_id FROM lake.golden.customer WHERE master_id <> '$GID' A
 sql "INSERT INTO lake.matched.customer_pairs (pair_id, left_uid, right_uid, match_probability, match_weight, decision, model_version, status, created_at) VALUES ('e2e-pair-1', 'g:$G2', 'g:$GID', 0.87, 2.7, 'review', 'e2e', 'open', current_timestamp)" >/dev/null
 PAIRS="$BASE/api/v1/stewardship/customer/pairs"
 has() { as "$1" "$PAIRS?assigned=$2&limit=500" | py '"e2e-pair-1" in [p["pairId"] for p in d["items"]] and d["total"] >= 1'; }
+# a possible duplicate waiting on a record takes its star (openspec/changes/record-rating)
+waits() { as s "$BASE/api/v1/goldenRecords/customer/ratings?id=$GID" | py "[f['met'] for f in d['ratings']['$GID']['factors'] if f['key'] == 'clear']" | grep -qx "\[False\]"; }
+wait_for "the star of a record a pair waits on taken" 60 waits
 wait_for "the pair in the queue of nobody" 90 sh -c "curl -sS -b '$JAR/s' '$PAIRS?assigned=none&limit=500' | grep -q e2e-pair-1"
 T_NAME=$(as t "$BASE/api/v1/auth/me" | py 'd["user"]["username"]'); S_NAME=$(as s "$BASE/api/v1/auth/me" | py 'd["user"]["username"]')
 as s -X PUT -d "{\"pairs\":[\"e2e-pair-1\"],\"assignee\":\"$S_NAME\"}" "$PAIRS/assignments" >/dev/null
