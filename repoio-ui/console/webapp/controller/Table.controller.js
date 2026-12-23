@@ -11,10 +11,11 @@ sap.ui.define([
 	"repoio/console/util/dq",
 	"repoio/console/util/dqApi",
 	"repoio/console/util/live",
+	"repoio/console/util/directory",
 	"repoio/console/controller/TableModelView",
 	"repoio/console/controller/SourceLinkEditor",
 	"repoio/console/controller/TableLinkedColumns"
-], function (BaseController, MessageToast, Column, ColumnListItem, Text, ObjectStatus, VBox, Grid, Sem, DQ, DqApi, Live, ModelView, LinkEditor, LinkedColumns) {
+], function (BaseController, MessageToast, Column, ColumnListItem, Text, ObjectStatus, VBox, Grid, Sem, DQ, DqApi, Live, Directory, ModelView, LinkEditor, LinkedColumns) {
 	"use strict";
 
 	/* Source table (SAP Datasphere Data Builder table editor pattern). Read only; sample values from model/tables.json. */
@@ -29,8 +30,9 @@ sap.ui.define([
 			// The data preview stays closed until the user opens it (Data preview button in the header)
 			this.viewModel().setProperty("/tb/preview", false);
 			// the table's own counts and profile of its latest records are read for this page only (console-read-path)
-			this.loading(Promise.all([this.data().dataLoaded(), C.getModel("tables").dataLoaded(), DQ.load(this)]).then(function (r) {
+			this.loading(Promise.all([this.data().dataLoaded(), C.getModel("tables").dataLoaded(), DQ.load(this), Directory.me()]).then(function (r) {
 				that._dq = r[2];
+				that.viewModel().setProperty("/tb/steward", Directory.has("STEWARD"));
 				return that._a.schema === "raw" ? Live.profileTable(that._a.source, that._a.table) : null;
 			})).then(function () { that._show(); });
 		},

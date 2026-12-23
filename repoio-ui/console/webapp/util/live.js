@@ -494,7 +494,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 
 	/* The platform's roles (ADR-0009, M1): role → domain grants and the full role catalog arrive with M5 */
 	var ROLES = [
-		{ id: "ADMIN", en: "Administrator", ar: "مسؤول النظام", desc_en: "Users, roles and platform settings.", desc_ar: "المستخدمون والأدوار وإعدادات المنصة.", domains: ["*"], perms: ["gr.read", "users.admin", "sys.admin"] },
+		{ id: "ADMIN", en: "Administrator", ar: "مسؤول النظام", desc_en: "Everything the other roles do, and users, roles and platform settings.", desc_ar: "كل ما تتيحه الأدوار الأخرى، مع المستخدمين والأدوار وإعدادات المنصة.", domains: ["*"], perms: ["gr.read", "cr.create", "cr.approve", "users.admin", "sys.admin"] },
 		{ id: "STEWARD", en: "Data steward", ar: "أمين بيانات", desc_en: "Approves change requests, uploads source data, reviews pairs and quarantine.", desc_ar: "يعتمد طلبات التغيير ويرفع بيانات المصادر ويراجع الأزواج والحجر.", domains: ["*"], perms: ["gr.read", "cr.approve"] },
 		{ id: "REQUESTER", en: "Requester", ar: "مقدم طلبات", desc_en: "Creates and submits change requests.", desc_ar: "ينشئ طلبات التغيير ويرسلها.", domains: ["*"], perms: ["gr.read", "cr.create"] }
 	];

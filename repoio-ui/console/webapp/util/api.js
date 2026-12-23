@@ -75,6 +75,14 @@ sap.ui.define([], function () {
 			var xlsx = /\.xlsx$/i.test(file.name || "") || /spreadsheetml/.test(file.type || "");
 			return call("POST", path, file, { "Content-Type": xlsx ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "text/csv; charset=utf-8" });
 		},
+		/* A file to save: a refusal rejects with what the API said, instead of saving the error as a file */
+		file: function (path) {
+			var counted = track("FILE"), done = function () { untrack(counted); };
+			return fetch(path, { credentials: "same-origin" }).then(function (r) {
+				return r.ok ? r.blob() : r.json().catch(function () { return {}; }).then(function (p) { return Promise.reject({ status: r.status, code: p.code || "http_" + r.status, detail: p.detail || p.title || r.statusText, errors: p.errors || [] }); });
+			}, function () { return Promise.reject({ status: 0, code: "unreachable", detail: "The service did not answer.", errors: [] }); })
+				.then(function (b) { done(); return b; }, function (e) { done(); throw e; });
+		},
 		post: function (path, body, headers) { return call("POST", path, body, headers); },
 		put: function (path, body, headers) { return call("PUT", path, body, headers); },
 		patch: function (path, body, headers) { return call("PATCH", path, body, headers); },

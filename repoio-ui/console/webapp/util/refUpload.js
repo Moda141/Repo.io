@@ -34,7 +34,7 @@ sap.ui.define([
 				new HBox({ alignItems: "Center", wrap: "Wrap", items: [
 					new FileUploader({ width: "22rem", fileType: ["xlsx", "csv"], sameFilenameAllowed: true, buttonText: T("imp.choose"), placeholder: T("rd.up.pick"), enabled: "{= !${u>/blocked} }",
 						change: function (e) { file = (e.getParameter("files") || [])[0]; if (file) { send(false).then(function (r) { if (r) { show(r); } }); } } }),
-					new Link({ text: T("rd.x.download"), press: function () { Ref.download(l.code); } }).addStyleClass("sapUiSmallMarginBegin")] }).addStyleClass("sapUiSmallMarginTopBottom"),
+					new Link({ text: T("rd.x.download"), press: function () { Ref.download(l.code).catch(function (e) { m.setProperty("/error", (e && e.detail) || T("p.rf.failed")); }); } }).addStyleClass("sapUiSmallMarginBegin")] }).addStyleClass("sapUiSmallMarginTopBottom"),
 				new MessageStrip({ text: "{u>/error}", type: "Error", showIcon: true, visible: "{= !!${u>/error} }" }),
 				new Text({ text: "{u>/summary}", visible: "{= !!${u>/checked} }" }).addStyleClass("repoioRlUpSum"),
 				new Table({ visible: "{= !!${u>/checked} }", noDataText: T("rd.up.noRows"), columns: [col("rd.up.row", "4rem"), col("rd.c.master", "7rem"), col("rd.c.value"), col("rd.nl.parent", "8rem"), col("tl.c.status", "7rem"), col("rd.c.note")],

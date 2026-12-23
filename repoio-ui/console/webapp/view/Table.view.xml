@@ -269,7 +269,8 @@
 																					<SegmentedButtonItem key="pass" text="{view>/tb/tc/pass}"/>
 																				</items>
 																			</SegmentedButton>
-																			<Button text="{i18n>tb.testAdd}" icon="sap-icon://add" type="Transparent" press=".onTestAdd"/>
+																			<Button text="{i18n>tb.testAdd}" icon="sap-icon://add" type="Transparent" enabled="{= !!${view>/tb/steward} }" press=".onTestAdd"/>
+																			<Text text="{i18n>dq.needSteward}" class="repoioUmMuted" visible="{= ${view>/tb/steward} === false }"/>
 																			<Button text="{i18n>tb.testsOpen}" icon="sap-icon://action" type="Transparent" press=".onTestsOpen" tooltip="{i18n>tb.testsOpenTip}"/>
 																		</OverflowToolbar>
 								</t:extension>

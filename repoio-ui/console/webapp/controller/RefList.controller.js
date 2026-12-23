@@ -229,7 +229,7 @@ sap.ui.define([
 				if (a === MessageBox.Action.OK) { that._after(Ref.retire(that._l.code, r.code), that.text("rd.retireSent")); }
 			} });
 		},
-		onDownload: function () { Ref.download(this._l.code); },
+		onDownload: function () { Ref.download(this._l.code).then(null, this._fail.bind(this)); },
 		onUpload: function () {
 			var that = this;
 			Upload.open(this, this._l, function () { that._m.setProperty("/show", "all"); that._read(that._l.code); });

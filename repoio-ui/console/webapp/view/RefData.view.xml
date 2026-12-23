@@ -106,8 +106,8 @@
 							</SearchField>
 							<ToolbarSeparator/>
 							<Button text="{i18n>rd.sync}" icon="sap-icon://synchronize" type="Transparent" enabled="{rd>/can/sync}" press=".onSyncSel"/>
-							<Button text="{i18n>rd.x.download}" icon="sap-icon://download" type="Transparent" enabled="{rd>/can/one}" press=".onDownloadSel"/>
-							<Button text="{i18n>rd.upload}" icon="sap-icon://excel-attachment" type="Transparent" enabled="{rd>/can/one}" press=".onUploadSel"/>
+							<Button text="{i18n>rd.x.download}" icon="sap-icon://download" type="Transparent" press=".onDownloadSel"/>
+							<Button text="{i18n>rd.upload}" icon="sap-icon://excel-attachment" type="Transparent" press=".onUploadSel"/>
 							<Button text="{i18n>rd.del}" icon="sap-icon://delete" type="Transparent" enabled="{rd>/can/del}" press=".onDelete"/>
 						</OverflowToolbar>
 					</rc:extension>
@@ -146,7 +146,7 @@
 									<core:Icon src="{= ${rd>origin} === 'source' ? 'sap-icon://connected' : 'sap-icon://excel-attachment' }" class="repoioExRowIcon" decorative="true"/>
 									<Text text="{rd>originText}" wrapping="false"/>
 								</HBox>
-								<Text text="{= ${rd>seedText} || '–' }" class="repoioMono" textDirection="LTR" wrapping="false"/>
+								<Text text="{rd>seedText}" class="repoioMono" textDirection="LTR" wrapping="false" visible="{= !!${rd>seedText} }"/>
 								<Text text="{rd>seedSub}" class="repoioUmMuted repoioDqTh" visible="{= !!${rd>seedSub} }"/>
 							</VBox></t:template>
 						</t:Column>

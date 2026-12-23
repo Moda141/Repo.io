@@ -7,9 +7,10 @@ sap.ui.define([
 	"repoio/console/util/refApi",
 	"repoio/console/util/refNewList",
 	"repoio/console/util/refUpload",
+	"repoio/console/util/refPick",
 	"repoio/console/util/directory",
 	"repoio/console/util/views"
-], function (BaseController, JSONModel, VF, MessageToast, MessageBox, Ref, NewList, Upload, Directory, Views) {
+], function (BaseController, JSONModel, VF, MessageToast, MessageBox, Ref, NewList, Upload, pick, Directory, Views) {
 	"use strict";
 
 	var DIMS = ["kinds", "domains", "systems", "owners", "codes", "origins"],
@@ -144,14 +145,18 @@ sap.ui.define([
 		},
 		onSelect: function () {
 			var s = this._sel(), me = this._me;
-			this.getView().getModel("rd").setProperty("/can", { one: s.length === 1, sync: false,
+			this.getView().getModel("rd").setProperty("/can", { sync: false,
 				// only the owner deletes a list, and only one no other list hangs under; the server checks both again
 				del: s.length === 1 && s[0].owner === me && !s[0].children.length });
 		},
-		onDownloadSel: function () { Ref.download(this._sel()[0].code); },
+		_forList: function (title, then) { pick(this, this.text(title), this._sel(), this._lists || [], this.onNewList.bind(this), then); },
+		onDownloadSel: function () {
+			var that = this;
+			this._forList("rd.x.download", function (l) { Ref.download(l.code).then(null, function (e) { that._fail(e); }); });
+		},
 		onUploadSel: function () {
-			var that = this, l = this._sel()[0];
-			Upload.open(this, l, function () { that._read(); });
+			var that = this;
+			this._forList("rd.upload", function (l) { Upload.open(that, l, function () { that._read(); }); });
 		},
 		onSyncSel: function () { /* source-system origin: the next slice (model/pages.json, later) */ },
 		onDelete: function () {

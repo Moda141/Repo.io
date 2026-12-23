@@ -1,4 +1,4 @@
-sap.ui.define(["repoio/console/util/api"], function (api) {
+sap.ui.define(["repoio/console/util/api", "repoio/console/util/saveFile"], function (api, saveFile) {
 	"use strict";
 
 	/* Reference data on the platform (openspec/changes/reference-data): the calls, and the API's lists and values in the
@@ -43,9 +43,7 @@ sap.ui.define(["repoio/console/util/api"], function (api) {
 		retire: function (code, value) { return api.post(path(code) + "/values/" + encodeURIComponent(value) + "/retire", {}); },
 		/* The template file, saved by the browser */
 		download: function (code) {
-			var a = document.createElement("a");
-			a.href = path(code) + "/template.xlsx"; a.download = code.toLowerCase() + ".xlsx";
-			document.body.appendChild(a); a.click(); a.remove();
+			return api.file(path(code) + "/template.xlsx").then(function (b) { saveFile(b, code.toLowerCase() + ".xlsx"); });
 		}
 	};
 });

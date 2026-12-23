@@ -24,6 +24,14 @@ Next slices: source-system origin (values proposed from a source column), then t
 | `POST …/lists/{code}/batches/{id}/approve` and `/reject` | the owner, or the backup for the owner's own batch |
 | `POST …/lists/{code}/values/{value}/retire` | proposed as a batch of one, approved the same way |
 
+An administrator counts as a steward (ADR-0009, amendment 2026-12-23).
+
+**2026-12-23 (Mohamed):** *Download template* and *Upload Excel* on the page of lists are always open: with no row selected
+they ask which list, and with no list yet they say so and offer to create one. Every Excel template of the platform (lists,
+users, role assignments) has one look (`api/TemplateSheet.java`, `util/xlsxTemplate.js`): required columns violet, optional
+grey, text cells, lines and banding on filled rows, a drop-down where the choices are known, and a second sheet that says what
+each column takes. Examples stand on that sheet, never among the rows that are read back.
+
 `values` without a system is refused: a full list never reaches a form (CLAUDE rule 14).
 
 ## Tables (control plane, V24)

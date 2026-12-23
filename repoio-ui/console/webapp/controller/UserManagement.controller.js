@@ -15,8 +15,9 @@ sap.ui.define([
 	"sap/m/VBox",
 	"sap/ui/core/BusyIndicator",
 	"repoio/console/util/tabular",
+	"repoio/console/util/xlsxTemplate",
 	"repoio/console/util/views"
-], function (Live, BaseController, People, A, Fragment, MessageToast, MessageBox, Dialog, Button, Label, DatePicker, TextArea, Text, VBox, Busy, tabular, Views) {
+], function (Live, BaseController, People, A, Fragment, MessageToast, MessageBox, Dialog, Button, Label, DatePicker, TextArea, Text, VBox, Busy, tabular, xlsxTemplate, Views) {
 	"use strict";
 
 	var ME = "",
@@ -142,33 +143,13 @@ sap.ui.define([
 			};
 			inp.click();
 		},
-		/* Excel template: one sheet with the column names and an example row. */
-		_downloadXlsx: function (sName, aCols, aExample, oRules) {
-			var that = this;
-			sap.ui.require(["repoio/console/thirdparty/exceljs.min"], function () {
-				var wb = new window.ExcelJS.Workbook(), ws = wb.addWorksheet("Users");
-				ws.addRow(aCols).font = { bold: true };
-				ws.addRow(aExample);
-				ws.columns.forEach(function (col) { col.width = 24; });
-				if (oRules) {
-					// required columns stand out in the header, and a second sheet says what each column needs
-					aCols.forEach(function (c, i) {
-						var cell = ws.getRow(1).getCell(i + 1), rule = oRules[c];
-						cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: rule === "opt" ? "FFEFF1F5" : "FFFFE2B3" } };
-						cell.note = that.text("um.tpl." + rule);
-					});
-					var info = wb.addWorksheet(that.text("um.tpl.sheet"));
-					info.addRow([that.text("um.tpl.col"), that.text("um.tpl.need"), that.text("um.tpl.example")]).font = { bold: true };
-					aCols.forEach(function (c, i) { info.addRow([c, that.text("um.tpl." + oRules[c]), aExample[i] || ""]); });
-					info.columns.forEach(function (col) { col.width = 34; });
-				}
-				wb.xlsx.writeBuffer().then(function (buf) {
-					var a = document.createElement("a"), url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-					a.href = url; a.download = sName; document.body.appendChild(a); a.click(); a.remove();
-					setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-					MessageToast.show(that.text("um.t.template"));
-				});
-			});
+		/* An Excel template in the console's one look (util/xlsxTemplate): needs = what each column needs, example = a filled row */
+		_template: function (sFile, sSheet, aCols, oNeeds, aExample, oChoices) {
+			var that = this, T = this.text.bind(this);
+			xlsxTemplate.download({ file: sFile, sheet: sSheet, rtl: this._ar(),
+				columns: aCols.map(function (c, i) { return { name: c, need: oNeeds[c], needText: T("um.tpl." + oNeeds[c]), example: aExample[i], arabic: /_ar$/.test(c), choices: (oChoices || {})[c] }; }),
+				guide: { sheet: T("um.tpl.sheet"), column: T("um.tpl.col"), need: T("um.tpl.need"), example: T("um.tpl.example") }
+			}).then(function () { MessageToast.show(that.text("um.t.template")); }, function () { MessageToast.show(that.text("um.t.downloadFail")); });
 		},
 
 		_refresh: function () { this._syncHeader(); this._tree(); this._unit(); this._apply(); this._reviews(); },
@@ -511,8 +492,8 @@ sap.ui.define([
 		},
 
 		onTemplate: function () {
-			this._downloadXlsx("repoio-users-template.xlsx", CSV_COLS,
-				["M-0100", "اسم الموظف", "Employee Name", "employee.name@example.com", "+20 100 000 0000", "Job title", "المسمى الوظيفي", "t-mdm", "manager@example.com"], COL_RULE);
+			this._template("repoio-users-template.xlsx", "Users", CSV_COLS, COL_RULE,
+				["M-0100", "اسم الموظف", "Employee Name", "employee.name@example.com", "+20 100 000 0000", "Job title", "المسمى الوظيفي", "t-mdm", "manager@example.com"]);
 		},
 		_import: function () {
 			this.viewModel().setProperty("/um/imp", { rows: [], fileName: this.text("um.imp.noFile"), valid: 0, btnText: this.text("um.imp.btn", [0]) });
@@ -683,7 +664,8 @@ sap.ui.define([
 			this._dlg("umAsgDlg").then(function (o) { o.open(); });
 		},
 		onAsgTemplate: function () {
-			if (this._download("repoio-role-assignments-template.csv", ASG_COLS.join(",") + "\nuser@example.com,REQUESTER,2026-12-31\n")) { MessageToast.show(this.text("um.t.template")); }
+			this._template("repoio-role-assignments-template.xlsx", "Roles", ASG_COLS, { user_email: "req", role_id: "req", valid_until: "opt" },
+				["user@example.com", "REQUESTER", "2026-12-31"], { role_id: this._d.roles.map(function (r) { return r.id; }) });
 		},
 		onAsgChoose: function () {
 			var that = this, d = this._d;

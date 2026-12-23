@@ -18,7 +18,8 @@
 						</items>
 					</SegmentedButton>
 					<Button text="{i18n>nav.alerts}" icon="sap-icon://bell" type="Transparent" press=".onAlerts"/>
-					<Button id="dqNew" text="{i18n>dq.new}" icon="sap-icon://add" type="Emphasized" visible="{= !!${view>/dq/steward} }" press=".onNew"/>
+					<Button id="dqNew" text="{i18n>dq.new}" icon="sap-icon://add" type="Emphasized" enabled="{= !!${view>/dq/steward} }" press=".onNew"/>
+					<Text text="{i18n>dq.needSteward}" class="repoioUmMuted" visible="{= ${view>/dq/steward} === false }"/>
 				</f:actions>
 			</f:DynamicPageTitle>
 		</f:title>
