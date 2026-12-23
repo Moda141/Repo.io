@@ -10,8 +10,8 @@ sap.ui.define([
 ], function (ResponsivePopover, VBox, HBox, Text, Label, ObjectStatus, RatingIndicator, Button) {
 	"use strict";
 
-	/* Golden record rating (stars 0-5 in half steps, score 0-100). Computed by the pipeline and returned by the golden
-	   records API; the console only shows it and explains it (SAP "Advanced Skill Match" popover pattern). */
+	/* Golden record rating (stars 0-5, score 0-100), made by the service when it is read
+	   (openspec/changes/record-rating); the console only shows it and explains it (SAP "Advanced Skill Match" popover pattern). */
 	return {
 		/* Popover: the score, the checks that are met and those that are not, the rule version. */
 		open: function (ctrl, r, oBy) {
@@ -39,10 +39,10 @@ sap.ui.define([
 			ctrl.getView().addDependent(pop);
 			pop.openBy(oBy);
 		},
-		/* Distribution for a header bar: count of records per whole star (1-5). */
+		/* Distribution for a header bar: count of records per whole star (0-5). */
 		buckets: function (rows) {
-			var b = [0, 0, 0, 0, 0];
-			rows.forEach(function (r) { if (r.rating) { b[Math.max(0, Math.min(4, Math.ceil(r.rating.stars) - 1))]++; } });
+			var b = [0, 0, 0, 0, 0, 0];
+			rows.forEach(function (r) { if (r.rating) { b[Math.round(r.rating.stars)]++; } });
 			return b;
 		}
 	};

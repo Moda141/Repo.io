@@ -201,8 +201,9 @@
 							<Label text="{i18n>gr.c.rating}" wrapping="false"/>
 							<t:template>
 								<HBox alignItems="Center" renderType="Bare" class="repoioRtCell">
-									<RatingIndicator value="{view>stars}" maxValue="5" displayOnly="true" iconSize="0.75rem" tooltip="{view>ratingTip}"/>
-									<Button icon="sap-icon://hint" type="Transparent" tooltip="{i18n>rt.why}" press=".onRating" class="repoioRtBtn"/>
+									<RatingIndicator value="{view>stars}" maxValue="5" displayOnly="true" iconSize="0.75rem" tooltip="{view>ratingTip}" visible="{= !!${view>rated} }"/>
+									<Text text="—" visible="{= !${view>rated} }"/>
+									<Button icon="sap-icon://hint" type="Transparent" tooltip="{i18n>rt.why}" press=".onRating" visible="{= !!${view>rated} }" class="repoioRtBtn"/>
 								</HBox>
 							</t:template>
 						</t:Column>

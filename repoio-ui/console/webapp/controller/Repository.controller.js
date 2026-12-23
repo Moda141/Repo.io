@@ -4,13 +4,14 @@ sap.ui.define([
 	"repoio/console/util/repoConnect",
 	"repoio/console/util/survivorship",
 	"repoio/console/util/rating",
+	"repoio/console/util/live",
 	"repoio/console/util/semantic",
 	"repoio/console/util/createFlows",
 	"repoio/console/util/sensitive",
 	"repoio/console/util/access",
 	"repoio/console/util/audit",
 	"sap/m/MessageBox"
-], function (BaseController, MessageToast, RepoConnect, Surv, Rating, Sem, Flows, Sens, A, Audit, MessageBox) {
+], function (BaseController, MessageToast, RepoConnect, Surv, Rating, Live, Sem, Flows, Sens, A, Audit, MessageBox) {
 	"use strict";
 
 	var HEALTH_ICON = { healthy: "sap-icon://sys-enter-2", attention: "sap-icon://alert", draft: "sap-icon://edit", archived: "sap-icon://locked" },
@@ -27,6 +28,8 @@ sap.ui.define([
 			var that = this, C = this.getOwnerComponent();
 			this._id = oEvent.getParameter("arguments").repo;
 			Promise.all([this.data().dataLoaded(), C.getModel("rules").dataLoaded(), C.getModel("golden").dataLoaded(), C.getModel("tables").dataLoaded(), C.getModel("users").dataLoaded(), C.getModel("templates").dataLoaded()]).then(function () {
+				return that._rate();  // before the page shows: its header holds their average
+			}).then(function () {
 				that._show();
 				if (that._golden) { that.onGoldenFilter(); }
 				var op = that.byId("op");
@@ -34,6 +37,14 @@ sap.ui.define([
 			});
 		},
 
+		/* The stars of the newest records, which the page lists (openspec/changes/record-rating) */
+		_rate: function () {
+			var G = this.getOwnerComponent().getModel("golden").getProperty("/repos/" + this._id),
+				ask = ((G && G.rows) || []).filter(function (g) { return g.lifecycle === "Active"; });
+			return !ask.length ? null : Live.ratings(Live.domainOfRepo(this._id), ask.map(function (g) { return g.id; })).then(function (by) {
+				ask.forEach(function (g) { g.rating = by[g.id] || null; });
+			});
+		},
 		_show: function () {
 			var that = this, T = this.text.bind(this), n = this.fmt.num, ar = this.lang() === "ar", C = this.getOwnerComponent(), D = this.data(),
 				r = D.getProperty("/repos/" + this._id);
@@ -99,12 +110,13 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 			})).map(function (g) {
 				return Object.assign(g, { avatar: g.image || "sap-icon://customer", qualityText: typeof g.quality === "number" ? g.quality.toFixed(2) + "%" : "—", qNum: typeof g.quality === "number" ? g.quality.toFixed(1) : "—",
 					qualityState: Sem.quality(g.quality), probText: typeof g.prob === "number" ? (g.prob * 100).toFixed(1) + "%" : "—",
-					stars: g.rating ? g.rating.stars : 0, ratingTip: g.rating ? T("rt.tip", [g.rating.stars, g.rating.score]) : "",
+					rated: !!g.rating, stars: g.rating ? g.rating.stars : 0, ratingTip: g.rating ? T("rt.tip", [g.rating.stars, g.rating.score]) : "",
 					stateIcon: STATE_ICON[g.state] || "", open: !!goldenIds[g.id], attn: g.stateKey !== "pos" || (g.rating && g.rating.stars < 3) });
 			});
 			this._golden = gr;
 			var nAttn = gr.filter(function (g) { return g.attn; }).length,
-				avg = gr.length ? gr.reduce(function (x, g) { return x + (g.rating ? g.rating.stars : 0); }, 0) / gr.length : 0,
+				rated = gr.filter(function (g) { return !!g.rating; }),
+				avg = rated.length ? rated.reduce(function (x, g) { return x + g.rating.stars; }, 0) / rated.length : 0,
 				bk = Rating.buckets(gr), bmax = Math.max.apply(null, bk.concat([1]));
 			var bar = function (val, max, label, sub) {
 				var pct = max ? Math.min(100, val / max * 100) : 0;
@@ -112,7 +124,7 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 					"<div class=\"repoioRpMeterSub\">" + sub + "</div></div>";
 			};
 			var ratingBar = "<div class=\"repoioRpStars\">" + bk.map(function (c, i) {
-				return "<div class=\"repoioRpStarCol\" title=\"" + T("rt.bucket", [i + 1, c]) + "\"><span style=\"height:" + Math.round(c / bmax * 100) + "%\"></span><i>" + (i + 1) + "★</i></div>";
+				return "<div class=\"repoioRpStarCol\" title=\"" + T("rt.bucket", [i, c]) + "\"><span style=\"height:" + Math.round(c / bmax * 100) + "%\"></span><i>" + i + "★</i></div>";
 			}).join("") + "</div>";
 
 			// Tables of the participating sources that feed this repository
@@ -140,7 +152,7 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 					{ label: T("repo.golden"), value: deployed ? n(r.golden) : "—", dir: "LTR" }
 				],
 				capBar: bar(deployed ? r.golden : 0, r.cap, deployed ? n(r.golden) : "0", T("rp.capOf", [n(r.cap)])),
-				avgStars: Math.round(avg * 2) / 2, avgText: gr.length ? T("rp.avg", [avg.toFixed(1), gr.length]) : T("rp.noRatings"), ratingBar: ratingBar,
+				avgStars: Math.round(avg * 2) / 2, rated: rated.length > 0, avgText: rated.length ? T("rp.avg", [avg.toFixed(1), n(rated.length)]) : T("rp.noRatings"), ratingBar: ratingBar,
 				attrsTab: T("rp.tab.attrs", [this._attrs.length]), goldenTab: T("rp.tab.golden", [n(deployed ? r.golden : gr.length)]),
 				sourcesTab: T("rp.tab.sources", [r.sourceIds.length]), sourcesTitle: T("cds.listTitle", [r.sourceIds.length]), tablesTab: T("rp.tab.tables", [tables.length]), gsort: "quality",
 				kpis: [

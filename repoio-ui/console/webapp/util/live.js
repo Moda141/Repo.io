@@ -674,6 +674,17 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 					openCount: r.openCount || 0, facets: r.facets || {}, bySource: r.bySource || {}, byQuality: r.byQuality || {} };
 			});
 		},
+		/* The stars of a domain's records, by master ID (openspec/changes/record-rating); none for a record that is not
+		   active, and none at all when they cannot be read: the page shows its records without them. */
+		ratings: function (domain, ids) {
+			var calls = [], most = 200;
+			for (var i = 0; i < ids.length; i += most) { calls.push(api.get("api/v1/goldenRecords/" + domain + "/ratings", { id: ids.slice(i, i + most) })); }
+			return Promise.all(calls).then(function (got) {
+				var by = Object.assign.apply(null, [{}].concat(got.map(function (r) { return r.ratings; })));
+				Object.keys(by).forEach(function (id) { by[id].computed = minute(by[id].computedAt); });
+				return by;
+			}).catch(function () { return {}; });
+		},
 		/* Master IDs of the domain's records with an open change request. */
 		openRecords: function () { return Object.keys(openByRecord()); },
 		/* The next page of a domain's held records, after the ones already shown. */

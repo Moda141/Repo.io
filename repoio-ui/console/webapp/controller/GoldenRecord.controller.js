@@ -78,6 +78,7 @@ sap.ui.define([
 				that._g = oG.getData();
 				that._show();
 				that.viewModel().setProperty("/go/embedded", !!that._host);
+				that._rate(a);
 				var op = that.byId("op");
 				if (op.getSections().length) { op.setSelectedSection(op.getSections()[0]); }
 			});
@@ -132,6 +133,20 @@ sap.ui.define([
 			return r === "create" ? this.text("go.created") : this.text("mr.rule." + r);
 		},
 
+		/* The record's stars, after it shows (openspec/changes/record-rating) */
+		_rate: function (a) {
+			var that = this, rec = this._rec;
+			if (!rec || rec.lifecycle !== "Active") { return; }
+			Live.ratings(Live.domainOfRepo(a.repo), [a.id]).then(function (by) {
+				rec.rating = by[a.id] || null;
+				if (rec.rating && that._rec === rec) { that.viewModel().setProperty("/go", Object.assign({}, that.viewModel().getProperty("/go"), that._score(rec))); }
+			});
+		},
+		_score: function (rec) {
+			var r = rec.rating, n = ((this._g.repos[this._repo].details || {})[rec.id] || { sourceRows: [] }).sourceRows.length;
+			return { rated: !!r, scoreTip: this.text("go.scoreTip", [r ? r.stars : "—", rec.prob === null ? "—" : rec.prob.toFixed(3), n]),
+				scoreSub: r ? this.text("go.scoreSub", [r.stars, n]) : this.text("go.matchNote", [n]) };
+		},
 		_show: function () {
 			var that = this, vm = this.viewModel(), rd = this._g.repos[this._repo], rec = rd && rd.rows.filter(function (r) { return r.id === that._id; })[0];
 			// a record the API did not answer for (gone, or not readable) shows as not found, never a half-built page
@@ -181,11 +196,12 @@ sap.ui.define([
 			var heads = attrs.filter(function (a) { return a.type !== "name" && ["name", "title"].indexOf(a.name) < 0 && has(a.name); }).slice(0, 3)
 				.map(function (a) { var s0 = sv(a.name, P[a.name].value); return { label: a.label, value: s0.masked ? s0.text : that._display(a.name, P[a.name].value), dir: MA.ltr(a) || s0.masked ? "LTR" : "Inherit" }; });
 			var st = openCr ? ["Information", "go.banner.openCrLive"] : { unchanged: null, openCr: ["Information", "go.banner.openCr"], review: ["Warning", "go.banner.review"] }[rec.status];
+			var score = this._score(rec);
 			vm.setProperty("/go", {
+				rated: score.rated, scoreTip: score.scoreTip, scoreSub: score.scoreSub,
 				rec: Object.assign({}, rec, { name: cust || this._ar() ? rec.name : (rec.nameEn || rec.name) }), repoName: repo ? repo.name : this._repo,
 				icon: rec.image || K.icon, color: K.color,
 				segIcon: K.icon, hasImage: !!rec.image, imgBanner: this._imgBanner(rec.id), hasLineage: d.sourceRows.length > 0 || d.history.length > 0 || !!rec.mergedInto,
-				stars: rec.rating ? rec.rating.stars : 0, ratingText: rec.rating ? this.text("rt.tip", [rec.rating.stars, rec.rating.score]) : "",
 				snapped: heads.map(function (h) { return h.value; }).join(" · "),
 				facet1: heads,
 				facet2: [{ label: this.text("go.f.sources"), value: rec.sources.map(this._srcName, this).join(" · ") },
@@ -194,8 +210,6 @@ sap.ui.define([
 				probPct: rec.prob === null ? null : Math.round(rec.prob * 100), probText: rec.prob === null ? "—" : rec.prob.toFixed(3), matchNote: this.text("go.matchNote", [d.sourceRows.length]),
 				banner: st ? this.text(st[1], openCr ? [openCr.id, this.text("cr.st." + openCr.status)] : d.review ? [d.review.pair, d.review.prob.toFixed(2)] : [d.requests[0] ? d.requests[0].id : ""]) : "",
 				bannerType: openCr && ["conflict", "failed"].indexOf(openCr.status) > -1 ? "Warning" : st ? st[0] : "None",
-				scoreTip: this.text("go.scoreTip", [rec.rating ? rec.rating.stars : 0, rec.prob === null ? "—" : rec.prob.toFixed(3), d.sourceRows.length]),
-				scoreSub: rec.rating ? this.text("go.scoreSub", [rec.rating.stars, d.sourceRows.length]) : this.text("go.matchNote", [d.sourceRows.length]),
 				maskText: !access && Object.keys(P).some(function (k) { return Sens.of(k) && P[k].value; }) ? this.text("sens.record", [repo ? repo.name : this._repo, repo && repo.owners[0] ? this.personLabel(repo.owners[0].name) : ""]) : "",
 				// merged into another golden record (openspec/changes/merged-golden-records): says so, with the way to it
 				mergedText: rec.mergedInto ? this.text("go.mergedInto", [rec.mergedInto]) : "", mergedLink: rec.mergedInto ? this.text("go.a.openMerged", [rec.mergedInto]) : "",

@@ -70,7 +70,7 @@
 					<ObjectNumber number="{view>/go/qualityText}" unit="%" state="{view>/go/qualityState}" emphasized="true" class="sapMObjectNumberLarge" textDirection="LTR" tooltip="{view>/go/scoreTip}"/>
 					<HBox alignItems="Center" renderType="Bare">
 						<Text text="{view>/go/scoreSub}" class="repoioUmMuted" tooltip="{view>/go/scoreTip}"/>
-						<Button icon="sap-icon://hint" type="Transparent" tooltip="{i18n>rt.why}" press=".onRating" visible="{= ${view>/go/stars} > 0 }" class="repoioRtBtn"/>
+						<Button icon="sap-icon://hint" type="Transparent" tooltip="{i18n>rt.why}" press=".onRating" visible="{= !!${view>/go/rated} }" class="repoioRtBtn"/>
 					</HBox>
 				</VBox>
 				<MessageStrip text="{view>/go/maskText}" type="Information" showIcon="true" customIcon="sap-icon://locked" visible="{= !!${view>/go/maskText} }" class="repoioGoBanner"/>

@@ -63,11 +63,11 @@
 					<Label text="{i18n>rp.capacity}"/>
 					<core:HTML content="{view>/rp/capBar}"/>
 				</VBox>
-				<!-- the rating shows once it is calculated (feature row 49) -->
-				<VBox renderType="Bare" class="repoioRpBar" visible="{= ${view>/rp/avgStars} > 0 }">
+				<!-- the stars of the newest records (openspec/changes/record-rating) -->
+				<VBox renderType="Bare" class="repoioRpBar" visible="{= !!${view>/rp/rated} }">
 					<Label text="{i18n>rp.ratingOverview}"/>
 					<HBox alignItems="Center" renderType="Bare">
-						<RatingIndicator value="{view>/rp/avgStars}" maxValue="5" displayOnly="true" iconSize="1rem"/>
+						<RatingIndicator value="{view>/rp/avgStars}" maxValue="5" displayOnly="true" iconSize="1rem"><layoutData><FlexItemData shrinkFactor="0"/></layoutData></RatingIndicator>
 						<Text text="{view>/rp/avgText}" class="sapUiTinyMarginBegin repoioUmMuted"/>
 					</HBox>
 					<core:HTML content="{view>/rp/ratingBar}"/>
@@ -202,7 +202,7 @@
 					<uxap:ObjectPageSubSection title="{i18n>repo.sec.golden}" titleUppercase="false">
 						<VBox renderType="Bare">
 							<MessageStrip text="{i18n>rp.ratingNote}" type="Information" showIcon="true" showCloseButton="true" class="sapUiSmallMarginBottom"
-								visible="{= ${view>/rp/avgStars} > 0 }"/>
+								visible="{= !!${view>/rp/rated} }"/>
 							<t:Table rows="{view>/rp/golden}" selectionMode="MultiToggle" enableColumnReordering="true" class="repoioGrid repoioGridCard" noData="{view>/rp/goldenEmpty}">
 								<t:rowMode><trm:Fixed rowCount="{= ${view>/rp/golden}.length ? Math.min(${view>/rp/golden}.length, 15) : 7 }" rowContentHeight="46"/></t:rowMode>
 								<t:extension>
@@ -217,7 +217,7 @@
 																				</items>
 																			</SegmentedButton>
 																			<Select selectedKey="{view>/rp/gsort}" change=".onGoldenFilter" width="11rem">
-																				<core:Item key="rating" text="{i18n>rp.sort.rating}" enabled="{= ${view>/rp/avgStars} > 0 }"/>
+																				<core:Item key="rating" text="{i18n>rp.sort.rating}" enabled="{= !!${view>/rp/rated} }"/>
 																				<core:Item key="quality" text="{i18n>rp.sort.quality}"/>
 																				<core:Item key="name" text="{i18n>rp.sort.name}"/>
 																			</Select>
@@ -246,11 +246,11 @@
 										<t:label><Label text="{i18n>repo.contributing}"/></t:label>
 										<t:template><Text text="{view>srcText}"/></t:template>
 									</t:Column>
-									<t:Column width="10rem" visible="{= ${view>/rp/avgStars} > 0 }">
+									<t:Column width="10rem" visible="{= !!${view>/rp/rated} }">
 										<t:label><Label text="{i18n>gr.c.rating}"/></t:label>
 										<t:template><HBox alignItems="Center" renderType="Bare" class="repoioRtCell">
-																					<RatingIndicator value="{view>stars}" maxValue="5" displayOnly="true" iconSize="0.875rem" tooltip="{view>ratingTip}"/>
-																					<Button icon="sap-icon://hint" type="Transparent" tooltip="{i18n>rt.why}" press=".onRating" class="repoioRtBtn"/>
+																					<RatingIndicator value="{view>stars}" maxValue="5" displayOnly="true" iconSize="0.875rem" tooltip="{view>ratingTip}" visible="{= !!${view>rated} }"/>
+																					<Button icon="sap-icon://hint" type="Transparent" tooltip="{i18n>rt.why}" press=".onRating" visible="{= !!${view>rated} }" class="repoioRtBtn"/>
 																				</HBox></t:template>
 									</t:Column>
 									<t:Column width="9rem">

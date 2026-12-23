@@ -12,7 +12,6 @@ sap.ui.define([
 	"sap/m/ColumnListItem",
 	"sap/m/Text",
 	"sap/m/Toolbar",
-	"repoio/console/util/rating",
 	"repoio/console/util/semantic",
 	"repoio/console/util/goldenKinds",
 	"repoio/console/util/requests",
@@ -25,13 +24,14 @@ sap.ui.define([
 	"repoio/console/util/gridFit",
 	"repoio/console/util/views",
 	"repoio/console/util/goldenExport",
-	"repoio/console/controller/GoldenCompare"
-], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, Sens, Live, GridColumn, Label, MA, GridFit, Views, GoldenExport, Compare) {
+	"repoio/console/controller/GoldenCompare",
+	"repoio/console/controller/GoldenRatings"
+], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Sem, Kinds, Req, VF, Sens, Live, GridColumn, Label, MA, GridFit, Views, GoldenExport, Compare, Ratings) {
 	"use strict";
 
 	var FILTERS = ["status", "id", "name", "src", "quality"],
 		DEFAULT_SHOW = { status: true, id: true, name: true, src: false, quality: false },
-		COLS = ["image", "src", "quality", "status", "changed"],
+		COLS = ["image", "src", "quality", "rating", "status", "changed"],
 		// keys the golden API adds to every record (not the model's attributes)
 		SYSTEM = ["masterId", "sourceKeys", "qualityScore", "status", "changedAt", "createdAt", "masked", "version", "address", "mergedInto"],
 		ATTR_COLS = 0, ATTR_FILTERS = 3,
@@ -45,7 +45,7 @@ sap.ui.define([
 	   set of fields. Filters apply on Go (Fiori List Report); the variant shows "*" when the filters
 	   differ from it. In the product the rows come from the golden records API (paged and filtered on the server), only for
 	   the domains the user's role grants. */
-	return BaseController.extend("repoio.console.controller.GoldenRecords", Object.assign({}, Compare, {
+	return BaseController.extend("repoio.console.controller.GoldenRecords", Object.assign({}, Compare, Ratings, {
 		onInit: function () {
 			GridFit.attach(this.byId("grTable"));
 			var show = Object.assign({}, DEFAULT_SHOW, this.store("repoio-gr-show2") || {}), cols = this.store("repoio-gr-cols2") || {};
@@ -349,22 +349,22 @@ sap.ui.define([
 			vm.setProperty("/gr/count", res.total);
 			var domainIcon = vm.getProperty("/gr/domainIcon") || "sap-icon://database", sens = this._sens(), stKey = function (r) { return r.mergedInto ? "merged" : OPEN[r.id] ? "openCr" : r.lifecycle === "Absent" ? "absent" : r.status; };
 			this.putRows("/gr/rows", rows.map(function (r) {
-				return { id: r.id, name: ctx.ar ? r.name : (r.nameEn || r.name), changed: r.changed, changedBy: r.changedBy,
+				return Object.assign(that._ratingOf(r), { id: r.id, name: ctx.ar ? r.name : (r.nameEn || r.name), changed: r.changed, changedBy: r.changedBy,
 					// the record's values of the repository's attributes, in the order of the columns
 					v: cols.map(function (a) { return that._val(r, a.name) || "—"; }),
 					// Fiori list report: an icon per record and a bar for what needs attention (open request, review, no source holds it)
 					icon: ST[stKey(r)][1] || domainIcon, color: "Accent6",
 					navigated: r.id === that._recId,
 					hl: { openCr: "Information", review: "Warning", absent: "Error" }[stKey(r)] || (typeof r.quality === "number" && r.quality < 80 ? "Warning" : "None"),
-					stars: r.rating ? r.rating.stars : 0, rating: r.rating, ratingTip: r.rating ? that.text("rt.tip", [r.rating.stars, r.rating.score]) : "",
 					srcText: r.sources.map(function (s) { return that._srcName(s); }).join(" · "),
 					srcList: r.sources.map(function (s) { return that._srcName(s); }),
 					qualityText: typeof r.quality === "number" ? r.quality.toFixed(1) : "—", qualityState: typeof r.quality !== "number" ? "None" : r.quality >= 90 ? "Success" : r.quality >= 80 ? "Warning" : "Error",
 					// a record no source holds any more (left out of a replace upload) says so (openspec/changes/upload-replace)
 					statusText: r.mergedInto ? that.text("gr.st.mergedInto", [r.mergedInto]) : that.text("gr.st." + stKey(r)), statusState: ST[stKey(r)][0], statusIcon: ST[stKey(r)][1],
-					crId: OPEN[r.id] ? OPEN[r.id].id : "", crTip: OPEN[r.id] ? that.text("cr.st." + OPEN[r.id].status) : "" };
+					crId: OPEN[r.id] ? OPEN[r.id].id : "", crTip: OPEN[r.id] ? that.text("cr.st." + OPEN[r.id].status) : "" });
 			}));
 			this._syncSelection();
+			this._rate(rows);
 			vm.setProperty("/gr/countText", this.text("gr.count", [this.fmt.num(res.total)]));
 			var all = typeof fc.tabTotal === "number" ? fc.tabTotal : res.total, openN = fc.openCount || 0,
 				tn = function (k) { return that.fmt.num(k === "all" ? all : k === "openCr" ? openN : k === "unchanged" ? Math.max(0, all - openN) : 0); };
@@ -586,10 +586,6 @@ sap.ui.define([
 			if (nxt) { this._go(nxt.id); }
 		},
 		onOpen: function (oEvent) { this._go(oEvent.getSource().getBindingContext("view").getProperty("id")); },
-		onRating: function (oEvent) {
-			var r = oEvent.getSource().getBindingContext("view").getProperty("rating");
-			if (r) { Rating.open(this, r, oEvent.getSource()); }
-		},
 		onOpenSelected: function () { this._go(this.viewModel().getProperty("/gr/sel")); },
 		onLineage: function () { this._go(this.viewModel().getProperty("/gr/sel"), "lineage"); },
 		/* Golden records are never created or edited here: these start a change request (J3). */
