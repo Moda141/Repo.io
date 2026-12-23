@@ -156,6 +156,16 @@ def typical_match(weights: dict, match: dict, types: dict[str, str]) -> float | 
     return 1 / (1 + 2 ** (-score))
 
 
+def scored(decided) -> list[list[int]]:
+    """How many pairs stewards confirmed and rejected at each likelihood, rounded down to 0.01 so a pair never counts at a
+    threshold it does not reach: [step, confirmed, rejected] (openspec/changes/threshold-suggestion)."""
+    out: dict[int, list[int]] = {}
+    for p, ok in decided:
+        step = int(p * 100 + 1e-9)
+        out.setdefault(step, [step, 0, 0])[1 if ok else 2] += 1
+    return [out[k] for k in sorted(out)]
+
+
 def evaluate(labelled: list[tuple[dict, dict, bool]], match: dict, types: dict[str, str], weights: dict, prior: float,
              con, auto: float, review: float) -> dict:
     """Precision and recall of the weights on the stewards' decisions: (left record, right record, confirmed)."""
@@ -173,7 +183,8 @@ def evaluate(labelled: list[tuple[dict, dict, bool]], match: dict, types: dict[s
     linker = Linker(frame, s, db_api=DuckDBAPI(con), input_table_aliases=f"eval_{uuid.uuid4().hex[:8]}")
     pred = linker.inference.predict().as_pandas_dataframe()
     prob = {str(r.uid_l).split(":")[0]: float(r.match_probability) for r in pred.itertuples()}
-    out = {"pairs": len(labelled), "confirmed": sum(1 for *_, ok in labelled if ok)}
+    out = {"pairs": len(labelled), "confirmed": sum(1 for *_, ok in labelled if ok),
+           "scored": scored((prob.get(str(i), 0.0), ok) for i, (*_, ok) in enumerate(labelled))}
     for name, t in (("autoMerge", auto), ("review", review)):
         found = [prob.get(str(i), 0.0) >= t for i in range(len(labelled))]
         tp = sum(1 for f, (*_, ok) in zip(found, labelled) if f and ok)
