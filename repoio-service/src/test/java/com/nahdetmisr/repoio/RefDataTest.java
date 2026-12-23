@@ -105,6 +105,26 @@ class RefDataTest {
     assertThat(same.path("committed").asBoolean()).isFalse();
   }
 
+  /** An administrator does what a steward does, and still not alone: their own batch is the backup's to decide. */
+  @Test
+  void anAdministratorKeepsListsButDecidesNothingOfTheirOwn() {
+    int port = APP.getLocalPort();
+    Http admin = Fixtures.admin(port), steward = Fixtures.user(port, "STEWARD"), onlyAdmin = Fixtures.user(port, "ADMIN");
+    assertThat(onlyAdmin.get("/api/v1/auth/me").body().path("roles").toString()).contains("ADMIN", "STEWARD", "REQUESTER");
+    String code = list(admin, onlyAdmin, Map.of("nameEn", "Admin list"));
+    assertThat(upload(admin, code, "code,name_ar,name_en\n01,ا,A\n", true).body().path("added").asInt()).isEqualTo(1);
+    assertThat(decide(admin, code, "approve", Map.of()).code()).isEqualTo("not_the_approver");
+    assertThat(decide(onlyAdmin, code, "approve", Map.of()).status()).isEqualTo(200);
+    // the role itself is still what was assigned: the user list says administrator, nothing more
+    String id = onlyAdmin.get("/api/v1/auth/me").body().path("user").path("id").asText();
+    admin.get("/api/v1/users").body().forEach(u -> {
+      if (u.path("id").asText().equals(id)) {
+        assertThat(u.path("roles")).hasSize(1);
+      }
+    });
+    assertThat(steward.get("/api/v1/users").status()).isEqualTo(403);
+  }
+
   @Test
   void whoMayCreate() {
     int port = APP.getLocalPort();

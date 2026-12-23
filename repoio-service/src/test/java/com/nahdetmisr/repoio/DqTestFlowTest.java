@@ -44,7 +44,7 @@ class DqTestFlowTest {
     Fixtures.repositories(port);
     Http author = Fixtures.user(port, "STEWARD"), other = Fixtures.user(port, "STEWARD"), requester = Fixtures.user(port, "REQUESTER");
     assertThat(requester.get(T).status()).isEqualTo(403);
-    assertThat(Fixtures.admin(port).post(T, test("flag", 99, true)).status()).isEqualTo(403);
+    assertThat(requester.post(T, test("flag", 99, true)).status()).isEqualTo(403);
     assertThat(author.get(T).body().path("settings").path("repositoryThreshold").asDouble()).isEqualTo(99);
 
     // flag at the platform's threshold: live at once, and measured once

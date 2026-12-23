@@ -224,10 +224,10 @@ public class RefStore {
         .map((rs, c) -> batch(rs)).list());
   }
 
-  /** An active steward, who can own or back up a list. */
+  /** An active steward (an administrator is one too), who can own or back up a list. */
   public boolean isSteward(String username) {
-    return username != null && jdbi.withHandle(h -> h.createQuery("SELECT count(*) FROM app_user u JOIN user_role r ON r.user_id = u.id "
-        + "WHERE u.active AND u.username = :u AND r.role = 'STEWARD'").bind("u", username).mapTo(Integer.class).one()) > 0;
+    return username != null && jdbi.withHandle(h -> h.createQuery("SELECT count(DISTINCT u.id) FROM app_user u JOIN user_role r ON r.user_id = u.id "
+        + "WHERE u.active AND u.username = :u AND r.role IN ('STEWARD', 'ADMIN')").bind("u", username).mapTo(Integer.class).one()) > 0;
   }
 
   private static void audit(Handle h, String by, String list, String action, String detail) {

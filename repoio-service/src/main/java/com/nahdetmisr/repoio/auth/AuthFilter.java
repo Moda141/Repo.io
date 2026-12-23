@@ -58,7 +58,7 @@ public class AuthFilter implements ContainerRequestFilter {
           "Change your password before you continue.", null));
       return;
     }
-    UserPrincipal p = new UserPrincipal(u.id(), u.username(), u.displayName(), u.roles(), u.mustChangePassword());
+    UserPrincipal p = new UserPrincipal(u.id(), u.username(), u.displayName(), Role.effective(u.roles()), u.mustChangePassword());
     boolean secure = ctx.getSecurityContext().isSecure();
     ctx.setSecurityContext(new SecurityContext() {
       @Override public Principal getUserPrincipal() { return p; }

@@ -117,7 +117,7 @@ public class AuthResource {
   }
 
   private SessionView view(User u) {
-    return new SessionView(new UserRef(u.id(), u.username(), u.displayName()), u.roles().stream().sorted().toList(),
+    return new SessionView(new UserRef(u.id(), u.username(), u.displayName()), Role.effective(u.roles()).stream().sorted().toList(),
         u.mustChangePassword(), dev && u.mustChangePassword());
   }
 }

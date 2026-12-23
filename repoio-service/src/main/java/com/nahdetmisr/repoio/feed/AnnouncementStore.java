@@ -48,7 +48,7 @@ public class AnnouncementStore {
 
   public int reach(String role) {
     return jdbi.withHandle(h -> h.createQuery("SELECT count(*) FROM app_user u WHERE active AND (CAST(:r AS text) IS NULL OR EXISTS "
-        + "(SELECT 1 FROM user_role x WHERE x.user_id = u.id AND x.role = :r))").bind("r", role).mapTo(Integer.class).one());
+        + "(SELECT 1 FROM user_role x WHERE x.user_id = u.id AND x.role IN (:r, 'ADMIN')))").bind("r", role).mapTo(Integer.class).one());
   }
 
   public long create(Content n, boolean publish, String by) {

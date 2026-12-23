@@ -147,3 +147,14 @@ Decision:
 Consequence: someone who joins the team can author templates from their
 first sign-in; someone who leaves it loses the role at the next sync. The
 audit log shows both the team move and the resulting role change.
+
+## Amendment 2026-12-23 — an administrator holds every role
+
+Decision (Mohamed): a user with the Admin role may do what every other role may do, without being given those roles too.
+
+1. The assignment stays as it is (`user_role` holds ADMIN alone, and User management shows it so); what it allows is worked
+   out by the service for each request (`Role.effective`), so taking the Admin role away takes everything away.
+2. Nobody decides their own work, an administrator included: a change request, a template, a data quality test or a list's
+   values written by an administrator still wait for another person. An administrator may now be that other person.
+3. This makes an administrator able to both create and approve in one domain, which §15 warns about; it is accepted for this
+   role, and every action is in the audit log under the person's name.

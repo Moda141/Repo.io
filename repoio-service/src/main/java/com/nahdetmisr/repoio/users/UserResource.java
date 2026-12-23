@@ -64,7 +64,7 @@ public class UserResource {
   @RolesAllowed({Role.STEWARD_NAME, Role.ADMIN_NAME})
   public List<DirectoryEntry> directory() {
     return users.list().stream().filter(User::active)
-        .map(u -> new DirectoryEntry(u.username(), u.displayName(), u.displayNameAr(), u.jobTitleEn(), u.jobTitleAr(), u.roles())).toList();
+        .map(u -> new DirectoryEntry(u.username(), u.displayName(), u.displayNameAr(), u.jobTitleEn(), u.jobTitleAr(), Role.effective(u.roles()))).toList();
   }
 
   @POST
