@@ -25,22 +25,23 @@ sap.ui.define([
 	"repoio/console/controller/ModelsRulesRuns",
 	"repoio/console/controller/ModelsRulesMatch",
 	"repoio/console/controller/ModelsRulesOptimise",
-	"repoio/console/controller/ModelsRulesMove"
+	"repoio/console/controller/ModelsRulesMove",
+	"repoio/console/controller/ModelsRulesSurvive"
 ], function (BaseController, Audit, MessageToast, MessageBox, Dialog, Button, Label, Select, Input, Text, TextArea, MultiComboBox, MessageStrip,
-	StepInput, CheckBox, Switch, Item, ListItem, SimpleForm, Opt, Fragment, List, StandardListItem, Runs, Match, Optimise, Move) {
+	StepInput, CheckBox, Switch, Item, ListItem, SimpleForm, Opt, Fragment, List, StandardListItem, Runs, Match, Optimise, Move, Survive) {
 	"use strict";
 
 	var DEFAULT_LEVELS = { jw: [0.95, 0.9], lev: [1, 2] },
 		DOMAIN_ICON = { customers: "sap-icon://customer", vendors: "sap-icon://supplier", products: "sap-icon://course-book", authors: "sap-icon://user-edit",
 			employees: "sap-icon://employee", stores: "sap-icon://retail-store" },
-		FIRST_TOKEN = ["name_first_token", "title_first_token"],
-		KEY_COLS = ["customer_id", "partner_id", "school_id", "product_id", "vendor_id", "author_id"];
+		FIRST_TOKEN = ["name_first_token", "title_first_token"];
+
 
 	/* J5: Models & rules. One match model per repository: shared Splink comparisons, blocking and training; segments (customer
 	   types) with their own thresholds; consolidation into golden records; the change request check; survivorship. The page
-	   edits a working copy and previews the effect; "Submit for approval" hands the changed models to the rules API as new
+	   edits a working copy and previews the effect; Publish hands the changed models to the rules API as new
 	   versions. Nothing here runs the rules. */
-	return BaseController.extend("repoio.console.controller.ModelsRules", Object.assign({}, Runs, Match, Optimise, Move, {
+	return BaseController.extend("repoio.console.controller.ModelsRules", Object.assign({}, Runs, Match, Optimise, Move, Survive, {
 		onInit: function () {
 			var self = this; // the signed-in user owns a new draft
 			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { self._me = u; }); });
@@ -206,20 +207,6 @@ this._show();
 			m.conBands = this._bandsHtml(c.review, c.autoMerge, [T("mr.band.distinct"), T("mr.band.review"), T("mr.band.auto")], true);
 		},
 
-		/* ---------- 5. survivorship ---------- */
-		_showSurvivorship: function (m) {
-			// the source priority is the rule the survivorship job reads (then the most recent value; steward values win)
-			var that = this, p = m.survivorship.priority;
-			m.prioRows = p.map(function (id, i) { return { key: id, rank: String(i + 1), text: that._srcName(id), canUp: i > 0, canDown: i < p.length - 1 }; });
-		},
-		onPrioUp: function (oEvent) { this._movePrio(oEvent, -1); },
-		onPrioDown: function (oEvent) { this._movePrio(oEvent, 1); },
-		_movePrio: function (oEvent, d) {
-			var p = this._model().survivorship.priority, i = p.indexOf(oEvent.getSource().getBindingContext("view").getProperty("key")), j = i + d;
-			if (j < 0 || j >= p.length) { return; }
-			p.splice(j, 0, p.splice(i, 1)[0]);
-			this.onEdit();
-		},
 		onModel: function (oEvent) {
 			var k = oEvent.getParameter("listItem").getBindingContext("view").getProperty("key");
 			this.router().navTo("models", { model: k }, true);
@@ -434,39 +421,17 @@ that._sel = oModel.key;
 			this.getView().addDependent(oDlg);
 			oDlg.open();
 		},
-		/* A new model starts from the repository's columns: the name and phone comparisons, one blocking rule, the default
-		   bands, and source priority for every column. Weights come from the first training run. */
-_newModel: function (en, ar, domain, repo, desc) {
-			var cat = this._catalogue({ domain: domain });
-			if (cat) {
-				return { key: repo, en: en, ar: ar, domain: domain, repo: repo, descEn: desc, descAr: desc, status: "draft", version: "1", changed: "", owner: "",
+		/* A new model: no attributes yet, the default bands, and every source with a flow in the general order */
+		_newModel: function (en, ar, domain, repo, desc) {
+			var cat = this._catalogue({ domain: domain }) || {};
+			return { key: repo, en: en, ar: ar, domain: domain, repo: repo, descEn: desc, descAr: desc, status: "draft", version: "1", changed: "", owner: "",
 					icon: DOMAIN_ICON[domain], dirty: true, apiId: null, apiStatus: null, attributes: [], required: [],
 					comparisons: [],  // the attributes decide them: the server answers once the first one is added
 					blocking: (cat.blocking || []).map(function (b) { return { fields: [b] }; }),
 					training: { run: "", pairs: 0, stewardPairs: 0, since: 0, gate: { precision: null, recall: null }, eval: {} }, segmentBy: "", segments: [],
 					consolidation: { auto: true, autoMerge: 0.95, review: 0.8, learn: false }, requestCheck: { stop: 0.9, review: 0.8, checks: [], staged: false },
-survivorship: { priority: ((this._repo(repo) || {}).sourceIds || []).slice(), dqGate: true, stewardLock: true, tieBreak: "recent", backfill: false, groups: [], rules: [] },
+					survivorship: { priority: ((this._repo(repo) || {}).sourceIds || []).slice(), attributes: {}, groups: [] },
 					stats: { golden: 0, pairs: [], requests: [] }, impact: {} };
-			}
-			var cols = this._cols({ repo: repo }), has = function (k) { return cols.some(function (c) { return c.col === k; }); },
-				first = FIRST_TOKEN.filter(has)[0], name = ["name_std", "title_std"].filter(has)[0], fields = cols.map(function (c) { return c.col; }),
-				r = this._repo(repo) || {};
-			return {
-				key: repo, en: en, ar: ar, domain: domain, repo: repo, descEn: this._ar() ? "" : desc, descAr: this._ar() ? desc : "",
-				status: "draft", version: "1", changed: this._src.now || "2026-11-16", owner: this._me || "", icon: DOMAIN_ICON[domain], dirty: true,
-				comparisons: [name && { field: name, method: "jw", levels: [0.95, 0.9], weight: null, on: true },
-					has("phones") && { field: "phones", method: "array", weight: null, on: true }].filter(Boolean),
-				blocking: first ? [{ fields: [first] }] : [],
-				training: { gate: { precision: 0.95, recall: 0.9 }, eval: {} },
-				segmentBy: "", segments: [],
-				consolidation: { auto: false, autoMerge: 0.95, review: 0.8, learn: true },
-				requestCheck: { stop: 0.9, review: 0.8, staged: true, checks: this._src.checkCatalog.map(function (c) {
-					return { key: c.key, on: c.key !== "similarOpenCr" && (!c.needs || fields.indexOf(c.needs) > -1), outcome: c.kind === "score" ? "band" : "stop" };
-				}) },
-				survivorship: { priority: (r.sourceIds || []).slice(), dqGate: true, stewardLock: true, tieBreak: "recent", backfill: false, groups: [],
-					rules: cols.filter(function (c) { return !c.derived && KEY_COLS.indexOf(c.col) < 0; }).map(function (c) { return { col: c.col, rule: "sourcePriority" }; }) },
-				stats: { golden: r.golden || 0, pairs: [], requests: [] }, impact: {}
-			};
 		},
 		onDeleteModel: function () {
 			var that = this, m = this._model();

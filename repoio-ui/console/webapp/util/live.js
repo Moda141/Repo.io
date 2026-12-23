@@ -7,8 +7,9 @@ sap.ui.define([
 	"repoio/console/util/liveRuns",
 	"repoio/console/util/sourceLogo",
 	"repoio/console/util/templatesLive",
-	"repoio/console/util/dqNames"
-], function (JSONModel, api, Sens, Settle, F, R, SourceLogo, Tpls, DqNames) {
+	"repoio/console/util/dqNames",
+	"repoio/console/util/survivorship"
+], function (JSONModel, api, Sens, Settle, F, R, SourceLogo, Tpls, DqNames, Surv) {
 	"use strict";
 	/* The console's data layer (M4). The approved prototype's pages read shared models (data, golden, requests, users, …);
 	   here those models are filled from the platform's APIs, in the shapes the pages expect, and nothing else: no sample
@@ -554,7 +555,8 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 			match: JSON.parse(JSON.stringify(m.match || {})),
 			consolidation: { auto: true, autoMerge: m.autoMerge, review: m.review, learn: false },
 			requestCheck: { stop: 0.9, review: 0.8, checks: [], staged: false },
-survivorship: { priority: (m.sourcePriority || []).slice(), dqGate: true, stewardLock: true, tieBreak: "recent", backfill: false, groups: [], rules: [] },
+			// the general order holds every source with a flow; the rest is what the owner set (openspec/changes/survivorship-per-attribute)
+			survivorship: { priority: (m.sourcePriority || []).slice(), attributes: Object.assign({}, (m.survivorship || {}).attributes), groups: JSON.parse(JSON.stringify((m.survivorship || {}).groups || [])) },
 			stats: { golden: repo ? repo.golden : 0, pairs: [], requests: [] }, impact: {} };
 	}
 	/* A possible duplicate pair (matched.<domain>_pairs) as the review queue's item */
@@ -598,11 +600,12 @@ survivorship: { priority: (m.sourcePriority || []).slice(), dqGate: true, stewar
 			var x = r[0], g = C.getModel("golden"), name = repoName(d), rd = g.getProperty("/repos/" + name) || { rows: [], details: {}, kpis: [], total: 0 },
 				open = openByRecord(), rec = row(d, x.record, open), sources = x.sources || [], flat = flatten(x.record),
 				cr = (C.getModel("requests").getProperty("/requests") || []).filter(function (q) { return q.record === id; });
-			var lastBy = {};
+			var lastBy = {}, model = (C.getModel("rules").getProperty("/models") || []).filter(function (m) { return m.key === name; })[0],
+				ruleKey = function (col, src) { return src === "steward" ? "steward" : Surv.key(Surv.ruleOf(model, col)); };
 			(x.changes || []).slice().reverse().forEach(function (c) { lastBy[snake(c.field)] = c; });
 			var prov = Object.keys(flat).map(function (col) {
-				var c = lastBy[col] || {};
-				return { col: col, value: flat[col], source: sourceOf(c.sourceKey) || (rec.sources[0] || ""), rule: "sourcePriority", version: x.record.ruleVersion || "",
+				var c = lastBy[col] || {}, src = sourceOf(c.sourceKey) || (rec.sources[0] || "");
+				return { col: col, value: flat[col], source: src, rule: ruleKey(col, src), version: x.record.ruleVersion || "",
 					at: day(c.changedAt || x.record.changedAt), locked: false, candidates: sources.length };
 			});
 			var details = { prov: prov, relationships: [], dq: [], requests: cr.map(function (q) { return { id: q.id, status: q.status, type: q.type, submitted: q.submitted }; }), review: null,
@@ -613,7 +616,7 @@ survivorship: { priority: (m.sourcePriority || []).slice(), dqGate: true, stewar
 				history: (x.changes || []).map(function (c) {
 					var src = sourceOf(c.sourceKey);
 					return { at: minute(c.changedAt), col: snake(c.field), old: c.oldValue === null ? "" : c.oldValue, new: c.newValue === null ? "" : c.newValue,
-						source: src, rule: src === "steward" ? "steward" : "sourcePriority", version: c.ruleVersion || "", cr: src === "steward" ? String(c.sourceKey).split(":")[1] : "" };
+						source: src, rule: ruleKey(snake(c.field), src), version: c.ruleVersion || "", cr: src === "steward" ? String(c.sourceKey).split(":")[1] : "" };
 				}) };
 			var rows = rd.rows.filter(function (q) { return q.id !== id; }).concat([rec]), dets = Object.assign({}, rd.details);
 			dets[id] = details;
@@ -759,8 +762,8 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 				// every comparison on is sent as none listed, so a comparison a new attribute allows starts on
 				required: m.required, comparisons: (m.comparisons || []).every(function (c) { return c.on; }) ? [] :
 					(m.comparisons || []).filter(function (c) { return c.on; }).map(function (c) { return c.field; }),
-				autoMerge: m.consolidation.autoMerge, review: m.consolidation.review, sourcePriority: (m.survivorship || {}).priority || [],
-				match: m.match || {} };
+				autoMerge: m.consolidation.autoMerge, review: m.consolidation.review, sourcePriority: m.survivorship.priority, match: m.match || {},
+				survivorship: { attributes: m.survivorship.attributes, groups: m.survivorship.groups } };
 			var save = m.apiId && m.apiStatus === "draft" ? api.put("api/v1/models/" + m.apiId, body) : api.post("api/v1/models", body);
 			return save.then(function (r) {
 				return publish ? api.post("api/v1/models/" + r.body.id + "/publish", {}) : r;
@@ -795,7 +798,7 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 			}).then(function (r) { return refresh(["data", "sync", "rules"]).then(function () { return r.body; }); });
 		},
 		deployFlow: function (apiId) {
-			return api.post("api/v1/flows/" + apiId + "/deploy", {}).then(function (r) { return refresh(["data", "sync"]).then(function () { return r.body; }); });
+			return api.post("api/v1/flows/" + apiId + "/deploy", {}).then(function (r) { return refresh(["data", "sync", "rules"]).then(function () { return r.body; }); });
 		},
 		/* A steward decision on a pair (confirm | reject) or a quarantined record (release | discard), applied by the mastering job */
 		steward: function (domain, kind, target, action, comment) {

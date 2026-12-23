@@ -8,8 +8,9 @@ sap.ui.define([
 	"repoio/console/util/liveFormat",
 	"repoio/console/util/modelAttrs",
 	"repoio/console/util/pairCompare",
+	"repoio/console/util/survivorship",
 	"sap/m/MessageToast"
-], function (Live, api, F, MA, Pair, MessageToast) {
+], function (Live, api, F, MA, Pair, Surv, MessageToast) {
 	"use strict";
 
 	var FIELDS = ["name", "mobile_1", "mobile_2", "whatsapp", "email", "account_type", "state_id", "main_territory_id", "territory_1_id", "final_subject",
@@ -64,16 +65,14 @@ sap.ui.define([
 					wText: role && role !== "none" ? T("mr.rr.r." + role) : "", highlight: mk ? "Success" : "None" };
 			}).filter(function (r) { return r.level !== "none"; });
 		},
-		/* the golden record a merge would give: per attribute the first filled value of the two records' sources, by the
-		   model's source priority, then the newest (survivorship.py decides; this shows the same order) */
+		/* the golden record a merge would give: per attribute the value that survives from the two records' sources, by the
+		   model's rules (survivorship.py decides; this shows the same order) */
 		_pairMerged: function (it) {
-			var that = this, prio = ((this._model() || {}).survivorship || {}).priority || [], rank = function (s) { var i = prio.indexOf(s.source); return i < 0 ? 99 : i; },
-				rows = [];
+			var that = this, m = this._model(), rows = [], filled = function (r, col) { return valueOf(r.values, col) !== ""; };
 			it.records.forEach(function (r, i) { (r.sourceRows || []).forEach(function (s) { rows.push(Object.assign({ of: String.fromCharCode(65 + i) }, s)); }); });
-			rows.sort(function (a, b) { return rank(a) - rank(b) || (a.at < b.at ? 1 : a.at > b.at ? -1 : 0); });
 			return this._pairFields(it).map(function (x) {
-				var s = rows.filter(function (r) { return valueOf(r.values, x.col) !== ""; })[0];
-				return s ? { label: x.label, value: String(valueOf(s.values, x.col)), dir: x.dir, from: s.of + " \u00b7 " + that._srcName(s.source), rule: that.text("mr.rule.sourcePriority") } : null;
+				var s = Surv.winner(m, x.col, rows, filled), g = Surv.groupOf(m, x.col);
+				return s ? { label: x.label, value: String(valueOf(s.values, x.col)), dir: x.dir, from: s.of + " \u00b7 " + that._srcName(s.source), rule: (g ? g.name + " \u00b7 " : "") + that.text("mr.rule." + Surv.key(Surv.ruleOf(m, x.col))) } : null;
 			}).filter(Boolean);
 		},
 		onShow: function () { var f = this._find(this._openId); if (f) { this._show(f); } },
@@ -170,47 +169,9 @@ sap.ui.define([
 					formatter: function (p) { return (p.value > 0 ? "+" : "") + p.value.toFixed(1); } } }]
 			});
 		},
-		/* Preview of the golden record after the merge, by the active survivorship rules (the survivorship job decides). */
+		/* The golden record after the merge: a pair of golden records; a request changes one record and merges none */
 		_merged: function (it) {
-			var that = this, vm = this.viewModel(), m = this._model();
-			if (it.domain && it.kind === "pair") { vm.setProperty("/md/it/merged", this._pairMerged(it)); return; }
-			if (it.kind === "request" || !m) { vm.setProperty("/md/it/merged", []); return; }
-			var sv = m.survivorship, recs = it.records.filter(function (r, i) { return it.include[i]; }), groupOf = {}, done = {}, out = [];
-			sv.groups.forEach(function (g) { g.cols.forEach(function (c) { groupOf[c] = g; }); });
-			var rank = function (r) { var i = sv.priority.indexOf(r.source); return i < 0 ? 9 : i; },
-				pick = function (rule, cands, col) {
-					var c = cands.slice();
-					if (rule === "recent") { c.sort(function (a, b) { return b.changed > a.changed ? 1 : b.changed < a.changed ? -1 : rank(a) - rank(b); }); }
-					else if (rule === "complete") { c.sort(function (a, b) { return String(b[col]).length - String(a[col]).length || rank(a) - rank(b); }); }
-					else if (rule === "frequent") { c.sort(function (a, b) { var fa = cands.filter(function (x) { return x[col] === a[col]; }).length, fb = cands.filter(function (x) { return x[col] === b[col]; }).length; return fb - fa || rank(a) - rank(b); }); }
-					else { c.sort(function (a, b) { return rank(a) - rank(b); }); }
-					return c[0];
-				},
-				letter = function (r) { return String.fromCharCode(65 + it.records.indexOf(r)); };
-			FIELDS.filter(function (k) { return k !== "changed"; }).forEach(function (k) {
-				if (done[k]) { return; }
-				var g = groupOf[k];
-				if (g) {
-					var cands = recs.filter(function (r) { return g.cols.some(function (c) { return r[c]; }); }), w = cands.length && pick(g.rule, cands, g.cols[0]);
-					g.cols.forEach(function (c) {
-						done[c] = true;
-						if (FIELDS.indexOf(c) < 0 || !w || !w[c]) { return; }
-						out.push({ label: that._col(c), value: that._val(c, w[c]), dir: LTR.indexOf(c) > -1 ? "LTR" : "Inherit",
-							from: letter(w) + " · " + that._srcName(w.source), rule: that.text("mr.grp." + g.key) + " · " + that.text("mr.rule." + g.rule) });
-					});
-					return;
-				}
-				var r = sv.rules.filter(function (x) { return x.col === k; })[0], rule = r ? r.rule : "sourcePriority", c2 = recs.filter(function (x) { return x[k]; });
-				if (!c2.length) { return; }
-				var val, from;
-				if (rule === "union") {
-					var all = [];
-					c2.forEach(function (x) { String(x[k]).split(/،\s*/).forEach(function (v) { if (all.indexOf(v) < 0) { all.push(v); } }); });
-					val = all.join("، "); from = c2.map(letter).join(" + ");
-				} else { var wn = pick(rule, c2, k); val = wn[k]; from = letter(wn) + " · " + that._srcName(wn.source); }
-				out.push({ label: that._col(k), value: that._val(k, val), dir: LTR.indexOf(k) > -1 ? "LTR" : "Inherit", from: from, rule: that.text("mr.rule." + rule) });
-			});
-			vm.setProperty("/md/it/merged", out);
+			this.viewModel().setProperty("/md/it/merged", it.domain && it.kind === "pair" && this._model() ? this._pairMerged(it) : []);
 		},
 		_impact: function (it, list) {
 			var T = this.text.bind(this), recs = it.records, keep = recs[it.survivor || 0], out = [];

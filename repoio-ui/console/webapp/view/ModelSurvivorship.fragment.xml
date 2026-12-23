@@ -1,0 +1,88 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+	<!-- Models & rules → Survivorship (openspec/changes/survivorship-per-attribute): the general order of the sources, the rule
+	     of each attribute, and the groups that survive as one block -->
+	<VBox renderType="Bare">
+		<MessageStrip text="{i18n>mr.sv.intro}" type="Information" showIcon="true" class="repoioMrStrip"/>
+		<Table items="{view>/mr/m/prioRows}" class="repoioDenseTable repoioMrTable repoioMrPrio" fixedLayout="false" noDataText="{i18n>mr.sv.noSource}">
+			<headerToolbar>
+				<OverflowToolbar style="Clear"><Title text="{i18n>mr.sv.prio}" level="H3"/></OverflowToolbar>
+			</headerToolbar>
+			<columns>
+				<Column width="3rem"><Text text="#"/></Column>
+				<Column><Text text="{i18n>mr.sv.source}"/></Column>
+				<Column hAlign="End" width="6rem"><Text text="{i18n>jr.col.actions}" class="sapUiInvisibleText"/></Column>
+			</columns>
+			<items>
+				<ColumnListItem>
+					<Text text="{view>rank}" class="repoioMono"/>
+					<Text text="{view>text}"/>
+					<HBox justifyContent="End">
+						<Button icon="sap-icon://navigation-up-arrow" type="Transparent" tooltip="{i18n>mr.sv.up}" enabled="{view>canUp}" press=".onPrioUp"/>
+						<Button icon="sap-icon://navigation-down-arrow" type="Transparent" tooltip="{i18n>mr.sv.down}" enabled="{view>canDown}" press=".onPrioDown"/>
+					</HBox>
+				</ColumnListItem>
+			</items>
+		</Table>
+		<Table items="{view>/mr/m/svRows}" class="repoioDenseTable repoioMrTable repoioMrSvTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>mr.rr.none}">
+			<headerToolbar>
+				<OverflowToolbar style="Clear"><Title text="{view>/mr/m/svFieldsTitle}" level="H3"/></OverflowToolbar>
+			</headerToolbar>
+			<columns>
+				<Column width="30%"><Text text="{i18n>mr.rr.attr}"/></Column>
+				<Column width="30%"><Text text="{i18n>mr.sv.rule}"/></Column>
+				<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>mr.sv.order}"/></Column>
+			</columns>
+			<items>
+				<ColumnListItem vAlign="Middle">
+					<VBox renderType="Bare" alignItems="Start">
+						<Text text="{view>label}" class="repoioDqName"/>
+						<Text text="{view>name}" class="repoioMono repoioUmMuted" textDirection="LTR"/>
+					</VBox>
+					<HBox renderType="Bare">
+						<Select selectedKey="{path: 'view>rule', mode: 'OneWay'}" change=".onSvRule" width="100%" visible="{= !${view>grouped} }" items="{path: 'view>/mr/m/svRules', templateShareable: false}">
+							<core:Item key="{view>key}" text="{view>text}"/>
+						</Select>
+						<ObjectStatus text="{view>groupText}" icon="sap-icon://chain-link" state="Information" visible="{= !!${view>grouped} }"/>
+					</HBox>
+					<Text text="{view>order}"/>
+				</ColumnListItem>
+			</items>
+		</Table>
+		<Table items="{view>/mr/m/svGroups}" class="repoioDenseTable repoioMrTable repoioMrSvTable" fixedLayout="false" popinLayout="GridSmall" noDataText="{i18n>mr.sv.noGroups}">
+			<headerToolbar>
+				<OverflowToolbar style="Clear">
+					<Title text="{view>/mr/m/svGroupsTitle}" level="H3"/>
+					<ToolbarSpacer/>
+					<Button text="{i18n>mr.sv.addGroup}" icon="sap-icon://add" type="Transparent" press=".onSvAddGroup" enabled="{= ${view>/mr/m/svRows}.length > 1 }"/>
+				</OverflowToolbar>
+			</headerToolbar>
+			<columns>
+				<Column width="20%"><Text text="{i18n>mr.sv.group}"/></Column>
+				<Column width="40%"><Text text="{i18n>mr.sv.groupCols}"/></Column>
+				<Column minScreenWidth="Tablet" demandPopin="true"><Text text="{i18n>mr.sv.order}"/></Column>
+				<Column hAlign="End" width="6rem"><Text text="{i18n>jr.col.actions}" class="sapUiInvisibleText"/></Column>
+			</columns>
+			<items>
+				<ColumnListItem vAlign="Middle">
+					<Text text="{view>name}" class="repoioDqName"/>
+					<Text text="{view>attrs}"/>
+					<Text text="{view>order}"/>
+					<HBox justifyContent="End">
+						<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>mr.sv.editGroup}" press=".onSvEditGroup"/>
+						<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>mr.sv.delGroupTip}" press=".onSvDelGroup"/>
+					</HBox>
+				</ColumnListItem>
+			</items>
+		</Table>
+		<FlexBox wrap="Wrap" class="repoioMrNotes">
+			<VBox class="repoioMrNote">
+				<Title text="{i18n>mr.sv.log.title}" level="H4"/>
+				<Text text="{i18n>mr.sv.log.body}"/>
+			</VBox>
+			<VBox class="repoioMrNote">
+				<Title text="{i18n>mr.sv.lockNote.title}" level="H4"/>
+				<Text text="{i18n>mr.sv.lockNote.body}"/>
+			</VBox>
+		</FlexBox>
+	</VBox>
+</core:FragmentDefinition>

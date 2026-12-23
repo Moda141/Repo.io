@@ -2,6 +2,7 @@ sap.ui.define([
 	"repoio/console/controller/BaseController",
 	"sap/m/MessageToast",
 	"repoio/console/util/repoConnect",
+	"repoio/console/util/survivorship",
 	"repoio/console/util/rating",
 	"repoio/console/util/semantic",
 	"repoio/console/util/createFlows",
@@ -9,7 +10,7 @@ sap.ui.define([
 	"repoio/console/util/access",
 	"repoio/console/util/audit",
 	"sap/m/MessageBox"
-], function (BaseController, MessageToast, RepoConnect, Rating, Sem, Flows, Sens, A, Audit, MessageBox) {
+], function (BaseController, MessageToast, RepoConnect, Surv, Rating, Sem, Flows, Sens, A, Audit, MessageBox) {
 	"use strict";
 
 	var HEALTH_ICON = { healthy: "sap-icon://sys-enter-2", attention: "sap-icon://alert", draft: "sap-icon://edit", archived: "sap-icon://locked" },
@@ -61,9 +62,9 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 			};
 			var surv = function (col) {
 				if (!M) { return "—"; }
-				var S = M.survivorship || {}, r1 = (S.rules || []).filter(function (x) { return x.col === col; })[0],
-					g = (S.groups || []).filter(function (x) { return x.cols.indexOf(col) > -1; })[0];
-				return T("mr.rule." + (r1 ? r1.rule : g ? g.rule : "sourcePriority"));
+				var rule = Surv.ruleOf(M, col), g = Surv.groupOf(M, col);
+				return (g ? g.name + " \u00b7 " : "") + (Surv.key(rule) === "recent" ? T("mr.rule.recent")
+					: Surv.orderText(M, rule, function (s) { return sources[s] ? sources[s].name : s; }, that.isRtl()) || T("mr.rule.sourcePriority"));
 			};
 			this._attrs = cols.map(function (c) {
 				var sf = c.cls ? { cls: c.cls, rule: ((M && M.attributes || []).filter(function (a) { return a.name === c.col; })[0] || {}).mask || "full" } : null;

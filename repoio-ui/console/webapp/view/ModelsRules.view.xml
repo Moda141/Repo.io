@@ -263,41 +263,7 @@
 
 							<!-- 5. Survivorship: which value wins on the golden record -->
 							<IconTabFilter key="survive" text="{i18n>mr.tab.survive}" icon="sap-icon://badge">
-								<VBox renderType="Bare">
-									<MessageStrip text="{i18n>mr.sv.intro}" type="Information" showIcon="true" class="repoioMrStrip"/>
-									<FlexBox wrap="Wrap" class="repoioMrSvTop">
-										<Table items="{view>/mr/m/prioRows}" class="repoioDenseTable repoioMrTable repoioMrPrio" fixedLayout="false">
-											<headerToolbar>
-												<OverflowToolbar style="Clear"><Title text="{i18n>mr.sv.prio}" level="H3"/></OverflowToolbar>
-											</headerToolbar>
-											<columns>
-												<Column width="3rem"><Text text="#"/></Column>
-												<Column><Text text="{i18n>mr.sv.source}"/></Column>
-												<Column hAlign="End" width="6rem"><Text text="{i18n>jr.col.actions}" class="sapUiInvisibleText"/></Column>
-											</columns>
-											<items>
-												<ColumnListItem>
-													<Text text="{view>rank}" class="repoioMono"/>
-													<Text text="{view>text}"/>
-													<HBox justifyContent="End">
-														<Button icon="sap-icon://navigation-up-arrow" type="Transparent" tooltip="{i18n>mr.sv.up}" enabled="{view>canUp}" press=".onPrioUp"/>
-														<Button icon="sap-icon://navigation-down-arrow" type="Transparent" tooltip="{i18n>mr.sv.down}" enabled="{view>canDown}" press=".onPrioDown"/>
-													</HBox>
-												</ColumnListItem>
-											</items>
-										</Table>
-									</FlexBox>
-									<FlexBox wrap="Wrap" class="repoioMrNotes">
-										<VBox class="repoioMrNote">
-											<Title text="{i18n>mr.sv.log.title}" level="H4"/>
-											<Text text="{i18n>mr.sv.log.body}"/>
-										</VBox>
-										<VBox class="repoioMrNote">
-											<Title text="{i18n>mr.sv.lockNote.title}" level="H4"/>
-											<Text text="{i18n>mr.sv.lockNote.body}"/>
-										</VBox>
-									</FlexBox>
-								</VBox>
+								<core:Fragment fragmentName="repoio.console.view.ModelSurvivorship" type="XML"/>
 							</IconTabFilter>
 						</items>
 					</IconTabBar>
