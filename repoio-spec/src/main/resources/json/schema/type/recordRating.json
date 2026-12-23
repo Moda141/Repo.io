@@ -2,7 +2,7 @@
   "$schema":"https://json-schema.org/draft/2020-12/schema",
   "$id":"https://repoio.io/schemas/type/recordRating.json",
   "title":"RecordRating",
-  "description":"Trust rating of a golden record, computed by the pipeline after survivorship from the Great Expectations results, the match probability, the contributing sources, the last change and open requests or reviews. Read only: clients show it and its factors, they never compute or set it.",
+  "description":"Trust rating of a golden record, made by the service when it is read (openspec/changes/record-rating) from the quality score, how far the source systems agree, how many they are, the last change and open requests or reviews: five checks of equal weight, one star each. Read only: clients show it and its factors, they never compute or set it.",
   "type":"object",
   "required":["stars","score","factors","ruleVersion","computedAt"],
   "properties":{

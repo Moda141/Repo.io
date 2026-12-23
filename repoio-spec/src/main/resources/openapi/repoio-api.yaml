@@ -2608,6 +2608,31 @@ paths:
             application/json:
               schema: {type: object}
         '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/goldenRecords/{domain}/ratings:
+    get:
+      tags: [goldenRecords]
+      operationId: goldenRecordRatings
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
+        - name: id
+          in: query
+          required: true
+          description: "The master IDs to rate, at most 200."
+          schema: {type: array, minItems: 1, maxItems: 200, items: {type: string}}
+      responses:
+        '200':
+          description: >-
+            How far each record can be trusted (openspec/changes/record-rating): five checks of equal weight, one star
+            each, made when they are read. Master ID to rating (json/schema/type/recordRating.json); a record that is
+            not active, or not there, is left out.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  domain: {type: string}
+                  ratings: {type: object, additionalProperties: {type: object}}
+        '400': {$ref: '#/components/responses/Problem'}
   /api/v1/goldenRecords/{domain}/map:
     get:
       tags: [goldenRecords]
