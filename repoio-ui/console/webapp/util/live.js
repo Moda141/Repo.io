@@ -413,7 +413,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 						qTotals[d] = qTotal(r[i][1], d);
 						rules = rules.concat(dqRules(d, r[i][1].rules));
 					});
-					setData("stewardship", { me: m ? m.user.displayName || m.user.username : "", pairs: pairs, pairsTotals: pTotals, quarantine: quarantine, quarantineTotals: qTotals, rules: rules });
+					setData("stewardship", { me: m ? m.user.username : "", pairs: pairs, pairsTotals: pTotals, quarantine: quarantine, quarantineTotals: qTotals, rules: rules });
 				});
 			});
 		},
@@ -566,8 +566,8 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 		};
 		var since = day(p.createdAt), age = since ? Math.max(0, Math.floor((Date.now() - Date.parse(since)) / 864e5)) : 0;
 		return { id: p.pairId, kind: "pair", repo: repoName(d), domain: d, segment: "", prob: p.probability === null ? 0 : p.probability, weight: p.weight === null ? 0 : p.weight,
-			parts: [], records: [rec(p.left), rec(p.right)], survivor: p.right.kind === "golden" ? 1 : 0, run: "", age: age, since: since, assigned: "", risks: [],
-			state: p.pendingAction ? "second" : "open", pending: p.pendingAction || "", owner: "", model: p.modelVersion, uids: [p.left.uid, p.right.uid] };
+			parts: [], records: [rec(p.left), rec(p.right)], survivor: p.right.kind === "golden" ? 1 : 0, run: "", age: age, since: since, assigned: p.assignee || "", assignNote: p.assignmentNote || "", risks: [],
+			state: p.pendingAction ? "second" : "open", pending: p.pendingAction || "", owner: p.owner || "", model: p.modelVersion, uids: [p.left.uid, p.right.uid] };
 	}
 	/* A quarantined source record (quarantine.<domain>) */
 	/* The quarantine list comes in pages; total, byRule and oldest count every held record. */
@@ -805,6 +805,12 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 			var path = kind === "pair" ? "pairs" : "quarantine";
 			return api.post("api/v1/stewardship/" + domain + "/" + path + "/" + encodeURIComponent(target), { action: action, comment: comment || null })
 				.then(function () { return load("stewardship", true); });
+		},
+		/* Who reviews the pairs: a username, or none to put them back in the queue; one call per domain */
+		assignPairs: function (items, who, note) {
+			var by = {};
+			items.forEach(function (it) { (by[it.domain] = by[it.domain] || []).push(it.id); });
+			return Promise.all(Object.keys(by).map(function (d) { return api.put("api/v1/stewardship/" + d + "/pairs/assignments", { pairs: by[d], assignee: who || null, note: note || null }); }));
 		},
 		/* One decision for many pairs, in turn; {done, failed: [{item, error}]}, and the queue read again once at the end */
 		stewardAll: function (items, action, comment) {

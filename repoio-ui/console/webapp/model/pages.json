@@ -81,9 +81,7 @@
 	"_later": "Handlers whose backend is not built yet, per route (util/later.js): left out on a live page, disabled with the milestone on a pending one.",
 	"later": {
 		"matches": [
-			"onAssignMe",
-			"onAutoAssign",
-			"onDefer"
+			"onAutoAssign"
 		],
 		"quarantine": [
 			"onReprocessRule",

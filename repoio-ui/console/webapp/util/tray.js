@@ -56,6 +56,7 @@ sap.ui.define([
 				sap.ui.getCore().getEventBus().publish("repoio.feeds", "focus");
 				return;
 			}
+			if (x.kind === "pair") { this.getOwnerComponent().getRouter().navTo("matches", { "?query": { tab: "pairs", assigned: "me" } }); return; }
 			this.getOwnerComponent().getRouter().navTo(ROUTE[x.kind] || "request", { id: x.subject });
 		},
 		_trayContent: function () {

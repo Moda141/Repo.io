@@ -19,15 +19,16 @@ sap.ui.define([
 	"repoio/console/util/directory",
 	"repoio/console/util/gridFit",
 	"repoio/console/util/views",
-	"repoio/console/controller/MatchPair"
-], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people, Directory, GridFit, Views, MatchPair) {
+	"repoio/console/controller/MatchPair",
+	"repoio/console/controller/MatchAssign"
+], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people, Directory, GridFit, Views, MatchPair, MatchAssign) {
 	"use strict";
 
 	var NUMBER_CHECKS = ["phoneGolden", "phoneOpenCr", "nationalId"];
 
 	/* J5: Match detection — one queue, four views of it (consolidation pairs, stopped requests, second approvals, decided).
 	   The console sends decisions to the match review API; it never merges records itself. */
-	return BaseController.extend("repoio.console.controller.MatchDetection", Object.assign({
+	return BaseController.extend("repoio.console.controller.MatchDetection", Object.assign({}, MatchAssign, {
 		onInit: function () {
 			GridFit.attach(this.byId("mdTable"));
 			this.viewModel().setProperty("/md", { page: 1, size: 50, tab: "pairs", layout: "OneColumn", f: { q: "", seg: [], bands: [], age: [], assigned: "" }, filterMode: "compact", onlyDiff: false, show: "all",
@@ -51,10 +52,9 @@ sap.ui.define([
 					that._cfg = d;
 					that._q = { pairs: d.pairs, requests: d.requests, second: d.second, decided: d.decided };
 					that._pAll = d.pairsTotals || {}; that._pt = that._pAll;
-					// ADR-0019: the first assignee owns the SLA; a reassign changes only who handles the item.
-					[].concat(d.pairs, d.requests, d.second).forEach(function (it) { if (it && it.assigned && !it.owner) { it.owner = it.assigned; } });
 				}
 				if (q.tab) { that.viewModel().setProperty("/md/tab", q.tab); }
+				if (q.assigned) { that.viewModel().setProperty("/md/f/assigned", q.assigned); }
 				that._lists();
 				// the pairs are read again on every visit: a re-match or a sync may have added some since (one page per domain
 				// with a repository, whatever the queue held at sign-in)
@@ -230,7 +230,7 @@ sap.ui.define([
 		},
 		_loadPairs: function () {
 			var that = this, vm = this.viewModel(), f = vm.getProperty("/md/f"), size = vm.getProperty("/md/size") || 50, page = vm.getProperty("/md/page") || 1,
-				L = this._bandLimits(), params = { band: f.bands, hiMin: L.hi, midMin: L.mid, age: f.age, slaDays: this._cfg.slaDays, pending: "exclude", q: (f.q || "").trim() },
+				L = this._bandLimits(), params = { band: f.bands, hiMin: L.hi, midMin: L.mid, age: f.age, slaDays: this._cfg.slaDays, pending: "exclude", q: (f.q || "").trim(), assigned: f.assigned || "" },
 				doms = Object.keys(this._pAll || {}).filter(function (d) { return !!Live.repoOfDomain(d); }), seq = this._pseq = (this._pseq || 0) + 1;
 			if (!doms.length) { this._q.pairs = []; this._pt = {}; return Promise.resolve(); }
 			this.getView().setBusy(true);
@@ -349,20 +349,6 @@ sap.ui.define([
 			this._refresh();
 			MessageToast.show(this.text("md.t.selected", [n]));
 		},
-		/* ADR-0019: hand an item to a steward. The first assignee becomes the SLA owner; a reassign keeps the owner
-		   and the clock (stewards do not delegate). */
-		_handTo: function (it, who) {
-			if (!who) { return; }
-			if (!it.assigned) { it.owner = who; } else if (who !== it.assigned) { it.owner = it.owner || it.assigned; }
-			it.assigned = who;
-		},
-		onAssignMe: function () {
-			var that = this, n = 0;
-			Object.keys(this._checked || {}).forEach(function (id) { if (that._checked[id]) { that._handTo(that._find(id).it, that._me()); n++; } });
-			this._refresh();
-			MessageToast.show(this.text("md.t.assigned", [n]));
-		},
-
 		/* ---------- decision optimisation (ADR-0013): proposals from the API; people apply them ---------- */
 		_opt: function () { return this.getOwnerComponent().getModel("optimise"); },
 		_frag: function (name) {
@@ -420,7 +406,7 @@ sap.ui.define([
 		onAssignApply: function () {
 			var n = 0;
 			var that = this;
-			this._asRes.proposals.forEach(function (p) { if (p.to) { that._handTo(p.item.it, p.to); n++; } });
+			this._asRes.proposals.forEach(function (p) { if (p.to) { that._assign([p.item.it], p.to, "", ""); n++; } });
 			this.byId("asDlg").close();
 			this._refresh();
 			MessageToast.show(this.text("opt.as.applied", [n]));
@@ -592,23 +578,6 @@ sap.ui.define([
 				MessageToast.show(that.text("md.t.distinct", [it.id]));
 				that._next(it.id);
 			});
-		},
-		onDefer: function () {
-			var that = this, f = this._find(this._openId), it = f.it,
-				oWho = new Select({ width: "100%", forceSelection: false });
-			// A pair is handed to a real steward (or admin) of the platform
-			Directory.items(this.lang() === "ar", { roles: ["STEWARD", "ADMIN"] }).then(function (items) {
-				items.forEach(function (p) { oWho.addItem(new Item({ key: p.key, text: p.text })); });
-				return Directory.me();
-			}).then(function (me) { oWho.setSelectedKey(it.assigned || me); });
-			this._reasonDialog(this.text("md.a.defer"), null, false, function (r, note) {
-				var was = it.assigned;
-				that._handTo(it, oWho.getSelectedKey());
-				MessageToast.show(was && was !== it.assigned ? that.text("md.t.reassigned", [it.id, that.personLabel(it.assigned), that.personLabel(it.owner)])
-					: that.text("md.t.assigned1", [it.id, it.assigned]));
-				that._refresh(); that._show(f);
-			}, new SimpleForm({ editable: true, layout: "ResponsiveGridLayout", labelSpanM: 12, labelSpanL: 12, columnsL: 1, columnsM: 1,
-				content: [new Label({ text: this.text("md.assignTo") }), oWho].concat(it.assigned ? [new Text({ text: this.text("md.slaStays", [this.personLabel(it.owner || it.assigned)]) }).addStyleClass("repoioUmMuted")] : []) }));
 		},
 		onRelease: function () {
 			var that = this, f = this._find(this._openId), it = f.it, second = this._needsSecond(it);
