@@ -75,6 +75,7 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     ChangeRequestService requests = new ChangeRequestService(new ChangeRequestStore(jdbi, env.getObjectMapper()), repositories, domains, templates, clock);
 
     env.jersey().register(new com.nahdetmisr.repoio.api.ServerTimingFilter());
+    env.jersey().register(new com.nahdetmisr.repoio.api.SearchBodyFilter());
     env.jersey().register(new AuthFilter(sessions, users, config.isDev()));
     env.jersey().register(RolesAllowedDynamicFeature.class);
     env.jersey().register(new ProblemExceptionMapper());

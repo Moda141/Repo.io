@@ -30,7 +30,12 @@ class SystemSettingsTest {
     assertThat(admin.put(S + "/backup", Map.of("enabled", true)).code()).isEqualTo("values_required");
     assertThat(admin.put(S + "/session", Map.of("idleMinutes", 4, "absoluteHours", 12)).code()).isEqualTo("out_of_range");
     assertThat(admin.get("/api/v1/audit?area=setting&q=backup").body().get(0).path("detail").asText()).contains("\"copies\":3");
+    // the same read with its filters in the body (openspec/changes/opaque-console-links §3), under the same roles
+    assertThat(admin.post("/api/v1/audit:search", Map.of("area", "setting", "q", "backup")).body()).isEqualTo(admin.get("/api/v1/audit?area=setting&q=backup").body());
+    assertThat(admin.post("/api/v1/audit:search", java.util.List.of(1)).code()).isEqualTo("bad_search");
+    assertThat(new Http(port).post("/api/v1/audit:search", Map.of("q", "x")).status()).isEqualTo(401);
     Http steward = Fixtures.user(port, "STEWARD");
+    assertThat(steward.post(S + ":search", Map.of()).status()).isEqualTo(403);
     assertThat(steward.get(S).status()).isEqualTo(403);
     assertThat(steward.put(S + "/backup", Map.of("enabled", true, "copies", 3)).status()).isEqualTo(403);
     // an idle session older than the new setting ends
