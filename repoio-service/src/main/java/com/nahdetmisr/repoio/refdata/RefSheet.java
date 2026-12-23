@@ -1,8 +1,7 @@
 package com.nahdetmisr.repoio.refdata;
 
 import com.nahdetmisr.repoio.api.ProblemException;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
+import com.nahdetmisr.repoio.api.TemplateSheet;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -10,11 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
-import org.apache.poi.ss.usermodel.CellStyle;
-import org.apache.poi.ss.usermodel.Font;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import java.util.stream.IntStream;
 
 /** The Excel template of a list (ADR-0017 §1a): one row per value, the hierarchy and the codes per system in its columns. */
 final class RefSheet {
@@ -40,44 +35,46 @@ final class RefSheet {
 
   static byte[] write(RefList l, Collection<RefValue> values) {
     List<String> cols = columns(l);
-    try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-      Sheet sheet = wb.createSheet(l.code());
-      CellStyle text = wb.createCellStyle();
-      text.setDataFormat(wb.createDataFormat().getFormat("@"));  // a code such as 01 stays text
-      CellStyle head = wb.createCellStyle();
-      Font bold = wb.createFont();
-      bold.setBold(true);
-      head.setFont(bold);
-      Row h = sheet.createRow(0);
-      for (int i = 0; i < cols.size(); i++) {
-        sheet.setDefaultColumnStyle(i, text);
-        sheet.setColumnWidth(i, 22 * 256);
-        h.createCell(i).setCellValue(cols.get(i));
-        h.getCell(i).setCellStyle(head);
-      }
-      sheet.createFreezePane(0, 1);
-      int r = 1;
-      for (RefValue v : values) {
-        Row row = sheet.createRow(r++);
-        for (int i = 0; i < cols.size(); i++) {
-          String c = cols.get(i);
-          row.createCell(i).setCellValue(switch (c) {
-            case "code" -> v.code();
-            case "name_ar" -> v.nameAr();
-            case "name_en" -> v.nameEn();
-            case "level" -> String.valueOf(v.level());
-            case "parent_code" -> String.join(";", v.parents());
-            case "systems" -> String.join(";", v.systems());
-            default -> v.codes().getOrDefault(c.substring("code_".length()), "");
-          });
-          row.getCell(i).setCellStyle(text);
-        }
-      }
-      wb.write(out);
-      return out.toByteArray();
-    } catch (IOException e) {
-      throw new IllegalStateException(e);
-    }
+    return TemplateSheet.write(l.code(), cols.stream().map(c -> column(l, c)).toList(),
+        values.stream().map(v -> cols.stream().map(c -> cell(v, c)).toList()).toList(), MAX_ROWS);
+  }
+
+  private static String cell(RefValue v, String column) {
+    return switch (column) {
+      case "code" -> v.code();
+      case "name_ar" -> v.nameAr();
+      case "name_en" -> v.nameEn();
+      case "level" -> String.valueOf(v.level());
+      case "parent_code" -> String.join(";", v.parents());
+      case "systems" -> String.join(";", v.systems());
+      default -> v.codes().getOrDefault(column.substring("code_".length()), "");
+    };
+  }
+
+  /** What a column takes, as RefCheck reads it. */
+  private static TemplateSheet.Column column(RefList l, String c) {
+    String systems = String.join(", ", l.systems());
+    return switch (c) {
+      case "code" -> col(c, true, "كود القيمة في Repo.io، حتى 40 حرفًا وبدون فاصلة منقوطة، ولا يتكرر.",
+          "The value's code in Repo.io, up to 40 characters, no semicolon, never twice.", "01");
+      case "name_ar" -> new TemplateSheet.Column(c, true, "الاسم بالعربية.", "The name in Arabic.", "القيمة", List.of(), true);
+      case "name_en" -> col(c, true, "الاسم بالإنجليزية.", "The name in English.", "Value");
+      case "level" -> new TemplateSheet.Column(c, true, "رقم المستوى: من 1 (الأعلى) إلى " + l.depth() + ".",
+          "The level's number, from 1 (the top) to " + l.depth() + ".", "1",
+          IntStream.rangeClosed(1, l.depth()).mapToObj(String::valueOf).toList(), false);
+      case "parent_code" -> l.isTree()
+          ? col(c, false, "كود القيمة التي تعلوها بمستوى واحد. يُترك فارغًا للمستوى 1.", "The code of the value one level up. Empty for level 1.", "01")
+          : col(c, true, "كود الأب من قائمة " + l.parentList() + "، ويُفصل بين أكثر من أب بفاصلة منقوطة.",
+              "The parent's code in the list " + l.parentList() + "; separate several with a semicolon.", "01");
+      case "systems" -> col(c, false, "الأنظمة التي تصلح فيها القيمة: " + systems + "، ويُفصل بينها بفاصلة منقوطة. إذا تُرك فارغًا فهي تصلح فيها كلها.",
+          "The systems the value is valid in: " + systems + ", separated by a semicolon. Empty means all of them.", String.join(";", l.systems()));
+      default -> col(c, false, "الكود في نظام " + c.substring("code_".length()) + " إذا اختلف عن العمود code.",
+          "The code in " + c.substring("code_".length()) + " when it differs from the column code.", "");
+    };
+  }
+
+  private static TemplateSheet.Column col(String name, boolean required, String ar, String en, String example) {
+    return new TemplateSheet.Column(name, required, ar, en, example, List.of(), false);
   }
 
   static List<Line> read(RefList l, List<List<String>> table) {
