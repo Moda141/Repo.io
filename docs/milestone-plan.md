@@ -66,7 +66,8 @@ and deployment. The copy outside the server waits: he is still trying the tool o
    M8, alerts in M6) → global search (`global-search`, built 2026-12-22).
    **Closing M4 (2026-12-23, Mohamed: "close M4, nothing missing").** Done that day: which source wins per attribute
    (`survivorship-per-attribute`), who reviews which pair (`pair-assignment`), the decided pairs, the menu by role, the API reference, held records
-   corrected and run again (`held-record-correction`). Left, in this order, each a slice of its own: the streams page;
+   corrected and run again (`held-record-correction`), the streams page
+   (`stream-status`). Left, in this order, each a slice of its own:
    tables and attachments in the request form; golden records compared and rated; regional defaults, custom properties
    and retention in System configuration; validity dates of a user; personal data out of API addresses
    (`opaque-console-links` §3); thresholds, blocking and cluster suggestions (ADR-0013, waits for the cost of a wrong merge
@@ -87,7 +88,8 @@ check and the tray on the VM's 882,000 customers (CI times them on 500,000 made-
 draft at once; a data quality test that holds records written and approved by two people, and the nightly measure on the
 VM's customers (CI measures 500,000 made-up records); the search over the VM's
 customers and what OpenSearch takes of its memory (1 GB heap within 2 GB); which source wins per attribute, pairs assigned to a steward, and held records corrected or run
-again on the VM's customers (a rule that holds thousands runs in one go).
+again on the VM's customers (a rule that holds thousands runs in one go); the streams page
+during a heavy upload.
 
 **The code first (Mohamed, 2026-12-23):** M5 to M9 are written without waiting for anyone outside; what they need is listed
 in `docs/external-needs.md` and arranged together once the code is done.
