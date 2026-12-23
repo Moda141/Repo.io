@@ -67,9 +67,9 @@ and deployment. The copy outside the server waits: he is still trying the tool o
    **Closing M4 (2026-12-23, Mohamed: "close M4, nothing missing").** Done that day: which source wins per attribute
    (`survivorship-per-attribute`), who reviews which pair (`pair-assignment`), the decided pairs, the menu by role, the API reference, held records
    corrected and run again (`held-record-correction`), the streams page
-   (`stream-status`). Left, in this order, each a slice of its own:
+   (`stream-status`), validity dates of a user (`user-validity`). Left, in this order, each a slice of its own:
    tables in the request form; attachments (wait for ADR-0034, where files are kept); golden records compared and rated; regional defaults, custom properties
-   and retention in System configuration; validity dates of a user; personal data out of API addresses
+   and retention in System configuration; personal data out of API addresses
    (`opaque-console-links` §3); thresholds, blocking and cluster suggestions (ADR-0013, waits for the cost of a wrong merge
    and of a missed duplicate); then the parity checklist and the walk through J1 to J4 and J10 in both directions.
    With another milestone, not M4: anything by domain grant (M5), alerts (M6), workflow choice, SLA, send back, delegation
