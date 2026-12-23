@@ -3330,8 +3330,35 @@ components:
         comparisons: {type: array, items: {type: string}, description: Comparison columns switched on; empty is all allowed.}
         autoMerge: {type: number}
         review: {type: number}
-        sourcePriority: {type: array, items: {type: string}}
+        sourcePriority:
+          type: array
+          items: {type: string}
+          description: The general order. Read back whole - every other source with a flow into the repository follows, oldest flow first.
         match: {$ref: '#/components/schemas/MatchRules'}
+        survivorship: {$ref: '#/components/schemas/Survivorship'}
+    Survivorship:
+      type: object
+      description: >-
+        Which source wins where the general order does not decide (openspec/changes/survivorship-per-attribute). Checked when
+        the model is published; an attribute in a group has no rule of its own.
+      properties:
+        attributes: {type: object, additionalProperties: {$ref: '#/components/schemas/SurvivorshipRule'}}
+        groups:
+          type: array
+          items:
+            allOf:
+              - {$ref: '#/components/schemas/SurvivorshipRule'}
+              - type: object
+                required: [name, attributes]
+                properties:
+                  name: {type: string, maxLength: 60}
+                  attributes: {type: array, minItems: 2, items: {type: string}, description: They survive as one block from one source.}
+    SurvivorshipRule:
+      type: object
+      required: [rule]
+      properties:
+        rule: {type: string, enum: [priority, recent]}
+        sources: {type: [array, 'null'], items: {type: string}, description: The sources that come first; the others follow in the general order.}
     MatchRules:
       type: object
       description: >-
