@@ -25,6 +25,7 @@ from .rules_spark import golden_keys
 from .settings import KAFKA, MAX_BLOCK, MAX_PAIRS, now
 from .state import GOLDEN_LOCK, model_domain, setup
 from .survivorship import changes
+from .survivorship import remeasured
 from .survivorship import survive
 from .tables import _df
 
@@ -226,6 +227,8 @@ def survive_masters(s: SparkSession, d: Domain, masters: list[str], deactivate: 
             diff.append(("status", prev.get("status"), status))
         diff += marks
         if prev is not None and not diff:
+            if (same := remeasured(prev, row)) is not None:  # no version, history line or event (openspec/changes/record-rating)
+                out.append(same)
             continue
         out.append(row)
         log += [(str(uuid.uuid4()), m, f, a, b, prov.get(f), d.cfg["version"], t) for f, a, b in diff]
@@ -239,6 +242,7 @@ def survive_masters(s: SparkSession, d: Domain, masters: list[str], deactivate: 
     if log:
         s.createDataFrame(log, s.table(f"lake.golden.{d.name}_change_log").schema) \
             .writeTo(f"lake.golden.{d.name}_change_log").append()
-    s.createDataFrame(events, "key STRING, value STRING").write.format("kafka") \
-        .option("kafka.bootstrap.servers", KAFKA).option("topic", f"changes.{d.name}").save()
+    if events:
+        s.createDataFrame(events, "key STRING, value STRING").write.format("kafka") \
+            .option("kafka.bootstrap.servers", KAFKA).option("topic", f"changes.{d.name}").save()
     return [r["master_id"] for r in out]

@@ -30,6 +30,7 @@ from .model import names as attribute_names
 from .rematch_tick import rematch_tick
 from .requests_stage import apply_requests, apply_steward_actions
 from .restage import stage_stamp
+from . import agreement
 from . import heartbeat
 from . import runs
 from .settings import CHECKPOINTS, CONFIG_DIR, DB_DSN, ENV, HEAVY_RUNS, KAFKA
@@ -84,6 +85,11 @@ def supervise(s: SparkSession, names: list[str], trigger: str) -> None:
                 new["cfg"] = effective(D[name], new["model"])
                 new["attributes"] = attribute_names(new["cfg"]["attributes"])
                 take_tests(name, new)
+                try:  # the rating's measure on records from before it; never stops the stream, the next start tries again
+                    with GOLDEN_LOCK:
+                        agreement.backfill(s, D[name])
+                except Exception as e:  # noqa: BLE001
+                    print(f"repoio: {name} source agreement skipped: {str(e).splitlines()[0][:300] if str(e) else type(e).__name__}", flush=True)
             if new.get("cfg"):
                 new["stage_stamps"] = {src: stage_stamp(new["cfg"], f.get("mapping")) for src, f in new["flows"].items()}
             if new.get("stamp") != old.get("stamp"):

@@ -4,7 +4,11 @@ steward values win). Every changed field is reported for the change log
 (openspec/changes/survivorship-per-attribute)."""
 from __future__ import annotations
 
+from .agreement import source_agreement
 from .domain import Domain
+
+# Measures of a golden record, not attributes: a change of them alone is no new version and no history line
+MEASURES = ("quality_score", "source_agreement")
 
 
 def _seq(v) -> list:
@@ -77,7 +81,15 @@ def survive(sources: list[dict], cfg: dict, domain: Domain) -> tuple[dict, dict]
     golden["source_keys"] = sorted({s["source_key"] for s in sources})
     scores = [float(s["quality_score"]) for s in sources if not _blank(s.get("quality_score"))]
     golden["quality_score"] = round(sum(scores) / len(scores), 1) if scores else None
+    golden["source_agreement"] = source_agreement(sources, domain.scalar_cols)
     return golden, prov
+
+
+def remeasured(prev: dict, new: dict) -> dict | None:
+    """The golden record as it was with its new measures, or None when they did not change."""
+    if all(_norm(prev.get(c)) == _norm(new.get(c)) for c in MEASURES):
+        return None
+    return {**prev, **{c: new.get(c) for c in MEASURES}}
 
 
 def _neg_time(t: str) -> str:

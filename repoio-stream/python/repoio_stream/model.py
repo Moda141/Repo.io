@@ -28,7 +28,7 @@ NAME = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 RESERVED = {"master_id", "source_key", "source_system", "source_id", "idempotency_key", "batch_id", "received_at",
             "staged_at", "quality_score", "status", "rule_version", "model_version", "version", "created_at",
             "changed_at", "dq_failures", "dq_hold", "name_norm", "phone_key", "has_contact", "name_block", "resolved_at",
-            "resolved_by", "source_keys", "uid", "masked"}
+            "resolved_by", "source_keys", "source_agreement", "uid", "masked"}
 DERIVED_NAME = {"name_norm", "name_block"}
 LEVEL_OF = {"personal": "confidential", "confidential": "confidential", "restricted": "restricted"}
 EXACT = {"email": ([0.9, 0.1], [0.0001, 0.9999]), "digits": ([0.9, 0.1], [0.0001, 0.9999]),
