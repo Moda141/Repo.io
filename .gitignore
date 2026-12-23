@@ -53,3 +53,4 @@ docker/docker-compose-quickstart/docker-volume
 # Logs
 *.log
 logs/
+spark-warehouse/
