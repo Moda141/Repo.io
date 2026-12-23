@@ -2765,6 +2765,38 @@ paths:
               schema: {type: object, required: [record, sources, changes]}
         '404': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/stewardship/{domain}/chains:
+    get:
+      tags: [stewardship]
+      operationId: listChains
+      description: >-
+        STEWARD or ADMIN. Records that would be one golden record through each other while something speaks against it
+        (openspec/changes/match-chains), with the suggested split. Decided through their pairs.
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
+      responses:
+        '200':
+          description: The chains with a pair still open, newest first, at most 50; total counts all of them.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  total: {type: integer}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        chainId: {type: string}
+                        createdAt: {type: [string, 'null']}
+                        exact: {type: boolean, description: Whether the split is proved best.}
+                        records: {type: array, description: 'Each record as in a pair, with group: the suggested golden record it belongs to (null: no suggestion).', items: {type: object}}
+                        links: {type: array, description: 'What speaks for (weight above 0) or against two records (a and b are places in records); weight null: they may not be together. probability: of a pair that matched.', items: {type: object}}
+                        pairs: {type: array, description: 'The pairs to decide: pairId, a, b, status, pendingAction.', items: {type: object}}
+        '403': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
   /api/v1/stewardship/{domain}/pairs:
     get:
       tags: [stewardship]
