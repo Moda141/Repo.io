@@ -35,6 +35,9 @@ are replaced by a random key stored on the server (an app state), so there is no
 ### 3. No personal data in URLs
 - API reads whose filters can hold personal data (golden record search, quarantine and pair search, audit search,
   users) take them in a POST body; GET keeps only IDs, paging and codes.
+- Built 2026-12-23: any GET with a query can be sent as `POST <path>:search` with its parameters in the body; the console sends
+  every read with search text or attribute values that way (`util/api.js`), and one filter answers it as the GET, under the same
+  roles. A CI check fails when the console puts one in an address.
 - A CI check scans the console's network calls in the e2e run for query strings carrying the test fixtures' phones,
   e-mails and names.
 
