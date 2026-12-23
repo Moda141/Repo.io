@@ -17,8 +17,8 @@ sap.ui.define([
 		if (b.total_rows) { msgs.push({ ts: end || at, cat: "info", key: "jr.m.batch", args: [String(b.id).slice(0, 8), b.total_rows, pull ? "SAP C4C" : b.file_name || b.channel], detail: "" }); }
 		if (b.accepted_rows) { msgs.push({ ts: end || at, cat: "info", key: "jr.m.publish", args: [b.accepted_rows, tgt], detail: "" }); }
 		if (b.rejected_rows) { msgs.push({ ts: end || at, cat: "warning", key: "jr.m.rejected", args: [b.rejected_rows], detail: "" }); }
-		if (b.error) { msgs.push({ ts: end || at, cat: "error", key: "jr.m.failed", args: [pull ? "pull" : "upload", b.error], detail: url }); }
-		if (status === "failed") { msgs.push({ ts: end || at, cat: "error", key: "jr.m.failedLog", args: [], detail: url }); }
+		if (b.error) { msgs.push({ ts: end || at, cat: "error", key: "jr.m.failed", args: [pull ? "pull" : "upload", b.error], detail: b.error }); }
+		else if (status === "failed") { msgs.push({ ts: end || at, cat: "error", key: "jr.m.failedLog", args: [], detail: "" }); }
 		else if (end) { msgs.push({ ts: end, cat: "info", key: "jr.m.done", args: [dur(at, end)], detail: "" }); }
 		return { id: String(b.id).slice(0, 8).toUpperCase(), batchId: b.id, job: jobId(b), start: at, end: end,
 			sec: end ? Math.max(0, Math.round((Date.parse(b.finished_at) - Date.parse(b.submitted_at)) / 1000)) : 0,
@@ -48,8 +48,8 @@ sap.ui.define([
 		if (st && st !== x.status && !(st === "succeeded" && x.status === "succeededWithFailures")) {
 			x.status = st;
 			x.objects.forEach(function (o) { o.status = st; });
-			if (st === "failed" && !x.messages.some(function (m) { return m.key === "jr.m.failedLog"; })) {
-				x.messages.push({ ts: afTime(a.end) || x.start, cat: "error", key: "jr.m.failedLog", args: [], detail: x.logUrl });
+			if (st === "failed" && !x.messages.some(function (m) { return m.cat === "error"; })) {
+				x.messages.push({ ts: afTime(a.end) || x.start, cat: "error", key: "jr.m.failedLog", args: [], detail: "" });
 			}
 		}
 		if (!x.end && a.end) { x.end = afTime(a.end); }
@@ -61,7 +61,7 @@ sap.ui.define([
 		var at = afTime(a.start) || afTime(a.runAfter), end = afTime(a.end), st = AF_STATE[a.state] || "queued",
 			url = base.replace(/\/+$/, "") + "/dags/" + encodeURIComponent(j.dagId) + "/runs/" + encodeURIComponent(a.dagRunId),
 			msgs = [{ ts: at, cat: "info", key: "jr.m.afRun", args: [a.dagRunId], detail: url }];
-		if (st === "failed") { msgs.push({ ts: end || at, cat: "error", key: "jr.m.afOnly", args: [], detail: url }); }
+		if (st === "failed") { msgs.push({ ts: end || at, cat: "error", key: "jr.m.afOnly", args: [], detail: "" }); }
 		if (st === "queued") { msgs.push({ ts: at, cat: "info", key: "jr.m.afQueued", args: [], detail: "" }); }
 		return { id: "AF" + hash8(a.dagRunId), batchId: "", job: dagJobId(j), start: at, end: end,
 			sec: a.start && a.end ? Math.max(0, Math.round((Date.parse(a.end) - Date.parse(a.start)) / 1000)) : 0,

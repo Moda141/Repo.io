@@ -5,11 +5,12 @@ sap.ui.define([
 	"sap/m/Dialog",
 	"sap/m/Button",
 	"sap/m/Text",
-	"repoio/console/util/refresh"
-], function (BaseController, R, MessageToast, Dialog, Button, Text, Refresh) {
+	"repoio/console/util/refresh",
+	"repoio/console/controller/JobRunError"
+], function (BaseController, R, MessageToast, Dialog, Button, Text, Refresh, RunErrors) {
 	"use strict";
 
-	return BaseController.extend("repoio.console.controller.JobRun", {
+	return BaseController.extend("repoio.console.controller.JobRun", Object.assign({}, RunErrors, {
 		onInit: function () {
 			this.router().getRoute("jobRun").attachPatternMatched(this._onMatched, this);
 		},
@@ -144,6 +145,7 @@ sap.ui.define([
 			if (vm.getProperty("/jd/tab") === "dq" && !r.dq.length && !r.quarantined) { vm.setProperty("/jd/tab", "msg"); }
 			this._msgs();
 			this._metrics(0);
+			this._fillError();
 		},
 
 		objectsTitle: function (a) { return this.text("jr.d.objects", [(a || []).length]); },
@@ -272,5 +274,5 @@ sap.ui.define([
 			document.body.appendChild(a); a.click(); a.remove();
 			setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
 		}
-	});
+	}));
 });

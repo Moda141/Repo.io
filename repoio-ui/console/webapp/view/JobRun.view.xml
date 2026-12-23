@@ -129,6 +129,36 @@
 					<link><Link text="{view>/jd/run/fixText}" visible="{= !!${view>/jd/run/fixText} }" press=".onFix"/></link>
 				</MessageStrip>
 
+				<!-- Why the run failed, without opening Airflow (openspec/changes/run-error-details) -->
+				<VBox class="repoioJdSection" visible="{= !!${view>/jd/err/show} }" busy="{= !!${view>/jd/err/busy} }" busyIndicatorDelay="0">
+					<HBox alignItems="Center" justifyContent="SpaceBetween">
+						<Title text="{i18n>jr.e.title}" level="H3"/>
+						<Button text="{i18n>jr.e.copy}" icon="sap-icon://copy" type="Transparent" press=".onCopyError" visible="{= !!${view>/jd/err/log} || !!${view>/jd/err/reason} }"/>
+					</HBox>
+					<Text text="{view>/jd/err/reason}" visible="{= !!${view>/jd/err/reason} &amp;&amp; (${view>/jd/run/errorText} || '').indexOf(${view>/jd/err/reason}) &lt; 0 }" class="repoioJdReason"/>
+					<Text text="{view>/jd/err/note}" visible="{= !!${view>/jd/err/note} }" class="repoioJrHint"/>
+					<Label text="{i18n>jr.e.where}" visible="{= !!${view>/jd/err/where} }" class="sapUiSmallMarginTop"/>
+					<Text text="{view>/jd/err/where}" visible="{= !!${view>/jd/err/where} }" renderWhitespace="true" textDirection="LTR" class="repoioMono repoioJdLog"/>
+					<Label text="{i18n>jr.e.log}" visible="{= !!${view>/jd/err/log} }" class="sapUiSmallMarginTop"/>
+					<ScrollContainer height="16rem" vertical="true" horizontal="false" focusable="true" visible="{= !!${view>/jd/err/log} }">
+						<Text text="{view>/jd/err/log}" renderWhitespace="true" textDirection="LTR" class="repoioMono repoioJdLog"/>
+					</ScrollContainer>
+					<Table items="{view>/jd/err/rows}" visible="{= ${view>/jd/err/rows}.length > 0 }" growing="true" growingThreshold="50" class="repoioDenseTable">
+						<headerToolbar><OverflowToolbar style="Clear"><Title text="{view>/jd/err/rowsTitle}" level="H4"/></OverflowToolbar></headerToolbar>
+						<columns>
+							<Column width="6rem"><Text text="{i18n>jr.e.line}"/></Column>
+							<Column width="12rem"><Text text="{i18n>jr.e.id}"/></Column>
+							<Column width="12rem"><Text text="{i18n>jr.e.field}"/></Column>
+							<Column><Text text="{i18n>jr.e.why}"/></Column>
+						</columns>
+						<items>
+							<ColumnListItem>
+								<Text text="{view>line}"/><Text text="{view>id}" textDirection="LTR"/><Text text="{view>field}" textDirection="LTR"/><Text text="{view>text}"/>
+							</ColumnListItem>
+						</items>
+					</Table>
+				</VBox>
+
 				<VBox class="repoioJdSection">
 					<HBox alignItems="Center" justifyContent="SpaceBetween">
 						<Title text="{i18n>jr.d.tasks}" level="H3"/>

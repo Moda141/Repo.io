@@ -617,6 +617,8 @@ html[dir="rtl"] .repoioJdArrow { transform: scaleX(-1); }
 .repoioJdMetrics .sapMLabel { font-size: 0.75rem; color: var(--sapContent_LabelColor, #6a6d70); }
 .repoioJdMetrics .sapMText { font-size: 0.8125rem; }
 .repoioJdBox.sapMText { display: inline-block; border: 1px solid var(--sapList_BorderColor, #d9d9d9); border-radius: 0.25rem; padding: 0 0.375rem; }
+.repoioJdReason.sapMText { font-weight: bold; color: var(--sapNegativeTextColor, #aa0808); margin: 0.25rem 0; }
+.repoioJdLog.sapMText { font-size: 0.75rem; line-height: 1.125rem; display: block; text-align: left; padding: 0.5rem 0.75rem; background: #fafafa; border-radius: 0.375rem; overflow-wrap: anywhere; }
 .repoioJdDetail.sapMText { font-size: 0.75rem !important; padding: 1rem; display: block; text-align: left; background: #fafafa; }
 
 
