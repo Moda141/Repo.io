@@ -123,7 +123,7 @@ async function run(lang) {
   ok("the failed C4C pull run is listed");
   await shot("jobs");
   // the vendors' own folder: the list draws the rows on screen, and newer runs of other domains come first
-  await seen(page, word(/^Vendors?$/, /^الموردون$/)).click({ timeout: 20000 });
+  await page.locator(".repoioJrFolders li >> visible=true").filter({ hasText: word(/Vendor/, /مورد/) }).first().click({ timeout: 20000 });
   await seen(page, /Excel/).waitFor({ timeout: 20000 });
   ok("uploads listed as runs, found in their domain's folder");
   await go("connections");
