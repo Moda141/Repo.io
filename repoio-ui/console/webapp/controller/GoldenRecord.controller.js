@@ -26,7 +26,7 @@ sap.ui.define([
 	// history lines the platform writes that are not attributes: a merge (openspec/changes/merged-golden-records), the
 	// records of a split golden record, the record's status
 	var MERGE_KINDS = { merged_into: "mergedInto", merged_from: "mergedFrom" },
-		SYSTEM_LINES = ["merged_into", "merged_from", "records_moved_to", "status"];
+		SYSTEM_LINES = ["merged_into", "merged_from", "records_moved_to", "status", "source_keys"];
 
 	var SEG_ICON = { teacher: "sap-icon://education", retailer: "sap-icon://retail-store", callCenter: "sap-icon://call", student: "sap-icon://family-care",
 			charityStudent: "sap-icon://heart" },

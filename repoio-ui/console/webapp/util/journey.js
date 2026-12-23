@@ -97,7 +97,7 @@ sap.ui.define(["repoio/console/util/sourceLogo"], function (Logo) {
 		var groups = {};
 		d.history.forEach(function (h) {
 			var kind = SYSTEM_LINES[h.col];
-			if (h.col === "*") { return; }
+			if (h.col === "*" || h.col === "source_keys") { return; }  // the source records tell their own arrival
 			if (kind === "mergedInto" || kind === "mergedFrom" || kind === "moved") {
 				// one golden record on the other side: the line opens it
 				var other = String(h.new || h.old || ""), one = other && other.indexOf(",") < 0 ? other.trim() : "";

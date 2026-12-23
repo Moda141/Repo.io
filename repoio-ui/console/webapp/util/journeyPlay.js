@@ -65,7 +65,7 @@ sap.ui.define([], function () {
 	/* the golden record's values as they were just after step i: today's values with the later changes undone */
 	function valuesAt(now, hist, at) {
 		var v = Object.assign({}, now);
-		(hist || []).filter(function (h) { return h.at > at && h.col !== "*" && !/^(merged_from|merged_into|records_moved_to)$/.test(h.col); })
+		(hist || []).filter(function (h) { return h.at > at && h.col !== "*" && !/^(merged_from|merged_into|records_moved_to|source_keys)$/.test(h.col); })
 			.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; })
 			.forEach(function (h) { v[h.col] = h.old; });
 		return v;
