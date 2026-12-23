@@ -16,8 +16,9 @@ sap.ui.define([
 	"sap/ui/core/BusyIndicator",
 	"repoio/console/util/tabular",
 	"repoio/console/util/xlsxTemplate",
-	"repoio/console/util/views"
-], function (Live, BaseController, People, A, Fragment, MessageToast, MessageBox, Dialog, Button, Label, DatePicker, TextArea, Text, VBox, Busy, tabular, xlsxTemplate, Views) {
+	"repoio/console/util/views",
+	"repoio/console/controller/UserValidity"
+], function (Live, BaseController, People, A, Fragment, MessageToast, MessageBox, Dialog, Button, Label, DatePicker, TextArea, Text, VBox, Busy, tabular, xlsxTemplate, Views, Validity) {
 	"use strict";
 
 	var ME = "",
@@ -40,7 +41,7 @@ sap.ui.define([
 	/* User management (J17, ADR-0009). Lists come from the directory and RBAC APIs in the product;
 	   the console never creates identities and never decides access — it shows what the API returns.
 	   Guards shown here (last administrator, sensitive roles, separation of duties) are enforced by the API too. */
-	return BaseController.extend("repoio.console.controller.UserManagement", {
+	return BaseController.extend("repoio.console.controller.UserManagement", Object.assign({}, Validity, {
 		onInit: function () {
 			// the signed-in user, never a sample name
 			sap.ui.require(["repoio/console/util/directory"], function (Directory) { Directory.me().then(function (u) { ME = u; }); });
@@ -774,7 +775,7 @@ sap.ui.define([
 				sourceText: e.source === "manual" ? this.text("um.src.manual") : s[0], sourceState: s[1], sourceIcon: s[2],
 				upn: u.upn, statusText: this.text("um.st." + st), statusState: sv[0], statusIcon: sv[1], statusNote: this.text("um.stNote." + st, [e.left || u.validTo || u.validFrom || "", u.lockReason || "—"]),
 				locked: !!u.locked, left: !!e.left, canLock: !e.left,
-				validFrom: u.validFrom, validTo: u.validTo, lastText: u.lastSignIn ? u.lastSignIn.replace("T", " ").slice(0, 16) : this.text("um.never"),
+				validityText: this._validityText(u), lastText: u.lastSignIn ? u.lastSignIn.replace("T", " ").slice(0, 16) : this.text("um.never"),
 				roles: roles, access: access, history: hist,
 				conflicts: cf.map(function (c) { return { text: that._t(c.rule) + (c.domains.length ? " — " + that._domText(c.domains) : ""), roles: c.roles.map(function (r) { return that._roleText(r); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(" + ") }; }),
 				conflictText: cf.length ? this.text("um.sod.user", [cf.map(function (c) { return that._t(c.rule) + (c.domains.length ? " (" + that._domText(c.domains) + ")" : ""); }).join("; ")]) : ""
@@ -947,5 +948,5 @@ sap.ui.define([
 			if (o && o.isOpen()) { this._noBack = true; o.close(); }
 			this.router().navTo("roles", { role: id });
 		}
-	});
+	}));
 });

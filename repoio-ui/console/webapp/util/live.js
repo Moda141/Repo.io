@@ -359,7 +359,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 						if (u.teamId) { teams[u.teamId] = 1; }
 						employees.push({ id: id, name: u.displayNameAr || u.displayName || u.username, nameEn: u.displayName || u.username, email: u.email || u.username, mobile: u.mobile || "",
 							title_en: u.jobTitleEn || "", title_ar: u.jobTitleAr || u.jobTitleEn || "", team: u.teamId || "", source: "manual", manager: u.managerEmail || "", userId: u.id });
-						users.push({ employee: id, upn: u.username, link: "linked", validFrom: "", validTo: "", lastSignIn: u.lastSignInAt ? String(u.lastSignInAt).slice(0, 19) : "",
+						users.push({ employee: id, upn: u.username, link: "linked", validFrom: u.validFrom || "", validTo: u.validTo || "", lastSignIn: u.lastSignInAt ? String(u.lastSignInAt).slice(0, 19) : "",
 							direct: (u.roles || []).slice(), until: {}, userId: u.id, locked: !u.active, mustChange: u.mustChangePassword, source: u.source });
 					});
 					setData("users", { now: new Date().toISOString().slice(0, 19), sensitiveAccess: access, employees: employees, users: users, roles: ROLES.slice(),
@@ -811,6 +811,7 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 		},
 		lockUser: function (userId, reason) { return api.post("api/v1/users/" + userId + "/lock", { reason: reason }).then(function () { return load("users", true); }); },
 		unlockUser: function (userId) { return api.post("api/v1/users/" + userId + "/unlock", {}).then(function () { return load("users", true); }); },
+		setValidity: function (userId, from, to) { return api.put("api/v1/users/" + userId + "/validity", { validFrom: from || null, validTo: to || null }).then(function () { return load("users", true); }); },
 		setRoles: function (userId, roles) { return api.put("api/v1/users/" + userId + "/roles", { roles: roles }).then(function () { return load("users", true); }); },
 		resetPassword: function (userId) { return api.post("api/v1/users/" + userId + "/resetPassword", {}).then(function (r) { return r.body; }); },
 		/* Connections (ADR-0030): settings to the registry, credentials to the secret store, a test as the last check */

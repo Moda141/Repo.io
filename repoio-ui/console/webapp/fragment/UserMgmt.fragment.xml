@@ -217,6 +217,8 @@
 							<core:Title text="{i18n>um.ud.user}"/>
 							<Label text="{i18n>um.col.upn}"/><Text text="{view>/um/ud/upn}" textDirection="LTR"/>
 							<Label text="{i18n>um.col.status}"/><Text text="{view>/um/ud/statusNote}"/>
+							<Label text="{i18n>um.val.label}"/>
+							<HBox alignItems="Center"><Text text="{view>/um/ud/validityText}"/><Button text="{i18n>um.val.change}" type="Transparent" press=".onValidity" class="sapUiTinyMarginBegin"/></HBox>
 							<Label text="{i18n>um.col.lastSignIn}"/><Text text="{view>/um/ud/lastText}"/>
 						</f:SimpleForm>
 					</IconTabFilter>
