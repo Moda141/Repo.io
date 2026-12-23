@@ -64,6 +64,9 @@ final class TemplateCheck {
     if (f.custom() && f.type() == null) {
       add(e, p, "unknown", "The request field is not defined on the template.", "حقل الطلب غير معرّف في القالب.");
     }
+    if (f.table() != null) {
+      TableCheck.definition(e, f, lists);
+    }
     Set<String> codes = f.list() == null ? null : lists.codes(f.list());
     if (f.list() != null && codes == null) {
       add(e, p, "list", "The reference list " + f.list() + " does not serve this domain and system.", "القائمة " + f.list() + " لا تخدم هذا الدومين والنظام.");

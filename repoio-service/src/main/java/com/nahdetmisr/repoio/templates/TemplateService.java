@@ -129,6 +129,6 @@ public class TemplateService implements ChangeRequestService.TemplateGate {
   }
 
   private static String text(JsonNode n) {
-    return n.isNull() ? "" : n.isValueNode() ? n.asText() : n.toString();
+    return n.isNull() || n.isArray() && n.isEmpty() ? "" : n.isValueNode() ? n.asText() : n.toString();
   }
 }

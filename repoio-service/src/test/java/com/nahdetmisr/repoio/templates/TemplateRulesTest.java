@@ -60,6 +60,37 @@ class TemplateRulesTest {
     assertThat(values("change", GOOD.replace("'full_name'", "'full_name','required':true"), "", Map.of("full_name", " "))).containsExactly("full_name/required");
   }
 
+  static final String BRANCHES = ",'settings':{},'customFields':[{'key':'branches','en':'Branches','ar':'الفروع','type':'array','columns':["
+      + "{'path':'city','en':'City','ar':'المدينة','type':'ref','list':'GOV','required':true},{'path':'staff','en':'Staff','ar':'الموظفون','type':'number'},"
+      + "{'path':'opened','en':'Opened','ar':'الافتتاح','type':'date'}]}]";
+  static final String ON_FORM = "{'path':'mobile_1'},{'path':'c:branches','minRows':1,'maxRows':3,'unique':['city']}";
+
+  @Test
+  void aTableIsDefinedByItsAuthor() {
+    assertThat(check("change", ON_FORM, BRANCHES)).isEmpty();
+    assertThat(check("change", ON_FORM, BRANCHES.replace("'GOV'", "'NOPE'"))).containsExactly("c:branches/list");
+    assertThat(check("change", ON_FORM, BRANCHES.replace("'path':'staff'", "'path':'city'"))).containsExactly("c:branches/columns");
+    assertThat(check("change", ON_FORM.replace("'maxRows':3", "'maxRows':0").replace("['city']", "['street']"), BRANCHES)).containsExactly("c:branches/unique");
+    assertThat(check("change", ON_FORM.replace("'minRows':1", "'minRows':4"), BRANCHES)).containsExactly("c:branches/rows");
+    assertThat(check("change", "{'path':'mobile_1'},{'path':'c:branches'}", ",'settings':{},'customFields':[{'key':'branches','type':'array'}]")).containsExactly("c:branches/columns");
+  }
+
+  private static List<String> rows(String json) {
+    return RequestCheck.run("change", new Layout(body(ON_FORM, BRANCHES)), MODEL, Map.of("c:branches", json.replace('\'', '"')), LISTS).stream()
+        .map(e -> e.rule() + ": " + e.message()).toList();
+  }
+
+  @Test
+  void everyRowIsChecked() {
+    assertThat(rows("[{'city':'01','staff':12,'opened':'2026-01-31'},{'city':'02'}]")).isEmpty();
+    assertThat(rows("[{'city':'09'}]")).containsExactly("format: Row 1: the value of City is not right.");
+    assertThat(rows("[{'city':'01'},{'staff':'many'}]")).containsExactlyInAnyOrder("required: Row 2: fill City.", "format: Row 2: the value of Staff is not right.");
+    assertThat(rows("[{'city':'01'},{'city':'02'},{'city':'01'}]")).containsExactly("unique: Row 3 repeats row 1.");
+    assertThat(rows("[{'city':'01','owner':'x'}]")).containsExactly("notOnForm: Row 1: the table has no column owner.");
+    assertThat(rows("[{'city':'01'},{'city':'02'},{'city':'01'},{'city':'02'}]")).containsExactly("rows: The table takes 1 to 3 rows.");
+    assertThat(rows("nonsense")).containsExactly("format: Send the table as a list of rows.");
+  }
+
   @Test
   void valuesCompareAsMasteringNormalisesThem() {
     assertThat(Normalise.phone("٠١٠٠ ١٢٣ ٤٥٦٧")).isEqualTo("+201001234567");

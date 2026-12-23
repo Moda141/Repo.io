@@ -16,9 +16,19 @@ final class Layout {
   /** A condition: the field is shown, or required, when another one holds a value. */
   record Condition(String effect, String field, String op, List<String> values) {}
 
-  /** A field on the form. list: its reference list; choices: the values of an enum typed on the template. */
+  /** A column of a table as its author defined it; required also when the form's own settings say so. */
+  record Column(String path, String en, String ar, String type, String list, boolean required) {
+    boolean named() {
+      return en != null && ar != null;
+    }
+  }
+
+  /** A request field that holds rows: max 0 is no limit of its own; unique: columns whose values may not repeat together. */
+  record Table(List<Column> columns, int min, int max, List<String> unique) {}
+
+  /** A field on the form. table: null unless it holds rows. list: its reference list; choices: the values of an enum typed on the template. */
   record Field(String path, String type, String list, List<String> choices, boolean required, boolean readonly, String def,
-      Condition condition, Condition section) {
+      Condition condition, Condition section, Table table) {
     boolean custom() {
       return path.startsWith(CUSTOM);
     }
@@ -41,12 +51,30 @@ final class Layout {
         (c == null ? f : c).path("enum").forEach(v -> choices.add(v.path("code").asText()));
         String list = text(f.path("list"));
         Field x = new Field(path, c == null ? null : c.path("type").asText("text"), list == null && c != null ? text(c.path("list")) : list,
-            choices, f.path("required").asBoolean(false), f.path("readonly").asBoolean(false), text(f.path("def")), condition(f.path("cond")), sec);
+            choices, f.path("required").asBoolean(false), f.path("readonly").asBoolean(false), text(f.path("def")), condition(f.path("cond")), sec,
+            c != null && "array".equals(c.path("type").asText()) ? table(c, f) : null);
         if (fields.putIfAbsent(path, x) != null) {
           repeated.add(path);
         }
       }
     }
+  }
+
+  private static Table table(JsonNode definition, JsonNode onForm) {
+    Map<String, JsonNode> shown = new LinkedHashMap<>();
+    onForm.path("columns").forEach(x -> shown.put(x.path("path").asText(), x));
+    List<Column> columns = new ArrayList<>();
+    for (JsonNode c : definition.path("columns")) {
+      String path = c.path("path").asText();
+      boolean must = c.path("required").asBoolean(false);
+      if (shown.isEmpty() || shown.containsKey(path) || must) {
+        columns.add(new Column(text(c.path("path")), text(c.path("en")), text(c.path("ar")), c.path("type").asText("text"), text(c.path("list")),
+            must || shown.containsKey(path) && shown.get(path).path("required").asBoolean(false)));
+      }
+    }
+    List<String> unique = new ArrayList<>();
+    onForm.path("unique").forEach(x -> unique.add(x.asText()));
+    return new Table(columns, onForm.path("minRows").asInt(0), onForm.path("maxRows").asInt(0), unique);
   }
 
   Map<String, Field> fields() {

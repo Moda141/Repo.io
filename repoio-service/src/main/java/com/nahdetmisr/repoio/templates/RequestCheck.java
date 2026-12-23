@@ -42,6 +42,10 @@ final class RequestCheck {
       if (f.readonly() && !v.equals(f.def())) {
         e.add(new FieldError(f.path(), "readonly", "The template fixes this value.", "القالب يثبّت هذه القيمة."));
       }
+      if (f.table() != null) {
+        TableCheck.rows(e, f, v, lists);
+        continue;
+      }
       Set<String> codes = f.list() != null ? lists.codes(f.list()) : f.choices().isEmpty() ? null : Set.copyOf(f.choices());
       if (f.list() != null && codes == null || codes != null && !codes.contains(v)) {
         e.add(new FieldError(f.path(), "list", "Choose a value from the list.", "اختر قيمة من القائمة."));
@@ -52,7 +56,7 @@ final class RequestCheck {
     return e;
   }
 
-  private static boolean format(String type, String v) {
+  static boolean format(String type, String v) {
     return v.length() <= MAX && switch (type == null ? "" : type) {
       case "email" -> EMAIL.matcher(v).matches();
       case "date" -> DATE.matcher(v).matches();
