@@ -92,6 +92,11 @@ def changes(old: dict | None, new: dict, domain: Domain) -> list[tuple[str, str 
         b = new.get(c)
         if _norm(a) != _norm(b):
             out.append((c, _text(a), _text(b)))
+    # a source record that joins or leaves is a change of its own, also when every value stays as it was
+    if old is not None and "source_keys" in new:
+        was, now = sorted(_seq(old.get("source_keys"))), sorted(_seq(new["source_keys"]))
+        if was != now:
+            out.append(("source_keys", ", ".join(was) or None, ", ".join(now) or None))
     return out
 
 

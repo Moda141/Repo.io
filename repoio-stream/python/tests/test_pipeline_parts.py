@@ -123,6 +123,15 @@ def test_an_attribute_follows_its_own_order_and_the_others_the_general_one():
     assert prov["mobile1"] == "sap:1" and g["email"] == "steward@x.co"
 
 
+def test_a_source_that_changes_no_value_is_still_a_change_of_the_golden_record():
+    excel = _src("excel", "excel:1", "2026-12-20T10:00:00", name="a", email="a@x.co")
+    before, _ = _survive([excel], order=("excel", "sap"))
+    after, _ = _survive([excel, _src("sap", "sap:1", "2026-12-21T10:00:00", name="b")], order=("excel", "sap"))
+    assert after["name"] == "a"
+    assert changes(dict(before, source_keys=np.array(["excel:1"])), after, C) == [("source_keys", "excel:1", "excel:1, sap:1")]
+    assert changes(after, after, C) == []
+
+
 def test_a_group_comes_from_one_source_and_is_never_mixed():
     sap = _src("sap", "sap:1", "2026-12-20T10:00:00", name="a", email="a@x.co")
     c4c = _src("c4c", "c4c:1", "2026-12-21T10:00:00", name="a", mobile1="01000000002")

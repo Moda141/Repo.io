@@ -44,3 +44,9 @@ merge preview of a pair name the rule of each value.
 - A flow created after the model puts its source in the order, without a new model.
 - Publishing refuses an unknown attribute or rule, an attribute in two groups and a group of one.
 - Two sources end to end in `scripts/e2e-trial.sh`.
+
+## Found while building it
+
+A source that joined a golden record without changing any of its values was linked (`golden.<d>_xref`) but not written on the
+record: `source_keys`, the source filter and the source icons went on without it, and so did the quality score. Joining or
+leaving is now a change of the record, with its line in the change log (`source_keys`).
