@@ -117,13 +117,15 @@ async function run(lang) {
   await seen(page, /admin/).waitFor({ timeout: 20000 });
   ok("users listed");
   await go("jobs/runs");
-  await seen(page, /Excel/).waitFor({ timeout: 20000 });
-  ok("uploads listed as runs");
   // The Run now of the trial fails in CI (no C4C tenant): the failed pull is listed all the same
   // (openspec/changes/raw-before-repository)
   await seen(page, /C4C/).waitFor({ timeout: 20000 });
   ok("the failed C4C pull run is listed");
   await shot("jobs");
+  // the vendors' own folder: the list draws the rows on screen, and newer runs of other domains come first
+  await seen(page, word(/^Vendors?$/, /^الموردون$/)).click({ timeout: 20000 });
+  await seen(page, /Excel/).waitFor({ timeout: 20000 });
+  ok("uploads listed as runs, found in their domain's folder");
   await go("connections");
   await seen(page, /CSV \/ Excel/).waitFor({ timeout: 20000 });
   ok("upload channel listed in Connections");
