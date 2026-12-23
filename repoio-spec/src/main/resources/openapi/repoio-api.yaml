@@ -7,6 +7,8 @@ info:
     Entity schemas are the JSON Schemas in repoio-spec (json/schema/...); this file references them.
     Authentication: the session cookie `repoio_session` set by POST /api/v1/auth/signin (ADR-0026).
     Errors: application/problem+json.
+    Filters that may hold a name, a phone or an e-mail: any GET with a query can be sent as POST to the same path followed by
+    `:search`, its parameters as a JSON object in the body (a list for a repeated one), so they are in no address or log.
 servers:
   - url: /
 tags:
