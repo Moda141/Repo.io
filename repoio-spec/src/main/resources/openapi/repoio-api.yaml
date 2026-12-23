@@ -2670,7 +2670,7 @@ paths:
       description: Source records held by the data quality gate (quarantine.<domain>). STEWARD or ADMIN.
       parameters:
         - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
-        - {name: status, in: query, schema: {type: string, enum: [open, released, discarded], default: open}}
+        - {name: status, in: query, schema: {type: string, enum: [open, fixed, released, discarded], default: open}}
         - {name: limit, in: query, schema: {type: integer, default: 50, maximum: 500}}
         - {name: offset, in: query, description: Records to skip, newest first., schema: {type: integer, default: 0, minimum: 0}}
         - {name: rule, in: query, description: First failed check; repeat for several., schema: {type: array, items: {type: string}}, explode: true}
@@ -2687,7 +2687,7 @@ paths:
                 type: object
                 required: [items, total, byRule]
                 properties:
-                  items: {type: array, items: {type: object, description: 'A held record; values holds its values of the columns its failed checks read, masked for the caller.'}}
+                  items: {type: array, items: {type: object, description: 'A held record; values holds its values of the columns its failed checks read, masked for the caller; decisions lists what stewards decided on it and was applied, the newest first.'}}
                   rules:
                     type: array
                     description: The data-quality rules the domain's stream applies (match-rules-in-model §5); empty before the stream has written them.
@@ -2713,11 +2713,34 @@ paths:
                     items: {type: object, properties: {keys: {type: array, items: {type: string}}, records: {type: integer}}}
         '403': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/stewardship/{domain}/quarantine/reprocess:
+    post:
+      tags: [stewardship]
+      operationId: reprocessHeld
+      description: STEWARD or ADMIN. Everything a data quality rule holds goes through standardise and data quality again.
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [rule], properties: {rule: {type: string, maxLength: 80}}}
+      responses:
+        '202':
+          description: Recorded, waiting to be applied.
+          content:
+            application/json:
+              schema: {type: object}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /api/v1/stewardship/{domain}/quarantine/{sourceKey}:
     post:
       tags: [stewardship]
       operationId: decideQuarantine
-      description: Release (accept as it is, a comment is required) or discard a held record; the mastering job applies it.
+      description: >-
+        Release (accept as it is), discard, correct (with values) or reprocess a held record; the mastering job applies it.
+        Release and correct need a comment. A correction is used until the source sends another value.
       parameters:
         - {name: domain, in: path, required: true, schema: {type: string, enum: [customer, vendor, product, employee]}}
         - {name: sourceKey, in: path, required: true, schema: {type: string}}
@@ -3197,8 +3220,12 @@ components:
       type: object
       required: [action]
       properties:
-        action: {type: string, enum: [confirm, reject, release, discard]}
+        action: {type: string, enum: [confirm, reject, release, discard, correct, reprocess]}
         comment: {type: string, maxLength: 2000}
+        values:
+          type: object
+          additionalProperties: {type: string, minLength: 1, maxLength: 500}
+          description: With correct - attributes of the model and their new values.
     Domain:
       type: string
       enum: [customer, vendor, product, employee]
