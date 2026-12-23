@@ -68,7 +68,7 @@ class ContractTest {
     }
     Set<String> served = new TreeSet<>();
     for (Class<?> c : List.of(AuthResource.class, UserResource.class, EntityResource.class, RepositoryResource.class,
-        ChangeRequestResource.class, GoldenRecordResource.class, com.nahdetmisr.repoio.golden.GoldenMapResource.class, com.nahdetmisr.repoio.golden.GoldenLinksResource.class, com.nahdetmisr.repoio.golden.RatingResource.class, PairResource.class, QuarantineResource.class, AuditResource.class,
+        ChangeRequestResource.class, GoldenRecordResource.class, com.nahdetmisr.repoio.golden.GoldenMapResource.class, com.nahdetmisr.repoio.golden.GoldenLinksResource.class, com.nahdetmisr.repoio.golden.RatingResource.class, PairResource.class, com.nahdetmisr.repoio.stewardship.ChainResource.class, QuarantineResource.class, AuditResource.class,
         com.nahdetmisr.repoio.modeling.SourceTableResource.class,
         com.nahdetmisr.repoio.modeling.SourceAssociationResource.class,
         com.nahdetmisr.repoio.modeling.ModelResource.class, com.nahdetmisr.repoio.modeling.FlowResource.class, com.nahdetmisr.repoio.modeling.RematchResource.class, com.nahdetmisr.repoio.modeling.RematchMoveResource.class,

@@ -27,7 +27,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -73,7 +72,6 @@ public class PairResource {
       @QueryParam("slaDays") @DefaultValue("3") int slaDays, @QueryParam("pending") String pending, @QueryParam("q") String q,
       @QueryParam("assigned") String assigned, @Context SecurityContext sc) {
     Domains.Domain d = attributes.golden(domain);  // the name attribute is the model's (ADR-0028)
-    String name = d.nameColumn();
     // One page; total applies every filter, byBand and byAge the other filters (a visual filter card each). The band
     // and age limits are the console's (the model's review thresholds, the steward SLA).
     Map<String, String> waiting = actions.pending(d.name(), "pair");
@@ -90,27 +88,9 @@ public class PairResource {
     // the total and every card from one read: each card leaves out its own filter (performance-baseline)
     var countsF = pq.counts("matched." + d.name() + "_pairs").async(store);
     ArrayNode rows = GoldenStore.get(rowsF);
-    List<String> keys = new ArrayList<>();
-    List<String> masters = new ArrayList<>();
-    rows.forEach(r -> List.of(r.path("left_uid").asText(), r.path("right_uid").asText()).forEach(u -> {
-      if (u.startsWith("n:")) {
-        keys.add(u.substring(2));
-      } else if (u.startsWith("g:")) {
-        masters.add(u.substring(2));
-      }
-    }));
-    Map<String, JsonNode> side = new HashMap<>();
-    var keysF = keys.isEmpty() ? null : store.async("SELECT s.source_key, s.source_system, s." + name + " AS name, s.phone_key, s.quality_score, x.master_id FROM staged."
-        + d.name() + " s LEFT JOIN golden." + d.name() + "_xref x ON x.source_key = s.source_key WHERE s.source_key IN ("
-        + Filter.placeholders(keys.size()) + ")", keys.toArray());
-    var mastersF = masters.isEmpty() ? null : store.async("SELECT master_id, " + name + " AS name, phone_key, quality_score, status FROM golden."
-        + d.name() + " WHERE master_id IN (" + Filter.placeholders(masters.size()) + ")", masters.toArray());
-    if (keysF != null) {
-      GoldenStore.get(keysF).forEach(r -> side.put("n:" + r.path("source_key").asText(), r));
-    }
-    if (mastersF != null) {
-      GoldenStore.get(mastersF).forEach(r -> side.put("g:" + r.path("master_id").asText(), r));
-    }
+    List<String> uids = new ArrayList<>();
+    rows.forEach(r -> uids.addAll(List.of(r.path("left_uid").asText(), r.path("right_uid").asText())));
+    PairSides side = PairSides.read(store, d, uids);
     Map<String, PairAssignments.Assignment> given = assignments.of(d.name(), ids(rows));
     ObjectNode out = M.createObjectNode();
     ArrayNode items = out.putArray("items");
@@ -129,8 +109,8 @@ public class PairResource {
       p.put("assignee", a == null ? null : a.assignee());
       p.put("owner", a == null ? null : a.owner());
       p.put("assignmentNote", a == null ? null : a.note());
-      p.set("left", sideOf(r.path("left_uid").asText(), side));
-      p.set("right", sideOf(r.path("right_uid").asText(), side));
+      p.set("left", side.of(r.path("left_uid").asText()));
+      p.set("right", side.of(r.path("right_uid").asText()));
     });
     Counts.Answer n = Counts.Answer.of(countsF);
     out.put("total", n.number("total"));
@@ -196,24 +176,5 @@ public class PairResource {
     List<String> out = new ArrayList<>();
     rows.forEach(r -> out.add(r.path("pair_id").asText()));
     return out;
-  }
-
-  private static ObjectNode sideOf(String uid, Map<String, JsonNode> side) {
-    ObjectNode o = M.createObjectNode();
-    JsonNode r = side.get(uid);
-    o.put("uid", uid);
-    o.put("kind", uid.startsWith("g:") ? "golden" : "source");
-    if (uid.startsWith("g:")) {
-      o.put("masterId", uid.substring(2));
-    } else {
-      o.put("sourceKey", uid.substring(2));
-      o.put("masterId", r == null ? null : r.path("master_id").asText(null));
-      o.put("sourceSystem", r == null ? null : r.path("source_system").asText(null));
-    }
-    o.put("name", r == null ? null : r.path("name").asText(null));
-    String phone = r == null ? null : r.path("phone_key").asText(null);
-    o.put("phone", phone == null || phone.length() < 7 ? phone : phone.substring(0, 4) + "•••" + phone.substring(phone.length() - 3));
-    o.set("quality", r == null ? M.nullNode() : r.path("quality_score"));
-    return o;
   }
 }

@@ -119,6 +119,7 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     env.jersey().register(new com.nahdetmisr.repoio.jobs.JobRunResource(jdbi, airflow));
     env.jersey().register(new com.nahdetmisr.repoio.jobs.RunLogResource(airflow));
     env.jersey().register(new com.nahdetmisr.repoio.stewardship.PairResource(golden, domains, jdbi, attributes));
+    env.jersey().register(new com.nahdetmisr.repoio.stewardship.ChainResource(golden, jdbi, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.stewardship.QuarantineResource(golden, domains, jdbi, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.audit.AuditResource(jdbi));
     env.jersey().register(new com.nahdetmisr.repoio.connections.ConnectionResource(jdbi,
