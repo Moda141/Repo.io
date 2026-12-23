@@ -1,5 +1,6 @@
 package com.nahdetmisr.repoio.stewardship;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -28,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import org.jdbi.v3.core.Jdbi;
 
 /**
@@ -39,15 +41,20 @@ import org.jdbi.v3.core.Jdbi;
 @RolesAllowed({Role.STEWARD_NAME, Role.ADMIN_NAME})
 public class QuarantineResource {
   private static final ObjectMapper M = new ObjectMapper();
-  private static final Set<String> ACTIONS = Set.of("release", "discard");
+  private static final Set<String> ACTIONS = Set.of("release", "discard", "correct", "reprocess");
 
-  public record Decision(String action, String comment) {}
+  /** values: with correct, the attributes and their new values. */
+  public record Decision(String action, String comment, Map<String, String> values) {}
+
+  /** Runs everything a data quality rule holds again. */
+  public record ByRule(String rule) {}
 
   private final Lake store;
   private final Domains domains;
   private final Jdbi jdbi;
   private final ModelAttributes attributes;
   private final StewardActions actions;
+  private final HeldCorrections corrections;
 
   public QuarantineResource(Lake store, Domains domains, Jdbi jdbi, ModelAttributes attributes) {
     this.store = store;
@@ -55,6 +62,7 @@ public class QuarantineResource {
     this.jdbi = jdbi;
     this.attributes = attributes;
     this.actions = new StewardActions(jdbi);
+    this.corrections = new HeldCorrections(jdbi);
   }
 
   private static List<String> clean(List<String> l) {
@@ -115,7 +123,11 @@ public class QuarantineResource {
     ObjectNode out = M.createObjectNode();
     out.set("rules", dq.json());
     ArrayNode items = out.putArray("items");
-    GoldenStore.get(rowsF).forEach(r -> {
+    JsonNode page = GoldenStore.get(rowsF);
+    List<String> keys = new ArrayList<>();
+    page.forEach(r -> keys.add(r.path("source_key").asText()));
+    Map<String, ArrayNode> tried = actions.applied(d.name(), "quarantine", keys);
+    page.forEach(r -> {
       ObjectNode it = items.addObject();
       it.put("sourceKey", r.path("source_key").asText());
       it.put("sourceSystem", r.path("source_system").asText(null));
@@ -127,6 +139,9 @@ public class QuarantineResource {
       it.set("quality", r.path("quality_score"));
       it.put("status", r.path("status").asText());
       it.put("pendingAction", waiting.get(r.path("source_key").asText()));
+      if (tried.containsKey(r.path("source_key").asText())) {
+        it.set("decisions", tried.get(r.path("source_key").asText()));
+      }
       it.set("values", dq.values(d, r, r.path("dq_failures"), privileged));
       if (groups.grouped()) {
         it.set("group", groups.keysOf(r));
@@ -176,15 +191,36 @@ public class QuarantineResource {
     Domains.Domain d = domains.get(domain);
     String action = body == null ? null : body.action();
     if (action == null || !ACTIONS.contains(action)) {
-      throw ProblemException.badRequest("unknown_action", "A quarantined record is released (accepted as it is) or discarded.");
+      throw ProblemException.badRequest("unknown_action", "A held record is released (accepted as it is), discarded, corrected or run again.");
     }
-    if ("release".equals(action) && (body.comment() == null || body.comment().isBlank())) {
-      throw ProblemException.badRequest("comment_required", "Say why the record is accepted despite its data quality failures.");
+    if (Set.of("release", "correct").contains(action) && (body.comment() == null || body.comment().isBlank())) {
+      throw ProblemException.badRequest("comment_required", "release".equals(action)
+          ? "Say why the record is accepted despite its data quality failures." : "Say where the corrected values come from.");
     }
+    Map<String, String> values = "correct".equals(action) ? HeldCorrections.checked(body.values(), attributes.published(d.name())) : Map.of();
     ArrayNode q = store.query("SELECT status FROM quarantine." + d.name() + " WHERE source_key = ? AND status = 'open'", sourceKey);
     if (q.isEmpty()) {
       throw ProblemException.notFound("No open quarantined record with this source key.");
     }
-    return actions.record(d.name(), "quarantine", sourceKey, action, body.comment(), ((UserPrincipal) sc.getUserPrincipal()).id());
+    UUID me = ((UserPrincipal) sc.getUserPrincipal()).id();
+    if (!values.isEmpty()) {
+      if (actions.pending(d.name(), "quarantine").containsKey(sourceKey)) {
+        throw ProblemException.conflict("decision_pending", "A decision on this item is already waiting to be applied.");
+      }
+      corrections.save(d.name(), sourceKey, values, body.comment().trim(), me);
+    }
+    return actions.record(d.name(), "quarantine", sourceKey, action, body.comment(), me);
+  }
+
+  /** After a rule, a list or a test was fixed: what it holds goes through standardise and data quality again. */
+  @POST
+  @Path("/reprocess")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response reprocess(@PathParam("domain") String domain, ByRule in, @Context SecurityContext sc) {
+    Domains.Domain d = domains.get(domain);
+    if (in == null || in.rule() == null || !in.rule().matches("[A-Za-z0-9_]{1,80}")) {
+      throw ProblemException.badRequest("rule_required", "Name the rule whose held records run again.");
+    }
+    return actions.record(d.name(), "quarantine", "rule:" + in.rule(), "reprocess", null, ((UserPrincipal) sc.getUserPrincipal()).id());
   }
 }
