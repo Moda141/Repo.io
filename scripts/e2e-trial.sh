@@ -259,7 +259,11 @@ batch_failed() { call -b "$JAR/c" "$INGEST/ingest/v1/batches" | py '[b["status"]
 wait_for "the pull recorded the run as failed, with its reason" 60 batch_failed
 code=$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR/c" "$BASE/api/v1/jobs/not_a_dag/runs")
 [ "$code" = "400" ]
-echo "   ok: the failed run is in Airflow's list and in the recorded runs with the missing settings named"
+# the run's own page says why, from Airflow's log (openspec/changes/run-error-details)
+LOG=$(json "$BASE/api/v1/jobs/$DAG/runs/$ENC/log")
+[ "$(echo "$LOG" | py 'd["task"], d["state"], d["log"]["error"]["type"], "Create the SAP C4C connection" in d["log"]["error"]["message"], len(d["log"]["error"]["trace"]) > 0, len(d["log"]["lines"]) > 0')" \
+  = "('pull', 'failed', 'RuntimeError', True, True, True)" ] || { echo "FAILED: the failed run's log does not say why: $(echo "$LOG" | head -c 1500)"; exit 1; }
+echo "   ok: the failed run is in Airflow's list and in the recorded runs with the missing settings named, its error and log answered"
 
 echo "15. the C4C connection is made in the console's API: settings in Postgres, credentials only in OpenBao (ADR-0030)"
 # Test values, labelled as such: a host under .invalid never resolves, so the check fails and says why
