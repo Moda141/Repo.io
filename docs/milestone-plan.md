@@ -70,15 +70,17 @@ and deployment. The copy outside the server waits: he is still trying the tool o
    (`stream-status`), validity dates of a user (`user-validity`), a failed run explained on its page
    (`run-error-details`), tables in the request form (`request-tables`), personal data out of API addresses
    (`opaque-console-links` §3). Left, in this order, each a slice of its own:
-   attachments (wait for ADR-0034, where files are kept); the record rating (row 49: how much each of its five checks weighs); regional defaults, custom properties
-   and retention in System configuration; thresholds, blocking and cluster suggestions (ADR-0013, waits for the cost of a wrong merge
+   the record rating (row 49: how much each of its five checks weighs); thresholds, blocking and cluster suggestions
+   (ADR-0013, waits for the cost of a wrong merge
    and of a missed duplicate); then the parity checklist and the walk through J1 to J4 and J10 in both directions.
+   Moved to the production work, M6 (Mohamed, 2026-12-23): request attachments (ADR-0034), and in System configuration the
+   regional defaults, custom properties and retention.
    With another milestone, not M4: anything by domain grant (M5), alerts (M6), workflow choice, SLA, send back, delegation
    and auto-assign (M7), Python tests (M8), write-back and new source types (M9), reports (M10). Relationships stay
    deferred (2026-11-29).
 2. **M5** (`identity-and-access`, proposed 2026-12-23) — roles per domain, custom roles, Entra ID sign-in, API tokens and
    rate limits, MCP server with `prompt_shield`, OPA.
-3. **M6** — health, metrics and alerts first (they serve the trial VM too); Helm on AKS when there is a cluster.
+3. **M6** — health, metrics and alerts first (they serve the trial VM too); request attachments and the rest of System configuration; Helm on AKS when there is a cluster.
 4. **M7** — Flowable behind its adapter, the designer saving and publishing, delegation and send back.
 5. **M8** — isolated Python workers for Script steps.
 6. **M9** — connections for ERP, SQL Server and REST; write-back to C4C with the ETag (ADR-0021 amendment).

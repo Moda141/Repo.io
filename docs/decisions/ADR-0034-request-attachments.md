@@ -1,6 +1,7 @@
 # ADR-0034 — Where the files attached to a request are kept
 
-- Status: **proposed** (2026-12-23), waits for Mohamed. Nothing is built from it before that.
+- Status: **proposed** (2026-12-23). Mohamed moved attachments to the production work (M6) the same day; the storage is
+  confirmed then. Nothing is built from it before that.
 - Needed by: the attachment field of a request template (ADR-0015 §1c, §3), and by the *sensitive data* request type,
   which requires one.
 
