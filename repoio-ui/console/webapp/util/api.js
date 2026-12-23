@@ -51,19 +51,34 @@ sap.ui.define([], function () {
 		});
 		return a.length ? "?" + a.join("&") : "";
 	}
+	/* Filters that may hold a name, a phone or an e-mail: sent in the body of POST <path>:search, never in an address
+	   (openspec/changes/opaque-console-links §3); the service answers it as the GET of the same path */
+	var PERSONAL = ["q", "eq", "like"];
+	function personal(params) { return PERSONAL.some(function (k) { return [].concat((params || {})[k] || []).some(Boolean); }); }
+	function body(params) {
+		var o = {};
+		Object.keys(params).forEach(function (k) {
+			var v = [].concat(params[k]).filter(function (x) { return x !== undefined && x !== null && x !== ""; });
+			if (v.length) { o[k] = v.length > 1 ? v : v[0]; }
+		});
+		return o;
+	}
+	function read(path, params) { return personal(params) && /^api\//.test(path) ? send("POST", path + ":search", body(params)) : send("GET", path + q(params)); }
+
 	return {
 		/* Two reads of the same URL at the same time share one request (the console's models start together and read
 		   some lists more than once: 51 requests at start, 20 of them twice) */
 		get: function (path, params) {
 			var url = path + q(params);
 			if (!INFLIGHT[url]) {
-				INFLIGHT[url] = call("GET", url).then(function (r) { delete INFLIGHT[url]; return r.body; }, function (e) { delete INFLIGHT[url]; throw e; });
+				var counted = track("GET"), done = function () { untrack(counted); delete INFLIGHT[url]; };
+				INFLIGHT[url] = read(path, params).then(function (r) { done(); return r.body; }, function (e) { done(); throw e; });
 			}
 			return INFLIGHT[url];
 		},
 		getWithTag: function (path) { return call("GET", path); },
 		/* A read that never shows the loading indicator (status polls) */
-		getQuiet: function (path, params) { return send("GET", path + q(params)).then(function (r) { return r.body; }); },
+		getQuiet: function (path, params) { return read(path, params).then(function (r) { return r.body; }); },
 		busy: {
 			/* reads started within ms from now count (a page opening) */
 			window: function (ms) { BUSY.until = Date.now() + ms; },

@@ -142,7 +142,7 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 				capBar: bar(deployed ? r.golden : 0, r.cap, deployed ? n(r.golden) : "0", T("rp.capOf", [n(r.cap)])),
 				avgStars: Math.round(avg * 2) / 2, avgText: gr.length ? T("rp.avg", [avg.toFixed(1), gr.length]) : T("rp.noRatings"), ratingBar: ratingBar,
 				attrsTab: T("rp.tab.attrs", [this._attrs.length]), goldenTab: T("rp.tab.golden", [n(deployed ? r.golden : gr.length)]),
-				sourcesTab: T("rp.tab.sources", [r.sourceIds.length]), sourcesTitle: T("cds.listTitle", [r.sourceIds.length]), tablesTab: T("rp.tab.tables", [tables.length]), gsort: "rating",
+				sourcesTab: T("rp.tab.sources", [r.sourceIds.length]), sourcesTitle: T("cds.listTitle", [r.sourceIds.length]), tablesTab: T("rp.tab.tables", [tables.length]), gsort: "quality",
 				kpis: [
 					{ label: T("domains.col.status"), text: T("health." + r.healthKey), state: r.healthState, icon: HEALTH_ICON[r.healthKey] || "sap-icon://status-inactive" },
 					{ label: T("repo.golden"), value: deployed ? n(r.golden) : "—", unit: "", state: "None" },

@@ -17,9 +17,6 @@ sap.ui.define([
 	"repoio/console/util/goldenKinds",
 	"repoio/console/util/requests",
 	"repoio/console/util/visualFilter",
-	"sap/m/VBox",
-	"sap/m/ObjectStatus",
-	"sap/m/MessageStrip",
 	"repoio/console/util/sensitive",
 	"repoio/console/util/live",
 	"sap/ui/table/Column",
@@ -27,13 +24,14 @@ sap.ui.define([
 	"repoio/console/util/modelAttrs",
 	"repoio/console/util/gridFit",
 	"repoio/console/util/views",
-	"repoio/console/util/goldenExport"
-], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, VBox, ObjectStatus, MessageStrip, Sens, Live, GridColumn, Label, MA, GridFit, Views, GoldenExport) {
+	"repoio/console/util/goldenExport",
+	"repoio/console/controller/GoldenCompare"
+], function (BaseController, MessageToast, Dialog, Button, List, StandardListItem, Popover, SearchField, Table, Column, ColumnListItem, Text, Toolbar, Rating, Sem, Kinds, Req, VF, Sens, Live, GridColumn, Label, MA, GridFit, Views, GoldenExport, Compare) {
 	"use strict";
 
 	var FILTERS = ["status", "id", "name", "src", "quality"],
 		DEFAULT_SHOW = { status: true, id: true, name: true, src: false, quality: false },
-		COLS = ["image", "src", "quality", "rating", "status", "changed"],
+		COLS = ["image", "src", "quality", "status", "changed"],
 		// keys the golden API adds to every record (not the model's attributes)
 		SYSTEM = ["masterId", "sourceKeys", "qualityScore", "status", "changedAt", "createdAt", "masked", "version", "address", "mergedInto"],
 		ATTR_COLS = 0, ATTR_FILTERS = 3,
@@ -47,7 +45,7 @@ sap.ui.define([
 	   set of fields. Filters apply on Go (Fiori List Report); the variant shows "*" when the filters
 	   differ from it. In the product the rows come from the golden records API (paged and filtered on the server), only for
 	   the domains the user's role grants. */
-	return BaseController.extend("repoio.console.controller.GoldenRecords", {
+	return BaseController.extend("repoio.console.controller.GoldenRecords", Object.assign({}, Compare, {
 		onInit: function () {
 			GridFit.attach(this.byId("grTable"));
 			var show = Object.assign({}, DEFAULT_SHOW, this.store("repoio-gr-show2") || {}), cols = this.store("repoio-gr-cols2") || {};
@@ -559,30 +557,6 @@ sap.ui.define([
 		onOpenCr: function (oEvent) { this.router().navTo("request", { id: oEvent.getSource().getBindingContext("view").getProperty("crId") }); },
 		onRequestSelected: function () { this.router().navTo("catalog", { "?query": { record: this.viewModel().getProperty("/gr/sel") } }); },
 		onRowRequest: function (oEvent) { this.router().navTo("catalog", { "?query": { record: oEvent.getSource().getBindingContext("view").getProperty("id") } }); },
-		/* Compare 2–3 records attribute by attribute. Comparing changes nothing: two records that are the same entity are linked
-		   by a relationship request (same_as) or sent to match review, never merged from here. */
-		onCompare: function () {
-			var that = this, vm = this.viewModel(), rd = this._repoData(), ids = vm.getProperty("/gr/selIds"), K = this._kind(),
-				recs = ids.map(function (id) { return (that._page || []).concat(rd.rows).filter(function (r) { return r.id === id; })[0]; }).filter(Boolean),
-				sens = this._sens(),
-				vals = ids.map(function (id) { var o = {}; ((rd.details[id] || {}).prov || []).forEach(function (p) { o[p.col] = Sens.view(p.col, p.value, sens).text; }); return o; }),
-				cols = (this.getOwnerComponent().getModel("rules").getProperty("/repoColumns/" + vm.getProperty("/gr/repo")) || []).filter(function (c) { return vals.some(function (v) { return v[c.col]; }); }),
-				tbl = new Table({ fixedLayout: false, columns: [new Column({ header: new Text({ text: this.text("gr.cmp.attr") }) })].concat(recs.map(function (r) {
-					return new Column({ header: new VBox({ renderType: "Bare", items: [new Text({ text: that._ar() ? r.name : (r.nameEn || r.name) }).addStyleClass("repoioGrName"), new Text({ text: r.id, textDirection: "LTR" }).addStyleClass("repoioUmMuted")] }) });
-				})), items: cols.map(function (c) {
-					var vs = vals.map(function (v) { return v[c.col] || ""; }), same = vs.every(function (x) { return x === vs[0]; });
-					return new ColumnListItem({ highlight: same ? "None" : "Warning", cells: [new Text({ text: that._t(c) })].concat(vs.map(function (x) {
-						return new ObjectStatus({ text: x || "—", state: same ? "None" : "Warning", textDirection: K.record.ltr.indexOf(c.col) > -1 ? "LTR" : "Inherit" });
-					})) });
-				}) }).addStyleClass("repoioDenseTable"),
-				diff = cols.filter(function (c) { var vs = vals.map(function (v) { return v[c.col] || ""; }); return !vs.every(function (x) { return x === vs[0]; }); }).length,
-				dlg = new Dialog({ title: this.text("gr.cmp.title", [ids.length]), contentWidth: "56rem", resizable: true, draggable: true,
-					content: [new MessageStrip({ text: this.text("gr.cmp.note", [diff, cols.length]), type: "Information", showIcon: true }).addStyleClass("sapUiSmallMargin"), tbl],
-					beginButton: new Button({ text: this.text("gr.cmp.link"), type: "Emphasized", press: function () { dlg.close(); that.router().navTo("page", { key: "relationshipBuilder" }); } }),
-					endButton: new Button({ text: this.text("common.close"), press: function () { dlg.close(); } }), afterClose: function () { dlg.destroy(); } });
-			this.getView().addDependent(dlg);
-			dlg.open();
-		},
 		_go: function (id, sub) {
 			var vm = this.viewModel(), repo = vm.getProperty("/gr/repo");
 			if (sub === "lineage") { this.router().navTo("goldenLineage", { repo: repo, id: id }); return; }
@@ -646,5 +620,5 @@ sap.ui.define([
 			this.getView().addDependent(oPop);
 			oPop.openBy(oEvent.getSource());
 		}
-	});
+	}));
 });
