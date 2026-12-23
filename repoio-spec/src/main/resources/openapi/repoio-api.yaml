@@ -2336,6 +2336,42 @@ paths:
               schema: {$ref: '#/components/schemas/ModelTraining'}
         '204': {description: Not trained yet.}
         '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/models/{id}/threshold-suggestion:
+    get:
+      tags: [modeling]
+      operationId: suggestThresholds
+      description: >-
+        The review and auto-merge thresholds that cost least on the pairs stewards decided, scored with the weights this
+        version's training saved (openspec/changes/threshold-suggestion). It changes nothing.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: wrongMerge, in: query, description: How many missed duplicates one wrong merge is worth., schema: {type: number, minimum: 1, maximum: 1000, default: 10}}
+        - {name: missed, in: query, description: How many reviews one missed duplicate is worth., schema: {type: number, minimum: 1, maximum: 1000, default: 5}}
+        - {name: review, in: query, description: The review threshold to compare with (the version's when left out)., schema: {type: number, minimum: 0, maximum: 1}}
+        - {name: autoMerge, in: query, description: The auto-merge threshold to compare with (the version's when left out)., schema: {type: number, minimum: 0, maximum: 1}}
+      responses:
+        '200':
+          description: >-
+            The suggestion next to the version's own thresholds, or why there is none (state not_trained, few_decisions,
+            poor_likelihood or no_evidence_in_range).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [state, wrongMerge, missed]
+                properties:
+                  state: {type: string, enum: [ok, not_trained, few_decisions, poor_likelihood, no_evidence_in_range]}
+                  wrongMerge: {type: number}
+                  missed: {type: number}
+                  confirmed: {type: integer, description: Pairs stewards confirmed.}
+                  rejected: {type: integer, description: Pairs stewards rejected.}
+                  needed: {type: integer}
+                  neededOfEach: {type: integer}
+                  gap: {type: number, description: Average gap between the likelihood and the share stewards confirmed.}
+                  current: {$ref: '#/components/schemas/ThresholdOutcome'}
+                  suggested: {$ref: '#/components/schemas/ThresholdOutcome'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /api/v1/models/{id}/publish:
     post:
       tags: [modeling]
@@ -3719,6 +3755,16 @@ components:
         appliedAt: {type: [string, "null"], format: date-time}
         expiresAt: {type: [string, "null"], format: date-time}
         canApply: {type: boolean, description: The preview is done, not expired, and made with the published version.}
+    ThresholdOutcome:
+      type: object
+      description: What a pair of thresholds would have done with the decided pairs; cost in reviews.
+      properties:
+        review: {type: number}
+        autoMerge: {type: number}
+        wrongMerges: {type: integer}
+        missedDuplicates: {type: integer}
+        reviews: {type: integer}
+        cost: {type: number}
     ModelTraining:
       type: object
       description: Training a draft's match weights (openspec/changes/match-training).
@@ -3736,7 +3782,8 @@ components:
           type: [object, "null"]
           description: >-
             weights (prior; per comparison its levels with label, m, u and weight = log2 m/u), quality (pairs,
-            confirmed, precision and recall at the auto-merge and review thresholds), notes and seconds.
+            confirmed, precision and recall at the auto-merge and review thresholds, scored = [likelihood step of 0.01,
+            confirmed, rejected] counts), notes and seconds.
         error: {type: [string, "null"]}
     MatchProfile:
       type: object
