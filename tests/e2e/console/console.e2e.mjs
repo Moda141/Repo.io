@@ -9,6 +9,9 @@ const USER = process.env.CONSOLE_USER || "admin";
 const PASS = process.env.CONSOLE_PASS || "admin";
 const SHOTS = process.env.SHOTS || "";
 const errors = [];
+// openspec/changes/opaque-console-links §3: no name, phone or e-mail in an address the servers log
+const PERSONAL = /[?&](q|eq|like)=[^&]/;
+const inAddress = [];
 const ok = (m) => console.log("   ok: " + m);
 const fail = (m) => { throw new Error(m); };
 // Pages stay in the DOM after navigation (UI5 NavContainer), so every check looks at visible text only
@@ -30,6 +33,7 @@ async function run(lang) {
     } catch (e) { /* storage blocked */ }
   }, lang);
   const page = await ctx.newPage();
+  page.on("request", (r) => { if (/\/(api|ingest)\//.test(r.url()) && PERSONAL.test(r.url())) { inAddress.push(new URL(r.url()).pathname); } });
   page.on("pageerror", (e) => errors.push(`[${lang}] ${page.url()} pageerror: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error" && !/favicon|401|Failed to load resource/.test(m.text())) { errors.push(`[${lang}] ${page.url()} console: ${m.text()}`); } });
   const shot = async (name) => { if (SHOTS) { await page.screenshot({ path: `${SHOTS}/${lang}-${name}.png`, fullPage: false }); } };
@@ -248,5 +252,6 @@ try {
   errors.forEach((x) => console.error(x));
   process.exit(1);
 }
+if (inAddress.length) { console.error("Search text in an address:", [...new Set(inAddress)].join(", ")); process.exit(1); }
 if (errors.length) { console.error("Page errors:"); errors.forEach((x) => console.error(x)); process.exit(1); }
 console.log("console e2e OK");
