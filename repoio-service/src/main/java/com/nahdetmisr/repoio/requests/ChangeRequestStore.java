@@ -10,6 +10,7 @@ import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.jdbi.v3.core.Handle;
 import org.jdbi.v3.core.Jdbi;
@@ -73,6 +74,13 @@ public class ChangeRequestStore {
         .bind("only", onlyRequester == null ? null : onlyRequester.toString())
         .bind("excl", excludeRequester == null ? null : excludeRequester.toString())
         .map((rs, ctx) -> row(rs)).list());
+  }
+
+  /** Which of the golden records have a request on its way: submitted and not finished (a draft is its writer's own). */
+  public Set<String> openOn(String domain, List<String> masterIds) {
+    return masterIds.isEmpty() ? Set.of() : jdbi.withHandle(h -> h.createQuery("SELECT DISTINCT master_id FROM change_request "
+            + "WHERE domain = :domain AND master_id IN (<ids>) AND state IN ('Submitted', 'In approval', 'Approved')")
+        .bind("domain", domain).bindList("ids", masterIds).mapTo(String.class).set());
   }
 
   /** Updates a Draft if the version still matches; false when someone changed it first. */

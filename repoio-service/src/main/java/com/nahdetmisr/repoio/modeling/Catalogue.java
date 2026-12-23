@@ -35,7 +35,7 @@ public class Catalogue {
   private static final Set<String> RESERVED = Set.of("master_id", "source_key", "source_system", "source_id",
       "idempotency_key", "batch_id", "received_at", "staged_at", "quality_score", "status", "rule_version",
       "model_version", "version", "created_at", "changed_at", "dq_failures", "dq_hold", "name_norm", "phone_key",
-      "has_contact", "name_block", "resolved_at", "resolved_by", "source_keys", "uid", "masked");
+      "has_contact", "name_block", "resolved_at", "resolved_by", "source_keys", "source_agreement", "uid", "masked");
   private static final Set<String> EXACT = Set.of("email", "digits", "code", "number", "date");
   private static final ObjectMapper M = new ObjectMapper();
 

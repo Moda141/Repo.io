@@ -72,7 +72,8 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     var templateStore = new com.nahdetmisr.repoio.templates.TemplateStore(jdbi);
     var templates = new com.nahdetmisr.repoio.templates.TemplateService(templateStore, repositories, attributes, refdata,
         new com.nahdetmisr.repoio.templates.DuplicateCheck(golden, attributes));
-    ChangeRequestService requests = new ChangeRequestService(new ChangeRequestStore(jdbi, env.getObjectMapper()), repositories, domains, templates, clock);
+    ChangeRequestStore requestStore = new ChangeRequestStore(jdbi, env.getObjectMapper());
+    ChangeRequestService requests = new ChangeRequestService(requestStore, repositories, domains, templates, clock);
 
     env.jersey().register(new com.nahdetmisr.repoio.api.ServerTimingFilter());
     env.jersey().register(new com.nahdetmisr.repoio.api.SearchBodyFilter());
@@ -110,6 +111,7 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     env.jersey().register(new com.nahdetmisr.repoio.notifications.NotificationResource(new com.nahdetmisr.repoio.notifications.NotificationStore(jdbi)));
     env.jersey().register(new GoldenRecordResource(golden, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.golden.GoldenMapResource(golden, attributes));
+    env.jersey().register(new com.nahdetmisr.repoio.golden.RatingResource(golden, attributes, requestStore::openOn));
     env.jersey().register(new com.nahdetmisr.repoio.golden.GoldenLinksResource(golden, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.jobs.StreamResource(new com.nahdetmisr.repoio.jobs.StreamStatus(jdbi), golden));
     var airflow = new com.nahdetmisr.repoio.jobs.Airflow(config.getAirflowApiUrl(), config.getAirflowUser(), config.getAirflowPassword());
