@@ -85,7 +85,7 @@ public class PairResource {
     // the page, its total and the filter cards are independent reads: run side by side (performance-baseline)
     var rowsF = store.async("SELECT pair_id, left_uid, right_uid, match_probability, match_weight, decision, model_version, status, "
         + "CAST(created_at AS varchar) AS created_at, decided_by, CAST(decided_at AS varchar) AS decided_at FROM matched." + d.name()
-        + "_pairs" + all.where() + " ORDER BY match_probability DESC, pair_id OFFSET " + Math.max(0, offset)
+        + "_pairs" + all.where() + ("open".equals(status) ? " ORDER BY match_probability DESC, pair_id" : " ORDER BY decided_at DESC NULLS LAST, pair_id") + " OFFSET " + Math.max(0, offset)
         + " LIMIT " + Math.max(1, Math.min(limit, 500)), all.params().toArray());
     // the total and every card from one read: each card leaves out its own filter (performance-baseline)
     var countsF = pq.counts("matched." + d.name() + "_pairs").async(store);
@@ -122,6 +122,8 @@ public class PairResource {
       p.put("modelVersion", r.path("model_version").asText(null));
       p.put("status", r.path("status").asText());
       p.put("createdAt", r.path("created_at").asText(null));
+      p.put("decidedBy", r.path("decided_by").asText(null));
+      p.put("decidedAt", r.path("decided_at").asText(null));
       p.put("pendingAction", waiting.get(r.path("pair_id").asText()));
       PairAssignments.Assignment a = given.get(r.path("pair_id").asText());
       p.put("assignee", a == null ? null : a.assignee());
