@@ -71,7 +71,8 @@ def test_training_learns_every_comparison_and_measures_on_decisions(con):
 
 
 def test_decided_pairs_are_counted_per_likelihood():
-    from repoio_stream.training import scored
+    from repoio_stream.training import evaluate, scored
+    assert evaluate([], MATCH, TYPES, {}, 0.0005, None, 0.95, 0.8)["scored"] == []  # none decided is said, not "not trained"
     assert scored([(0.955, True), (0.9599, False), (0.96, True), (1.0, True), (0.0, False)]) == \
         [[0, 0, 1], [95, 1, 1], [96, 1, 0], [100, 1, 0]]
 

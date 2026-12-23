@@ -170,7 +170,7 @@ def evaluate(labelled: list[tuple[dict, dict, bool]], match: dict, types: dict[s
              con, auto: float, review: float) -> dict:
     """Precision and recall of the weights on the stewards' decisions: (left record, right record, confirmed)."""
     if not labelled:
-        return {"pairs": 0}
+        return {"pairs": 0, "confirmed": 0, "scored": []}
     from splink import DuckDBAPI, Linker
     p = R.plan(match, types)
     rows = []
