@@ -141,9 +141,9 @@ the API supports it.
    addresses), removes its metadata and serves its own copy from the
    media store (spec: `type/recordImage.json`).
 7. Every golden record carries a **rating** (0–5 stars, score 0–100)
-   computed by the pipeline from five checks — quality 85% or more,
-   sources agree (match 0.93 or more), confirmed by two or more sources,
-   changed in the last 90 days, no open request or review. The list,
+   made when it is read from five checks of equal weight — quality 85% or more,
+   sources agree on 80% or more of the values, held by two or more sources,
+   changed in the last 90 days, no open request or possible duplicate. The list,
    the record and the repository page show the stars; *How the rating is
    calculated* lists the checks met and not met and the rule version.
    The console never computes or sets it (spec: `type/recordRating.json`).

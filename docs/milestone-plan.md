@@ -69,10 +69,9 @@ and deployment. The copy outside the server waits: he is still trying the tool o
    corrected and run again (`held-record-correction`), the streams page
    (`stream-status`), validity dates of a user (`user-validity`), a failed run explained on its page
    (`run-error-details`), tables in the request form (`request-tables`), personal data out of API addresses
-   (`opaque-console-links` §3). Left, in this order, each a slice of its own:
-   the record rating (row 49: how much each of its five checks weighs); thresholds, blocking and cluster suggestions
-   (ADR-0013, waits for the cost of a wrong merge
-   and of a missed duplicate); then the parity checklist and the walk through J1 to J4 and J10 in both directions.
+   (`opaque-console-links` §3), the record rating (`record-rating`). Left, in this order, each a slice of its own:
+   thresholds, blocking and cluster suggestions (ADR-0013; a wrong merge counts 10 times a missed duplicate until
+   Mohamed changes it, shown and editable); then the parity checklist and the walk through J1 to J4 and J10 in both directions.
    Moved to the production work, M6 (Mohamed, 2026-12-23): request attachments (ADR-0034), and in System configuration the
    regional defaults, custom properties and retention.
    With another milestone, not M4: anything by domain grant (M5), alerts (M6), workflow choice, SLA, send back, delegation
@@ -92,7 +91,7 @@ draft at once; a data quality test that holds records written and approved by tw
 VM's customers (CI measures 500,000 made-up records); the search over the VM's
 customers and what OpenSearch takes of its memory (1 GB heap within 2 GB); which source wins per attribute, pairs assigned to a steward, and held records corrected or run
 again on the VM's customers (a rule that holds thousands runs in one go); the streams page
-during a heavy upload.
+during a heavy upload; the stars on the VM's customers.
 
 **The code first (Mohamed, 2026-12-23):** M5 to M9 are written without waiting for anyone outside; what they need is listed
 in `docs/external-needs.md` and arranged together once the code is done.
