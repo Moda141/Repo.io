@@ -110,7 +110,8 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     env.jersey().register(new com.nahdetmisr.repoio.golden.GoldenLinksResource(golden, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.jobs.JobRunResource(jdbi, config.getAirflowApiUrl(), config.getAirflowUser(),
         config.getAirflowPassword()));
-    env.jersey().register(new com.nahdetmisr.repoio.stewardship.StewardshipResource(golden, domains, jdbi, attributes));
+    env.jersey().register(new com.nahdetmisr.repoio.stewardship.PairResource(golden, domains, jdbi, attributes));
+    env.jersey().register(new com.nahdetmisr.repoio.stewardship.QuarantineResource(golden, domains, jdbi, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.audit.AuditResource(jdbi));
     env.jersey().register(new com.nahdetmisr.repoio.connections.ConnectionResource(jdbi,
         new com.nahdetmisr.repoio.connections.OpenBaoSecretStore(config.getSecretsUrl(), config.getSecretsMount(), config.getSecretsTokenFile()),

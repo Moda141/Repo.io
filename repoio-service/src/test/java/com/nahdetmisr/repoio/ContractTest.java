@@ -8,7 +8,8 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.nahdetmisr.repoio.auth.AuthResource;
 import com.nahdetmisr.repoio.entities.EntityResource;
 import com.nahdetmisr.repoio.golden.GoldenRecordResource;
-import com.nahdetmisr.repoio.stewardship.StewardshipResource;
+import com.nahdetmisr.repoio.stewardship.PairResource;
+import com.nahdetmisr.repoio.stewardship.QuarantineResource;
 import com.nahdetmisr.repoio.audit.AuditResource;
 import com.nahdetmisr.repoio.repositories.RepositoryResource;
 import com.nahdetmisr.repoio.requests.ChangeRequestResource;
@@ -67,7 +68,7 @@ class ContractTest {
     }
     Set<String> served = new TreeSet<>();
     for (Class<?> c : List.of(AuthResource.class, UserResource.class, EntityResource.class, RepositoryResource.class,
-        ChangeRequestResource.class, GoldenRecordResource.class, com.nahdetmisr.repoio.golden.GoldenMapResource.class, com.nahdetmisr.repoio.golden.GoldenLinksResource.class, StewardshipResource.class, AuditResource.class,
+        ChangeRequestResource.class, GoldenRecordResource.class, com.nahdetmisr.repoio.golden.GoldenMapResource.class, com.nahdetmisr.repoio.golden.GoldenLinksResource.class, PairResource.class, QuarantineResource.class, AuditResource.class,
         com.nahdetmisr.repoio.modeling.SourceTableResource.class,
         com.nahdetmisr.repoio.modeling.SourceAssociationResource.class,
         com.nahdetmisr.repoio.modeling.ModelResource.class, com.nahdetmisr.repoio.modeling.FlowResource.class, com.nahdetmisr.repoio.modeling.RematchResource.class, com.nahdetmisr.repoio.modeling.RematchMoveResource.class,

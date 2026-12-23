@@ -35,6 +35,11 @@ public class NotificationStore {
       UNION ALL
       SELECT 'dqTest:' || v.test || ':' || v.version || ':' || v.revision, 'needs', 'dqTest', v.updated_at, v.author, v.test::text, v.name_en
       FROM dq_test_version v WHERE :steward AND v.status = 'inReview' AND v.author <> :user
+      UNION ALL
+      SELECT 'pair:' || p.domain || ':' || b.username || ':' || extract(epoch FROM max(p.assigned_at))::bigint, 'needs', 'pair', max(p.assigned_at), b.username,
+             count(*)::text, p.domain
+      FROM pair_assignment p JOIN app_user b ON b.id = p.assigned_by
+      WHERE p.assignee = :me AND p.assigned_by <> :me AND p.assigned_at > now() - make_interval(days => :days) GROUP BY p.domain, b.username
       """;
 
   /** What others said or decided about this person's work, in the last weeks. */
