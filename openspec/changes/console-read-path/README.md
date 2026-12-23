@@ -95,4 +95,8 @@ search appears four times in the history; it is not sent twice.
   already hides the empty table. A hidden page shows once its layout stops changing (two checks 60 ms apart, at most
   0.8 s). `tests/e2e/console` fails when a list's table moves after it shows or a strip shows
   empty.
-
+  **2026-12-23:** the trial caught Golden records moving 8 px in Arabic. The page asks for its first records twice
+  (a background read and the opening), and the second call did not wait for the first, so the page showed about half a
+  second before its data: it now returns the read already on its way. Match detection showed before its first page of
+  pairs in the same way: its opening now waits for it. When a height changed, a font was still arriving or the content had not followed its title yet, the layout
+  has to hold for five checks (240 ms) before the page shows, still at most 0.8 s.

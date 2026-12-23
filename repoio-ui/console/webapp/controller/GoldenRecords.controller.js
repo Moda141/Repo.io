@@ -297,7 +297,7 @@ sap.ui.define([
 			params.offset = (Math.max(1, g.page) - 1) * g.size;
 			params.limit = g.size;
 			var key = sig + "|" + params.offset + "|" + params.limit;
-			if (this._inflight === key) { return; }  // the same page is already on its way (a background reload asked again)
+			if (this._inflight === key) { return this._inflightRead; }  // the same page is already on its way (a background reload asked again)
 			// the page shown again within a few seconds: the page already read, not another round trip and render
 			if (this._last && this._last.key === key && Date.now() - this._last.at < 15000) {
 				this._seqG = (this._seqG || 0) + 1;  // an older request still on its way must not replace this page
@@ -315,7 +315,7 @@ sap.ui.define([
 			this._inflight = key;
 			seq = this._seqG = (this._seqG || 0) + 1;  // counted only for a request that goes out
 			vm.setProperty("/gr/busy", true);
-			return Live.goldenPage(domain, params).then(function (res) {
+			return (this._inflightRead = Live.goldenPage(domain, params).then(function (res) {
 				if (that._inflight === key) { that._inflight = null; }
 				if (seq !== that._seqG) { return; }  // a newer page or filter was asked for meanwhile
 				vm.setProperty("/gr/busy", false);
@@ -329,7 +329,7 @@ sap.ui.define([
 				vm.setProperty("/gr/busy", false);
 				that._render({ rows: [], total: 0 });
 				MessageToast.show(that.text("p.rf.failed"));
-			});
+			}));
 		},
 		_render: function (res) {
 			var that = this, vm = this.viewModel(), g = vm.getProperty("/gr"), rd = this._repoData(), ctx = this._ctx(),

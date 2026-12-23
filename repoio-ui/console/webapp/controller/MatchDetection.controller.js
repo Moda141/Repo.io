@@ -47,7 +47,8 @@ sap.ui.define([
 			this._vw.enter();
 			var that = this, a = oEvent.getParameter("arguments") || {}, q = a["?query"] || {},
 				oS = this.getOwnerComponent().getModel("stewardship"), oR = this.getOwnerComponent().getModel("rules");
-			Promise.all([oS.dataLoaded(), oR.dataLoaded(), this.getOwnerComponent().getModel("optimise").dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null]).then(function () {
+			// loading covers the first page of pairs too: the title's count is drawn before the page shows
+			this.loading(Promise.all([oS.dataLoaded(), oR.dataLoaded(), this.getOwnerComponent().getModel("optimise").dataLoaded(), this.data().dataLoaded ? this.data().dataLoaded() : null]).then(function () {
 				if (!that._q) {
 					var d = JSON.parse(JSON.stringify(oS.getData()));
 					that._cfg = d;
@@ -61,10 +62,10 @@ sap.ui.define([
 				// with a repository, whatever the queue held at sign-in)
 				that._loadDecided();
 				var known = that._q.pairs.length && a.id && that._find(a.id);
-				(known ? Promise.resolve() : that._loadPairs()).then(function () {
+				return (known ? Promise.resolve() : that._loadPairs()).then(function () {
 					if (a.id) { that._open(a.id); } else { that.viewModel().setProperty("/md/layout", "OneColumn"); that._openId = null; that._refresh(); }
 				});
-			});
+			}));
 		},
 
 		/* ---------- helpers ---------- */
