@@ -7,9 +7,9 @@ sap.ui.define([
 	"repoio/console/util/liveRuns",
 	"repoio/console/util/sourceLogo",
 	"repoio/console/util/templatesLive",
-	"repoio/console/util/dqNames",
-	"repoio/console/util/survivorship"
-], function (JSONModel, api, Sens, Settle, F, R, SourceLogo, Tpls, DqNames, Surv) {
+	"repoio/console/util/survivorship",
+	"repoio/console/util/heldRecords"
+], function (JSONModel, api, Sens, Settle, F, R, SourceLogo, Tpls, Surv, Held) {
 	"use strict";
 	/* The console's data layer (M4). The approved prototype's pages read shared models (data, golden, requests, users, …);
 	   here those models are filled from the platform's APIs, in the shapes the pages expect, and nothing else: no sample
@@ -402,15 +402,15 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 					// a domain without a repository has no review queue
 					if (!repoName(d)) { return [{ items: [], total: 0 }, { items: [], total: 0 }]; }
 					return Promise.all([api.get("api/v1/stewardship/" + d + "/pairs").catch(function () { return { items: [] }; }),
-						api.get("api/v1/stewardship/" + d + "/quarantine", { limit: QPAGE }).catch(function () { return { items: [] }; })]);
+						api.get("api/v1/stewardship/" + d + "/quarantine", { limit: Held.PAGE }).catch(function () { return { items: [] }; })]);
 				})).then(function (r) {
 					var pairs = [], quarantine = [], qTotals = {}, pTotals = {}, rules = [];
 					DOMAINS.forEach(function (d, i) {
 						pairs = pairs.concat((r[i][0].items || []).map(function (p) { return pair(d, p); }));
 						pTotals[d] = { total: typeof r[i][0].total === "number" ? r[i][0].total : (r[i][0].items || []).length, repo: repoName(d) };
-						quarantine = quarantine.concat((r[i][1].items || []).map(function (q) { return held(d, q); }));
-						qTotals[d] = qTotal(r[i][1], d);
-						rules = rules.concat(dqRules(d, r[i][1].rules));
+						quarantine = quarantine.concat((r[i][1].items || []).map(function (q) { return Held.item(d, q, repoName(d)); }));
+						qTotals[d] = Held.totals(r[i][1], repoName(d));
+						rules = rules.concat(Held.rules(d, r[i][1].rules));
 					});
 					setData("stewardship", { me: m ? m.user.username : "", pairs: pairs, pairsTotals: pTotals, quarantine: quarantine, quarantineTotals: qTotals, rules: rules });
 				});
@@ -568,31 +568,6 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 			parts: [], records: [rec(p.left), rec(p.right)], survivor: p.right.kind === "golden" ? 1 : 0, run: "", age: age, since: since, assigned: p.assignee || "", assignNote: p.assignmentNote || "", risks: [],
 			state: p.pendingAction ? "second" : "open", pending: p.pendingAction || "", owner: p.owner || "", model: p.modelVersion, uids: [p.left.uid, p.right.uid] };
 	}
-	/* A quarantined source record (quarantine.<domain>) */
-	/* The quarantine list comes in pages; total, byRule and oldest count every held record. */
-	var QPAGE = 50;
-	function qTotal(r, d) {
-		var items = (r && r.items) || [];
-		return { total: r && typeof r.total === "number" ? r.total : items.length, byRule: (r && r.byRule) || {}, bySource: (r && r.bySource) || {},
-			oldest: (r && r.oldest) || "", repo: repoName(d) };
-	}
-	/* The data-quality rules a domain's stream applies, as the quarantine page reads them (match-rules-in-model §5):
-	   a hold is shown as an error, a flag as a warning */
-	function dqRules(d, list) {
-		DqNames.set((list || []).map(function (r) { return { key: r.id, ar: r.nameAr, en: r.nameEn }; }));
-		return (list || []).map(function (r) {
-			return { key: r.id, domain: d, col: r.column, cols: r.columns && r.columns.length ? r.columns : [r.column], expect: r.expected || "",
-				severity: r.severity === "hold" ? "error" : "warning", ge: r.kind };
-		});
-	}
-	function held(d, q) {
-		var fails = Array.isArray(q.dqFailures) ? q.dqFailures : [];
-		return { id: q.sourceKey, repo: repoName(d), domain: d, source: q.sourceSystem, sourceKey: q.sourceKey, rule: fails[0] || "", also: fails.slice(1),
-			record: { id: "", source: q.sourceSystem, name: q.name || q.sourceId, changed: day(q.receivedAt) }, run: q.batchId ? String(q.batchId).slice(0, 8).toUpperCase() : "",
-			held: minute(q.receivedAt), status: q.pendingAction ? (q.pendingAction === "discard" ? "pendingDiscard" : "pendingWaive") : "held", attempts: 1, pending: q.pendingAction || "",
-			values: q.values || {} };
-	}
-
 	/* ---------------- the golden record page: one record with its sources and change log ---------------- */
 	function record(d, id) {
 		return Promise.all([api.get("api/v1/goldenRecords/" + d + "/" + encodeURIComponent(id)), C.getModel("golden").dataLoaded()]).then(function (r) {
@@ -686,7 +661,7 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 		},
 		/* One page of a domain's review pairs, filtered on the server. */
 		pairsPage: function (domain, offset, limit, filters) {
-			return api.get("api/v1/stewardship/" + domain + "/pairs", Object.assign({ limit: limit || QPAGE, offset: offset }, filters || {})).then(function (r) {
+			return api.get("api/v1/stewardship/" + domain + "/pairs", Object.assign({ limit: limit || Held.PAGE, offset: offset }, filters || {})).then(function (r) {
 				return { items: (r.items || []).map(function (p) { return pair(domain, p); }), totals: { total: r.total || 0, byBand: r.byBand || {}, byAge: r.byAge || {},
 					pending: r.pendingCount || 0, repo: repoName(domain) } };
 			});
@@ -702,11 +677,7 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 		/* Master IDs of the domain's records with an open change request. */
 		openRecords: function () { return Object.keys(openByRecord()); },
 		/* The next page of a domain's held records, after the ones already shown. */
-		quarantinePage: function (domain, offset, limit, filters) {
-			return api.get("api/v1/stewardship/" + domain + "/quarantine", Object.assign({ limit: limit || QPAGE, offset: offset }, filters || {})).then(function (r) {
-				return { items: (r.items || []).map(function (q) { return held(domain, q); }), totals: qTotal(r, domain), rules: dqRules(domain, r.rules) };
-			});
-		},
+		quarantinePage: function (domain, offset, limit, filters) { return Held.page(domain, repoName(domain), offset, limit, filters); },
 		/* Create the shared models (config from the manifest merged into the empty shapes) and make dataLoaded() wait for the APIs;
 		   while a page waits for a model's first read, the page area shows a loading indicator (every page, without each
 		   page doing it: an empty page that is still loading reads as "no data") */
@@ -799,16 +770,15 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 		deployFlow: function (apiId) {
 			return api.post("api/v1/flows/" + apiId + "/deploy", {}).then(function (r) { return refresh(["data", "sync", "rules"]).then(function () { return r.body; }); });
 		},
-		/* A steward decision on a pair (confirm | reject) or a quarantined record (release | discard), applied by the mastering job */
-		steward: function (domain, kind, target, action, comment) {
-			var path = kind === "pair" ? "pairs" : "quarantine";
-			return api.post("api/v1/stewardship/" + domain + "/" + path + "/" + encodeURIComponent(target), { action: action, comment: comment || null })
+		/* A steward's decision on a pair (confirm | reject), applied by the mastering job */
+		decidePair: function (domain, target, action, comment) {
+			return api.post("api/v1/stewardship/" + domain + "/pairs/" + encodeURIComponent(target), { action: action, comment: comment || null })
 				.then(function () { return load("stewardship", true); });
 		},
 		/* The pairs stewards confirmed or rejected, the newest first: one page of each decision per domain, and how many in all */
 		pairsDecided: function (domains) {
 			return Promise.all(domains.reduce(function (a, d) { return a.concat([[d, "confirmed", "merge"], [d, "rejected", "distinct"]]); }, []).map(function (x) {
-				return api.get("api/v1/stewardship/" + x[0] + "/pairs", { status: x[1], limit: QPAGE }).then(function (r) {
+				return api.get("api/v1/stewardship/" + x[0] + "/pairs", { status: x[1], limit: Held.PAGE }).then(function (r) {
 					return { total: r.total || 0, items: (r.items || []).map(function (p) {
 						return Object.assign(pair(x[0], p), { state: "done", decision: x[2], by: p.decidedBy || "", at: minute(p.decidedAt), note: "" });
 					}) };

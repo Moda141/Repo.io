@@ -79,14 +79,6 @@
 		"matches": [
 			"onAutoAssign"
 		],
-		"quarantine": [
-			"onReprocessRule",
-			"onReprocessSelected",
-			"onCorrect",
-			"onReprocess",
-			"onSendBack",
-			"onApprove"
-		],
 		"request": [
 			"onSendBack",
 			"onDelegate",

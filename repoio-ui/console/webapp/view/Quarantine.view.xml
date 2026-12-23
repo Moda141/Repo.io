@@ -57,7 +57,6 @@
 									<Label text="{i18n>qa.f.status}" labelFor="qaSt"/>
 									<MultiComboBox id="qaSt" selectedKeys="{view>/qa/f/status}" width="100%" selectionFinish=".onFilter">
 										<core:Item key="held" text="{i18n>qa.st.held}"/>
-										<core:Item key="ready" text="{i18n>qa.st.ready}"/>
 										<core:Item key="pending" text="{i18n>qa.st.pending}"/>
 									</MultiComboBox>
 								</VBox>
@@ -143,7 +142,7 @@
 		</f:beginColumnPages>
 
 		<f:midColumnPages>
-			<f:DynamicPage id="qaDetail" headerExpanded="true" toggleHeaderOnTitleClick="false" showFooter="{= !!${view>/qa/it/id} }" class="repoioEdge repoioMdDetail">
+			<f:DynamicPage id="qaDetail" headerExpanded="true" toggleHeaderOnTitleClick="false" showFooter="{= !!(${view>/qa/it/actions} === 'held') }" class="repoioEdge repoioMdDetail">
 				<f:title>
 					<f:DynamicPageTitle>
 						<f:heading><Title text="{view>/qa/it/name}" level="H2" wrapping="true"/></f:heading>
@@ -258,13 +257,10 @@
 							<layoutData><OverflowToolbarLayoutData shrinkable="true" priority="Low"/></layoutData>
 						</Text>
 						<ToolbarSpacer/>
-						<Button text="{i18n>qa.a.discard}" press=".onDiscard" visible="{= !!(${view>/qa/it/actions} === 'held') }"/>
-						<Button text="{i18n>qa.a.waive}" press=".onWaive" visible="{= !!(${view>/qa/it/actions} === 'held') }"/>
-						<Button text="{i18n>qa.a.correct}" press=".onCorrect" visible="{= !!(${view>/qa/it/actions} === 'held') }"/>
-						<Button text="{i18n>qa.a.reprocess}" type="Emphasized" press=".onReprocess" visible="{= !!(${view>/qa/it/actions} === 'held') }"/>
-						<Button text="{i18n>md.a.sendBack}" press=".onSendBack" visible="{= !!(${view>/qa/it/actions} === 'pending') }" enabled="{view>/qa/it/canSecond}"/>
-						<Button text="{view>/qa/it/approveText}" type="Emphasized" press=".onApprove" visible="{= !!(${view>/qa/it/actions} === 'pending') }"
-							enabled="{view>/qa/it/canSecond}" tooltip="{view>/qa/it/secondWhy}"/>
+						<Button text="{i18n>qa.a.discard}" press=".onDiscard"/>
+						<Button text="{i18n>qa.a.waive}" press=".onWaive"/>
+						<Button text="{i18n>qa.a.correct}" press=".onCorrect"/>
+						<Button text="{i18n>qa.a.reprocess}" type="Emphasized" press=".onReprocess"/>
 					</OverflowToolbar>
 				</f:footer>
 			</f:DynamicPage>

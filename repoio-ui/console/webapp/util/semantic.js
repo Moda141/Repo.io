@@ -81,8 +81,7 @@ sap.ui.define([], function () {
 				/* Quarantine queue. */
 		quarantine: {
 			held: ["None", I.locked], // the normal state of the queue: neutral (management by exception)
-			ready: ["Information", "sap-icon://synchronize"],
-			pendingWaive: ["Warning", "sap-icon://group"], pendingDiscard: ["Warning", "sap-icon://group"]
+			pending: ["Information", "sap-icon://synchronize"]
 		}
 	};
 

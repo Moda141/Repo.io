@@ -552,7 +552,7 @@ sap.ui.define([
 		/* The decision goes to the stewardship API; the mastering job applies it (confirm: same record, reject: different records) */
 		_apiDecide: function (it, action, note, toastKey, toastArg) {
 			var that = this;
-			Live.steward(it.domain, "pair", it.id, action, note).then(function () {
+			Live.decidePair(it.domain, it.id, action, note).then(function () {
 				MessageToast.show(that.text(toastKey, [toastArg]));
 				that._remove("pairs", it);
 				that._next(it.id);
