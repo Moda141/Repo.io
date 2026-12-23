@@ -1,4 +1,4 @@
-sap.ui.define(["repoio/console/util/api", "repoio/console/util/liveFormat"], function (api, F) {
+sap.ui.define(["repoio/console/util/api", "repoio/console/util/liveFormat", "repoio/console/util/navAccess"], function (api, F, NavAccess) {
 	"use strict";
 
 	/* Global search (ADR-0014): the question to GET /api/v1/search, a result as the panel shows it, and the console's own pages. */
@@ -70,7 +70,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/liveFormat"], fun
 
 	/* Pages and domains: part of the console, matched on their names here. Every word begins a word of the name. */
 	function local(C, q, ar, routes, args) {
-		var qs = tokens(q), out = [], T = function (k) { return C.bundle.getText(k); }, live = C.getModel("templates").getProperty("/grants"),
+		var qs = tokens(q), out = [], T = function (k) { return C.bundle.getText(k); }, live = C.getModel("templates").getProperty("/grants"), pages = C.getModel("view").getProperty("/pages"),
 			add = function (o, more) {
 				var ts = tokens(o.title), all = ts.concat(tokens(more));
 				if (qs.length && !qs.every(function (w) { return all.some(function (x) { return x.indexOf(w) === 0; }); })) { return; }
@@ -79,7 +79,7 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/liveFormat"], fun
 			};
 		(function walk(items, parent) {
 			(items || []).forEach(function (n) {
-				if (n.domain && live && live.indexOf(n.domain) < 0) { return; }
+				if (!NavAccess.sees(pages, live, n)) { return; }
 				if (n.group || n.items) { walk(n.items, n.group ? null : n); }
 				var r = n.route || routes[n.key];
 				if (!n.group && r && C.getRouter().getRoute(r)) { add({ type: "page", title: T("nav." + n.key), sub: parent ? T("nav." + parent.key) : "", icon: n.icon || ICON.page, route: r, args: args[n.key] || {} }, n.key); }

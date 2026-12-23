@@ -20,15 +20,16 @@ sap.ui.define([
 	"repoio/console/util/gridFit",
 	"repoio/console/util/views",
 	"repoio/console/controller/MatchPair",
-	"repoio/console/controller/MatchAssign"
-], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people, Directory, GridFit, Views, MatchPair, MatchAssign) {
+	"repoio/console/controller/MatchAssign",
+	"repoio/console/controller/MatchDecided"
+], function (Live, BaseController, Audit, VF, MessageToast, MessageBox, Dialog, Button, Label, Select, TextArea, Text, Item, SimpleForm, Fragment, Opt, people, Directory, GridFit, Views, MatchPair, MatchAssign, MatchDecided) {
 	"use strict";
 
 	var NUMBER_CHECKS = ["phoneGolden", "phoneOpenCr", "nationalId"];
 
 	/* J5: Match detection — one queue, four views of it (consolidation pairs, stopped requests, second approvals, decided).
 	   The console sends decisions to the match review API; it never merges records itself. */
-	return BaseController.extend("repoio.console.controller.MatchDetection", Object.assign({}, MatchAssign, {
+	return BaseController.extend("repoio.console.controller.MatchDetection", Object.assign({}, MatchAssign, MatchDecided, {
 		onInit: function () {
 			GridFit.attach(this.byId("mdTable"));
 			this.viewModel().setProperty("/md", { page: 1, size: 50, tab: "pairs", layout: "OneColumn", f: { q: "", seg: [], bands: [], age: [], assigned: "" }, filterMode: "compact", onlyDiff: false, show: "all",
@@ -58,6 +59,7 @@ sap.ui.define([
 				that._lists();
 				// the pairs are read again on every visit: a re-match or a sync may have added some since (one page per domain
 				// with a repository, whatever the queue held at sign-in)
+				that._loadDecided();
 				var known = that._q.pairs.length && a.id && that._find(a.id);
 				(known ? Promise.resolve() : that._loadPairs()).then(function () {
 					if (a.id) { that._open(a.id); } else { that.viewModel().setProperty("/md/layout", "OneColumn"); that._openId = null; that._refresh(); }
@@ -192,14 +194,14 @@ sap.ui.define([
 			this.putRows("/md/rows", rows);
 			this._syncSelection();
 			vm.setProperty("/md/pcount", this._ptotal());
-			vm.setProperty("/md/count", { pairs: this._ptotal(), requests: q.requests.length, second: q.second.length, decided: q.decided.length,
+			vm.setProperty("/md/count", { pairs: this._ptotal(), requests: q.requests.length, second: q.second.length, decided: Math.max(this._decidedTotal || 0, q.decided.length),
 				clusters: this._clusters() });
 			vm.setProperty("/md/listTitle", T("md.list." + tab, [tab === "pairs" ? this.fmt.num(this._ptotal()) : rows.length]));
 			vm.setProperty("/md/noData", T("md.none." + tab));
 			vm.setProperty("/md/col2", T("md.col2." + tab));
 			vm.setProperty("/md/col4", T("md.col4." + tab));
 			vm.setProperty("/md/col5", T("md.col5." + tab));
-			var open = q.pairs.filter(function (i) { return i.state === "open"; }).concat(q.requests), today = q.decided.filter(function (d) { return d.at.indexOf("2026-11-16") === 0; }).length,
+			var open = q.pairs.filter(function (i) { return i.state === "open"; }).concat(q.requests), today = this._decidedToday(),
 				oldest = Math.max.apply(null, open.map(function (i) { return i.age || 0; }).concat([0])), tr = this._cfg.training,
 				allPairs = Object.keys(this._pAll || {}).reduce(function (n, d) { return n + (that._pAll[d].total || 0); }, 0),
 				// pairs at or above the batch threshold, over the whole queue (the API's band counts)

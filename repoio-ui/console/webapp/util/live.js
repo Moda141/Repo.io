@@ -806,6 +806,19 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 			return api.post("api/v1/stewardship/" + domain + "/" + path + "/" + encodeURIComponent(target), { action: action, comment: comment || null })
 				.then(function () { return load("stewardship", true); });
 		},
+		/* The pairs stewards confirmed or rejected, the newest first: one page of each decision per domain, and how many in all */
+		pairsDecided: function (domains) {
+			return Promise.all(domains.reduce(function (a, d) { return a.concat([[d, "confirmed", "merge"], [d, "rejected", "distinct"]]); }, []).map(function (x) {
+				return api.get("api/v1/stewardship/" + x[0] + "/pairs", { status: x[1], limit: QPAGE }).then(function (r) {
+					return { total: r.total || 0, items: (r.items || []).map(function (p) {
+						return Object.assign(pair(x[0], p), { state: "done", decision: x[2], by: p.decidedBy || "", at: minute(p.decidedAt), note: "" });
+					}) };
+				});
+			})).then(function (rs) {
+				return { total: rs.reduce(function (n, r) { return n + r.total; }, 0),
+					items: rs.reduce(function (a, r) { return a.concat(r.items); }, []).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; }) };
+			});
+		},
 		/* Who reviews the pairs: a username, or none to put them back in the queue; one call per domain */
 		assignPairs: function (items, who, note) {
 			var by = {};

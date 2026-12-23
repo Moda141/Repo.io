@@ -87,10 +87,10 @@
 						<IconTabHeader selectedKey="{view>/md/tab}" select=".onTab" mode="Inline" backgroundDesign="Transparent" class="repoioMdTabs">
 							<items>
 								<IconTabFilter key="pairs" text="{i18n>md.tab.pairs}" count="{view>/md/count/pairs}"/>
-								<IconTabFilter key="requests" text="{i18n>md.tab.requests}" count="{view>/md/count/requests}"/>
-								<IconTabFilter key="second" text="{i18n>md.tab.second}" count="{view>/md/count/second}"/>
+								<IconTabFilter key="requests" visible="{= ${view>/md/count/requests} > 0 }" text="{i18n>md.tab.requests}" count="{view>/md/count/requests}"/>
+								<IconTabFilter key="second" visible="{= ${view>/md/count/second} > 0 }" text="{i18n>md.tab.second}" count="{view>/md/count/second}"/>
 								<IconTabFilter key="decided" text="{i18n>md.tab.decided}" count="{view>/md/count/decided}"/>
-								<IconTabFilter key="clusters" text="{i18n>opt.cl.tab}" count="{view>/md/count/clusters}"/>
+								<IconTabFilter key="clusters" visible="{= ${view>/md/count/clusters} > 0 }" text="{i18n>opt.cl.tab}" count="{view>/md/count/clusters}"/>
 							</items>
 						</IconTabHeader>
 						<!-- Clusters (ADR-0013 §4): conflicting components of the pair graph, where simple joining would chain records -->

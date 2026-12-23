@@ -25,9 +25,10 @@ sap.ui.define([
 	"repoio/console/util/live",
 	"repoio/console/util/api",
 	"repoio/console/util/sideNav",
-	"repoio/console/util/tray"
+	"repoio/console/util/tray",
+	"repoio/console/util/navAccess"
 ], function (Controller, NavigationListItem, NavigationListGroup, ResponsivePopover, VBox, HBox, Avatar, Title, Text, Label, ObjectStatus, List, StandardListItem,
-	MessageToast, Tour, BaseController, HashChanger, Button, Bar, Icon, Link, FlexBox, ShellSearch, Live, Api, SideNav, Tray) {
+	MessageToast, Tour, BaseController, HashChanger, Button, Bar, Icon, Link, FlexBox, ShellSearch, Live, Api, SideNav, Tray, NavAccess) {
 	"use strict";
 
 	return Controller.extend("repoio.console.controller.App", Object.assign({}, Tray, ShellSearch, {
@@ -97,9 +98,9 @@ sap.ui.define([
 				q = (sQuery || "").trim().toLowerCase(),
 				fnText = function (k) { return oBundle.getText("nav." + k); },
 				grants = this.getOwnerComponent().getModel("templates").getProperty("/grants"),
-				fnGranted = function (n) { return !n.domain || !grants || grants.indexOf(n.domain) > -1; },
+				pages = this.getOwnerComponent().getModel("view").getProperty("/pages"),
 				fnMatch = function (n) {
-					return fnGranted(n) && (!q || fnText(n.key).toLowerCase().indexOf(q) > -1 ||
+					return NavAccess.sees(pages, grants, n) && (!q || fnText(n.key).toLowerCase().indexOf(q) > -1 ||
 						(n.items || []).some(fnMatch));
 				},
 				that = this,
@@ -352,6 +353,11 @@ sap.ui.define([
 				if (vm.getProperty("/shell/signedIn") === false) { setTimeout(function () { R.parse(HashChanger.getInstance().getHash()); }, 0); }
 			}
 			vm.setProperty("/me", me);
+			this._api("GET", "api/v1/navigation").then(function (r) {
+				if (r.status !== 200) { return; }
+				vm.setProperty("/pages", r.body);
+				return this.getOwnerComponent().bundleReady.then(function () { this._buildNavigation(""); }.bind(this));
+			}.bind(this));
 			vm.setProperty("/shell/signedIn", true);
 			this.getOwnerComponent().bundleReady.then(this._startTray.bind(this));
 			this._inbox();

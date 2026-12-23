@@ -1,5 +1,5 @@
 {
-	"_comment": "Mirrors docs/ui-pages.md. In the product this tree is served by the role-filtered navigation API; here it is static.",
+	"_comment": "Mirrors docs/ui-pages.md: the shape of the menu. Which of its pages a person sees comes from GET /api/v1/navigation.",
 	"items": [
 		{ "key": "home", "icon": "sap-icon://home", "route": "home" },
 		{ "key": "feeds", "icon": "sap-icon://feed" },
