@@ -11,6 +11,7 @@ from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 import pandas as pd
 
+from . import corrections
 from .domain import Domain
 from .master_stage import survive_masters
 from .model import passes
@@ -39,11 +40,12 @@ def stage(s: SparkSession, d: Domain, st: dict, items: list[tuple[dict, datetime
     """Raw records (source field names) → the model's record → standardise → DQ gate → staged or quarantine.
     Returns how many were staged; their keys go to staged.<d> for matching."""
     md, recs = model_domain(d, st), []
+    fixes = corrections.of(d.name, [m["sourceKey"] for m, _ in items])
     for m, received in items:
         flow = st["flows"].get(m["sourceSystem"])
         if not flow or not passes(m["record"], flow.get("filters")):
             continue  # no flow for the source, or the flow's filters leave the record out (p1-trial)
-        rec = to_record(d, m["record"], flow["mapping"], st["attributes"])
+        rec = to_record(d, *corrections.corrected(m["record"], flow["mapping"], fixes.get(m["sourceKey"])), st["attributes"])
         out = md.standardise(rec)
         out.update(source_key=m["sourceKey"], source_system=m["sourceSystem"], source_id=m["sourceId"],
                    idempotency_key=m["idempotencyKey"], batch_id=m["batchId"], received_at=received, staged_at=loaded,
@@ -63,9 +65,32 @@ def stage(s: SparkSession, d: Domain, st: dict, items: list[tuple[dict, datetime
         sdf.createOrReplaceTempView(f"staged_in_{d.name}")
         s.sql(f"MERGE INTO lake.staged.{d.name} t USING staged_in_{d.name} s ON t.source_key = s.source_key "
               "WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *")
+        _close_held(s, d)
         sdf.select(F.col("source_key").alias("key"), F.col("source_key").alias("value")).write.format("kafka") \
             .option("kafka.bootstrap.servers", KAFKA).option("topic", f"staged.{d.name}").save()
     return len(passed)
+
+
+def _close_held(s: SparkSession, d: Domain) -> None:
+    """What was held and has just passed (staged_in_<d>) is held no more."""
+    fixed = [r.source_key for r in s.sql(f"SELECT DISTINCT q.source_key FROM lake.quarantine.{d.name} q JOIN staged_in_{d.name} s "
+                                         "ON q.source_key = s.source_key WHERE q.status = 'open'").collect()]
+    if fixed:
+        s.sql(f"UPDATE lake.quarantine.{d.name} SET status = 'fixed', resolved_at = current_timestamp(), resolved_by = 'repoio-system' "
+              f"WHERE status = 'open' AND source_key IN ({_in(fixed)})")
+
+
+def rerun(s: SparkSession, d: Domain, st: dict, keys: list[str]) -> list[str]:
+    """Held records run again from their latest raw version, whatever stamp they have. Returns the keys still held."""
+    for i in range(0, len(keys), 20000):
+        part = keys[i:i + 20000]
+        rows = s.sql(f"""SELECT * FROM (SELECT *, row_number() OVER (PARTITION BY source_key ORDER BY received_at DESC, kafka_offset DESC) AS rn
+  FROM lake.raw.{d.name} WHERE source_key IN ({_in(part)})) WHERE rn = 1""").collect()
+        stage(s, d, st, [({"sourceKey": r.source_key, "sourceSystem": r.source_system, "sourceId": r.source_id,
+                           "idempotencyKey": r.idempotency_key, "batchId": r.batch_id, "record": json.loads(r.record)}, r.received_at)
+                         for r in rows], now())
+    held = s.table(f"lake.quarantine.{d.name}").where("status = 'open'").select("source_key").distinct().collect()
+    return sorted({r.source_key for r in held} & set(keys))
 
 
 def _sql_lit(v: str) -> str:

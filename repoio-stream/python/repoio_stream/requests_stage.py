@@ -8,11 +8,12 @@ from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
 from .domain import Domain
-from .ingest_stage import restrict
+from . import corrections
+from .ingest_stage import rerun, restrict
 from .master_stage import _next_master, survive_masters
 from .model import to_record
 from .settings import DB_DSN, KAFKA, SYSTEM_USER, now
-from .state import D, GOLDEN_LOCK, model_domain, setup
+from .state import D, GOLDEN_LOCK, RAW_LOCK, model_domain, setup
 from .tables import _df
 
 def request_record(d: Domain, payload: dict, form: str) -> dict:
@@ -105,9 +106,28 @@ def _master_of(s: SparkSession, d: Domain, uid: str) -> str | None:
     return rows[0].master_id if rows else None
 
 
+def _run_again(s: SparkSession, conn, d: Domain, st: dict, target: str, action: str) -> str:
+    """correct or reprocess: one held record, or with rule:<id> everything that rule holds."""
+    held = s.table(f"lake.quarantine.{d.name}").where(F.col("status") == "open")
+    held = held.where(F.array_contains("dq_failures", target[5:])) if target.startswith("rule:") else held.where(F.col("source_key") == target)
+    keys = [r.source_key for r in held.select("source_key").distinct().collect()]
+    if not keys:
+        return "skipped: not held"
+    with RAW_LOCK:  # never beside a raw batch staging the same record
+        if action == "correct":
+            raw = s.table(f"lake.raw.{d.name}").where(F.col("source_key") == target).orderBy(F.desc("received_at"), F.desc("kafka_offset")).first()
+            flow = st["flows"].get(raw.source_system) if raw else None
+            if flow is None:
+                return "skipped: no flow for its source"
+            corrections.settle(conn, d.name, target, json.loads(raw.record), flow["mapping"])
+            conn.commit()  # stage() reads the corrections on its own connection
+        left = rerun(s, d, st, keys)
+    return f"{len(keys) - len(left)} passed, {len(left)} still held"
+
+
 def apply_steward_actions(batch: DataFrame, _batch_id: int) -> None:
     """Decisions stewards recorded in the control plane (steward_action): confirm or reject a possible duplicate pair,
-    release or discard a quarantined record. This job is the one writer of the golden tables (ADR-0020)."""
+    release, discard, correct or run again a quarantined record. This job is the one writer of the golden tables (ADR-0020)."""
     if not DB_DSN:
         return
     import psycopg
@@ -122,6 +142,12 @@ def apply_steward_actions(batch: DataFrame, _batch_id: int) -> None:
             d, t, outcome = model_domain(D[name], setup(name)), now(), action
             target, who = target_raw.replace("'", "''"), who_raw.replace("'", "''")  # SQL string literals
             try:
+                if kind == "quarantine" and action in ("correct", "reprocess"):
+                    # the stage writes no golden table: the match query masters what passes, as any new record
+                    outcome = _run_again(s, conn, D[name], setup(name), target_raw, action)
+                    conn.execute("UPDATE steward_action SET applied_at = %s, outcome = %s WHERE id = %s", (t, outcome, act_id))
+                    conn.commit()
+                    continue
                 with GOLDEN_LOCK:
                     if kind == "pair":
                         p = s.table(f"lake.matched.{name}_pairs").where(F.col("pair_id") == target_raw).collect()
@@ -166,6 +192,7 @@ def apply_steward_actions(batch: DataFrame, _batch_id: int) -> None:
                                   f"resolved_by = '{who}' WHERE source_key = '{target}' AND status = 'open'")
                             outcome = status
             except Exception as e:  # noqa: BLE001 - recorded on the decision, retried by nobody: a steward decides again
+                conn.rollback()
                 outcome = f"failed: {str(e)[:200]}"
             conn.execute("UPDATE steward_action SET applied_at = %s, outcome = %s WHERE id = %s", (t, outcome, act_id))
             conn.commit()

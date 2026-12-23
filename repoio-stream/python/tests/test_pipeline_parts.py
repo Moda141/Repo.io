@@ -144,6 +144,18 @@ def test_a_group_comes_from_one_source_and_is_never_mixed():
     assert g["email"] == "a@x.co" and prov["mobile1"] == "steward:9"
 
 
+def test_a_correction_holds_until_the_source_sends_another_value():
+    from repoio_stream.corrections import corrected
+    raw, mapping = {"Mobile": "0223456789", "Name": "x"}, {"mobile1": "Mobile", "name": "Name"}
+    fix = {"mobile1": {"value": "01001234567", "was": "0223456789", "applied": True}, "email": {"value": "a@b.co", "was": "", "applied": True}}
+    attrs = ["name", "mobile1", "email"]
+    assert to_record(C, *corrected(raw, mapping, fix), attrs) == {"name": "x", "mobile1": "01001234567", "email": "a@b.co"}  # one was not mapped
+    assert to_record(C, *corrected(dict(raw, Mobile="01099999999"), mapping, fix), attrs)["mobile1"] == "01099999999"
+    # a new one is used on its first run, before what the source has is kept with it
+    assert to_record(C, *corrected(raw, mapping, {"name": {"value": "y", "was": None, "applied": False}}), attrs)["name"] == "y"
+    assert corrected(raw, mapping, None) == (raw, mapping) and raw == {"Mobile": "0223456789", "Name": "x"}
+
+
 def test_a_source_nobody_placed_comes_last_in_the_order_of_its_flow():
     cfg = effective(C, dict(MODEL, sourcePriority=["c4c"], sources=["c4c", "sap", "excel"]))
     assert cfg["survivorship"]["source_priority"] == {"steward": 0, "c4c": 1, "sap": 2, "excel": 3}
