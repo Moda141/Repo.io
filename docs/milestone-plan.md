@@ -68,7 +68,7 @@ and deployment. The copy outside the server waits: he is still trying the tool o
    (`survivorship-per-attribute`), who reviews which pair (`pair-assignment`), the decided pairs, the menu by role, the API reference, held records
    corrected and run again (`held-record-correction`), the streams page
    (`stream-status`). Left, in this order, each a slice of its own:
-   tables and attachments in the request form; golden records compared and rated; regional defaults, custom properties
+   tables in the request form; attachments (wait for ADR-0034, where files are kept); golden records compared and rated; regional defaults, custom properties
    and retention in System configuration; validity dates of a user; personal data out of API addresses
    (`opaque-console-links` §3); thresholds, blocking and cluster suggestions (ADR-0013, waits for the cost of a wrong merge
    and of a missed duplicate); then the parity checklist and the walk through J1 to J4 and J10 in both directions.
