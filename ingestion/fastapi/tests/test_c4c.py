@@ -148,3 +148,13 @@ def test_odata_time_is_utc():
     from datetime import timedelta
     cairo = timezone(timedelta(hours=2))
     assert odata_time(datetime(2026, 12, 6, 22, 42, 15, tzinfo=cairo)) == "2026-12-06T20:42:15Z"
+
+
+def test_a_refusal_keeps_c4cs_own_words():
+    from repoio_ingest.c4c import refusal
+    assert refusal(400, "Bad Request", '{"error":{"code":"x","message":{"lang":"en","value":"Property ChangedOn is unknown"}}}') \
+        == "C4C answered 400 Bad Request: Property ChangedOn is unknown"
+    assert refusal(403, "Forbidden", '<error><message xml:lang="en">No &quot;read&quot; right</message></error>') == 'C4C answered 403 Forbidden: No "read" right'
+    assert refusal(503, "Service Unavailable", "<html><body>Down for  maintenance</body></html>") == "C4C answered 503 Service Unavailable: Down for maintenance"
+    assert refusal(500, "", "") == "C4C answered 500"
+    assert len(refusal(500, "X", "a" * 9000)) < 600

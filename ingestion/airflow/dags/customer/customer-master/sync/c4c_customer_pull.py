@@ -92,6 +92,7 @@ def c4c_customer_pull():
             collection_pages,
             odata_root,
             odata_time,
+            refusal,
         )
         from repoio_ingest.raw import (
             RowError,
@@ -154,7 +155,8 @@ def c4c_customer_pull():
             if r.status_code == 401:
                 check_failed("C4C refused the user name or password (401).")
                 raise RuntimeError("C4C refused the sign-in: check the user name and password of the C4C connection.")
-            r.raise_for_status()
+            if r.status_code >= 400:  # C4C's own words say what is wrong with the call
+                raise RuntimeError(refusal(r.status_code, r.reason, r.text))
             return r.json()
 
         p = Producer({"bootstrap.servers": os.environ.get("REPOIO_KAFKA_BOOTSTRAP", "kafka:9092"),

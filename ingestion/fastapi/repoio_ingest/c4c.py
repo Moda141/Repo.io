@@ -6,6 +6,9 @@ URL copied from a browser with its query — and returns the service root the DA
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import html
+import json
+import re
 from urllib.parse import urlsplit, urlunsplit
 
 DEFAULT_SERVICE = "/sap/c4c/odata/v1/c4codataapi"
@@ -119,3 +122,16 @@ def pull_window(last_full_start: datetime | None, open_run: tuple | None) -> dic
 def odata_time(t: datetime) -> str:
     """A datetimeoffset literal in UTC, as C4C's $filter expects."""
     return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def refusal(status: int, reason: str, body: str) -> str:
+    """Why C4C refused a call, in its own words: the message of its OData error (JSON or XML), else the start of its answer."""
+    text = body or ""
+    try:
+        msg = json.loads(text)["error"]["message"]
+        text = msg["value"] if isinstance(msg, dict) else msg
+    except (ValueError, KeyError, TypeError):
+        found = re.search(r"<message[^>]*>(.*?)</message>", text, re.S)
+        text = html.unescape(found.group(1)) if found else re.sub(r"<[^>]+>", " ", text)
+    text = " ".join(str(text).split())[:500]
+    return f"C4C answered {status} {reason or ''}".strip() + (f": {text}" if text else "")
