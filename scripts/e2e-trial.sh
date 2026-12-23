@@ -741,4 +741,17 @@ as t -d '{"action":"reject","comment":"two shops"}' "$PAIRS/e2e-pair-1" >/dev/nu
 [ "$(has t me)" = "False" ] || { echo "FAILED: a decided pair still waits for its steward"; exit 1; }
 echo "   ok: taken, handed on with its SLA kept, told in the tray, gone once decided"
 
+echo "32. The streams report themselves (openspec/changes/stream-status)"
+stream_is() { [ "$(as s "$BASE/api/v1/streams" | py '[sorted(p["state"] for p in x["parts"]) for x in d if x["domain"] == "customer"]')" = "$1" ]; }
+stream_is "[['running', 'running']]" || { echo "FAILED: the customer stream does not report"; as s "$BASE/api/v1/streams"; exit 1; }
+[ "$(as s "$BASE/api/v1/streams" | py '[(all(p["batchAt"] and p["records"] > 0 for p in x["parts"]), x["held"] >= 0, len(x["history"]) >= 1) for x in d if x["domain"] == "customer"]')" = "[(True, True, True)]" ] \
+  || { echo "FAILED: the customer stream without its last batch, history or held records"; as s "$BASE/api/v1/streams"; exit 1; }
+code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/v1/streams")
+[ "$code" = "401" ] || { echo "FAILED: the streams answered without a sign-in: $code"; exit 1; }
+T_ST=$(for k in 1 2 3 4 5; do curl -sS --fail-with-body -b "$JAR/s" -o /dev/null -w '%{time_total}\n' "$BASE/api/v1/streams?n=$k"; done | median)
+[ "$T_ST" -le 1000 ] || { echo "FAILED: the streams took $T_ST ms on the median (CI guard 1000 ms)"; exit 1; }
+$COMPOSE stop repoio-stream >/dev/null 2>&1
+wait_for "the stopped stream shown as stopped" 180 stream_is "[['stopped', 'stopped']]"
+echo "   ok: running with its last batch, stopped once it no longer reports, read in ${T_ST} ms (median of five)"
+
 echo "trial e2e OK"
