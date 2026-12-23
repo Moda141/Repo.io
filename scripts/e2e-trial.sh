@@ -566,7 +566,7 @@ printf 'code,name_ar,name_en\n01,القاهرة,Cairo\n02,الإسكندرية,A
 call -b "$JAR/s" -H 'Content-Type: text/csv' --data-binary @"$JAR/gov.csv" "$BASE/api/v1/refdata/lists/$LIST/upload?commit=true&file=gov.csv" | grep -q '"added":2'
 BATCH=$(as s "$BASE/api/v1/refdata/lists/$LIST" | py 'd["list"]["open"]["id"]')
 as t -d '{}' "$BASE/api/v1/refdata/lists/$LIST/batches/$BATCH/approve" >/dev/null
-BODY="{\"en\":\"New customer\",\"ar\":\"عميل جديد\",\"target\":\"c4c\",\"sections\":[{\"id\":\"s1\",\"en\":\"Details\",\"ar\":\"التفاصيل\",\"fields\":[{\"path\":\"name\"},{\"path\":\"mobile1\",\"required\":true},{\"path\":\"governorate\",\"list\":\"$LIST\"}]}],\"settings\":{\"matchCheck\":true,\"matchFields\":[\"name\",\"mobile1\"]},\"customFields\":[]}"
+BODY="{\"en\":\"New customer\",\"ar\":\"عميل جديد\",\"target\":\"c4c\",\"sections\":[{\"id\":\"s1\",\"en\":\"Details\",\"ar\":\"التفاصيل\",\"fields\":[{\"path\":\"name\"},{\"path\":\"mobile1\",\"required\":true},{\"path\":\"governorate\",\"list\":\"$LIST\"},{\"path\":\"c:branches\",\"maxRows\":3,\"unique\":[\"gov\"]}]}],\"settings\":{\"matchCheck\":true,\"matchFields\":[\"name\",\"mobile1\"]},\"customFields\":[{\"key\":\"branches\",\"en\":\"Branches\",\"ar\":\"الفروع\",\"type\":\"array\",\"columns\":[{\"path\":\"gov\",\"en\":\"Governorate\",\"ar\":\"المحافظة\",\"type\":\"ref\",\"list\":\"$LIST\",\"required\":true},{\"path\":\"staff\",\"en\":\"Staff\",\"ar\":\"الموظفون\",\"type\":\"number\"}]}]}"
 TPL=$(as s -d "{\"domain\":\"customer\",\"type\":\"create\",\"body\":$BODY}" "$BASE/api/v1/request-templates" | py 'd["template"]["id"]')
 as s -X POST "$BASE/api/v1/request-templates/$TPL/submit" >/dev/null
 as t -X POST "$BASE/api/v1/request-templates/$TPL/approve" >/dev/null
@@ -575,10 +575,14 @@ CK="$BASE/api/v1/request-templates/$TPL/check"
 # the same phone written another way is a possible duplicate; the request is refused until the requester says why not
 as r -d '{"payload":{"name":"مدرسة جديدة","mobile1":"01001234567","governorate":"01"}}' "$CK" | tee "$JAR/dup.json" | grep -q '"fields":\["mobile1"\]' \
   || { echo "FAILED: the duplicate check: $(cat "$JAR/dup.json")"; exit 1; }
-req() { curl -sS -b "$JAR/r" -H 'Content-Type: application/json' -d "{\"type\":\"Create\",\"repository\":\"customer-master\",\"template\":\"$TPL\",\"payload\":$1}" "$BASE/api/v1/changeRequests"; }
+req() { curl -sS -b "$JAR/r" -H 'Content-Type: application/json' -d "{\"type\":\"Create\",\"repository\":\"customer-master\",\"template\":\"$TPL\",\"payload\":$1,\"custom\":${2:-{\}}}" "$BASE/api/v1/changeRequests"; }
 req '{"name":"مدرسة جديدة","mobile1":"01001234567","governorate":"01"}' | grep -q possible_duplicate
 req '{"name":"مدرسة جديدة","mobile1":"01555000111","governorate":"99"}' | grep -q invalid_payload
-CID=$(req '{"name":"مدرسة المستقبل الجديدة","mobile1":"01555000111","governorate":"02"}' | py 'd["id"]')
+# a table of the request (openspec/changes/request-tables): each row checked, the right ones kept for the approver
+NEWC='{"name":"مدرسة المستقبل الجديدة","mobile1":"01555000111","governorate":"02"}'
+req "$NEWC" '{"branches":[{"gov":"01","staff":"4"},{"gov":"99"},{"gov":"01"}]}' | py 'sorted(x["rule"] for x in d["errors"])' | grep -qx "\['format', 'unique'\]" || { echo "FAILED: a bad row was not refused"; exit 1; }
+CID=$(req "$NEWC" '{"branches":[{"gov":"01","staff":"4"},{"gov":"02"}]}' | py 'd["id"]')
+[ "$(as s "$BASE/api/v1/changeRequests/$CID" | py '[r["gov"] for r in d["custom"]["branches"]]')" = "['01', '02']" ] || { echo "FAILED: the approver does not see the rows"; exit 1; }
 as r -H 'If-Match: "1"' -X POST "$BASE/api/v1/changeRequests/$CID/submit" >/dev/null
 # the steward's tray names the request, the requester's does not; a comment reaches the requester
 has() { as "$1" "$BASE/api/v1/notifications" | py "sorted(set(x['kind'] for x in d if x['subject'] == '$2'))"; }
