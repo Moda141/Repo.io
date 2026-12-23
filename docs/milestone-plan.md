@@ -64,6 +64,16 @@ and deployment. The copy outside the server waits: he is still trying the tool o
    (`request-comments-notifications`, built 2026-12-22) → announcements and
    feeds (`feeds-announcements`, built 2026-12-22) → test cases (`data-quality-tests-m3`, built 2026-12-22; Python tests in
    M8, alerts in M6) → global search (`global-search`, built 2026-12-22).
+   **Closing M4 (2026-12-23, Mohamed: "close M4, nothing missing").** Done that day: which source wins per attribute
+   (`survivorship-per-attribute`), who reviews which pair (`pair-assignment`), the decided pairs, the menu by role. Left, in
+   this order, each a slice of its own: held records corrected and run again; the streams page; the API reference page;
+   tables and attachments in the request form; golden records compared and rated; regional defaults, custom properties
+   and retention in System configuration; validity dates of a user; personal data out of API addresses
+   (`opaque-console-links` §3); thresholds, blocking and cluster suggestions (ADR-0013, waits for the cost of a wrong merge
+   and of a missed duplicate); then the parity checklist and the walk through J1 to J4 and J10 in both directions.
+   With another milestone, not M4: anything by domain grant (M5), alerts (M6), workflow choice, SLA, send back, delegation
+   and auto-assign (M7), Python tests (M8), write-back and new source types (M9), reports (M10). Relationships stay
+   deferred (2026-11-29).
 2. **M5** (`identity-and-access`, proposed 2026-12-23) — roles per domain, custom roles, Entra ID sign-in, API tokens and
    rate limits, MCP server with `prompt_shield`, OPA.
 3. **M6** — health, metrics and alerts first (they serve the trial VM too); Helm on AKS when there is a cluster.
