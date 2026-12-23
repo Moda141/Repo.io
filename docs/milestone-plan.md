@@ -68,10 +68,10 @@ and deployment. The copy outside the server waits: he is still trying the tool o
    (`survivorship-per-attribute`), who reviews which pair (`pair-assignment`), the decided pairs, the menu by role, the API reference, held records
    corrected and run again (`held-record-correction`), the streams page
    (`stream-status`), validity dates of a user (`user-validity`), a failed run explained on its page
-   (`run-error-details`), tables in the request form (`request-tables`). Left, in this order, each a slice of its own:
-   attachments (wait for ADR-0034, where files are kept); golden records compared and rated; regional defaults, custom properties
-   and retention in System configuration; personal data out of API addresses
-   (`opaque-console-links` §3); thresholds, blocking and cluster suggestions (ADR-0013, waits for the cost of a wrong merge
+   (`run-error-details`), tables in the request form (`request-tables`), personal data out of API addresses
+   (`opaque-console-links` §3). Left, in this order, each a slice of its own:
+   attachments (wait for ADR-0034, where files are kept); the record rating (row 49: how much each of its five checks weighs); regional defaults, custom properties
+   and retention in System configuration; thresholds, blocking and cluster suggestions (ADR-0013, waits for the cost of a wrong merge
    and of a missed duplicate); then the parity checklist and the walk through J1 to J4 and J10 in both directions.
    With another milestone, not M4: anything by domain grant (M5), alerts (M6), workflow choice, SLA, send back, delegation
    and auto-assign (M7), Python tests (M8), write-back and new source types (M9), reports (M10). Relationships stay
