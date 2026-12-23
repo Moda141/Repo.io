@@ -183,7 +183,11 @@ def effective(d: Domain, model: dict) -> dict:
     prio = {"steward": 0}
     for i, s in enumerate(model.get("sourcePriority") or [], start=1):
         prio.setdefault(s, i)
-    cfg["survivorship"]["source_priority"] = prio
+    # a source with a flow the owner has not placed yet comes last (openspec/changes/survivorship-per-attribute)
+    for s in model.get("sources") or []:
+        prio.setdefault(s, len(prio))
+    own = model.get("survivorship") or {}
+    cfg["survivorship"] = {"source_priority": prio, "attributes": own.get("attributes") or {}, "groups": own.get("groups") or []}
     return cfg
 
 

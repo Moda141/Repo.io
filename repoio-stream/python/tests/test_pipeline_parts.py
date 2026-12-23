@@ -101,6 +101,45 @@ def test_survivorship_priority_change_log_and_spark_shapes():
     assert not [x for x in changes(dict(g, final_stages=np.array(["P1"])), g, C) if x[0] == "final_stages"]
 
 
+def _src(system, key, at, **values):
+    return {"source_system": system, "source_key": key, "received_at": at, "quality_score": 90.0, **C.standardise(values)}
+
+
+def _survive(sources, attributes=None, groups=None, order=("sap", "c4c")):
+    cfg = effective(C, dict(MODEL, sourcePriority=list(order), survivorship={"attributes": attributes or {}, "groups": groups or []}))
+    return survive(sources, cfg, C)
+
+
+def test_an_attribute_follows_its_own_order_and_the_others_the_general_one():
+    sap = _src("sap", "sap:1", "2026-12-20T10:00:00", name="مكتبة الشروق", mobile1="01000000001", email="old@x.co")
+    c4c = _src("c4c", "c4c:1", "2026-12-21T10:00:00", name="الشروق", mobile1="01000000002", email="new@x.co")
+    g, prov = _survive([sap, c4c], {"mobile1": {"rule": "priority", "sources": ["c4c"]}, "email": {"rule": "recent"}})
+    assert (g["name"], prov["name"]) == ("مكتبة الشروق", "sap:1")
+    assert prov["mobile1"] == "c4c:1" and g["email"] == "new@x.co"
+    # an empty value gives way to the next source, and a steward's value wins in every rule
+    c4c["mobile1"] = None
+    steward = _src("steward", "steward:1", "2026-12-01T10:00:00", email="steward@x.co")
+    g, prov = _survive([sap, c4c, steward], {"mobile1": {"rule": "priority", "sources": ["c4c"]}, "email": {"rule": "recent"}})
+    assert prov["mobile1"] == "sap:1" and g["email"] == "steward@x.co"
+
+
+def test_a_group_comes_from_one_source_and_is_never_mixed():
+    sap = _src("sap", "sap:1", "2026-12-20T10:00:00", name="a", email="a@x.co")
+    c4c = _src("c4c", "c4c:1", "2026-12-21T10:00:00", name="a", mobile1="01000000002")
+    group = [{"name": "Contact", "attributes": ["email", "mobile1"], "rule": "priority", "sources": []}]
+    g, prov = _survive([sap, c4c], groups=group)
+    assert g["email"] == "a@x.co" and g["mobile1"] is None and "mobile1" not in prov
+    g, _ = _survive([sap, c4c], groups=[dict(group[0], sources=["c4c"])])
+    assert g["email"] is None and g["mobile1"]
+    g, prov = _survive([sap, c4c, _src("steward", "steward:9", "2026-12-01T10:00:00", mobile1="01000000009")], groups=group)
+    assert g["email"] == "a@x.co" and prov["mobile1"] == "steward:9"
+
+
+def test_a_source_nobody_placed_comes_last_in_the_order_of_its_flow():
+    cfg = effective(C, dict(MODEL, sourcePriority=["c4c"], sources=["c4c", "sap", "excel"]))
+    assert cfg["survivorship"]["source_priority"] == {"steward": 0, "c4c": 1, "sap": 2, "excel": 3}
+
+
 # ---------------------------------------------------------------- the user's model (model-driven-mastering, ADR-0028)
 from repoio_stream.model import (attributes, effective, extend, model_domain, names, suggestions,  # noqa: E402
                                  to_record, validate)

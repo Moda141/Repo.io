@@ -28,14 +28,10 @@ def read_setup() -> dict[str, dict]:
         for (dom,) in conn.execute("SELECT domain FROM repository WHERE status <> 'archived' "
                                    "UNION SELECT domain FROM ingest_batch").fetchall():
             out[dom] = {"cfg": None, "flows": {}, "stamp": None}
-        rows = conn.execute(
-            "SELECT r.domain, m.name, m.version, m.attributes, m.required, m.comparisons, m.auto_merge, m.review, "
-            "m.source_priority, m.published_at, m.match_rules, m.match_weights FROM repository r JOIN data_model m ON m.id = r.model_id "
-            "WHERE m.status = 'published' AND r.status = 'active'").fetchall()
-        for dom, mname, ver, attrs, req, cmp_, auto, rev, prio, pub, rules, weights in rows:
-            out[dom]["model"] = {"name": mname, "version": ver, "attributes": attrs, "required": req, "comparisons": cmp_,
-                                 "autoMerge": auto, "review": rev, "sourcePriority": prio, "match": rules or {},
-                                 "weights": weights or {}}
+        for dom, pub, mid in conn.execute(
+                "SELECT r.domain, m.published_at, m.id FROM repository r JOIN data_model m ON m.id = r.model_id "
+                "WHERE m.status = 'published' AND r.status = 'active'").fetchall():
+            out[dom]["model"] = _read_model(conn, mid)
             out[dom]["stamp"] = [str(pub)]
         for dom, src, key, mapping, filters, dep in conn.execute(
                 "SELECT f.domain, f.source_system, f.key_field, f.mapping, f.filters, f.deployed_at FROM sync_flow f "
@@ -114,13 +110,21 @@ def publish_dq_rules(name: str, d: Domain, cfg: dict, tests: list[dict] | None =
         print(f"repoio: {name} data-quality rules not written: {str(e).splitlines()[0][:300] if str(e) else type(e).__name__}", flush=True)
 
 
+def _read_model(conn, model_id) -> dict:
+    """A model version as the stream reads it; sources: every source with a flow into its repository, oldest flow first."""
+    mname, ver, attrs, req, cmp_, auto, rev, prio, rules, weights, surv, sources = conn.execute(
+        "SELECT m.name, m.version, m.attributes, m.required, m.comparisons, m.auto_merge, m.review, m.source_priority, "
+        "m.match_rules, m.match_weights, m.survivorship, ARRAY(SELECT f.source_system FROM sync_flow f "
+        "WHERE f.repository_id = m.repository_id ORDER BY f.created_at, f.source_system) FROM data_model m WHERE m.id = %s",
+        (model_id,)).fetchone()
+    return {"name": mname, "version": ver, "attributes": attrs, "required": req, "comparisons": cmp_, "autoMerge": auto,
+            "review": rev, "sourcePriority": prio, "match": rules or {}, "weights": weights or {},
+            "survivorship": surv or {}, "sources": sources}
+
+
 def _model_row(model_id) -> dict:
     with _db() as c:
-        mname, ver, attrs, req, cmp_, auto, rev, prio, rules, weights = c.execute(
-            "SELECT name, version, attributes, required, comparisons, auto_merge, review, source_priority, match_rules, "
-            "match_weights FROM data_model WHERE id = %s", (model_id,)).fetchone()
-    return {"name": mname, "version": ver, "attributes": attrs, "required": req, "comparisons": cmp_, "autoMerge": auto,
-            "review": rev, "sourcePriority": prio, "match": rules or {}, "weights": weights or {}}
+        return _read_model(c, model_id)
 
 
 def _version_domain(name: str, model: dict) -> Domain:
