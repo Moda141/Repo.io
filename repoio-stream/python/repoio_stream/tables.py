@@ -48,6 +48,9 @@ USING iceberg PARTITIONED BY (days(received_at)) TBLPROPERTIES ({props})""")
   pair_id STRING, left_uid STRING, right_uid STRING, match_probability DOUBLE, match_weight DOUBLE, decision STRING,
   model_version STRING, status STRING, created_at TIMESTAMP, decided_at TIMESTAMP, decided_by STRING)
 USING iceberg TBLPROPERTIES ({props})""")
+    # groups of records joined through each other that the stewards decide (openspec/changes/match-chains)
+    s.sql(f"""CREATE TABLE IF NOT EXISTS lake.matched.{n}_chains (
+  chain_id STRING, pair_ids ARRAY<STRING>, detail STRING, created_at TIMESTAMP) USING iceberg TBLPROPERTIES ({props})""")
     s.sql(f"""CREATE TABLE IF NOT EXISTS lake.golden.{n} (
   master_id STRING,
 {_value_cols(d)},

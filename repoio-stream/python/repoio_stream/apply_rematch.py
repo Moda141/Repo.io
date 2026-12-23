@@ -9,10 +9,16 @@ from pyspark.sql import SparkSession
 
 from . import rematch as rm
 from .control import _db
-from .master_stage import _next_master, survive_masters
+from .master_stage import _next_master, survive_masters, write_chains
 from .preview import _drop_shadow
 from .settings import now
 from .state import D, GOLDEN_LOCK, model_domain, setup
+
+def live_nodes(detail: str, live_uid) -> str:
+    """A previewed chain in live identifiers."""
+    x = json.loads(detail)
+    return json.dumps({**x, "nodes": [live_uid(n) for n in x["nodes"]]})
+
 
 def rematch_apply(s: SparkSession, name: str, run_id, model_id) -> None:
     with _db() as c:
@@ -63,12 +69,17 @@ def rematch_apply(s: SparkSession, name: str, run_id, model_id) -> None:
         s.sql(f"UPDATE lake.matched.{name}_pairs SET status = 'superseded', decided_at = current_timestamp() WHERE status = 'open'")
         to_master = {c: target[sk] for sk, c in shadow.items()}
         live_uid = lambda u: "g:" + to_master[u[2:]] if u.startswith("g:") and u[2:] in to_master else u  # noqa: E731
-        review = [(str(uuid.uuid4()), live_uid(r.left_uid), live_uid(r.right_uid), r.match_probability, r.match_weight, "review",
-                   d.cfg["match"]["model_version"], "open", t, None, None)
-                  for r in s.table(f"lake.rematch.{name}_pairs").where("decision = 'review'").collect()]
+        previewed = [(str(uuid.uuid4()), r) for r in s.table(f"lake.rematch.{name}_pairs").where("decision = 'review'").collect()]
+        review = [(i, live_uid(r.left_uid), live_uid(r.right_uid), r.match_probability, r.match_weight, "review",
+                   d.cfg["match"]["model_version"], "open", t, None, None) for i, r in previewed]
         review = [r for r in review if r[1] != r[2]]
         if review:
             s.createDataFrame(review, s.table(f"lake.matched.{name}_pairs").schema).writeTo(f"lake.matched.{name}_pairs").append()
+            sent = {r[0] for r in review}
+            ids = {(r.left_uid, r.right_uid): i for i, r in previewed if i in sent}
+            if s.catalog.tableExists(f"lake.rematch.{name}_chains"):  # a preview from before chains has none
+                write_chains(s, name, [(c.chain_id, [(p.a, p.b) for p in c.pairs], live_nodes(c.detail, live_uid))
+                                       for c in s.table(f"lake.rematch.{name}_chains").collect()], ids, t)
     _drop_shadow(s, name)
     applied = dict(summary["total"], applied=len(links))
     with _db() as c:

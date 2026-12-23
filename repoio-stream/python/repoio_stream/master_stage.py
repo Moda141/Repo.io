@@ -11,6 +11,7 @@ from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 import pandas as pd
 
+from . import chains
 from . import rules as match_rules
 from .domain import Domain
 from .match import blocking_values
@@ -157,13 +158,24 @@ def _master_rules(s: SparkSession, d: Domain, keys: list[str], t0: float) -> lis
                                              d.cfg["match"]["review_threshold"], con, rules.get("segmentBy"), stops)
         finally:
             con.close()  # one database per batch: its memory and spill files go with it
-    return _link(s, d, keys, new, golden, fixed, pairs, stops, est, t0, " by the model's rules")
+
+    def untangle(assignment, decisions):  # openspec/changes/match-chains
+        con = duckdb_connection()
+        try:
+            return chains.untangle(assignment, decisions, pd.concat([new, golden], ignore_index=True), rules, types,
+                                   d.cfg["match"]["probability_two_random_records_match"], con)
+        finally:
+            con.close()
+    return _link(s, d, keys, new, golden, fixed, pairs, stops, est, t0, " by the model's rules", untangle)
 
 
 def _link(s: SparkSession, d: Domain, keys: list[str], new: pd.DataFrame, golden: pd.DataFrame, fixed: dict[str, str],
-          pairs: pd.DataFrame, stops: dict[str, set], est: int, t0: float, how: str = "") -> list[str]:
+          pairs: pd.DataFrame, stops: dict[str, set], est: int, t0: float, how: str = "", untangle=None) -> list[str]:
     """Clusters the scored pairs, links each record to its golden record and recomputes the golden records touched."""
     assignment, decisions = cluster(list(new["uid"]), pairs, fixed, d.cfg)
+    found = []
+    if untangle is not None:
+        assignment, decisions, found = untangle(assignment, decisions)
     mx, new_ids, links, t = _next_master(s, d), {}, [], now()
     for uid, target in assignment.items():
         if target.startswith("c:"):
@@ -179,14 +191,28 @@ def _link(s: SparkSession, d: Domain, keys: list[str], new: pd.DataFrame, golden
         s.sql(f"MERGE INTO lake.golden.{d.name}_xref t USING xref_in_{d.name} s ON t.source_key = s.source_key "
               "WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *")
     if decisions:
-        s.createDataFrame([(str(uuid.uuid4()), a, b, p, w, dec, d.cfg["match"]["model_version"],
-                            "open" if dec == "review" else "decided", t, None, None) for a, b, p, w, dec in decisions],
-                          s.table(f"lake.matched.{d.name}_pairs").schema).writeTo(f"lake.matched.{d.name}_pairs").append()
+        rows = [(str(uuid.uuid4()), a, b, p, w, dec, d.cfg["match"]["model_version"],
+                 "open" if dec == "review" else "decided", t, None, None) for a, b, p, w, dec in decisions]
+        s.createDataFrame(rows, s.table(f"lake.matched.{d.name}_pairs").schema).writeTo(f"lake.matched.{d.name}_pairs").append()
+        write_chains(s, d.name, [(c.id, c.pairs, c.detail()) for c in found], {(r[1], r[2]): r[0] for r in rows}, t)
     done = survive_masters(s, d, sorted({m for _, m, _, _ in links}), deactivate=set())
     left = sum(len(v) for v in stops.values())
     print(f"repoio: {d.name} mastered {len(keys)} records{how}: ~{est} pairs, {len(pairs)} scored, {left} shared values left "
           f"out, {len(golden)} golden read, {time.monotonic() - t0:.1f}s", flush=True)
     return done
+
+
+def write_chains(s: SparkSession, name: str, found: list[tuple], pair_ids: dict[tuple, str], t) -> None:
+    """The chains whose pairs were just sent to the stewards: (id, their (left, right) uids, detail)."""
+    rows = []
+    for chain_id, pairs, detail in found:
+        ids = [i for a, b in pairs if (i := pair_ids.get((a, b)) or pair_ids.get((b, a)))]
+        if ids:
+            rows.append((chain_id, ids, detail, t))
+    if rows:
+        table = f"lake.matched.{name}_chains"
+        s.createDataFrame(rows, s.table(table).schema).writeTo(table).append()
+        print(f"repoio: {name}: {len(rows)} chains of possible duplicates sent to the stewards, not merged", flush=True)
 
 
 def survive_masters(s: SparkSession, d: Domain, masters: list[str], deactivate: set[str],

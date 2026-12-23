@@ -39,6 +39,15 @@ def drop_rejected(pairs: pd.DataFrame, rejected: set[frozenset], live: dict[str,
     return pairs[keep]
 
 
+def kept_apart(rejected: set[frozenset], live: dict[str, str], records: pd.DataFrame):
+    """Whether a steward rejected any pair between two nodes; records: uid (source keys) and node (openspec/changes/match-chains)."""
+    of: dict[str, set[str]] = defaultdict(set)
+    if rejected:
+        for u, n in zip(records["uid"], records["node"]):
+            of[n] |= tokens(u, live)
+    return lambda a, b: bool(rejected) and any(frozenset((x, y)) in rejected for x in of[a] for y in of[b])
+
+
 def to_clusters(pairs: pd.DataFrame, cluster_of: dict[str, str]) -> pd.DataFrame:
     """Turns a candidate's uid (g:<source key>) into its shadow cluster (g:<cluster>) for clustering; keeps the most
     probable pair per (record, cluster) and drops a pair inside one cluster."""

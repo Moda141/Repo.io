@@ -1,4 +1,5 @@
 # Pinned Python dependencies of the repoio-stream image (Python 3.11). Regenerate with pip freeze after a deliberate upgrade.
+absl-py==2.5.1
 altair==6.3.0
 annotated-types==0.8.0
 attrs==26.1.0
@@ -11,18 +12,21 @@ duckdb==2.0.1
 great_expectations==1.25.0
 idna==3.20
 igraph==1.0.0
+immutabledict==4.3.1
 Jinja2==3.1.6
-jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
+jsonschema==4.26.0
 MarkupSafe==3.0.4
 marshmallow==4.4.0
 mistune==3.4.0
 narwhals==2.29.0
 numpy==2.3.5
+ortools==9.15.6755
 packaging==26.4
 pandas==2.3.3
-psycopg==3.2.9
+protobuf==6.33.6
 psycopg-binary==3.2.9
+psycopg==3.2.9
 py4j==0.10.9.9
 pyarrow==21.0.0
 pycparser==3.12

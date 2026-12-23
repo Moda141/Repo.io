@@ -10,6 +10,7 @@ from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 import pandas as pd
 
+from . import chains
 from . import rematch as rm
 from . import rules as match_rules
 from .control import _db, _model_row, _version_domain
@@ -37,10 +38,12 @@ def _shadow_tables(s: SparkSession, n: str, fresh: bool) -> None:
           f"USING iceberg TBLPROPERTIES ({props})")
     s.sql(f"CREATE TABLE IF NOT EXISTS lake.rematch.{n}_pairs (left_uid STRING, right_uid STRING, match_probability DOUBLE, "
           f"match_weight DOUBLE, decision STRING) USING iceberg TBLPROPERTIES ({props})")
+    s.sql(f"CREATE TABLE IF NOT EXISTS lake.rematch.{n}_chains (chain_id STRING, detail STRING, pairs ARRAY<STRUCT<a: STRING, b: STRING>>) "
+          f"USING iceberg TBLPROPERTIES ({props})")
 
 
 def _drop_shadow(s: SparkSession, n: str) -> None:
-    for t in ("xref", "pairs"):
+    for t in ("xref", "pairs", "chains"):
         # no PURGE: Spark would sign the file deletes after the catalog dropped the table, and the REST signer refuses;
         # the catalog removes a dropped table's files itself
         s.sql(f"DROP TABLE IF EXISTS lake.rematch.{n}_{t}")
@@ -106,16 +109,22 @@ def _shadow_batch(s: SparkSession, d: Domain, keys: list[str], st: dict) -> None
     golden["uid"] = "g:" + golden["source_key"].astype(str)
     golden = golden.drop(columns="source_key")
     new["uid"] = "n:" + new["source_key"]
-    pairs = pd.DataFrame(columns=["uid_l", "uid_r", "match_probability", "match_weight"])
+    prior, found = d.cfg["match"]["probability_two_random_records_match"], []
     if len(new):
         con = duckdb_connection()
         try:
-            pairs = match_rules.score_domain(new, golden, rules, types, d.cfg["match"]["probability_two_random_records_match"],
-                                             d.cfg["match"]["review_threshold"], con, rules.get("segmentBy"), stops)
+            pairs = match_rules.score_domain(new, golden, rules, types, prior, d.cfg["match"]["review_threshold"], con,
+                                             rules.get("segmentBy"), stops)
+            pairs = rm.to_clusters(rm.drop_rejected(pairs, st["rejected"], st["live"]), st["cluster_of"])
+            assignment, decisions = cluster(list(new["uid"]), pairs, {}, d.cfg)
+            seen = pd.concat([new, golden], ignore_index=True)
+            seen["node"] = seen["uid"].map(lambda u: "g:" + st["cluster_of"][u[2:]] if u.startswith("g:") else u)
+            assignment, decisions, found = chains.untangle(assignment, decisions, seen, rules, types, prior, con,
+                                                           rm.kept_apart(st["rejected"], st["live"], seen))
         finally:
             con.close()
-    pairs = rm.to_clusters(rm.drop_rejected(pairs, st["rejected"], st["live"]), st["cluster_of"])
-    assignment, decisions = cluster(list(new["uid"]), pairs, {}, d.cfg)
+    else:
+        assignment, decisions = {}, []
     fresh: dict[str, str] = {}
     rows = []
     for uid, target in assignment.items():
@@ -130,7 +139,11 @@ def _shadow_batch(s: SparkSession, d: Domain, keys: list[str], st: dict) -> None
         rows.append((uid[2:], cid, st["segment"].get(uid[2:], "")))
     if rows:
         s.createDataFrame(rows, "source_key STRING, cluster_id STRING, segment STRING").writeTo(f"lake.rematch.{n}_xref").append()
-    kept = [(a, b, p, w, dec) for a, b, p, w, dec in decisions if dec != "distinct"]
+    if found:
+        s.createDataFrame([(c.id, c.detail(), [{"a": a, "b": b} for a, b in c.pairs]) for c in found],
+                          "chain_id STRING, detail STRING, pairs ARRAY<STRUCT<a: STRING, b: STRING>>").writeTo(f"lake.rematch.{n}_chains").append()
+        st["chains"] = st.get("chains", 0) + len(found)
+    kept = [(a, b, p, w, dec) for a, b, p, w, dec in decisions if dec not in ("distinct", chains.KEPT_OUT)]
     if kept:
         s.createDataFrame(kept, "left_uid STRING, right_uid STRING, match_probability DOUBLE, match_weight DOUBLE, decision STRING") \
             .writeTo(f"lake.rematch.{n}_pairs").append()
@@ -189,6 +202,7 @@ def rematch_preview(s: SparkSession, name: str, run_id, model_id) -> None:
     order = {r.master_id: str(r.created_at) for r in s.table(f"lake.golden.{name}").select("master_id", "created_at").collect()}
     _, summary = rm.plan(st["cluster_of"], live, order, segment)
     summary["total"]["review"] = s.table(f"lake.rematch.{name}_pairs").where("decision = 'review'").count()
+    summary["total"]["chains"] = st.get("chains", 0)
     summary["leftOut"], summary["seconds"] = st["left_out"], round(time.monotonic() - t0)
     with _db() as c:
         c.execute("UPDATE rematch_run SET status = 'done', finished_at = now(), expires_at = now() + interval '7 days', "
