@@ -87,6 +87,7 @@ class ContractTest {
         com.nahdetmisr.repoio.search.SearchResource.class,
         com.nahdetmisr.repoio.jobs.JobRunResource.class,
         com.nahdetmisr.repoio.jobs.StreamResource.class,
+        com.nahdetmisr.repoio.jobs.RunLogResource.class,
         com.nahdetmisr.repoio.connections.ConnectionResource.class)) {
       String base = c.getAnnotation(Path.class).value();
       for (Method m : c.getDeclaredMethods()) {

@@ -111,8 +111,9 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     env.jersey().register(new com.nahdetmisr.repoio.golden.GoldenMapResource(golden, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.golden.GoldenLinksResource(golden, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.jobs.StreamResource(new com.nahdetmisr.repoio.jobs.StreamStatus(jdbi), golden));
-    env.jersey().register(new com.nahdetmisr.repoio.jobs.JobRunResource(jdbi, config.getAirflowApiUrl(), config.getAirflowUser(),
-        config.getAirflowPassword()));
+    var airflow = new com.nahdetmisr.repoio.jobs.Airflow(config.getAirflowApiUrl(), config.getAirflowUser(), config.getAirflowPassword());
+    env.jersey().register(new com.nahdetmisr.repoio.jobs.JobRunResource(jdbi, airflow));
+    env.jersey().register(new com.nahdetmisr.repoio.jobs.RunLogResource(airflow));
     env.jersey().register(new com.nahdetmisr.repoio.stewardship.PairResource(golden, domains, jdbi, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.stewardship.QuarantineResource(golden, domains, jdbi, attributes));
     env.jersey().register(new com.nahdetmisr.repoio.audit.AuditResource(jdbi));

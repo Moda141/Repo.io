@@ -45,6 +45,10 @@ class JobRunTest {
     assertThat(jobs.status()).isEqualTo(503);
     assertThat(jobs.body().path("code").asText()).isEqualTo("airflow_not_configured");
     assertThat(steward.get("/api/v1/jobs/" + DAG + "/runs?limit=5").status()).isEqualTo(503);
+    // why a run failed: the same rules
+    assertThat(requester.get("/api/v1/jobs/" + DAG + "/runs/manual__1/log").status()).isEqualTo(403);
+    assertThat(steward.get("/api/v1/jobs/some_other_dag/runs/manual__1/log").status()).isEqualTo(400);
+    assertThat(steward.get("/api/v1/jobs/" + DAG + "/runs/manual__1/log").code()).isEqualTo("airflow_not_configured");
     // stop and pause: the same rules
     assertThat(requester.post("/api/v1/jobs/" + DAG + "/runs/manual__1/stop", Map.of()).status()).isEqualTo(403);
     assertThat(requester.post("/api/v1/jobs/" + DAG + "/pause", Map.of("paused", true)).status()).isEqualTo(403);
