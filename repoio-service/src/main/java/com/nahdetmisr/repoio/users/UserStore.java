@@ -3,6 +3,7 @@ package com.nahdetmisr.repoio.users;
 import com.nahdetmisr.repoio.auth.Role;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -18,7 +19,7 @@ import org.jdbi.v3.core.Jdbi;
 public class UserStore {
   private static final String COLS = "u.id, u.username, u.email, u.display_name, u.display_name_ar, u.employee_id, "
       + "u.job_title_en, u.job_title_ar, u.team_id, u.manager_email, u.mobile, u.source, u.password_hash, "
-      + "u.must_change_password, u.active, u.last_sign_in_at";
+      + "u.must_change_password, u.active, u.last_sign_in_at, u.valid_from, u.valid_to";
 
   private final Jdbi jdbi;
 
@@ -105,17 +106,35 @@ public class UserStore {
   /** Locks or unlocks a user. False, and nothing changed, when it would leave no active administrator. */
   public boolean setActive(UUID id, boolean active) {
     return jdbi.inTransaction(h -> {
-      if (!active) {
-        // the administrators' rows are locked first, so two Admins locking each other cannot both succeed
-        List<UUID> admins = h.createQuery("SELECT u.id FROM app_user u JOIN user_role r ON r.user_id = u.id "
-            + "WHERE r.role = 'ADMIN' AND u.active ORDER BY u.id FOR UPDATE OF u").mapTo(UUID.class).list();
-        if (admins.size() == 1 && admins.contains(id)) {
-          return false;
-        }
+      if (!active && lastAdmin(h, id)) {
+        return false;
       }
       h.createUpdate("UPDATE app_user SET active = :a, updated_at = now() WHERE id = :id").bind("a", active).bind("id", id).execute();
       return true;
     });
+  }
+
+  /** Sets the days a user is valid. False, and nothing changed, when no administrator without a last day would be left. */
+  public boolean setValidity(UUID id, Validity v) {
+    return jdbi.inTransaction(h -> {
+      if ((v.from() != null || v.to() != null) && lastAdmin(h, id)) {
+        return false;
+      }
+      h.createUpdate("UPDATE app_user SET valid_from = :f, valid_to = :t, updated_at = now() WHERE id = :id")
+          .bind("f", v.from()).bind("t", v.to()).bind("id", id).execute();
+      return true;
+    });
+  }
+
+  /**
+   * Whether this is the only administrator who can always sign in. The administrators' rows are locked first, so two of
+   * them acting on each other cannot both succeed.
+   */
+  private static boolean lastAdmin(Handle h, UUID id) {
+    List<UUID> admins = h.createQuery("SELECT u.id FROM app_user u JOIN user_role r ON r.user_id = u.id "
+        + "WHERE r.role = 'ADMIN' AND u.active AND u.valid_from IS NULL AND u.valid_to IS NULL ORDER BY u.id FOR UPDATE OF u")
+        .mapTo(UUID.class).list();
+    return admins.size() == 1 && admins.contains(id);
   }
 
   /** Appends to the sign-in audit (append-only table). Never receives a password. */
@@ -150,7 +169,8 @@ public class UserStore {
         rs.getString("job_title_en"), rs.getString("job_title_ar"), rs.getString("team_id"),
         rs.getString("manager_email"), rs.getString("mobile"), rs.getString("source"), rs.getString("password_hash"),
         rs.getBoolean("must_change_password"), rs.getBoolean("active"),
-        rs.getObject("last_sign_in_at", OffsetDateTime.class), EnumSet.noneOf(Role.class));
+        rs.getObject("last_sign_in_at", OffsetDateTime.class), rs.getObject("valid_from", LocalDate.class),
+        rs.getObject("valid_to", LocalDate.class), EnumSet.noneOf(Role.class));
   }
 
   private static User withRoles(Handle h, User u) {
@@ -163,6 +183,6 @@ public class UserStore {
   private static User copy(User u, Set<Role> roles) {
     return new User(u.id(), u.username(), u.email(), u.displayName(), u.displayNameAr(), u.employeeId(),
         u.jobTitleEn(), u.jobTitleAr(), u.teamId(), u.managerEmail(), u.mobile(), u.source(), u.passwordHash(),
-        u.mustChangePassword(), u.active(), u.lastSignInAt(), roles);
+        u.mustChangePassword(), u.active(), u.lastSignInAt(), u.validFrom(), u.validTo(), roles);
   }
 }

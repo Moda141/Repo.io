@@ -47,7 +47,7 @@ public class AuthFilter implements ContainerRequestFilter {
     }
     Cookie c = ctx.getCookies().get(SessionService.COOKIE);
     Optional<UUID> userId = sessions.resolve(c == null ? null : c.getValue());
-    Optional<User> user = userId.flatMap(users::byId).filter(User::active);
+    Optional<User> user = userId.flatMap(users::byId).filter(User::maySignIn);
     if (user.isEmpty()) {
       ctx.abortWith(ProblemExceptionMapper.of(401, "not_signed_in", "Sign in first.", null));
       return;

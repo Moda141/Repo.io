@@ -63,7 +63,7 @@ public class UserResource {
   @Path("/directory")
   @RolesAllowed({Role.STEWARD_NAME, Role.ADMIN_NAME})
   public List<DirectoryEntry> directory() {
-    return users.list().stream().filter(User::active)
+    return users.list().stream().filter(User::maySignIn)
         .map(u -> new DirectoryEntry(u.username(), u.displayName(), u.displayNameAr(), u.jobTitleEn(), u.jobTitleAr(), Role.effective(u.roles()))).toList();
   }
 
@@ -155,6 +155,26 @@ public class UserResource {
     User u = users.byId(id).orElseThrow(() -> ProblemException.notFound("No such user."));
     users.setActive(id, true);
     users.audit(u.username(), id, "unlock", true, "by " + sc.getUserPrincipal().getName(), null);
+    return users.byId(id).orElseThrow();
+  }
+
+  /** Days as YYYY-MM-DD; none: no limit on that side. */
+  public record ValidityRequest(String validFrom, String validTo) {}
+
+  /** The days a user may sign in (openspec/changes/user-validity); outside them an open session ends with its next call. */
+  @PUT
+  @Path("/{id}/validity")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public User setValidity(@PathParam("id") UUID id, ValidityRequest req, @Context SecurityContext sc) {
+    User u = users.byId(id).orElseThrow(() -> ProblemException.notFound("No such user."));
+    Validity v = Validity.of(req == null ? null : req.validFrom(), req == null ? null : req.validTo());
+    if (id.equals(((UserPrincipal) sc.getUserPrincipal()).id())) {
+      throw ProblemException.conflict("own_account", "You cannot change the validity of your own account.");
+    }
+    if (!users.setValidity(id, v)) {
+      throw ProblemException.conflict("last_admin_guard", "Keep at least one active administrator without validity dates.");
+    }
+    users.audit(u.username(), id, "validity", true, new Validity(u.validFrom(), u.validTo()) + " → " + v + " (by " + sc.getUserPrincipal().getName() + ")", null);
     return users.byId(id).orElseThrow();
   }
 

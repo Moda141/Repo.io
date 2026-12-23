@@ -63,7 +63,7 @@ public class AuthResource {
       users.audit(username, null, "signin", false, "locked", client);
       throw new ProblemException(401, "locked", LOCKED);
     }
-    Optional<User> user = users.byUsername(username).filter(User::active);
+    Optional<User> user = users.byUsername(username).filter(User::maySignIn);
     boolean ok = hasher.verify(password, user.map(User::passwordHash).orElse(dummyHash)) && user.isPresent();
     if (!ok) {
       users.audit(username, user.map(User::id).orElse(null), "signin", false, null, client);
