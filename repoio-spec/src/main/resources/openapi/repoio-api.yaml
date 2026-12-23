@@ -193,7 +193,7 @@ paths:
                   type: object
                   properties:
                     at: {type: string, format: date-time}
-                    event: {type: string, enum: [signin, signout, password_change, password_reset, bootstrap, import, create, roles, lock, unlock]}
+                    event: {type: string, enum: [signin, signout, password_change, password_reset, bootstrap, import, create, roles, lock, unlock, validity]}
                     success: {type: boolean}
                     detail: {type: [string, 'null']}
         '403': {$ref: '#/components/responses/Problem'}
@@ -246,6 +246,34 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /api/v1/users/{id}/validity:
+    put:
+      tags: [users]
+      operationId: setUserValidity
+      description: >-
+        ADMIN only. The first and last day the user may sign in, both included, in Cairo's time; without a day there is no
+        limit on that side. Refused (409) on the caller's own account and when no active administrator without dates would be left.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                validFrom: {type: [string, 'null'], format: date}
+                validTo: {type: [string, 'null'], format: date}
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /api/v1/users/{id}/lock:
     post:
       tags: [users]
@@ -3318,6 +3346,8 @@ components:
         active: {type: boolean}
         mustChangePassword: {type: boolean}
         lastSignInAt: {type: [string, 'null'], format: date-time}
+        validFrom: {type: [string, 'null'], format: date, description: First day the user may sign in.}
+        validTo: {type: [string, 'null'], format: date, description: Last day the user may sign in.}
     RolesRequest:
       type: object
       required: [roles]
