@@ -65,8 +65,8 @@ and deployment. The copy outside the server waits: he is still trying the tool o
    feeds (`feeds-announcements`, built 2026-12-22) → test cases (`data-quality-tests-m3`, built 2026-12-22; Python tests in
    M8, alerts in M6) → global search (`global-search`, built 2026-12-22).
    **Closing M4 (2026-12-23, Mohamed: "close M4, nothing missing").** Done that day: which source wins per attribute
-   (`survivorship-per-attribute`), who reviews which pair (`pair-assignment`), the decided pairs, the menu by role. Left, in
-   this order, each a slice of its own: held records corrected and run again; the streams page; the API reference page;
+   (`survivorship-per-attribute`), who reviews which pair (`pair-assignment`), the decided pairs, the menu by role, the API reference. Left, in
+   this order, each a slice of its own: held records corrected and run again; the streams page;
    tables and attachments in the request form; golden records compared and rated; regional defaults, custom properties
    and retention in System configuration; validity dates of a user; personal data out of API addresses
    (`opaque-console-links` §3); thresholds, blocking and cluster suggestions (ADR-0013, waits for the cost of a wrong merge
