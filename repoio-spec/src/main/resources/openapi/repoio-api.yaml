@@ -1616,6 +1616,50 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
+  /api/v1/jobs/{dagId}/runs/{runId}/log:
+    get:
+      tags: [jobs]
+      operationId: jobRunLog
+      description: >-
+        Why a run failed, with its log: the failed task's last try unless a task is named. Stewards and admins. Values that
+        look like a password, a token or a secret are masked; the last 1,000 lines are answered.
+      parameters:
+        - {name: dagId, in: path, required: true, schema: {type: string}}
+        - {name: runId, in: path, required: true, description: The Airflow run., schema: {type: string, maxLength: 250}}
+        - {name: task, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: The log; no task when the run stopped before any started.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task: {type: [string, 'null']}
+                  state: {type: [string, 'null']}
+                  tryNumber: {type: [integer, 'null']}
+                  log:
+                    type: [object, 'null']
+                    properties:
+                      error:
+                        type: [object, 'null']
+                        properties:
+                          type: {type: string, description: The error's class.}
+                          message: {type: string}
+                          trace: {type: array, items: {type: string}, description: 'Where it happened, the innermost call last.'}
+                      lines:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            at: {type: [string, 'null'], format: date-time}
+                            level: {type: [string, 'null']}
+                            text: {type: string}
+                      cut: {type: boolean, description: Earlier lines were left out.}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
   /api/v1/jobs/{dagId}/runs:
     get:
       tags: [jobs]
