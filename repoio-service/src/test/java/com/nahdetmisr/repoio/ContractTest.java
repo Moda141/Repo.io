@@ -76,6 +76,7 @@ class ContractTest {
         com.nahdetmisr.repoio.ui.AppStateResource.class,
         com.nahdetmisr.repoio.ui.ViewResource.class,
         com.nahdetmisr.repoio.ui.NavigationResource.class,
+        com.nahdetmisr.repoio.api.ApiContractResource.class,
         com.nahdetmisr.repoio.system.SystemSettingsResource.class,
         com.nahdetmisr.repoio.refdata.RefDataResource.class,
         com.nahdetmisr.repoio.templates.TemplateResource.class,
