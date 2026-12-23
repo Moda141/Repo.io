@@ -1,8 +1,8 @@
 /*
  * SwaggerDoc — OpenUI5 wrapper for Swagger UI (swagger-ui-dist 5.17.14, Apache 2.0; README §7.2:
  * third-party libraries live inside a custom control and follow the UI5 rendering/destroy lifecycle).
- * Renders one OpenAPI 3.1 document. "Try it out" is off in the prototype; in the product it calls
- * the API gateway with the signed-in user's identity, never a shared key.
+ * Renders one OpenAPI 3.1 document. "Try it out" sends reads only, with the signed-in user's own session: a write is
+ * made where the console guides it, never from a form of raw fields.
  */
 sap.ui.define([
 	"sap/ui/core/Control",
@@ -67,7 +67,7 @@ sap.ui.define([
 				defaultModelExpandDepth: 2,
 				displayOperationId: false,
 				filter: false,
-				supportedSubmitMethods: this.getTryItOut() ? ["get", "post", "put", "patch", "delete"] : [],
+				supportedSubmitMethods: this.getTryItOut() ? ["get"] : [],
 				validatorUrl: null,
 				syntaxHighlight: { activated: true, theme: "agate" }
 			});

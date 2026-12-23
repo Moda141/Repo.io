@@ -65,7 +65,6 @@ data: function () { return { domains: [], repos: {}, sources: {}, connections: [
 		analytics: function () { return { reports: [], alp: {}, story: {}, broadcasts: [] }; },
 sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, containers: {}, entitiesByDomain: {}, catalogues: {} }; },
 		api: function () { return { apis: [], apps: [], tokens: [], webhooks: [], events: [], mcp: { version: 0, changed: "", changedBy: "", roles: [], tools: [], sessions: [] }, usage: { days: [], clients: [], log: [] } }; },
-		apidocs: function () { return { docs: [] }; },
 		rules: function () { return { methods: {}, samples: [], models: [], checkCatalog: [], repoColumns: {}, rules: [], preview: {} }; },
 		optimise: function () { return { bands: [], costs: {}, thresholds: {}, blocking: {}, stewards: [], clusters: [], approvals: {} }; },
 		tables: function () { return { terms: {}, tables: {} }; },

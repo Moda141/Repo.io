@@ -28,7 +28,7 @@
 		"system",
 		"refdata",
 		"refList", "templates", "template", "feeds", "announcements",
-		"dqTests", "dqTest", "dqEdit"
+		"dqTests", "dqTest", "dqEdit", "apiReference"
 	],
 	"pending": {
 		"connections": {
@@ -63,10 +63,6 @@
 		"broadcasts": {
 			"nav": "broadcasts",
 			"milestone": "M10"
-		},
-		"apiReference": {
-			"nav": "apiManagement",
-			"milestone": "M4"
 		},
 		"apiManagement": {
 			"nav": "apiManagement",

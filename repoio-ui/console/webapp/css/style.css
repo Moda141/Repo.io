@@ -2587,3 +2587,6 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 }
 /* An interface's status and milestone stay on one line */
 .repoioApiStatus .sapMObjStatusText { white-space: nowrap; }
+
+/* the session is the signed-in one: nothing to authorise in the reference */
+.repoioSwagger .auth-wrapper, .repoioSwagger .authorization__btn { display: none; }
