@@ -88,7 +88,7 @@
 					<VBox renderType="Bare">
 					<!-- A grid table (sap.ui.table): only the rows on screen are drawn, whatever the page size -->
 					<t:Table id="qaTable" rows="{view>/qa/rows}" selectionMode="MultiToggle" rowSelectionChange=".onSelectRows" cellClick=".onCellClick"
-						enableColumnReordering="false" rowActionCount="1" class="repoioGrid" ariaLabelledBy="qaTitle">
+						enableColumnReordering="false" rowActionCount="1" class="repoioGrid repoioOneLine" ariaLabelledBy="qaTitle">
 						<t:noData><IllustratedMessage illustrationType="sapIllus-NoEntries" illustrationSize="Spot" enableDefaultTitleAndDescription="false" title="{i18n>qa.none}"/></t:noData>
 						<t:extension>
 							<OverflowToolbar style="Clear">
@@ -101,33 +101,33 @@
 								<Button text="{view>/qa/batchText}" type="Emphasized" enabled="{= ${view>/qa/selCount} > 0 }" press=".onReprocessSelected"/>
 							</OverflowToolbar>
 						</t:extension>
-						<t:rowMode><rm:Fixed rowCount="7" rowContentHeight="44"/></t:rowMode>
+						<t:rowMode><rm:Fixed rowCount="7" rowContentHeight="32"/></t:rowMode>
 						<t:rowSettingsTemplate><t:RowSettings highlight="{view>highlight}" navigated="{view>navigated}"/></t:rowSettingsTemplate>
 						<t:rowActionTemplate><t:RowAction><t:items><t:RowActionItem type="Navigation" press=".onRowNav"/></t:items></t:RowAction></t:rowActionTemplate>
 						<t:columns>
 							<t:Column minWidth="160"><Label text="{i18n>qa.c.record}" wrapping="false"/>
 								<t:template><VBox renderType="Bare">
-									<Text text="{view>name}" class="repoioGrName" wrapping="false"/>
+									<Text text="{view>name}" tooltip="{view>name}" class="repoioGrName" wrapping="false"/>
 									<Text text="{view>src}" class="repoioUmMuted" wrapping="false" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"/>
-									<Text text="{view>short}" class="repoioUmMuted" wrapping="false" visible="{= !!(${view>/qa/layout} !== 'OneColumn') }"/>
+									<Text text="{view>short}" tooltip="{view>short}" class="repoioUmMuted" wrapping="false" visible="{= !!(${view>/qa/layout} !== 'OneColumn') }"/>
 								</VBox></t:template>
 							</t:Column>
-							<t:Column width="12rem" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"><Label text="{i18n>qa.c.rule}" wrapping="false"/>
+							<t:Column width="15rem" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"><Label text="{i18n>qa.c.rule}" wrapping="false"/>
 								<t:template><VBox renderType="Bare">
-									<Text text="{view>ruleText}" wrapping="false"/>
+									<Text text="{view>ruleText}" tooltip="{view>ruleText}" wrapping="false"/>
 									<Text text="{view>more}" class="repoioUmMuted" wrapping="false" visible="{= !!${view>more} }"/>
 								</VBox></t:template>
 							</t:Column>
-							<t:Column width="12rem" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"><Label text="{i18n>qa.c.value}" wrapping="false"/>
+							<t:Column width="15rem" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"><Label text="{i18n>qa.c.value}" wrapping="false"/>
 								<t:template><VBox renderType="Bare">
 									<Text text="{view>col}" class="repoioJrTech" textDirection="LTR" wrapping="false"/>
-									<Text text="{view>value}" class="repoioMono repoioMdDiff" textDirection="LTR" wrapping="false"/>
+									<Text text="{view>value}" tooltip="{view>value}" class="repoioMono repoioMdDiff" textDirection="LTR" wrapping="false"/>
 								</VBox></t:template>
 							</t:Column>
 							<t:Column width="8rem" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"><Label text="{i18n>qa.c.run}" wrapping="false"/>
 								<t:template><Link text="{view>run}" press=".onRun"/></t:template>
 							</t:Column>
-							<t:Column width="9rem"><Label text="{i18n>qa.c.status}" wrapping="false"/>
+							<t:Column width="{= ${view>/qa/layout} === 'OneColumn' ? '15rem' : '9rem' }"><Label text="{i18n>qa.c.status}" wrapping="false"/>
 								<t:template><VBox renderType="Bare">
 									<ObjectStatus text="{view>statusShort}" tooltip="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/>
 									<Text text="{view>held}" class="repoioUmMuted" textDirection="LTR" wrapping="false" visible="{= !!(${view>/qa/layout} === 'OneColumn') }"/>

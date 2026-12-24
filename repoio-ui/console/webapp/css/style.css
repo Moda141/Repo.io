@@ -1486,6 +1486,10 @@ button.repoioLinPill { cursor: pointer; }
 .repoioKpiTag .sapMGenericTagValue, .repoioKpiTag .sapMObjectNumber { display: inline-flex; align-items: center; height: 1.25rem; line-height: 1.25rem; vertical-align: top; padding: 0; }
 .repoioKpiTag .sapMObjectNumberUnit { padding-inline-start: 0.125rem; }
 .repoioGrid .sapUiTableCell .sapMVBox { justify-content: center; gap: 0.0625rem; }
+/* lists whose rows are one line: the second detail follows the first, and gives way to it */
+.repoioOneLine .sapUiTableCell .sapMVBox { flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.5rem; }
+.repoioOneLine .sapUiTableCell .sapMVBox > * { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.repoioOneLine .sapUiTableCell .sapMVBox > :not(:first-child) { flex-shrink: 20; }
 .repoioGrid .sapUiTableCell .sapMVBox > .sapMText, .repoioGrid .sapUiTableCell .sapMVBox > .sapMLnk { line-height: 1.125rem; }
 
 /* Table page: classification markers (PII, glossary terms) stay neutral, smaller than situation tags */
@@ -2342,12 +2346,15 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 /* Home welcome card (Datasphere layout): banner on top, the logo on the violet pattern, then title, brief and Learn more */
 .repoioWcCard .sapFCardContent, .repoioWcCard .repoioWelcomeCard { padding: 0; }
 .repoioWcCard .sapFCardContent { overflow: hidden; border-radius: inherit; }
-.repoioWcBanner { height: 11rem; background: #fff url("../img/pattern.webp") right center / cover no-repeat; padding-inline: 2rem;
+.repoioWcBanner { height: 11rem; background: #fff; position: relative; overflow: hidden; padding-inline: 2rem;
 	border-start-start-radius: inherit; border-start-end-radius: inherit; }
 .repoioWcLogo, .repoioWcLogo img { height: 5.5rem; width: auto; display: block; }
 .repoioWcBody { padding: 1.25rem 1.5rem 1.25rem; }
 .repoioWcText { line-height: 1.6; max-width: 52rem; }
-[dir="rtl"] .repoioWcBanner { background-position: left center; }
+/* the pattern is dense on its right and leaves the logo's side clear: mirrored in Arabic, where the logo is on the right */
+.repoioWcBanner::before { content: ""; position: absolute; inset: 0; background: url("../img/pattern.webp") right center / cover no-repeat; }
+[dir="rtl"] .repoioWcBanner::before { transform: scaleX(-1); }
+.repoioWcBanner > * { position: relative; }
 @media (max-width: 900px) { .repoioWcBanner { height: 7rem; padding-inline: 1.25rem; } .repoioWcLogo, .repoioWcLogo img { height: 3.5rem; } }
 /* The "needs me now" tiles sit beside the welcome card, in a card of their own */
 .repoioAttnCard .sapFCardContent { padding: 0; }

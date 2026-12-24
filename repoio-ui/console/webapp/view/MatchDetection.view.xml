@@ -115,7 +115,7 @@
 						<!-- A grid table (sap.ui.table): only the rows on screen are drawn, whatever the page size -->
 						<t:Table id="mdTable" rows="{view>/md/rows}" visible="{= !!(${view>/md/tab} !== 'clusters') }"
 							selectionMode="{= ${view>/md/tab} === 'pairs' ? 'MultiToggle' : 'None' }" rowSelectionChange=".onSelectRows" cellClick=".onCellClick"
-							enableColumnReordering="false" rowActionCount="1" class="repoioGrid" ariaLabelledBy="mdTitle">
+							enableColumnReordering="false" rowActionCount="1" class="repoioGrid repoioOneLine" ariaLabelledBy="mdTitle">
 							<t:noData><IllustratedMessage illustrationType="sapIllus-NoEntries" illustrationSize="Spot" enableDefaultTitleAndDescription="false" title="{view>/md/noData}"/></t:noData>
 							<t:extension>
 								<OverflowToolbar style="Clear">
@@ -132,15 +132,15 @@
 										tooltip="{i18n>opt.as.btnTip}" press=".onAutoAssign"/>
 								</OverflowToolbar>
 							</t:extension>
-							<t:rowMode><rm:Fixed rowCount="7" rowContentHeight="56"/></t:rowMode>
+							<t:rowMode><rm:Fixed rowCount="7" rowContentHeight="32"/></t:rowMode>
 							<t:rowSettingsTemplate><t:RowSettings highlight="{view>highlight}" navigated="{view>navigated}"/></t:rowSettingsTemplate>
 							<t:rowActionTemplate><t:RowAction><t:items><t:RowActionItem type="Navigation" press=".onRowNav"/></t:items></t:RowAction></t:rowActionTemplate>
 							<t:columns>
 								<t:Column minWidth="160"><Label text="{i18n>md.c.records}" wrapping="false"/>
 									<t:template><VBox renderType="Bare">
-										<Text text="{view>title}" class="repoioGrName" wrapping="false"/>
+										<Text text="{view>title}" tooltip="{view>title}" class="repoioGrName" wrapping="false"/>
 										<Text text="{view>sub}" class="repoioUmMuted repoioMono" textDirection="LTR" wrapping="false" visible="{= !!(${view>/md/layout} === 'OneColumn') }"/>
-										<Text text="{view>short}" class="repoioUmMuted" wrapping="false" visible="{= !!(${view>/md/layout} !== 'OneColumn') }"/>
+										<Text text="{view>short}" tooltip="{view>short}" class="repoioUmMuted" wrapping="false" visible="{= !!(${view>/md/layout} !== 'OneColumn') }"/>
 									</VBox></t:template>
 								</t:Column>
 								<t:Column width="14rem" visible="{= !!(${view>/md/layout} === 'OneColumn') }"><Label text="{view>/md/col2}" wrapping="false"/>
@@ -159,15 +159,15 @@
 								<t:Column width="6rem" hAlign="End"><Label text="{i18n>md.c.prob}" wrapping="false"/>
 									<t:template><ObjectNumber number="{view>probText}" state="{view>probState}" textDirection="LTR"/></t:template>
 								</t:Column>
-								<t:Column width="14rem" visible="{= !!(${view>/md/layout} === 'OneColumn') }"><Label text="{view>/md/col4}" wrapping="false"/>
+								<t:Column width="16rem" visible="{= !!(${view>/md/layout} === 'OneColumn') }"><Label text="{view>/md/col4}" wrapping="false"/>
 									<t:template><VBox renderType="Bare">
-										<Text text="{view>c4}" wrapping="false"/>
+										<Text text="{view>c4}" tooltip="{view>c4}" wrapping="false"/>
 										<HBox items="{path: 'view>flags', templateShareable: false}" renderType="Bare" class="repoioMdFlags">
 											<ObjectStatus text="{view>text}" state="Warning" icon="{view>icon}" class="repoioMdFlag"/>
 										</HBox>
 									</VBox></t:template>
 								</t:Column>
-								<t:Column width="11rem" visible="{= !!(${view>/md/layout} === 'OneColumn') }"><Label text="{view>/md/col5}" wrapping="false"/>
+								<t:Column width="14rem" visible="{= !!(${view>/md/layout} === 'OneColumn') }"><Label text="{view>/md/col5}" wrapping="false"/>
 									<t:template><VBox renderType="Bare">
 										<ObjectStatus text="{view>c5}" state="{view>c5State}" icon="{view>c5Icon}"/>
 										<HBox alignItems="Center" renderType="Bare" class="repoioPersonLine">

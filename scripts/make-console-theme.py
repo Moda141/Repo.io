@@ -50,6 +50,8 @@ SHELL = {
     "--sapShell_Navigation_Active_TextColor": "#ffffff", "--sapShell_Navigation_SelectedColor": "#e2d7fc",
     "--sapShell_Navigation_Selected_TextColor": "#e2d7fc",
 }
+# The brand's own choices: rating stars are gold
+OWN = {"--sapContent_RatedColor": "#f0ab00"}
 # The same for the literal colours of the tool header's own rules: by what the colour paints
 BAR = re.compile(r"\.sapTntToolHeader(?!Overflow)")
 BAR_ITSELF = re.compile(r"^\.sapTntToolHeader(:not\([^)]*\))?\.sapMTB(\.[A-Za-z]+)?$")
@@ -166,12 +168,13 @@ def main():
         for prelude, sel, decls in rs:
             if sel.startswith(":root"):
                 for k, v in re.findall(r"(--sap[A-Za-z0-9_]+)\s*:\s*([^;]+)", decls):
-                    if k in params or k in SHELL or KEEP.search(k):
+                    if k in params or k in SHELL or k in OWN or KEEP.search(k):
                         continue
                     nv = swap(v.strip())
                     if nv != v.strip():
                         params[k] = nv
     params.update(SHELL)
+    params.update(OWN)
     # 2. elements whose colour the theme sets with a literal blue
     touched = {}  # element class -> colour properties the theme sets with a literal blue
     for rs in per_lib:
