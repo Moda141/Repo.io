@@ -13,6 +13,11 @@ sap.ui.define(["sap/m/SelectDialog", "sap/m/StandardListItem"], function (Select
 
 	var A = {
 		TYPE_ICON: TYPE_ICON,
+		/* Sign-in status → value state and icon */
+		STATUS: {
+			active: ["Success", "sap-icon://accept"], invited: ["Information", "sap-icon://pending"], notFound: ["Warning", "sap-icon://disconnected"], disabled: ["Error", "sap-icon://locked"],
+			expired: ["Error", "sap-icon://past"], locked: ["Error", "sap-icon://locked"], left: ["None", "sap-icon://leave-request"], notYet: ["Information", "sap-icon://pending"]
+		},
 
 		/* Flat index of units: id → { unit, parent ids, path }. */
 		index: function (oOrg) {
@@ -68,7 +73,7 @@ sap.ui.define(["sap/m/SelectDialog", "sap/m/StandardListItem"], function (Select
 			return out;
 		},
 
-		/* Sign-in status, strongest first: left › locked › expired › disabled › not found › active. */
+		/* Sign-in status, strongest first: left › locked › expired › disabled › not found › waiting for the first sign-in › active. */
 		status: function (d, oUser, oEmp) {
 			var today = (d.now || "").slice(0, 10);
 			if (oEmp && oEmp.left) { return "left"; }
@@ -77,6 +82,7 @@ sap.ui.define(["sap/m/SelectDialog", "sap/m/StandardListItem"], function (Select
 			if (oUser.validFrom && oUser.validFrom > today) { return "notYet"; }
 			if (oUser.link === "disabled") { return "disabled"; }
 			if (oUser.link === "notFound") { return "notFound"; }
+			if (oUser.mustChange && !oUser.lastSignIn) { return "invited"; }  // created, never signed in with the temporary password
 			return "active";
 		},
 
@@ -191,24 +197,6 @@ sap.ui.define(["sap/m/SelectDialog", "sap/m/StandardListItem"], function (Select
 			});
 			c.getView().addDependent(o);
 			o.open();
-		},
-
-		/* Optional end date for a direct assignment (time-bound access). fnDone gets "" or yyyy-MM-dd. */
-		askUntil: function (c, sTitle, sToday, fnDone) {
-			sap.ui.require(["sap/m/Dialog", "sap/m/Button", "sap/m/Label", "sap/m/DatePicker", "sap/m/Text", "sap/m/VBox"], function (Dialog, Button, Label, DatePicker, Text, VBox) {
-				var oDp = new DatePicker({ valueFormat: "yyyy-MM-dd", displayFormat: "yyyy-MM-dd", placeholder: c.text("um.f.noEnd"), width: "100%" });
-				var oDlg = new Dialog({ title: sTitle, contentWidth: "24rem",
-					content: [new VBox({ items: [new Label({ text: c.text("um.until.label"), labelFor: oDp }), oDp, new Text({ text: c.text("um.until.hint") }).addStyleClass("repoioUmMuted sapUiTinyMarginTop")] }).addStyleClass("sapUiSmallMargin")],
-					beginButton: new Button({ text: c.text("um.until.assign"), type: "Emphasized", press: function () {
-						var v = oDp.getValue();
-						if (v && v <= sToday) { oDp.setValueState("Error"); return; }
-						oDlg.close(); fnDone(v || "");
-					} }),
-					endButton: new Button({ text: c.text("common.cancel"), press: function () { oDlg.close(); } }),
-					afterClose: function () { oDlg.destroy(); } });
-				c.getView().addDependent(oDlg);
-				oDlg.open();
-			});
 		},
 
 		pickRoles: function (c, aRoles, sTitle, fnDone) {

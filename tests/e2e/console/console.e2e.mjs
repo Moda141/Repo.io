@@ -121,7 +121,30 @@ async function run(lang) {
 
   await go("admin/users");
   await seen(page, /admin/).waitFor({ timeout: 20000 });
+  if (await page.getByText("Repo.io", { exact: true }).locator("visible=true").count()) { fail("the platform's own account is listed as a user"); }
   ok("users listed");
+  // the cycle of a user (openspec/changes/user-lifecycle): created with a role, found with it after a reload, in the quick view
+  const mail = `cycle.${Date.now()}@example.com`;
+  await page.getByRole("button", { name: word(/^Create user$/, /^إنشاء مستخدم$/) }).first().click();
+  const form = page.getByRole("dialog").last(), boxes = form.locator("input >> visible=true");
+  await boxes.nth(1).fill("Cycle Test");
+  await boxes.nth(2).fill(mail.slice(0, 19));
+  await boxes.nth(3).fill(mail);
+  await form.locator(".sapMMultiComboBox .sapUiIcon").last().click();
+  await page.locator(".sapMPopover li >> visible=true").filter({ hasText: word(/Requester/, /مقدم طلبات/) }).first().click();
+  await boxes.nth(1).click();
+  await form.getByRole("button", { name: word(/^Create$/, /^إنشاء$/) }).click();
+  await seen(page, word(/Temporary password/, /كلمة مرور مؤقتة/)).first().waitFor({ timeout: 20000 });
+  await page.reload();
+  await page.locator("[id$='toolPage']").first().waitFor({ state: "visible", timeout: 30000 });
+  await go("admin/users");
+  await seen(page, mail).first().waitFor({ timeout: 20000 });
+  await page.locator(".repoioUmName >> visible=true").filter({ hasText: "Cycle Test" }).first().click();
+  const card = page.locator(".repoioUq >> visible=true");
+  await card.filter({ hasText: word(/Requester/, /مقدم طلبات/) }).waitFor({ timeout: 10000 });
+  ok("a user is created with a role, and the quick view shows it");
+  await shot("user-quick-view");
+  await page.keyboard.press("Escape");
   await go("jobs/runs");
   // The Run now of the trial fails in CI (no C4C tenant): the failed pull is listed all the same
   // (openspec/changes/raw-before-repository)

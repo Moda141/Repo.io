@@ -63,7 +63,7 @@
 								<OverflowToolbar>
 									<Text text="{i18n>ra.users.hint}" class="repoioUmMuted"/>
 									<ToolbarSpacer/>
-									<Button text="{i18n>ra.addUsers}" icon="sap-icon://add" type="Transparent" press=".onAddUsers" visible="false"/>
+									<Button text="{i18n>ra.addUsers}" icon="sap-icon://add" type="Transparent" press=".onAddUsers"/>
 								</OverflowToolbar>
 							</headerToolbar>
 							<columns>

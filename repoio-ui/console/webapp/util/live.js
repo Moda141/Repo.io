@@ -358,8 +358,8 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 					(list || []).forEach(function (u) {
 						var id = u.employeeId || u.username;
 						if (u.teamId) { teams[u.teamId] = 1; }
-						employees.push({ id: id, name: u.displayNameAr || u.displayName || u.username, nameEn: u.displayName || u.username, email: u.email || u.username, mobile: u.mobile || "",
-							title_en: u.jobTitleEn || "", title_ar: u.jobTitleAr || u.jobTitleEn || "", team: u.teamId || "", source: "manual", manager: u.managerEmail || "", userId: u.id });
+						employees.push({ id: id, name: u.displayNameAr || u.displayName || u.username, nameEn: u.displayName || u.displayNameAr || u.username, email: u.email || u.username, ownAr: u.displayNameAr || "", ownEn: u.displayName || "", ownTitleEn: u.jobTitleEn || "", ownTitleAr: u.jobTitleAr || "", mobile: u.mobile || "",
+							title_en: u.jobTitleEn || u.jobTitleAr || "", title_ar: u.jobTitleAr || u.jobTitleEn || "", team: u.teamId || "", source: "manual", manager: u.managerEmail || "", userId: u.id });
 						users.push({ employee: id, upn: u.username, link: "linked", validFrom: u.validFrom || "", validTo: u.validTo || "", lastSignIn: u.lastSignInAt ? String(u.lastSignInAt).slice(0, 19) : "",
 							direct: (u.roles || []).slice(), until: {}, userId: u.id, locked: !u.active, mustChange: u.mustChangePassword, source: u.source });
 					});
@@ -841,8 +841,19 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 		},
 		deleteConnection: function (apiId) { return api.del("api/v1/connections/" + apiId).then(function () { return refresh(["data"]); }); },
 		/* The Create user form (p1-trial): the account and its one-time temporary password */
-		createUser: function (values) {
-			return api.post("api/v1/users", values).then(function (r) { return load("users", true).then(function () { return r.body; }); });
+		createUser: function (values, roles) {
+			return api.post("api/v1/users", values).then(function (r) {
+				var out = r.body, grant = (roles || []).length ? api.put("api/v1/users/" + out.user.id + "/roles", { roles: roles }).catch(function () { out.rolesFailed = true; }) : Promise.resolve();
+				return grant.then(function () { return load("users", true); }).then(function () { return out; });
+			});
+		},
+		updateUser: function (userId, values) { return api.put("api/v1/users/" + userId, values).then(function () { return load("users", true); }); },
+		/* Roles of several users, one after the other: resolves with those the service refused, [{ id, detail }] */
+		setRolesOf: function (list) {
+			var failed = [];
+			return list.reduce(function (p, x) {
+				return p.then(function () { return api.put("api/v1/users/" + x.userId + "/roles", { roles: x.roles }); }).catch(function (e) { failed.push({ id: x.id, detail: (e && e.detail) || "" }); });
+			}, Promise.resolve()).then(function () { return load("users", true); }).then(function () { return failed; });
 		},
 		userHistory: function (userId) { return api.get("api/v1/users/" + userId + "/history"); },
 		/* approve | reject | withdraw | submit on the request with the version the page loaded */

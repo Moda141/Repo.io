@@ -82,16 +82,16 @@
 	<!-- Manual fallback: create one employee -->
 	<Dialog id="umCreateDlg" title="{view>/um/c/title}" contentWidth="34rem" class="repoioUmDlg">
 		<content>
-			<MessageStrip text="{= ${view>/um/c/mode} === 'edit' ? ${i18n>um.edit.note} : ${i18n>um.create.note} }" type="Warning" showIcon="true" class="sapUiSmallMargin"/>
+			<MessageStrip text="{= ${view>/um/c/mode} === 'edit' ? ${i18n>um.edit.note} : ${i18n>um.f.tempNote} }" type="Information" showIcon="true" class="sapUiSmallMargin"/>
 			<f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanL="4" labelSpanM="4" labelSpanS="12" columnsL="1" columnsM="1">
 				<Label text="{i18n>um.f.nameAr}"/>
 				<Input value="{view>/um/c/nameAr}" textDirection="RTL" valueState="{view>/um/c/vs/nameAr}" placeholder="{i18n>um.f.nameOneOf}"/>
 				<Label text="{i18n>um.f.nameEn}"/>
 				<Input value="{view>/um/c/nameEn}" textDirection="LTR" valueState="{view>/um/c/vs/nameEn}" placeholder="{i18n>um.f.nameOneOf}"/>
 				<Label text="{i18n>um.col.empId}" required="true"/>
-				<Input value="{view>/um/c/id}" class="repoioMono" valueState="{view>/um/c/vs/id}" textDirection="LTR"/>
+				<Input value="{view>/um/c/id}" enabled="{= ${view>/um/c/mode} === 'create' }" class="repoioMono" valueState="{view>/um/c/vs/id}" textDirection="LTR"/>
 				<Label text="{i18n>um.col.email}" required="true"/>
-				<Input value="{view>/um/c/email}" type="Email" textDirection="LTR" valueState="{view>/um/c/vs/email}" valueStateText="{view>/um/c/emailMsg}"/>
+				<Input value="{view>/um/c/email}" enabled="{= ${view>/um/c/mode} === 'create' }" type="Email" textDirection="LTR" valueState="{view>/um/c/vs/email}" valueStateText="{view>/um/c/emailMsg}"/>
 				<Label text="{i18n>um.f.mobile}"/>
 				<Input value="{view>/um/c/mobile}" type="Tel" textDirection="LTR" valueState="{view>/um/c/vs/mobile}" placeholder="+20 100 000 0000"/>
 				<Label text="{i18n>um.f.titleEn}"/>
@@ -106,8 +106,10 @@
 				<ComboBox selectedKey="{view>/um/c/manager}" items="{view>/um/peopleList}" width="100%" showSecondaryValues="true">
 					<core:ListItem key="{view>key}" text="{view>text}" additionalText="{view>email}"/>
 				</ComboBox>
-				<Label text=""/>
-				<Text text="{i18n>um.f.tempNote}" class="repoioUmMuted"/>
+				<Label text="{i18n>um.col.roles}" visible="{= ${view>/um/c/mode} === 'create' }"/>
+				<MultiComboBox selectedKeys="{view>/um/c/roles}" items="{view>/um/roleList}" width="100%" placeholder="{i18n>um.f.rolesPh}" visible="{= ${view>/um/c/mode} === 'create' }">
+					<core:Item key="{view>key}" text="{view>text}"/>
+				</MultiComboBox>
 			</f:SimpleForm>
 		</content>
 		<beginButton><Button text="{view>/um/c/btn}" type="Emphasized" press=".onCreateSave"/></beginButton>
@@ -188,18 +190,19 @@
 		<content>
 			<VBox renderType="Bare" class="repoioUmUserHead">
 				<HBox alignItems="Center" renderType="Bare">
-					<Avatar initials="{view>/um/ud/initials}" displaySize="M" press=".onUdPerson" tooltip="{view>/um/ud/nameText}"/>
+					<Avatar initials="{view>/um/ud/initials}" displaySize="M" tooltip="{view>/um/ud/nameText}"/>
 					<VBox renderType="Bare" class="repoioUmUserWho">
 						<Title text="{view>/um/ud/nameText}" level="H2"/>
 						<Text text="{view>/um/ud/sub}" class="repoioUmMuted"/>
+						<ObjectStatus text="{view>/um/ud/statusText}" state="{view>/um/ud/statusState}" icon="{view>/um/ud/statusIcon}"/>
 					</VBox>
-					<VBox renderType="Bare" alignItems="End" class="repoioUmUserLink">
-						<ObjectStatus text="{view>/um/ud/statusText}" state="{view>/um/ud/statusState}" icon="{view>/um/ud/statusIcon}" inverted="true"/>
+					<HBox renderType="Bare" alignItems="Center" class="repoioUmUserActs">
+						<Button text="{i18n>um.edit.btn}" icon="sap-icon://edit" type="Transparent" press=".onEditUser"/>
 						<Button text="{= ${view>/um/ud/locked} ? ${i18n>um.unlock} : ${i18n>um.lock} }" icon="{= ${view>/um/ud/locked} ? 'sap-icon://unlocked' : 'sap-icon://locked' }"
-							type="Transparent" press=".onLockUser" visible="{view>/um/ud/canLock}" class="repoioRaHeadBtns"/>
+							type="Transparent" press=".onLockUser" visible="{view>/um/ud/canLock}"/>
 						<!-- ADR-0026: an Admin gives a local account a new temporary password (shown once) -->
-						<Button text="{i18n>p.um.reset}" icon="sap-icon://key" type="Transparent" press=".onResetPassword" class="repoioRaHeadBtns"/>
-					</VBox>
+						<Button text="{i18n>p.um.reset}" icon="sap-icon://key" type="Transparent" press=".onResetPassword" visible="{= !${view>/um/ud/me} }"/>
+					</HBox>
 				</HBox>
 			</VBox>
 			<IconTabBar selectedKey="{view>/um/ud/tab}" expandable="false" headerMode="Inline" applyContentPadding="false" class="repoioUmUserTabs">
@@ -212,13 +215,13 @@
 							<Label text="{i18n>um.col.title}"/><Text text="{view>/um/ud/title}"/>
 							<Label text="{i18n>um.col.unit}"/><Text text="{view>/um/ud/path}"/>
 							<Label text="{i18n>um.f.manager}"/>
-							<HBox alignItems="Center"><rc:PersonLink name="{view>/um/ud/manager}" showName="true" visible="{= !!${view>/um/ud/manager} }"/><Text text="—" visible="{= !${view>/um/ud/manager} }"/></HBox>
-							<Label text="{i18n>um.col.source}"/><ObjectStatus text="{view>/um/ud/sourceText}" state="{view>/um/ud/sourceState}" icon="{view>/um/ud/sourceIcon}"/>
+							<Text text="{= ${view>/um/ud/manager} || '—' }"/>
+							<Label text="{i18n>um.f.mobile}"/><Text text="{view>/um/ud/mobile}" textDirection="LTR"/>
 							<core:Title text="{i18n>um.ud.user}"/>
 							<Label text="{i18n>um.col.upn}"/><Text text="{view>/um/ud/upn}" textDirection="LTR"/>
 							<Label text="{i18n>um.col.status}"/><Text text="{view>/um/ud/statusNote}"/>
 							<Label text="{i18n>um.val.label}"/>
-							<HBox alignItems="Center"><Text text="{view>/um/ud/validityText}"/><Button text="{i18n>um.val.change}" type="Transparent" press=".onValidity" class="sapUiTinyMarginBegin"/></HBox>
+							<HBox alignItems="Center"><Text text="{view>/um/ud/validityText}"/><Button text="{i18n>um.val.change}" type="Transparent" press=".onValidity" visible="{= !${view>/um/ud/me} }" class="sapUiTinyMarginBegin"/></HBox>
 							<Label text="{i18n>um.col.lastSignIn}"/><Text text="{view>/um/ud/lastText}"/>
 						</f:SimpleForm>
 					</IconTabFilter>
@@ -288,9 +291,6 @@
 										<Text text="{view>text}"/>
 										<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
 											<Text text="{view>at}" class="repoioUmMuted" textDirection="LTR"/>
-											<Text text="·" class="repoioUmMuted"/>
-											<rc:PersonLink name="{view>by}" showName="true" visible="{= !!${view>by} }"/>
-											<Text text="{view>byText}" class="repoioUmMuted" visible="{= !${view>by} }"/>
 										</HBox>
 									</VBox>
 								</HBox>
@@ -369,7 +369,7 @@
 					<Text text="{view>/um/asg/fileName}" class="repoioMono sapUiSmallMarginBegin" textDirection="LTR"/>
 				</HBox>
 				<Text text="{i18n>um.asg.cols}" class="repoioUmMuted sapUiSmallMarginTop"/>
-				<Text text="user_email, role_id, valid_until" class="repoioMono" textDirection="LTR"/>
+				<Text text="user_email, role_id" class="repoioMono" textDirection="LTR"/>
 				<VBox visible="{= ${view>/um/asg/rows}.length > 0 }" renderType="Bare" class="sapUiSmallMarginTop">
 					<ObjectStatus text="{view>/um/asg/summary}" state="{view>/um/asg/state}" icon="sap-icon://inspect"/>
 					<Table items="{view>/um/asg/rows}" class="repoioDenseTable sapUiTinyMarginTop">
@@ -377,7 +377,6 @@
 							<Column width="3.5rem"><Text text="{i18n>um.imp.line}"/></Column>
 							<Column><Text text="{i18n>um.col.user}"/></Column>
 							<Column><Text text="{i18n>um.col.role}"/></Column>
-							<Column width="7rem"><Text text="{i18n>um.f.validTo}"/></Column>
 							<Column width="12rem"><Text text="{i18n>um.imp.result}"/></Column>
 						</columns>
 						<items>
@@ -385,7 +384,6 @@
 								<Text text="{view>line}"/>
 								<Text text="{view>user}" wrapping="false"/>
 								<Text text="{view>role}" wrapping="false"/>
-								<Text text="{view>until}"/>
 								<ObjectStatus text="{view>msg}" state="{= ${view>ok} ? 'Success' : 'Error' }"/>
 							</ColumnListItem>
 						</items>

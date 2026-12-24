@@ -5,8 +5,9 @@ sap.ui.define([
 	"sap/ui/core/Fragment",
 	"sap/m/MessageToast",
 	"sap/m/MessageBox",
-	"repoio/console/util/accessPreview"
-], function (BaseController, People, A, Fragment, MessageToast, MessageBox, AccessPreview) {
+	"repoio/console/util/accessPreview",
+	"repoio/console/util/live"
+], function (BaseController, People, A, Fragment, MessageToast, MessageBox, AccessPreview, Live) {
 	"use strict";
 
 	var ME = "";
@@ -34,6 +35,7 @@ sap.ui.define([
 
 		_ar: function () { return this.lang() === "ar"; },
 		_t: function (o) { return o ? (this._ar() ? o.ar : o.en) : ""; },
+		_ename: function (e) { return this._ar() ? e.name : e.nameEn || e.name; },
 		_pname: function (n) { var p = People.get(n); return p && !this._ar() ? p.en : n; },
 		_domainsText: function (r) {
 			var that = this;
@@ -106,7 +108,7 @@ sap.ui.define([
 				all: all, domCount: all ? this._doms.length : r.domains.length,
 				domains: this._doms.map(function (x) { return { id: x.id, text: that.domainName(x), on: all || r.domains.indexOf(x.id) > -1 }; }),
 				users: h.map(function (x) {
-					return { id: x.emp.id, name: x.emp.name, nameText: that._pname(x.emp.name), type: x.via.type,
+					return { id: x.emp.id, name: x.emp.name, nameText: that._ename(x.emp), type: x.via.type,
 						unitText: that._idx[x.emp.team] ? that._idx[x.emp.team].path.slice(2).map(function (k) { return that._t(that._idx[k].unit); }).join(" › ") : "",
 						viaText: (x.via.type === "direct" ? that.text("um.via.direct") : that.text("um.via." + x.via.type, [that._t(x.via.unit)])) + (x.via.until ? " · " + that.text("um.until.short", [x.via.until]) : ""),
 						viaState: x.via.until ? "Warning" : x.via.type === "direct" ? "Information" : "None",
@@ -156,21 +158,27 @@ sap.ui.define([
 			var that = this, d = this._d, r = A.role(d, this._role);
 			var cand = d.users.filter(function (u) { return u.direct.indexOf(r.id) < 0; }).map(function (u) {
 				var e = A.emp(d, u.employee);
-				return { id: u.employee, title: that._pname(e.name), description: e.email, icon: "sap-icon://person-placeholder", info: u.link !== "linked" ? that.text("um.link." + u.link) : "" };
+				return { id: u.employee, title: that._ename(e), description: e.email, icon: "sap-icon://person-placeholder", info: u.link !== "linked" ? that.text("um.link." + u.link) : "" };
 			});
 			A.pick(this, cand, this.text("ra.addUsersTo", [this._t(r)]), function (ids) {
-				A.askUntil(that, that.text("um.until.title"), that._today(), function (sUntil) {
-					var conf = function () { return ids.filter(function (id) { var u = A.user(d, id), e = A.emp(d, id); return A.conflicts(d, that._idx, u, e).length; }); },
-						before = conf();
-					ids.forEach(function (id) {
-						var u = A.user(d, id); u.direct.push(r.id); u.until = u.until || {}; if (sUntil) { u.until[r.id] = sUntil; }
-						that._audit("Direct role " + r.en + " assigned" + (sUntil ? " until " + sUntil : ""), "إسناد الدور " + r.ar + " مباشرة" + (sUntil ? " حتى " + sUntil : ""), id);
-					});
-					that._fill("users"); that._apply();
+				var conf = function () { return ids.filter(function (id) { var u = A.user(that._d, id), e = A.emp(that._d, id); return A.conflicts(that._d, that._idx, u, e).length; }); },
+					before = conf();
+				that._saveUsers(ids.map(function (id) { var u = A.user(d, id); return { id: id, userId: u.userId, roles: u.direct.concat([r.id]) }; })).then(function (ok) {
+					if (!ok) { return; }
 					MessageToast.show(that.text("ra.t.usersAdded", [ids.length]));
 					var hit = conf().filter(function (id) { return before.indexOf(id) < 0; });
-					if (hit.length) { MessageBox.warning(that.text("um.sod.warn", [hit.map(function (id) { return that._pname(A.emp(d, id).name); }).join(", ")])); }
+					if (hit.length) { MessageBox.warning(that.text("um.sod.warn", [hit.map(function (id) { return that._ename(A.emp(that._d, id)); }).join(", ")])); }
 				});
+			});
+		},
+		/* The users' roles through the service (openspec/changes/user-lifecycle); true when every user was saved */
+		_saveUsers: function (list) {
+			var that = this;
+			return Live.setRolesOf(list).then(function (failed) {
+				that._d = that.getOwnerComponent().getModel("users").getData(); that._idx = A.index(that._d.org);
+				that._fill("users"); that._apply();
+				if (failed.length) { MessageBox.error(that.text("um.t.rolesFailed", [failed.map(function (f) { return that._ename(A.emp(that._d, f.id)) + (f.detail ? ": " + f.detail : ""); }).join("\n")])); }
+				return !failed.length;
 			});
 		},
 		onRemoveUser: function (oEvent) {
@@ -178,9 +186,8 @@ sap.ui.define([
 			if (!A.keepsAdmin(this._d, this._idx, function (c) { c.users.forEach(function (x) { if (x.employee === o.id) { x.direct = x.direct.filter(function (y) { return y !== r.id; }); } }); })) { this._noAdminLeft(); return; }
 			MessageBox.confirm(this.text("ra.removeUserConfirm", [this._t(r), o.nameText]), { onClose: function (a) {
 				if (a !== MessageBox.Action.OK) { return; }
-				var u = A.user(that._d, o.id); u.direct = u.direct.filter(function (x) { return x !== r.id; }); if (u.until) { delete u.until[r.id]; }
-				that._audit("Direct role " + r.en + " removed", "إزالة الدور " + r.ar, o.id);
-				that._fill("users"); that._apply();
+				var u = A.user(that._d, o.id);
+				that._saveUsers([{ id: o.id, userId: u.userId, roles: u.direct.filter(function (x) { return x !== r.id; }) }]);
 			} });
 		},
 		onUser: function (oEvent) {

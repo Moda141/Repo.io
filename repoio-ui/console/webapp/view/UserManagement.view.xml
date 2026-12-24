@@ -10,9 +10,9 @@
 				<f:expandedContent><Text text="{i18n>um.subtitle}"/></f:expandedContent>
 				<f:actions>
 					<ObjectStatus text="{i18n>api.adminOnly}" icon="sap-icon://locked" state="Information" class="repoioApiAdminTag"/>
-					<ObjectStatus text="{view>/um/syncText}" icon="sap-icon://synchronize" state="{view>/um/syncState}" tooltip="{view>/um/syncTip}" class="repoioUmSync"/>
-					<Button text="{= ${view>/um/pending} > 0 ? ${i18n>um.syncPreview} : ${i18n>um.syncNow} }" icon="sap-icon://refresh" type="Transparent" press=".onSyncNow" busy="{view>/um/syncing}" busyIndicatorDelay="0"/>
-					<Button icon="sap-icon://action-settings" type="Transparent" tooltip="{i18n>um.syncSettings}" press=".onSyncSettings"/>
+					<ObjectStatus text="{view>/um/syncText}" icon="sap-icon://synchronize" state="{view>/um/syncState}" tooltip="{view>/um/syncTip}" class="repoioUmSync" visible="{= !${view>/um/local} }"/>
+					<Button text="{= ${view>/um/pending} > 0 ? ${i18n>um.syncPreview} : ${i18n>um.syncNow} }" icon="sap-icon://refresh" type="Transparent" press=".onSyncNow" visible="{= !${view>/um/local} }" busy="{view>/um/syncing}" busyIndicatorDelay="0"/>
+					<Button icon="sap-icon://action-settings" type="Transparent" tooltip="{i18n>um.syncSettings}" press=".onSyncSettings" visible="{= !${view>/um/local} }"/>
 				</f:actions>
 			</f:DynamicPageTitle>
 		</f:title>
@@ -38,8 +38,8 @@
 							</VBox>
 						</HBox>
 						<!-- Fixed explanation: a hint line, not a MessageStrip (strips are for messages that change) -->
-				<HBox alignItems="Center" renderType="Bare" class="repoioHintLine" visible="{= !!(!${view>/um/u/assignable}) }"><core:Icon src="sap-icon://hint" decorative="true"/><Text text="{i18n>um.unit.noRoles}"/></HBox>
-						<VBox visible="{= !!${view>/um/u/assignable} }" renderType="Bare">
+				<HBox alignItems="Center" renderType="Bare" class="repoioHintLine" visible="{= !${view>/um/local} &amp;&amp; !${view>/um/u/assignable} }"><core:Icon src="sap-icon://hint" decorative="true"/><Text text="{i18n>um.unit.noRoles}"/></HBox>
+						<VBox visible="{= !${view>/um/local} &amp;&amp; !!${view>/um/u/assignable} }" renderType="Bare">
 							<HBox alignItems="Center" renderType="Bare" class="repoioUmRolesHead">
 								<Text text="{view>/um/u/rolesTitle}" class="repoioUmLabel"/>
 								<Button text="{i18n>um.unit.addRole}" icon="sap-icon://add" type="Transparent" press=".onUnitAddRole"/>
@@ -64,7 +64,7 @@
 					<IconTabBar id="umTabs" selectedKey="{view>/um/tab}" select=".onTab" expandable="false" headerMode="Inline" applyContentPadding="false" class="repoioApiTabs">
 						<items>
 							<!-- Step 1: employees (Maintain Employees) -->
-							<IconTabFilter key="employees" text="{i18n>um.tab.employees}" count="{view>/um/nEmp}">
+							<IconTabFilter key="employees" visible="{= !${view>/um/local} }" text="{i18n>um.tab.employees}" count="{view>/um/nEmp}">
 								<rc:Grid id="empTable" rows="{view>/um/emps}" mode="MultiSelect" selectionChange=".onEmpSelect" noDataText="{i18n>um.noData}">
 									<rc:extension>
 										<OverflowToolbar>
@@ -80,17 +80,7 @@
 												<core:Item key="noUser" text="{i18n>um.src.noUser}"/>
 												<core:Item key="left" text="{i18n>um.src.left}"/>
 											</Select>
-											<ToolbarSeparator/>
 											<Button text="{i18n>um.maintainUser}" type="Emphasized" press=".onMaintainUser" enabled="{= ${view>/um/selNoUser} > 0 }"/>
-											<MenuButton text="{i18n>um.manual}" icon="sap-icon://add-employee" type="Transparent" tooltip="{i18n>um.manualTip}">
-												<menu>
-													<Menu itemSelected=".onManual">
-														<MenuItem key="create" text="{i18n>um.create}" icon="sap-icon://add"/>
-														<MenuItem key="import" text="{i18n>um.import}" icon="sap-icon://upload"/>
-														<MenuItem key="template" text="{i18n>um.template}" icon="sap-icon://download"/>
-													</Menu>
-												</menu>
-											</MenuButton>
 										</OverflowToolbar>
 									</rc:extension>
 									<rc:columns>
@@ -124,7 +114,6 @@
 										<t:Column width="5.5rem" hAlign="End"><Label text="{i18n>api.col.actions}" wrapping="false" class="sapUiInvisibleText"/>
 											<t:template><HBox justifyContent="End">
 												<Button icon="sap-icon://merge" type="Transparent" tooltip="{i18n>um.rs.btn}" press=".onResolve" visible="{= !!${view>flagged} }"/>
-												<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>um.edit.btn}" press=".onEditEmp" visible="false"/>
 											</HBox></t:template>
 										</t:Column>
 									</rc:columns>
@@ -141,22 +130,24 @@
 											<Title text="{view>/um/userTitle}" level="H2"/>
 											<ToolbarSpacer/>
 											<SearchField width="13rem" value="{view>/um/uq}" liveChange=".onFilter" placeholder="{i18n>um.searchPh}"/>
-											<Select selectedKey="{view>/um/st}" change=".onFilter" width="10.5rem" tooltip="{i18n>um.col.status}">
-												<core:Item key="all" text="{i18n>um.st.all}"/>
-												<core:Item key="active" text="{i18n>um.st.active}"/>
-												<core:Item key="notFound" text="{i18n>um.st.notFound}"/>
-												<core:Item key="disabled" text="{i18n>um.st.disabled}"/>
-												<core:Item key="expired" text="{i18n>um.st.expired}"/>
-												<core:Item key="locked" text="{i18n>um.st.locked}"/>
-												<core:Item key="left" text="{i18n>um.st.left}"/>
-												<core:Item key="conflict" text="{i18n>um.st.conflict}"/>
+											<Select selectedKey="{view>/um/st}" change=".onFilter" width="10.5rem" items="{view>/um/stFilter}" tooltip="{i18n>um.col.status}">
+												<core:Item key="{view>key}" text="{view>text}"/>
 											</Select>
 											<Select selectedKey="{view>/um/roleF}" change=".onFilter" width="12rem" items="{view>/um/roleFilter}" tooltip="{i18n>um.col.roles}">
 												<core:Item key="{view>key}" text="{view>text}"/>
 											</Select>
 											<ToolbarSeparator/>
-											<Button text="{i18n>um.bulk.btn}" icon="sap-icon://add" type="Emphasized" press=".onBulkAssign" enabled="{= ${view>/um/selUsers} > 0 }"/>
-											<Button text="{i18n>um.asg.upload}" icon="sap-icon://upload" type="Transparent" press=".onUploadAsg"/>
+											<Button text="{i18n>um.create}" icon="sap-icon://add-employee" type="Emphasized" press=".onCreateUser"/>
+											<Button text="{i18n>um.bulk.btn}" icon="sap-icon://role" type="Transparent" press=".onBulkAssign" enabled="{= ${view>/um/selUsers} > 0 }"/>
+											<MenuButton text="{i18n>um.excel}" icon="sap-icon://upload" type="Transparent">
+												<menu>
+													<Menu itemSelected=".onManual">
+														<MenuItem key="import" text="{i18n>um.import}" icon="sap-icon://upload"/>
+														<MenuItem key="template" text="{i18n>um.template}" icon="sap-icon://download"/>
+														<MenuItem key="roles" text="{i18n>um.asg.upload}" icon="sap-icon://role"/>
+													</Menu>
+												</menu>
+											</MenuButton>
 											<Button icon="sap-icon://excel-attachment" type="Transparent" tooltip="{i18n>um.export}" press=".onExport"/>
 										</OverflowToolbar>
 									</rc:extension>
@@ -164,7 +155,7 @@
 										<t:Column width="13rem"><Label text="{i18n>um.col.user}" wrapping="false"/>
 											<t:template><HBox alignItems="Center" renderType="Bare" class="repoioUmWho">
 												<Avatar displaySize="XS" initials="{view>initials}" fallbackIcon="sap-icon://person-placeholder" class="sapUiTinyMarginEnd"/>
-												<Link text="{view>nameText}" press=".onOpenUser" wrapping="false" class="repoioUmName"/>
+												<Link text="{view>nameText}" press=".onQuickView" wrapping="false" class="repoioUmName" ariaHasPopup="Dialog"/>
 											</HBox></t:template>
 										</t:Column>
 										<t:Column minWidth="120"><Label text="{i18n>um.col.upn}" wrapping="false"/>
@@ -176,9 +167,9 @@
 										<t:Column minWidth="120"><Label text="{i18n>um.col.unit}" wrapping="false"/>
 											<t:template><Text text="{view>unitText}" wrapping="false" tooltip="{view>unitTip}"/></t:template>
 										</t:Column>
-										<t:Column width="8rem"><Label text="{i18n>um.col.roles}" wrapping="false"/>
+										<t:Column width="10rem"><Label text="{i18n>um.col.roles}" wrapping="false"/>
 											<t:template><HBox alignItems="Center" renderType="Bare">
-												<Text text="{view>rolesText}" tooltip="{view>rolesTip}"/>
+												<Text text="{= ${view>/um/local} ? ${view>rolesTip} || '—' : ${view>rolesText} }" tooltip="{view>rolesTip}" wrapping="false"/>
 												<core:Icon src="sap-icon://warning2" visible="{= !!${view>conflict} }" tooltip="{view>conflictTip}" color="#e9730c" class="repoioUmSodIcon"/>
 											</HBox></t:template>
 										</t:Column>
@@ -194,7 +185,7 @@
 							</IconTabFilter>
 
 							<!-- Periodic access reviews: each manager confirms or removes direct roles -->
-							<IconTabFilter key="reviews" text="{i18n>um.tab.reviews}" count="{view>/um/nReviews}">
+							<IconTabFilter key="reviews" visible="{= !${view>/um/local} }" text="{i18n>um.tab.reviews}" count="{view>/um/nReviews}">
 								<Table items="{view>/um/reviews}" class="repoioDenseTable" noDataText="{i18n>um.rv.none}">
 									<headerToolbar>
 										<OverflowToolbar>

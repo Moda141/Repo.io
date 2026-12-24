@@ -22,7 +22,7 @@
 						<OverflowToolbar>
 							<Title text="{view>/ra/title}" level="H2"/>
 							<ToolbarSpacer/>
-							<Button text="{i18n>ra.create}" icon="sap-icon://add" type="Emphasized" press=".onCreateRole"/>
+							<Button text="{i18n>ra.create}" icon="sap-icon://add" type="Emphasized" press=".onCreateRole" visible="false"/>
 							<ToolbarSeparator/>
 							<SearchField width="13rem" value="{view>/ra/q}" liveChange=".onFilter" placeholder="{i18n>common.search}"/>
 							<Select selectedKey="{view>/ra/dom}" change=".onFilter" width="12rem" items="{view>/ra/domFilter}" tooltip="{i18n>um.col.domains}">

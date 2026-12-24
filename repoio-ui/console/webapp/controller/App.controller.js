@@ -185,6 +185,7 @@ sap.ui.define([
 					sRoute === "dataSync" || sRoute === "dataSyncFlow" ? "dataSync" : sRoute === "apiManagement" || sRoute === "apiReference" ? "apiManagement" : sRoute === "users" ? "users" : sRoute === "roles" ? "rolesAccess" : sRoute === "system" ? "systemConfiguration" : sRoute === "announcements" ? "announcements" : sRoute === "audit" ? "auditLog" : sRoute === "models" ? "modelsRules" : /^golden/.test(sRoute) ? this._goldenKey(sRoute, oEvent.getParameter("arguments") || {}) : sRoute === "matches" ? "matchDetection" : sRoute === "quarantine" ? "quarantine" : /^dq(Tests|Test|Edit)$/.test(sRoute) ? "testCases" : sRoute === "dqAlerts" ? "alerts" : sRoute === "feeds" ? "feeds" : sRoute === "catalog" || sRoute === "newRequest" ? "templatesCatalog" : sRoute === "openRequests" || sRoute === "request" ? "openChangeRequests" : sRoute === "templates" || sRoute === "template" ? "templateAuthoring" : sRoute === "refdata" || sRoute === "refList" ? "referenceData" : "domains";
 			this._sSelectedKey = sKey;
 			this._trailStep(sRoute, sKey, oEvent.getParameter("arguments") || {});
+			this._guard(sKey);
 			// the side navigation re-measures all its items when the selection changes: done after the page has painted,
 			// not in the same frame (the page opens first, the highlight follows)
 			clearTimeout(this._navSelT);
@@ -349,14 +350,21 @@ sap.ui.define([
 				if (r.status === 200) { that._session(r.body); } else { vm.setProperty("/shell/signedIn", false); }
 			}).catch(function () { vm.setProperty("/shell/signedIn", false); });
 		},
+		/* Opens the console for the user. While a temporary password must be changed the service refuses every other call, so
+		   nothing opens before it is: a page built then would keep the refused answers. False: still waiting for that. */
 		_session: function (me) {
 			var vm = this.getOwnerComponent().getModel("view"), first = !Session.current();
+			if (me.mustChangePassword && !me.changeLaterAllowed) {
+				vm.setProperty("/me", me);
+				this.getOwnerComponent().bundleReady.then(this.onChangePw.bind(this, true));
+				return false;
+			}
 			Session.start(me);
 			vm.setProperty("/me", me);
 			this._api("GET", "api/v1/navigation").then(function (r) {
 				if (r.status !== 200) { return; }
 				vm.setProperty("/pages", r.body);
-				return this.getOwnerComponent().bundleReady.then(function () { this._buildNavigation(""); }.bind(this));
+				return this.getOwnerComponent().bundleReady.then(function () { this._buildNavigation(""); this._guard(this._sSelectedKey); }.bind(this));
 			}.bind(this));
 			vm.setProperty("/shell/signedIn", true);
 			if (first) {
@@ -373,6 +381,16 @@ sap.ui.define([
 			var name = (me.user && (me.user.displayName || me.user.username)) || "";
 			var initials = name.split(/[\s.@]+/).filter(Boolean).slice(0, 2).map(function (x) { return x[0].toUpperCase(); }).join("");
 			if (this.byId("userAvatar")) { this.byId("userAvatar").setInitials(initials || "?"); }
+			return true;
+		},
+		/* A page of the menu that is not the user's (an old link, somebody else's address): say so and go Home, instead of a page
+		   on which every call is refused */
+		_guard: function (sKey) {
+			var pages = this.getOwnerComponent().getModel("view").getProperty("/pages"), T = this._signInText.bind(this),
+				inMenu = function (n) { return n.key === sKey && !n.items || (n.items || []).some(inMenu); };
+			if (!pages || !sKey || pages.indexOf(sKey) > -1 || !(this.getOwnerComponent().getModel("nav").getProperty("/items") || []).some(inMenu)) { return; }
+			this.getOwnerComponent().getRouter().navTo("home", {}, true);
+			MessageToast.show(T("nav.notYours"));
 		},
 		_resetSignIn: function () {
 			var vm = this.getOwnerComponent().getModel("view");
@@ -401,7 +419,7 @@ sap.ui.define([
 						// every sign-in opens on Home and its welcome, never on the last page of an earlier session (p1-trial)
 						window.history.replaceState(null, "", window.location.pathname + window.location.search);
 					}
-					that._session(r.body);
+					if (!that._session(r.body)) { return; }
 					that._firstPage.then(function () {
 						if (r.body.mustChangePassword) { that.onChangePw(true); } else if (!Tour.seen("platform")) { setTimeout(that.onTour.bind(that), 1200); }
 					});
@@ -449,14 +467,20 @@ sap.ui.define([
 							if (!p.cur || !p.next || !p.again) { vm.setProperty("/pw/error", T("signin.empty")); return; }
 							if (p.next !== p.again) { vm.setProperty("/pw/error", T("signin.pw.mismatch")); return; }
 							that._api("POST", "api/v1/auth/password", { currentPassword: p.cur, newPassword: p.next }).then(function (r) {
-								if (r.status === 204) { oDlg.close(); vm.setProperty("/me/mustChangePassword", false); MessageToast.show(T("signin.pw.done")); return; }
+								if (r.status === 204) { 
+									oDlg.close(); vm.setProperty("/me/mustChangePassword", false); MessageToast.show(T("signin.pw.done"));
+									if (!vm.getProperty("/shell/signedIn")) {
+										that._me().then(function () { return that._firstPage; }).then(function () { if (!Tour.seen("platform")) { setTimeout(that.onTour.bind(that), 1200); } });
+									}
+									return;
+								}
 								vm.setProperty("/pw/error", r.status === 401 ? T("signin.pw.wrongCurrent") : (r.body && r.body.detail) || T("signin.pw.weak"));
 							});
 						} }),
 						endButton: later ? new Button({ text: T(bFirst ? "signin.first.later" : "signin.pw.cancel"), press: function () { oDlg.close(); } }) : undefined,
 						afterClose: function () {
 							oDlg.destroy(); vm.setProperty("/pw", {});
-							if (bFirst && !Tour.seen("platform")) { setTimeout(that.onTour.bind(that), 600); }
+							if (bFirst && later && !Tour.seen("platform")) { setTimeout(that.onTour.bind(that), 600); }
 						}
 					});
 				that.getView().addDependent(oDlg);
