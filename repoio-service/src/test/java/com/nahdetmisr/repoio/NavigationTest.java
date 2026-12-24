@@ -47,4 +47,15 @@ class NavigationTest {
     leaves(new ObjectMapper().readTree(Path.of("../repoio-ui/console/webapp/model/navigation.json").toFile()).path("items"), menu);
     assertThat(admin).isEqualTo(menu);
   }
+
+  @Test
+  void anAdministratorPreviewsWhatTheMenuOfARoleShows() throws Exception {
+    int port = APP.getLocalPort();
+    Http admin = Fixtures.admin(port), requester = Fixtures.user(port, "REQUESTER"), steward = Fixtures.user(port, "STEWARD");
+    assertThat(set(admin.get(N + "?role=REQUESTER").body())).isNotEmpty().isEqualTo(set(requester.get(N).body()));
+    assertThat(set(admin.get(N + "?role=STEWARD&role=REQUESTER").body())).isEqualTo(set(steward.get(N).body()));
+    assertThat(set(admin.get(N + "?role=ADMIN").body())).isEqualTo(set(admin.get(N).body()));
+    assertThat(admin.get(N + "?role=NOBODY").status()).isEqualTo(400);
+    assertThat(steward.get(N + "?role=ADMIN").status()).isEqualTo(403);
+  }
 }
