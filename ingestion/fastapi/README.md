@@ -7,7 +7,9 @@
 Push ingest keeps source records as they are (openspec/changes/model-driven-mastering): every field under the source's
 own name, no mapping in code. `POST /ingest/v1/{domain}/files?source=&key=` (.xlsx/.csv: `source` names the source
 system, `key` the column that identifies a record, default the first), `POST /ingest/v1/{domain}/records` (JSON with
-`sourceId`), `GET /ingest/v1/batches[/{id}/errors]`. Every call needs a Repo.io session with the STEWARD or ADMIN role,
+`sourceId`), `GET /ingest/v1/batches[/{id}[/errors]]`. A CSV may be gzipped (`.csv.gz`); `background=true` answers 202 with the batch
+and loads the file after (openspec/changes/large-uploads): limits `REPOIO_INGEST_MAX_BYTES` (100 MB sent) and
+`REPOIO_INGEST_MAX_UNPACKED` (500 MB unpacked). Every call needs a Repo.io session with the STEWARD or ADMIN role,
 and no repository is needed: the source lands in raw and shows in Tables (openspec/changes/raw-before-repository);
 golden records come once a repository's model is published and a Data sync flow maps the source. Records go to the Kafka topic `raw.<domain>` with
 provenance and an idempotency key; batches, rejected rows and the field names seen (`source_field`, offered in Data

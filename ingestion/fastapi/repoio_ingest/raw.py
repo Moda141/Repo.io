@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 SOURCE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
@@ -36,29 +37,33 @@ class BadKey(ValueError):
     pass
 
 
-def from_rows(rows: list[list[str]], key: str | None = None, limit: int | None = None) -> Records:
-    """A table (first row = header) → one record per key, every column kept under its own name. `limit` keeps only the
-    first data rows (an optional cap for a test)."""
-    if not rows or not any(h.strip() for h in rows[0]):
+def key_column(header: list[str], key: str | None) -> int:
+    """Where the key column is: the named one, else the first."""
+    if not any(h.strip() for h in header):
         raise BadKey("The file has no header row.")
-    header = [h.strip() for h in rows[0]]
-    want = (key or header[0]).strip().lower()
-    names = [h.lower() for h in header]
-    if want not in names:
-        raise BadKey(f"The file has no column named {key!r}. Columns: {', '.join(h for h in header if h)}.")
-    k = names.index(want)
-    body = [r for r in rows[1:] if any(str(c).strip() for c in r)]
-    if limit:
-        body = body[:limit]
-    rows = [rows[0], *body]
-    out = Records(total_rows=len(rows) - 1, key=header[k])
-    for n, row in enumerate(rows[1:], start=2):
+    names = [h.strip() for h in header]
+    want = (key or names[0]).strip().lower()
+    if want not in [n.lower() for n in names]:
+        raise BadKey(f"The file has no column named {key!r}. Columns: {', '.join(n for n in names if n)}.")
+    return [n.lower() for n in names].index(want)
+
+
+def from_rows(rows: Iterable[list[str]], key: str | None = None, limit: int | None = None) -> Records:
+    """A table (first row = header) → one record per key, every column kept under its own name. `limit` keeps only the
+    first data rows (an optional cap for a test). Rows are taken one at a time: a large file is never held twice."""
+    it = iter(rows)
+    header = [h.strip() for h in next(it, [])]
+    k = key_column(header, key)
+    out = Records(key=header[k])
+    for row in it:
         if not any(str(c).strip() for c in row):
-            out.total_rows -= 1
             continue
+        if limit and out.total_rows >= limit:
+            break
+        out.total_rows += 1
         sid = str(row[k]).strip() if k < len(row) else ""
         if not sid:
-            out.errors.append(RowError(n, None, header[k], f"The row has no value in the key column {header[k]}.",
+            out.errors.append(RowError(out.total_rows + 1, None, header[k], f"The row has no value in the key column {header[k]}.",
                                        f"الصف بدون قيمة في عمود المفتاح {header[k]}."))
             continue
         rec = {h: str(v).strip() for h, v in zip(header, row) if h and str(v).strip()}
@@ -124,6 +129,18 @@ def finish_batch(conn, batch_id: str, total: int, accepted: int, errors: list[Ro
     for e in errors[:5000]:
         conn.execute("INSERT INTO ingest_batch_error (batch_id, line, source_id, field, message, message_ar) "
                      "VALUES (%s, %s, %s, %s, %s, %s)", (batch_id, e.line, e.source_id, e.field, e.message, e.message_ar))
+
+
+def show_progress(conn, batch_id: str, total: int, sent: int) -> None:
+    """A large file on its way: how many of its records are sent."""
+    conn.execute("UPDATE ingest_batch SET total_rows = %s, accepted_rows = %s WHERE id = %s AND status = 'running'", (total, sent, batch_id))
+
+
+def fail_lost_uploads(conn) -> int:
+    """At the service's start: files it was loading when it stopped (openspec/changes/large-uploads)."""
+    return conn.execute("UPDATE ingest_batch SET status = 'failed', finished_at = now(), error = 'The ingest service restarted while "
+                        "it loaded this file. Upload it again: records already received are not added twice.' "
+                        "WHERE channel = 'upload' AND status IN ('received', 'running')").rowcount
 
 
 def fail_batch(conn, batch_id: str, error: str) -> None:
