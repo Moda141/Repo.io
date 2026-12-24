@@ -35,7 +35,11 @@ await page.locator("input[id$='siUser-inner']").first().fill(process.env.CONSOLE
 await page.locator("input[id$='siPass-inner']").fill(process.env.CONSOLE_PASS || "admin");
 await page.locator("input[id$='siPass-inner']").press("Enter");
 const later = page.getByRole("button", { name: /Later/ });
-if (await later.waitFor({ timeout: 8000 }).then(() => true, () => false)) { await later.click(); }
+if (await later.waitFor({ timeout: 8000 }).then(() => true, () => false)) {
+  await page.waitForTimeout(2500);  // the first page being placed must not close it
+  if (!(await later.isVisible())) { console.log("FAILED: the first page closed the password dialog"); process.exit(1); }
+  await later.click();
+}
 await page.locator("[id$='toolPage']").first().waitFor({ state: "visible", timeout: 30000 });
 
 const failed = [];
