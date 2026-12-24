@@ -141,13 +141,8 @@ public class ModelAttributes {
       f.put("x-classification", a.sensitivity());
       f.put("x-masking", a.mask());
     }
-    ArrayNode req = s.putArray("required");
-    Set<String> seen = new HashSet<>();
-    String name = Catalogue.nameAttribute(p.attributes());
-    if (name != null && seen.add(name)) {
-      req.add(name);
-    }
-    p.required().stream().filter(seen::add).forEach(req::add);
+    ArrayNode req = s.putArray("required");  // what the owner marked, the name included (openspec/changes/rules-by-users)
+    p.required().stream().distinct().forEach(req::add);
     s.put("additionalProperties", false);
     return s;
   }

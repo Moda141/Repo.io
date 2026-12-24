@@ -128,7 +128,7 @@ class ModelingTest {
 
     // the repository's contract comes from its model
     JsonNode schema = requester.get("/api/v1/repositories/employees-x/schema").body();
-    assertThat(schema.path("required").toString()).isEqualTo("[\"store_name\",\"store_code\"]");
+    assertThat(schema.path("required").toString()).isEqualTo("[\"store_code\"]");
     assertThat(schema.path("properties").path("owner_mobile").path("x-classification").asText()).isEqualTo("restricted");
     assertThat(schema.path("properties").path("owner_mobile").path("x-title-ar").asText()).isEqualTo("موبايل المالك");
     assertThat(schema.path("properties").has("name")).isFalse();  // only the model's attributes
