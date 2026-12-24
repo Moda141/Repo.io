@@ -127,8 +127,9 @@ async function run(lang) {
   const mail = `cycle.${Date.now()}@example.com`;
   await page.getByRole("button", { name: word(/^Create user$/, /^إنشاء مستخدم$/) }).first().click();
   const form = page.getByRole("dialog").last(), boxes = form.locator("input >> visible=true");
-  // the dialog gives its first field the focus once it is open; a list opened before that would close again
-  await page.waitForFunction(() => document.activeElement?.matches("[role='dialog'] input"), null, { timeout: 20000 });
+  // open means UI5 says so: until then the dialog gives its first field the focus, and a list opened before that closes again
+  await page.waitForFunction(() => sap.ui.require("sap/m/InstanceManager")?.getOpenDialogs().some((d) => d.oPopup?.getOpenState() === "OPEN"), null, { timeout: 20000 });
+  await page.waitForTimeout(500);
   await boxes.nth(1).fill("Cycle Test");
   await boxes.nth(2).fill(mail.slice(0, 19));
   await boxes.nth(3).fill(mail);
