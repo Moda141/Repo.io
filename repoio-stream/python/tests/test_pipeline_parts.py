@@ -23,8 +23,7 @@ def test_every_domain_config_loads_and_names_its_columns():
         d = Domain.load(name, CONFIG)
         assert d.prefix.startswith("GR-") and d.cfg["name_field"] in d.scalar_cols
         cols = set(d.scalar_cols) | set(d.union_cols) | set(d.derived_cols)
-        for e in d.cfg["dq"]["expectations"]:
-            assert e["column"] in cols, (name, e)
+        assert "dq" not in d.cfg  # no rule ships with the platform (openspec/changes/rules-by-users)
         for c in d.cfg["match"]["comparisons"]:
             assert c["column"] in cols, (name, c)
         assert "status" not in d.scalar_cols  # reserved for the golden record status
@@ -41,16 +40,15 @@ def test_standardise_arabic_and_phones():
     assert s["name_block"].endswith("|01") and s["state_id"] == "01"
 
 
-def test_gate_holds_and_flags():
+def test_the_gate_checks_only_what_people_set():
+    # rules-by-users: a required attribute holds; nothing else is checked, and without a rule there is no score
     from repoio_stream.dq import Gate
-    rows = [C.standardise({"name": "مكتبة", "accountType": "02", "mobile1": "01001234567",
-                           "salesAreas": [{"salesOrg": "1", "distChannel": "1", "division": "1"}]}),
-            C.standardise({"name": "", "mobile1": "12"}),
-            C.standardise({"name": "بدون نوع", "email": "a@b.co"})]
-    df = Gate(C.cfg).run(pd.DataFrame(rows))
-    assert df.loc[0, "dq_failures"] == [] and df.loc[0, "quality_score"] == 100.0
-    assert df.loc[1, "dq_hold"] and "name_present" in df.loc[1, "dq_failures"]
-    assert not df.loc[2, "dq_hold"] and "account_type_present" in df.loc[2, "dq_failures"]
+    rows = pd.DataFrame([C.standardise({"name": "مكتبة", "accountType": "02"}), C.standardise({"name": "", "mobile1": "12", "email": "x"})])
+    free = Gate(effective(C, dict(MODEL, required=[]))).run(rows)
+    assert not free["dq_hold"].any() and list(free["dq_failures"]) == [[], []] and free["quality_score"].isna().all()
+    named = Gate(effective(C, dict(MODEL, required=["name"]))).run(rows)
+    assert list(named["dq_hold"]) == [False, True] and named.loc[1, "dq_failures"] == ["name_required"]
+    assert list(named["quality_score"]) == [100.0, 0.0]
 
 
 def test_match_merges_a_known_duplicate_and_keeps_distinct_apart():
@@ -184,16 +182,8 @@ def test_effective_config_follows_the_model():
     assert {c["column"] for c in cfg["match"]["comparisons"]} == {"name_norm", "phone_key", "state_id"}  # no email in model
     assert "email" not in cfg["match"]["blocking"] and "phone_key" in cfg["match"]["blocking"]
     holds = {e["column"] for e in cfg["dq"]["expectations"] if e["severity"] == "hold"}
-    assert holds == {"name", "state_id"}
-    assert all(e["column"] in {"name", "mobile1", "state_id", "has_contact"} for e in cfg["dq"]["expectations"])
+    assert holds == {"state_id"} and len(cfg["dq"]["expectations"]) == 1  # the name too is required only when its owner says so
     assert cfg["match"]["auto_merge_threshold"] == 0.9 and cfg["survivorship"]["source_priority"] == {"steward": 0, "c4c": 1, "excel": 2}
-
-
-def test_holding_findings_makes_every_data_quality_rule_hold():
-    # match-rules-in-model §5: a record with any finding is held, not compared
-    cfg = effective(C, dict(MODEL, match={"holdFindings": True}))
-    assert cfg["dq"]["expectations"] and all(e["severity"] == "hold" for e in cfg["dq"]["expectations"])
-    assert any(e["severity"] == "flag" for e in effective(C, MODEL)["dq"]["expectations"])
 
 
 def test_a_raw_c4c_record_becomes_the_models_record():
@@ -230,7 +220,7 @@ def test_the_users_own_attributes_master_records():
     cmp_ = {c["column"] for c in cfg["match"]["comparisons"]}
     assert cmp_ == {"name_norm", "governorate", "tax_no"}  # mobile1 is text here: no phone comparison
     assert {"name_block", "tax_no"} <= set(cfg["match"]["blocking"]) and "phone_key" not in cfg["match"]["blocking"]
-    assert {e["column"] for e in cfg["dq"]["expectations"] if e["severity"] == "hold"} == {"customer_name", "governorate"}
+    assert {e["column"] for e in cfg["dq"]["expectations"] if e["severity"] == "hold"} == {"governorate"}
     raw = {"id": "7", "Client": "مكتبة النور", "Gov": "01", "Tax": "123-456-789", "Mob": "01001234567"}
     rec = to_record(d, raw, {"customer_name": "Client", "governorate": "Gov", "tax_no": "Tax", "mobile1": "Mob"},
                     names(cfg["attributes"]))
@@ -333,11 +323,6 @@ def test_a_shared_name_key_over_the_limit_does_not_block_but_the_phone_still_pai
 def test_the_rules_a_held_record_can_fail_name_their_columns_and_severity():
     # match-rules-in-model §5: the console names what a held record failed from the rules the stream applies
     from repoio_stream.control import dq_rules
-    rules = {r["id"]: r for r in dq_rules(C, effective(C, dict(MODEL, match={"holdFindings": True})))}
-    assert rules["contactable"]["columns"] and set(rules["contactable"]["columns"]) <= set(C.phone_cols) | {"email"}
-    assert "mobile1" in rules["contactable"]["columns"] and rules["contactable"]["expected"].startswith("at least one of")
-    assert all(r["severity"] == "hold" for r in rules.values())
-    flagged = {r["id"]: r for r in dq_rules(C, effective(C, MODEL))}
-    assert flagged["name_required"]["severity"] == "hold" if "name_required" in flagged else True
-    assert any(r["severity"] == "flag" for r in flagged.values())
-    assert all(r["columns"] == [r["column"]] for r in flagged.values() if r["column"] not in ("has_contact",) and not r["column"].endswith("_count"))
+    assert dq_rules(effective(C, MODEL)) == [{"id": "state_id_required", "column": "state_id", "kind": "not_null", "severity": "hold",
+                                              "columns": ["state_id"], "expected": "a value"}]
+    assert dq_rules(effective(C, dict(MODEL, required=[]))) == []

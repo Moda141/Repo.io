@@ -33,7 +33,6 @@ DERIVED_NAME = {"name_norm", "name_block"}
 LEVEL_OF = {"personal": "confidential", "confidential": "confidential", "restricted": "restricted"}
 EXACT = {"email": ([0.9, 0.1], [0.0001, 0.9999]), "digits": ([0.9, 0.1], [0.0001, 0.9999]),
          "code": ([0.9, 0.1], [0.05, 0.95]), "number": ([0.9, 0.1], [0.05, 0.95]), "date": ([0.9, 0.1], [0.05, 0.95])}
-EMAIL_RE = r"^[^\s@]+@[^\s@]+\.[^\s@]+$"
 
 
 def snake(s: str) -> str:
@@ -151,24 +150,10 @@ def effective(d: Domain, model: dict) -> dict:
         cfg["block_field"] = None
     cfg["model_columns"] = sorted(cols)
     cfg["attributes"] = defs
-    required = set(required_of(model))
-    exps = [e for e in cfg["dq"]["expectations"] if _available(e["column"], cols, types)]
-    for e in exps:  # the model decides what is held: its required attributes (and the name, always)
-        if e["kind"] == "not_null" and e["severity"] == "hold" and e["column"] not in required | {cfg["name_field"]}:
-            e["severity"] = "flag"
-    exps += [{"id": f"{a['name']}_format", "column": a["name"], "kind": "regex", "value": EMAIL_RE, "severity": "flag"}
-             for a in defs if a["type"] == "email" and not any(e["column"] == a["name"] and e["kind"] == "regex" for e in exps)]
-    have = {e["column"] for e in exps if e["kind"] == "not_null"}
-    exps += [{"id": f"{c}_required", "column": c, "kind": "not_null", "severity": "hold"}
-             for c in sorted(required | {cfg["name_field"]}) if c not in have]
-    for e in exps:
-        if e["column"] in required and e["kind"] == "not_null":
-            e["severity"] = "hold"
-    # the owner's match rules can hold every record with a finding: not compared, not mastered until fixed (§5)
-    if (model.get("match") or {}).get("holdFindings"):
-        for e in exps:
-            e["severity"] = "hold"
-    cfg["dq"]["expectations"] = exps
+    # the model's own rules are the attributes its owner marked required; every other rule is a steward's test
+    # (openspec/changes/rules-by-users): the platform holds and flags nothing on its own
+    cfg["dq"] = {"expectations": [{"id": f"{c}_required", "column": c, "kind": "not_null", "severity": "hold"}
+                                  for c in sorted(set(required_of(model)) & cols)]}
     allowed = comparisons_for(d, defs)
     on = set(model.get("comparisons") or [c["column"] for c in allowed])
     cfg["match"]["comparisons"] = [c for c in allowed if c["column"] in on]

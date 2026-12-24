@@ -50,26 +50,6 @@ fields:
   author_ids:
     json: authorIds
     kind: list
-dq:
-  expectations:
-  - id: title_present
-    column: title
-    kind: not_null
-    severity: hold
-  - id: product_type_present
-    column: product_type
-    kind: not_null
-    severity: flag
-  - id: isbn_format
-    column: isbn
-    kind: regex
-    severity: flag
-    value: ^([0-9]{10}|97[89][0-9]{10})$
-  - id: ean_format
-    column: ean
-    kind: regex
-    severity: flag
-    value: ^[0-9]{8,14}$
 match:
   model_version: product-splink-0.1
   auto_merge_threshold: 0.95

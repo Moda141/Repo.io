@@ -42,26 +42,6 @@ fields:
   employment_status:
     json: employmentStatus
     kind: code
-dq:
-  expectations:
-  - id: name_present
-    column: name
-    kind: not_null
-    severity: hold
-  - id: employee_id_present
-    column: employee_id
-    kind: not_null
-    severity: flag
-  - id: email_format
-    column: email
-    kind: regex
-    severity: flag
-    value: ^[^\s@]+@[^\s@]+\.[^\s@]+$
-  - id: national_id_format
-    column: national_id
-    kind: regex
-    severity: flag
-    value: ^[23][0-9]{13}$
 match:
   model_version: employee-splink-0.1
   auto_merge_threshold: 0.95

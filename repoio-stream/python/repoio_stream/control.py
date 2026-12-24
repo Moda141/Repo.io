@@ -74,18 +74,11 @@ def list_values(conn, code: str | None, system: str | None = None) -> list[str]:
         "AND (%(s)s::text IS NULL OR c.system = %(s)s) ORDER BY 1", {"l": code, "s": system}).fetchall()]
 
 
-def dq_rules(d: Domain, cfg: dict, tests: list[dict] | None = None) -> list[dict]:
-    """The data-quality rules a domain's stream applies, as the console shows them on a held record: the columns a
-    rule reads (a derived column names the ones it is made of: being contactable is the phones and the e-mail), what
-    it expects, and whether it holds or flags (openspec/changes/match-rules-in-model §5)."""
-    contact = list(d.phone_cols) + [f["column"] for f in d.scalars if f.get("kind") == "email"]
-    out = []
-    for e in cfg["dq"]["expectations"]:
-        col, kind, value = e["column"], e["kind"], e.get("value")
-        cols = contact if col == "has_contact" else [col[:-len("_count")]] if col.endswith("_count") else [col]
-        expected = {"not_null": "a value", "equals_true": "at least one of " + ", ".join(cols),
-                    "regex": f"matches {value}", "min": f"at least {value}", "max": f"at most {value}"}.get(kind, kind if value is None else f"{kind} {value}")
-        out.append({"id": e["id"], "column": col, "kind": kind, "severity": e["severity"], "columns": cols, "expected": expected})
+def dq_rules(cfg: dict, tests: list[dict] | None = None) -> list[dict]:
+    """The data-quality rules a domain's stream applies, as the console shows them on a held record: the columns a rule
+    reads, what it expects, and whether it holds or flags (openspec/changes/match-rules-in-model §5)."""
+    out = [{"id": e["id"], "column": e["column"], "kind": e["kind"], "severity": e["severity"], "columns": [e["column"]], "expected": "a value"}
+           for e in cfg["dq"]["expectations"]]
     out += [{"id": dq_tests.key(t), "column": t["column"], "kind": t["check"], "severity": t["gate"], "columns": dq_tests.columns(t),
              "expected": dq_tests.expected(t)} for t in tests or []]
     return out
@@ -102,10 +95,10 @@ def write_dq_rules(domain: str, rules: list[dict], version: str | None) -> None:
                          (domain, r["id"], r["column"], r["kind"], r["severity"], r["columns"], r["expected"], version))
 
 
-def publish_dq_rules(name: str, d: Domain, cfg: dict, tests: list[dict] | None = None) -> None:
+def publish_dq_rules(name: str, cfg: dict, tests: list[dict] | None = None) -> None:
     """Writes what a held record can fail, for the console; never stops the stream (it tries again at the next model)."""
     try:
-        write_dq_rules(name, dq_rules(d, cfg, tests), cfg.get("version"))
+        write_dq_rules(name, dq_rules(cfg, tests), cfg.get("version"))
     except Exception as e:  # noqa: BLE001
         print(f"repoio: {name} data-quality rules not written: {str(e).splitlines()[0][:300] if str(e) else type(e).__name__}", flush=True)
 

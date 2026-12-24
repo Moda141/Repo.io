@@ -27,7 +27,7 @@ applied as steward source records and moved to `Deployed`. It is the only writer
 | `python/repoio_stream/runs.py` | the heavy-runs worker: training (`train_job.py`) and re-match previews (`preview.py`); never writes golden tables |
 | `python/repoio_stream/settings.py`, `state.py`, `tables.py`, `control.py` | settings, shared state and locks, table DDL, the control plane |
 | `python/repoio_stream/standardise.py` | Arabic name normalisation, Egyptian phones → E.164, blocking keys |
-| `python/repoio_stream/dq.py` | the customer gate suite on Great Expectations (hold / flag) |
+| `python/repoio_stream/dq.py` | the gate suite on Great Expectations: required attributes and stewards' tests, nothing built in (rules-by-users) |
 | `python/repoio_stream/match.py` | Splink settings, incremental scoring, clustering (golden records never auto-merged) |
 | `python/repoio_stream/survivorship.py` | versioned survivorship rules and the change list |
 | `config/customer.yaml` | versioned rules: DQ expectations, Splink thresholds and m/u values, source priority |

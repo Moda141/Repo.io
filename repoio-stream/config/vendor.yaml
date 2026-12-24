@@ -66,30 +66,6 @@ fields:
     - bankKey
     - accountNumber
     classification: restricted
-dq:
-  expectations:
-  - id: name_present
-    column: name
-    kind: not_null
-    severity: hold
-  - id: tax_number_present
-    column: tax_number
-    kind: not_null
-    severity: flag
-  - id: contactable
-    column: has_contact
-    kind: equals_true
-    severity: flag
-  - id: tax_number_format
-    column: tax_number
-    kind: regex
-    severity: flag
-    value: ^[0-9]{9}$
-  - id: email_format
-    column: email
-    kind: regex
-    severity: flag
-    value: ^[^\s@]+@[^\s@]+\.[^\s@]+$
 match:
   model_version: vendor-splink-0.1
   auto_merge_threshold: 0.95

@@ -42,7 +42,7 @@ def take_tests(name: str, st: dict) -> None:
     """The stewards' tests in the domain's gate, and the rules the console names a held record's failures from."""
     hold = bool((st["model"].get("match") or {}).get("holdFindings"))
     st["gate_tests"], st["gate"] = gate_tests(st.get("tests") or [], st["attributes"], hold), None
-    publish_dq_rules(name, D[name], st["cfg"], st["gate_tests"])
+    publish_dq_rules(name, st["cfg"], st["gate_tests"])
 
 
 def supervise(s: SparkSession, names: list[str], trigger: str) -> None:

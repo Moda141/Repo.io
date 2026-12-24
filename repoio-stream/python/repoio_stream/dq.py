@@ -1,5 +1,6 @@
-"""The customer gate suite on Great Expectations (GE owns DQ — CLAUDE.md §4). Row-level results: a record that fails
-a `hold` expectation goes to quarantine; `flag` failures continue and lower the quality score."""
+"""The gate suite on Great Expectations (GE owns DQ — CLAUDE.md §4), made only of what people set: the attributes a
+model's owner marked required and the stewards' tests. Row-level results: a record that fails a `hold` expectation goes
+to quarantine; `flag` failures continue and lower the quality score."""
 from __future__ import annotations
 
 import great_expectations as gx
@@ -8,17 +9,9 @@ import pandas as pd
 
 from . import dq_tests
 
-_KIND = {
-    "not_null": lambda e: gx.expectations.ExpectColumnValuesToNotBeNull(column=e["column"]),
-    "equals_true": lambda e: gx.expectations.ExpectColumnValuesToBeInSet(column=e["column"], value_set=[True]),
-    "min": lambda e: gx.expectations.ExpectColumnValuesToBeBetween(column=e["column"], min_value=e["value"]),
-    "regex": lambda e: gx.expectations.ExpectColumnValuesToMatchRegex(column=e["column"], regex=e["value"]),
-}
-
-
 class Gate:
     def __init__(self, cfg: dict, tests: list[dict] | None = None):
-        """The model's own expectations, then the stewards' tests (dq_tests.gate_tests) over their prepared columns."""
+        """The model's required attributes, then the stewards' tests (dq_tests.gate_tests) over their prepared columns."""
         self.tests = {dq_tests.key(t): t for t in tests or []}
         self.expectations = cfg["dq"]["expectations"] + [{"id": k, "severity": t["gate"]} for k, t in self.tests.items()]
         self.context = gx.get_context(mode="ephemeral")
@@ -30,15 +23,16 @@ class Gate:
         self.ids = []
         for e in self.expectations:
             test = self.tests.get(e["id"])
-            self.suite.add_expectation(dq_tests.expectation(test, e["id"]) if test else _KIND[e["kind"]](e))
+            self.suite.add_expectation(dq_tests.expectation(test, e["id"]) if test else gx.expectations.ExpectColumnValuesToNotBeNull(column=e["column"]))
             self.ids.append(e["id"])
         self.suite = self.context.suites.add(self.suite)
 
     def run(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Adds dq_failures (list of expectation ids), dq_hold (bool) and quality_score (0–100)."""
+        """Adds dq_failures (list of expectation ids), dq_hold (bool) and quality_score (0–100; none when nobody has set
+        a rule: a score of no check would say something was measured)."""
         df = df.reset_index(drop=True)
         failures: list[list[str]] = [[] for _ in range(len(df))]
-        if len(df):
+        if len(df) and self.expectations:
             seen = df.assign(**{k: dq_tests.prepare(t, df) for k, t in self.tests.items()})
             batch = self.batch_def.get_batch(batch_parameters={"dataframe": seen})
             res = batch.validate(self.suite, result_format={"result_format": "COMPLETE"})
@@ -53,7 +47,7 @@ class Gate:
         n = len(self.expectations)
         df["dq_failures"] = failures
         df["dq_hold"] = [bool(holds.intersection(f)) for f in failures]
-        df["quality_score"] = [round(100.0 * (n - len(set(f))) / n, 1) for f in failures]
+        df["quality_score"] = [round(100.0 * (n - len(set(f))) / n, 1) if n else None for f in failures]
         return df
 
     def _id_for(self, r) -> str:
