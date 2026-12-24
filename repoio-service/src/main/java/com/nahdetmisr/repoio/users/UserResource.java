@@ -57,16 +57,24 @@ public class UserResource {
     return users.list();
   }
 
-  /** Who can be picked as an owner or assignee: active users, names and titles only (stewards and admins). */
+  /**
+   * A colleague as stewards and admins see them (the quick view of a person, openspec/changes/person-quick-view): never the
+   * mobile, the sign-ins or the reason of a lock, which stay with the administrators' list.
+   */
   public record DirectoryEntry(String username, String displayName, String displayNameAr, String jobTitleEn, String jobTitleAr,
-      Set<Role> roles) {}
+      String email, String teamId, String managerEmail, boolean active, Set<Role> roles) {
+    static DirectoryEntry of(User u) {
+      return new DirectoryEntry(u.username(), u.displayName(), u.displayNameAr(), u.jobTitleEn(), u.jobTitleAr(), u.email(), u.teamId(),
+          u.managerEmail(), u.maySignIn(), Role.effective(u.roles()));
+    }
+  }
 
+  /** Who can be picked as an owner or assignee: the users who may sign in; with all=true everybody, as names in a history are. */
   @GET
   @Path("/directory")
   @RolesAllowed({Role.STEWARD_NAME, Role.ADMIN_NAME})
-  public List<DirectoryEntry> directory() {
-    return users.list().stream().filter(User::maySignIn)
-        .map(u -> new DirectoryEntry(u.username(), u.displayName(), u.displayNameAr(), u.jobTitleEn(), u.jobTitleAr(), Role.effective(u.roles()))).toList();
+  public List<DirectoryEntry> directory(@QueryParam("all") @DefaultValue("false") boolean all) {
+    return users.list().stream().filter(u -> all || u.maySignIn()).map(DirectoryEntry::of).toList();
   }
 
   @POST

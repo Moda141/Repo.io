@@ -50,6 +50,18 @@ class UserLifecycleTest {
   }
 
   @Test
+  void aStewardSeesColleaguesWithoutTheirPrivateDetails() {
+    JsonNode u = create();
+    String path = "/api/v1/users/" + u.path("id").asText(), name = u.path("username").asText();
+    admin.put(path, Map.of("mobile", "01001110001"));
+    assertThat(admin.post(path + "/lock", Map.of("reason", "left the team")).status()).isEqualTo(200);
+    Http steward = Fixtures.user(APP.getLocalPort(), "STEWARD");
+    assertThat(steward.get("/api/v1/users/directory").body().toString()).as("not to be picked").doesNotContain(name);
+    String all = steward.get("/api/v1/users/directory?all=true").body().toString();
+    assertThat(all).contains(name).contains("\"active\":false").doesNotContain("01001110001").doesNotContain("left the team").doesNotContain("repoio-system");
+  }
+
+  @Test
   void aBadProfileIsRefused() {
     String path = "/api/v1/users/" + create().path("id").asText();
     assertThat(admin.put(path, Map.of("name_en", "")).status()).as("no name left").isEqualTo(400);
