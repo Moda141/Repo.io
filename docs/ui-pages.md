@@ -48,8 +48,11 @@
    ADR-0022 amendment) are masked (`010•••••567`) unless the user or
    their team has access to the repository; a restricted value is shown
    one at a time with a reason, audited; masked values are not searchable.
-   The repository page lists who has access (*Sensitive data access*,
-   edited by an owner) and each attribute's classification.
+   Until M5 the role decides: stewards and administrators see
+   confidential values, restricted ones stay masked for everyone, and
+   the repository page's *Sensitive data* tab says so (2026-12-24); from
+   M5 it lists who has access, edited by an owner. The attributes tab
+   shows each attribute's classification.
 
 3. **Feeds** — the awareness surface; one page, two tabs:
    **Activity** — an event-driven stream for the domains the user can

@@ -7,11 +7,8 @@ sap.ui.define([
 	"repoio/console/util/live",
 	"repoio/console/util/semantic",
 	"repoio/console/util/createFlows",
-	"repoio/console/util/sensitive",
-	"repoio/console/util/access",
-	"repoio/console/util/audit",
-	"sap/m/MessageBox"
-], function (BaseController, MessageToast, RepoConnect, Surv, Rating, Live, Sem, Flows, Sens, A, Audit, MessageBox) {
+	"repoio/console/util/sensitive"
+], function (BaseController, MessageToast, RepoConnect, Surv, Rating, Live, Sem, Flows, Sens) {
 	"use strict";
 
 	var HEALTH_ICON = { healthy: "sap-icon://sys-enter-2", attention: "sap-icon://alert", draft: "sap-icon://edit", archived: "sap-icon://locked" },
@@ -185,48 +182,16 @@ cols = (C.getModel("rules").getProperty("/repoColumns/" + r.id) || []).filter(fu
 				}),
 				tables: tables
 			});
-			this._fillAccess(r);
+			this._fillAccess();
 		},
 
-		/* Access to sensitive data (ADR-0022 amendment 2026-11-29): named users and teams who see this repository's
-		   confidential values unmasked and may reveal restricted ones with a reason. Granted by a repository owner; every change
-		   is audited; checked server-side by repoio-service and Trino. */
-		_fillAccess: function (r) {
-			var that = this, ar = this.lang() === "ar", U = this.getOwnerComponent().getModel("users").getData(), idx = A.index(U.org), me = this.getOwnerComponent().getModel("templates").getProperty("/me"),
-				a = (U.sensitiveAccess = U.sensitiveAccess || {})[r.id] = U.sensitiveAccess[r.id] || { teams: [], users: [] },
-				uniq = function (e, i, all) { return all.findIndex(function (x) { return x.name === e.name; }) === i; },
-				members = function (t) { return U.employees.filter(function (e, i, all) { return e.team === t && uniq(e, i, all); }).length; },
-				unit = function (k) { return idx[k] ? A.unitText(idx[k].unit, ar) : k; },
-				rows = a.teams.map(function (t) { return { key: "t:" + t, kind: "team", icon: A.TYPE_ICON.team, name: unit(t), sub: that.text("sens.members", [members(t)]) }; })
-					.concat(a.users.map(function (n) { var e = U.employees.filter(function (x) { return x.name === n; })[0]; return { key: "u:" + n, kind: "user", person: n, name: that.personLabel(n), sub: e ? unit(e.team) : "" }; })),
-				classified = this._attrs.filter(function (x) { return x.clsIcon; }).length;
-			this._accessRepo = r;
-			this.viewModel().setProperty("/rp/acc", { rows: rows, title: this.text("sens.accTitle", [rows.length]), classified: classified,
-				note: this.text(classified ? "sens.accNote" : "sens.accNone", [classified]), canEdit: r.owners.some(function (o) { return o.name === me; }),
-				mineText: this.text(Sens.hasAccess(U, r.id, me) ? "sens.mineYes" : "sens.mineNo") });
-			this.viewModel().setProperty("/rp/accTab", this.text("sens.tab", [rows.length]));
-		},
-		onAccessAdd: function () {
-			var that = this, ar = this.lang() === "ar", U = this.getOwnerComponent().getModel("users").getData(), idx = A.index(U.org), r = this._accessRepo, a = U.sensitiveAccess[r.id],
-				cand = Object.keys(idx).filter(function (k) { return idx[k].unit.type === "team" && a.teams.indexOf(k) < 0; })
-					.map(function (k) { return { id: "t:" + k, title: A.unitText(idx[k].unit, ar), description: that.text("um.type.team"), icon: A.TYPE_ICON.team }; })
-					.concat(U.employees.filter(function (e, i, all) { return a.users.indexOf(e.name) < 0 && all.findIndex(function (x) { return x.name === e.name; }) === i; })
-						.map(function (e) { return { id: "u:" + e.name, title: that.personLabel(e.name), description: idx[e.team] ? A.unitText(idx[e.team].unit, ar) : "", icon: "sap-icon://person-placeholder" }; }));
-			A.pick(this, cand, this.text("sens.addTitle", [r.name]), function (ids) {
-				ids.forEach(function (id) { if (id[0] === "t") { a.teams.push(id.slice(2)); } else { a.users.push(id.slice(2)); } });
-				Audit.log(that, { area: "admin", action: "update", type: "repository", object: r.name, en: "Sensitive data access granted to " + ids.length + " team(s) / user(s)", ar: "منح الوصول للبيانات الحساسة لـ " + ids.length, ref: { route: "repository", args: { repo: r.id } } });
-				that._fillAccess(r); MessageToast.show(that.text("sens.t.added", [ids.length]));
-			});
-		},
-		onAccessRemove: function (oEvent) {
-			var that = this, o = oEvent.getSource().getBindingContext("view").getObject(), U = this.getOwnerComponent().getModel("users").getData(), r = this._accessRepo, a = U.sensitiveAccess[r.id];
-			MessageBox.confirm(this.text("sens.removeConfirm", [o.name, r.name]), { onClose: function (x) {
-				if (x !== MessageBox.Action.OK) { return; }
-				var k = o.key.slice(2);
-				if (o.kind === "team") { a.teams = a.teams.filter(function (t) { return t !== k; }); } else { a.users = a.users.filter(function (u) { return u !== k; }); }
-				Audit.log(that, { area: "admin", action: "update", type: "repository", object: r.name, en: "Sensitive data access removed from " + o.name, ar: "إزالة الوصول للبيانات الحساسة من " + o.name, ref: { route: "repository", args: { repo: r.id } } });
-				that._fillAccess(r);
-			} });
+		/* Who sees the sensitive values: the rule the service applies (GoldenMasking), by role. Access for named people and
+		   teams per repository (ADR-0022 amendment 2026-11-29) comes with M5; until then nothing here can be granted. */
+		_fillAccess: function () {
+			var T = this.text.bind(this), n = this._attrs.filter(function (x) { return x.clsIcon; }).length,
+				row = function (roles, conf, state) { return { roles: roles, conf: T("sens.r." + conf), confState: state, restr: T("sens.r.masked") }; };
+			this.viewModel().setProperty("/rp/acc", { note: n ? T("sens.accNote", [n]) : T("sens.accNone"), mineText: T(Sens.hasAccess() ? "sens.mineYes" : "sens.mineNo"),
+				rows: [row(T("sens.r.stewards"), "clear", "Success"), row(T("sens.r.others"), "masked", "None")] });
 		},
 		onAttrSearch: function (e) {
 			var q = (e.getParameter("newValue") || "").toLowerCase(), f = this._attrs.filter(function (a) { return !q || (a.label + " " + a.col + " " + a.role).toLowerCase().indexOf(q) > -1; });

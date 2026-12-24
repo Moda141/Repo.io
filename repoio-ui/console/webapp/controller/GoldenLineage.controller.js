@@ -30,7 +30,7 @@ sap.ui.define([
 				var rd = oG.getProperty("/repos/" + a.repo), rec = rd && rd.rows.filter(function (r) { return r.id === a.id; })[0], vm = that.viewModel();
 				if (!rd || !rec || !rd.details[rec.id] || !rd.details[rec.id].sourceRows.length) { vm.setProperty("/gl", { title: rec ? that.text("gl.title", [rec.name, rec.id]) : that.text("go.notFound"), cols: [] }); return; }
 				// Values as the reader may see them (ADR-0022): masked without access to the repository
-				var C = that.getOwnerComponent(), acc = Sens.hasAccess(C.getModel("users").getData(), a.repo, C.getModel("templates").getProperty("/me")),
+				var C = that.getOwnerComponent(), acc = Sens.hasAccess(),
 					mv = function (k, v) { return Sens.view(k, v, acc).text; },
 					d0 = rd.details[rec.id], d = { prov: d0.prov.map(function (p) { return Object.assign({}, p, { value: mv(p.col, p.value) }); }),
 						sourceRows: d0.sourceRows.map(function (s) { var o = {}; Object.keys(s.values || {}).forEach(function (k) { o[k] = mv(k, s.values[k]); }); return Object.assign({}, s, { values: o }); }),

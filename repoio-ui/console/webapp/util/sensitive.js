@@ -2,14 +2,13 @@
    Each repository's owner sets the sensitivity and masking rule of its attributes; repoio-service (and Trino through OPA
    in production) masks before data leaves them, so the console never receives a clear value it then hides. Who sees a
    repository's sensitive values unmasked is part of that repository's access, checked server-side. */
-sap.ui.define([], function () {
+sap.ui.define(["repoio/console/util/session"], function (Session) {
 	"use strict";
 
 	/* Sensitive attributes of the published models: classification and masking rule, set by each repository's owner
 	   (ADR-0028) and loaded by util/live (Sens.set). The server masks before data leaves it; this only keeps the pages'
 	   display consistent with what the API sent.
-	   confidential: unmasked for people with access to the repository.
-	   restricted: masked for everyone; people with access reveal one value with a reason, and each reveal is audited. */
+	   confidential: unmasked for data stewards and administrators. restricted: masked for everyone. */
 	var FIELDS = {};
 	var DOT = "•";
 	var dots = function (n) { return new Array(Math.max(n, 0) + 1).join(DOT); };
@@ -34,19 +33,16 @@ sap.ui.define([], function () {
 			}
 		},
 
-		/* Does this person see the repository's sensitive values? Named user, or a member of a listed team. */
-		hasAccess: function (users, repo, name) {
-			var a = ((users && users.sensitiveAccess) || {})[repo] || { users: [], teams: [] },
-				emp = ((users && users.employees) || []).filter(function (e) { return e.name === name; })[0];
-			return (a.users || []).indexOf(name) > -1 || (!!emp && (a.teams || []).indexOf(emp.team) > -1);
-		},
+		/* Does the signed-in user get confidential values as they are? The service's own rule (GoldenMasking): data stewards and
+		   administrators, in every repository, until access per repository exists (M5). */
+		hasAccess: function () { return Session.has("STEWARD") || Session.has("ADMIN"); },
 
-		/* What a reader gets for one value: shown as is, masked (no access), or masked with "Show" (restricted, with access) */
+		/* What a reader gets for one value: shown as is, masked. Showing one restricted value with a reason comes with M5 */
 		view: function (col, v, access, revealed) {
 			var f = FIELDS[col];
 			if (!f || v === null || v === undefined || v === "") { return { text: v, masked: false, canReveal: false, cls: f ? f.cls : "" }; }
 			if (access && (f.cls === "confidential" || revealed)) { return { text: v, masked: false, canReveal: false, cls: f.cls }; }
-			return { text: S.mask(v, f.rule), masked: true, canReveal: access && f.cls === "restricted", cls: f.cls };
+			return { text: S.mask(v, f.rule), masked: true, canReveal: false, cls: f.cls };
 		}
 	};
 	return S;

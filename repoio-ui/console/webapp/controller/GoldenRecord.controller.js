@@ -168,7 +168,7 @@ sap.ui.define([
 			this._d = d; this._rec = rec; this._P = P;
 			// Sensitive values (ADR-0022): unmasked for people with access to this repository; restricted ones revealed one at a time
 			var me = this.getOwnerComponent().getModel("templates").getProperty("/me"),
-				access = Sens.hasAccess(this.getOwnerComponent().getModel("users").getData(), this._repo, me),
+				access = Sens.hasAccess(),
 				shown = (this._revealed && this._revealed.rec === rec.id) ? this._revealed.cols : [];
 			this._revealed = { rec: rec.id, cols: shown };
 			var sv = function (k, v) { return Sens.view(k, v, access, shown.indexOf(k) > -1); }, mv = function (k, v) { return sv(k, v).text; };
@@ -351,7 +351,7 @@ sap.ui.define([
 		   In the product the API returns the clear value only after recording the reason (ADR-0022 §4). */
 		_maskFn: function (col, v) {
 			var C = this.getOwnerComponent(), rv = this._revealed && this._rec && this._revealed.rec === this._rec.id ? this._revealed.cols : [];
-			return Sens.view(col, v, Sens.hasAccess(C.getModel("users").getData(), this._repo, C.getModel("templates").getProperty("/me")), rv.indexOf(col) > -1).text;
+			return Sens.view(col, v, Sens.hasAccess(), rv.indexOf(col) > -1).text;
 		},
 		onReveal: function (oEvent) {
 			var that = this, col = oEvent.getSource().getBindingContext("view").getProperty("col"), label = this._col(col),

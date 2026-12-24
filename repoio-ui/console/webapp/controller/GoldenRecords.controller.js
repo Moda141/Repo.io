@@ -134,7 +134,7 @@ sap.ui.define([
 		   are not searchable either */
 		_sens: function () {
 			var C = this.getOwnerComponent(), repo = this.viewModel().getProperty("/gr/repo");
-			return Sens.hasAccess(C.getModel("users").getData(), repo, C.getModel("templates").getProperty("/me"));
+			return Sens.hasAccess();
 		},
 		_maskFn: function (col, v) { return Sens.view(col, v, this._sens()).text; },
 

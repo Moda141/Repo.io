@@ -76,7 +76,7 @@ one. It leaves the list in the change that builds it.
 
 | # | Feature | Contract | Milestone | Status |
 |---|---------|----------|-----------|--------|
-| 45 | Masking of sensitive values unless the user or team has access to the repository; restricted reveal with a reason, audited; masked values not searchable | ADR-0022 amendment | M1 annotates · M5 enforces | 🟨 annotations in every domain schema; golden reads mask by classification and role (repository access in M5) |
+| 45 | Masking of sensitive values unless the user or team has access to the repository; restricted reveal with a reason, audited; masked values not searchable | ADR-0022 amendment | M1 annotates · M5 enforces | 🟨 annotations in every domain schema; golden reads mask by classification and role, and the repository page states that rule instead of a list nothing kept (2026-12-24); access per repository and showing a restricted value with a reason in M5 |
 | 46 | `prompt_shield` on every MCP response | ADR-0025 | M5 | ⬜ |
 | 47 | Latin digits in both languages, Arabic RTL and English LTR on every screen | ui-pages, CLAUDE.md | M4 | ⬜ |
 | 48 | Compact filter bar first on list pages, visual filters one click away | ui-pages §Layout | M4 | ⬜ |
