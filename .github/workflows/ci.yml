@@ -24,6 +24,10 @@ jobs:
       - run: npm ci && npm run build
       - run: npm ci && npm run build
         working-directory: repoio-ui/console
+      # an unset value leaves "enabled" at its default, on: a button nobody may press yet (console-empty-system)
+      - name: buttons are off until the page knows they may be pressed
+        working-directory: .
+        run: "! grep -rnE 'enabled=\"\\{[a-z]+>/[^}=]+\\}\"' repoio-ui/console/webapp/view repoio-ui/console/webapp/fragment"
       # The Repo.io brand layer is generated from the pinned theme (ADR-0033) and must match it
       - name: console brand layer is current
         working-directory: .
@@ -76,6 +80,12 @@ jobs:
       # compaction on every table, however small, so the e2e exercises rewrite_data_files (table-maintenance)
       - run: docker compose -f docker/compose/dev.yml up -d
         env: {REPOIO_MAINTENANCE_MIN_FILES: "1"}
+      # before anything is in it (openspec/changes/console-empty-system)
+      - name: every page of a new, empty platform, right after sign-in
+        run: |
+          for i in $(seq 1 60); do curl -fsS http://localhost:8586/healthcheck >/dev/null 2>&1 && curl -fsS http://localhost:8585/ingest/health >/dev/null 2>&1 && break; sleep 5; done
+          cd tests/e2e/console && npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+          mkdir -p /tmp/shots && SHOTS=/tmp/shots node empty.e2e.mjs
       - run: ./scripts/e2e-trial.sh
         env: {REPOIO_MAINTENANCE_MIN_FILES: "1"}
       - name: the C4C pull DAG loads in Airflow (no import errors)
