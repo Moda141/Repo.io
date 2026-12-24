@@ -61,5 +61,6 @@ def allow_size(bootstrap: str, topic: str, size: int) -> None:
     from confluent_kafka.admin import AdminClient, AlterConfigOpType, ConfigEntry, ConfigResource, ResourceType
     r = ConfigResource(ResourceType.TOPIC, topic, incremental_configs=[
         ConfigEntry("max.message.bytes", str(LARGEST + 1024 * 1024), incremental_operation=AlterConfigOpType.SET)])
-    for f in AdminClient({"bootstrap.servers": bootstrap}).incremental_alter_configs([r]).values():
+    admin = AdminClient({"bootstrap.servers": bootstrap})  # kept until the answers are in: once collected, it drops them
+    for f in admin.incremental_alter_configs([r]).values():
         f.result(30)
