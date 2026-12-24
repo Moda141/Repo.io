@@ -18,7 +18,8 @@ class RepositoryOwnersTest {
   void ownersComeFromTheUserDirectory() {
     int port = APP.getLocalPort();
     Http steward = Fixtures.user(port, "STEWARD");
-    assertThat(Fixtures.user(port, "REQUESTER").get("/api/v1/users/directory").status()).isEqualTo(403);
+    assertThat(Fixtures.user(port, "REQUESTER").get("/api/v1/users/directory").status()).as("it says who people are").isEqualTo(200);
+    assertThat(Fixtures.user(port, "REQUESTER").get("/api/v1/users").status()).as("the users themselves stay with the administrators").isEqualTo(403);
     Http.Res dir = steward.get("/api/v1/users/directory");
     assertThat(dir.status()).isEqualTo(200);
     assertThat(dir.body().toString()).contains("\"username\":\"admin\"").doesNotContain("passwordHash");

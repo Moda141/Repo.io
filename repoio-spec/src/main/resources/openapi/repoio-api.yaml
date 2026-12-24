@@ -113,7 +113,7 @@ paths:
       tags: [users]
       operationId: userDirectory
       description: >-
-        Stewards and admins. The users who may sign in, to pick as owners or assignees; with all=true everybody, for the quick
+        Every signed-in user. The users who may sign in, to pick as owners or assignees; with all=true everybody, for the quick
         view of a person named in a history. Never a mobile number, sign-ins or the reason of a lock.
       parameters:
         - {name: all, in: query, schema: {type: boolean, default: false}}

@@ -6,6 +6,7 @@ import com.nahdetmisr.repoio.auth.PasswordHasher;
 import com.nahdetmisr.repoio.auth.Role;
 import com.nahdetmisr.repoio.auth.SessionService;
 import com.nahdetmisr.repoio.auth.UserPrincipal;
+import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
@@ -58,7 +59,7 @@ public class UserResource {
   }
 
   /**
-   * A colleague as stewards and admins see them (the quick view of a person, openspec/changes/person-quick-view): never the
+   * A colleague as every signed-in user sees them (the quick view of a person, openspec/changes/person-quick-view): never the
    * mobile, the sign-ins or the reason of a lock, which stay with the administrators' list.
    */
   public record DirectoryEntry(String username, String displayName, String displayNameAr, String jobTitleEn, String jobTitleAr,
@@ -72,7 +73,7 @@ public class UserResource {
   /** Who can be picked as an owner or assignee: the users who may sign in; with all=true everybody, as names in a history are. */
   @GET
   @Path("/directory")
-  @RolesAllowed({Role.STEWARD_NAME, Role.ADMIN_NAME})
+  @PermitAll
   public List<DirectoryEntry> directory(@QueryParam("all") @DefaultValue("false") boolean all) {
     return users.list().stream().filter(u -> all || u.maySignIn()).map(DirectoryEntry::of).toList();
   }
