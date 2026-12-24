@@ -724,14 +724,6 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 				return api.post("api/v1/changeRequests/" + cr.id + "/submit", {}, api.ifMatch(cr.version)).then(function () { return load("requests", true); }).then(function () { return cr; });
 			});
 		},
-/* One file to /ingest/v1/{domain}/files as it is: the source system's name and the column that identifies a record */
-		upload: function (domain, source, file, name, key, limit, replace) {
-			var fd = new FormData();
-			fd.append("file", file, name);
-			return api.post("ingest/v1/" + domain + "/files?source=" + encodeURIComponent(source) + (key ? "&key=" + encodeURIComponent(key) : "") +
-				(limit ? "&limit=" + limit : "") + (replace ? "&replace=true" : ""), fd)
-				.then(function (r) { return refresh(["runs", "data", "sync"]).then(function () { return r.body; }); });
-		},
 		/* The user's configuration (openspec/changes/model-driven-mastering): repositories, models, Data sync flows */
 		createRepository: function (body) {
 			return api.post("api/v1/repositories", body).then(function (r) { return refresh(["data", "sync", "rules"]).then(function () { return r.body; }); });

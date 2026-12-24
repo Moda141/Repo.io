@@ -7,10 +7,10 @@
 sap.ui.define([
 	"sap/m/Dialog", "sap/m/Button", "sap/m/Label", "sap/m/Input", "sap/m/Select", "sap/m/CheckBox", "sap/m/Text",
 	"sap/m/HBox", "sap/m/VBox", "sap/m/Table", "sap/m/Column", "sap/m/ColumnListItem", "sap/m/ScrollContainer",
-	"sap/m/MessageStrip", "sap/m/MessageBox", "sap/m/RadioButton", "sap/ui/core/Item", "sap/ui/unified/FileUploader", "sap/ui/model/json/JSONModel",
+	"sap/m/MessageStrip", "sap/m/MessageBox", "sap/m/MessageToast", "sap/m/ProgressIndicator", "sap/m/RadioButton", "sap/ui/core/Item", "sap/ui/unified/FileUploader", "sap/ui/model/json/JSONModel",
 	"repoio/console/util/tabular"
 ], function (Dialog, Button, Label, Input, Select, CheckBox, Text, HBox, VBox, Table, Column, ColumnListItem, ScrollContainer,
-	MessageStrip, MessageBox, RadioButton, Item, FileUploader, JSONModel, tabular) {
+	MessageStrip, MessageBox, MessageToast, ProgressIndicator, RadioButton, Item, FileUploader, JSONModel, tabular) {
 	"use strict";
 
 	var PREVIEW_ROWS = 50;
@@ -27,15 +27,16 @@ sap.ui.define([
 	function open(oCtrl, oConn, fnDone) {
 		var T = oCtrl.text.bind(oCtrl), ar = oCtrl.lang() === "ar";
 		var maxMb = parseInt((oConn.props || {}).maxSize, 10) || 25;
-		// Only domains with a repository take records (the ingest API refuses the others)
-		var repos = oCtrl.data().getProperty("/repos") || {}, withRepo = DOMAINS.filter(function (d) {
+		// Every domain takes records, with or without a repository (openspec/changes/raw-before-repository)
+		var repos = oCtrl.data().getProperty("/repos") || {}, first = DOMAINS.filter(function (d) {
 			return Object.keys(repos).some(function (k) { return repos[k].domainId === d + "s"; });
-		});
+		})[0] || DOMAINS[0];
 
 		var m = new JSONModel({
 			fileName: "", kind: "", replace: false, header: true, missing: "null", delimiter: "auto", other: "", encoding: "utf-8",
-			sheets: [], sheet: "", domain: withRepo[0] || "", source: "excel", key: 0, limit: "", table: withRepo[0] ? "raw." + withRepo[0] : "", showing: "", detected: "",
-			total: 0, cols: [], rows: [], ready: false, issues: withRepo.length ? "" : T("p.imp.noRepo"), busy: false
+			sheets: [], sheet: "", domain: first, source: "excel", key: 0, limit: "", table: "raw." + first, showing: "", detected: "",
+			total: 0, cols: [], rows: [], ready: false, issues: "", busy: false,
+			stage: "", percent: 0, progress: "", leave: T("common.cancel")
 		});
 		var state = { buffer: null, text: "", xlsx: null, matrix: [] };
 
@@ -46,7 +47,8 @@ sap.ui.define([
 		var rebuildTable = function () {
 			var cols = m.getProperty("/cols");
 			oTable.destroyColumns(); oTable.unbindItems();
-			oTable.setWidth(Math.max(cols.length, 1) * 11 + "rem");
+			oTable.setWidth(cols.length ? cols.length * 11 + "rem" : "100%");
+			if (!cols.length) { oTable.addColumn(new Column()); return; }  // a table without columns talks about table settings
 			cols.forEach(function (c, i) {
 				oTable.addColumn(new Column({ width: "11rem", header: new VBox({ items: [
 					new Input({ value: c.name, editable: false, width: "100%" }).addStyleClass("repoioImpSrc"),
@@ -61,7 +63,6 @@ sap.ui.define([
 
 		var validate = function () {
 			var cols = m.getProperty("/cols"), issues = [];
-			if (!m.getProperty("/domain")) { issues.push(T("p.imp.noRepo")); }
 			if (!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(m.getProperty("/source") || "")) { issues.push(T("p.imp.badSource")); }
 			if (!/^\d*$/.test(String(m.getProperty("/limit") || "").trim())) { issues.push(T("p.imp.badLimit")); }
 			if (m.getProperty("/replace") && String(m.getProperty("/limit") || "").trim()) { issues.push(T("p.imp.replaceLimit")); }
@@ -124,42 +125,70 @@ sap.ui.define([
 			} catch (e) { fail(); }
 		};
 
+		var take = function (f) {
+			if (!f) { return; }
+			m.setProperty("/fileName", f.name); m.setProperty("/kind", /\.xlsx$/i.test(f.name) ? "xlsx" : "csv");
+			state.xlsx = null; state.buffer = null;
+			f.arrayBuffer().then(function (b) { state.buffer = b; parse(); });
+		};
+
 		var oUploader = new FileUploader({
 			name: "file", width: "24rem", buttonText: T("imp.choose"), fileType: ["csv", "txt", "xlsx"], maximumFileSize: maxMb, sameFilenameAllowed: true,
 			placeholder: T("imp.noFileShort"),
 			typeMissmatch: function () { MessageBox.warning(T("imp.badType")); },
 			fileSizeExceed: function () { MessageBox.warning(T("imp.tooBig", [maxMb])); },
-			change: function (e) {
-				var f = (e.getParameter("files") || [])[0];
-				if (!f) { return; }
-				var kind = /\.xlsx$/i.test(f.name) ? "xlsx" : "csv";
-				m.setProperty("/fileName", f.name); m.setProperty("/kind", kind);
-				state.xlsx = null; state.buffer = null;
-				f.arrayBuffer().then(function (b) { state.buffer = b; parse(); });
-			}
+			change: function (e) { take((e.getParameter("files") || [])[0]); }
 		});
+		/* The file dropped on the window: no file window of the operating system is needed */
+		var onDrop = function (e) {
+			var f = ((e.originalEvent || e).dataTransfer.files || [])[0];
+			e.preventDefault();
+			if (!f || m.getProperty("/busy")) { return; }
+			if (!/\.(csv|txt|xlsx)$/i.test(f.name)) { MessageBox.warning(T("imp.badType")); return; }
+			if (f.size > maxMb * 1024 * 1024) { MessageBox.warning(T("imp.tooBig", [maxMb])); return; }
+			oUploader.setValue(f.name);
+			take(f);
+		};
 
-		/* Send the sheet to the ingest API as CSV with every column under its own name (the sheet, delimiter and encoding
-		   chosen here), the key column and the source name. The server checks every row and answers with the batch. */
+		/* What went wrong, in the user's language where the console knows the case */
+		var reason = function (e) {
+			e = e || {};
+			if (e.status === 413 && e.size) { return T("p.imp.tooLarge", [e.size, e.most]); }
+			if (e.status === 0) { return T("p.imp.unreachable"); }
+			return e.detail || T("p.rf.failed");
+		};
+
+		/* The sheet with every column under its own name, the key column and the source name (util/uploadFile.js). The server
+		   checks every row; the dialog follows the load and may be closed meanwhile: the run is in Data jobs. */
 		var send = function () {
-			var d = m.getProperty("/domain"), name = m.getProperty("/fileName").replace(/\.[^.]+$/, "") + ".csv",
-				cols = m.getProperty("/cols"), mx = state.matrix, header = m.getProperty("/header"), body = header ? mx.slice(1) : mx,
-				q = function (v) { v = v === undefined || v === null ? "" : String(v); return /[",\n\r]/.test(v) ? "\"" + v.replace(/"/g, "\"\"") + "\"" : v; },
-				lines = [cols.map(function (c) { return q(c.name); }).join(",")].concat(body.map(function (r) { return cols.map(function (c, i) { return q(r[i]); }).join(","); })),
-				file = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv" });
-			m.setProperty("/busy", true);
-			sap.ui.require(["repoio/console/util/live"], function (Live) {
-				Live.upload(d, m.getProperty("/source"), file, name, cols[m.getProperty("/key")].name, parseInt(m.getProperty("/limit"), 10) || null,
-					m.getProperty("/replace")).then(function (b) {
-					m.setProperty("/busy", false);
-					oDlg.close();
-					var errs = (b.errors || []).slice(0, 8).map(function (e) { return T("p.imp.err", [e.line, e.field || "", ar && e.messageAr ? e.messageAr : e.message]); }).join("\n");
-					MessageBox[b.rejectedRows ? "warning" : "success"](T("p.imp.done2", [b.totalRows, b.records, b.rejectedRows, "raw." + d, (b.fields || []).length]) +
-						(b.replace ? "\n\n" + T("p.imp.replaced") : "") + (errs ? "\n\n" + errs : ""), { title: T("imp.title") });
-					if (fnDone) { fnDone({ rows: b.totalRows, table: "raw." + d, batch: b.batchId, file: name }); }
+			var d = m.getProperty("/domain"), mx = state.matrix, cols = m.getProperty("/cols"), replace = m.getProperty("/replace"),
+				file = m.getProperty("/fileName").replace(/\.[^.]+$/, "") + ".csv";
+			m.setProperty("/busy", true); m.setProperty("/stage", "sending"); m.setProperty("/percent", 0);
+			m.setProperty("/progress", T("p.imp.sending"));
+			var over = function () { m.setProperty("/busy", false); m.setProperty("/stage", ""); m.setProperty("/leave", T("common.cancel")); };
+			sap.ui.require(["repoio/console/util/uploadFile", "repoio/console/util/live"], function (uploadFile, Live) {
+				uploadFile.send({ domain: d, source: m.getProperty("/source"), fileName: file, names: cols.map(function (c) { return c.name; }),
+					rows: m.getProperty("/header") ? mx.slice(1) : mx, key: cols[m.getProperty("/key")].name,
+					limit: parseInt(m.getProperty("/limit"), 10) || null, replace: replace }, function (b) {
+					var total = b.totalRows || 0, sent = b.records || 0;
+					m.setProperty("/stage", "loading"); m.setProperty("/leave", T("common.close"));
+					m.setProperty("/percent", total ? Math.floor(sent / total * 100) : 0);
+					m.setProperty("/progress", total ? T("p.imp.loading", [sent, total]) : T("p.imp.received"));
+				}).then(function (b) {
+					var watching = oDlg.isOpen(), errs = (b.errors || []).slice(0, 8).map(function (e) {
+						return T("p.imp.err", [e.line, e.field || "", ar && e.messageAr ? e.messageAr : e.message]); }).join("\n"),
+						said = T("p.imp.done2", [b.totalRows, b.records, b.rejectedRows, "raw." + d, cols.length]);
+					over();
+					if (watching) { oDlg.close(); }
+					["runs", "data", "sync"].forEach(function (k) { Live.reload(k); });
+					if (watching || b.rejectedRows) {
+						MessageBox[b.rejectedRows ? "warning" : "success"](said + (replace ? "\n\n" + T("p.imp.replaced") : "") + (errs ? "\n\n" + errs : ""), { title: T("imp.title") });
+					} else { MessageToast.show(said, { duration: 6000 }); }
+					if (fnDone) { fnDone({ rows: b.totalRows, table: "raw." + d, batch: b.batchId, file: file }); }
 				}).catch(function (e) {
-					m.setProperty("/busy", false);
-					MessageBox.error((e && e.detail) || T("p.rf.failed"));
+					over();
+					Live.reload("runs");
+					MessageBox.error(reason(e), { title: T("imp.title") });
 				});
 			});
 		};
@@ -178,7 +207,7 @@ sap.ui.define([
 		var oSheet = new Select({ width: "11rem", selectedKey: "{imp>/sheet}", items: { path: "imp>/sheets", template: new Item({ key: "{imp>key}", text: "{imp>key}" }) },
 			change: parse });
 		var oDomain = new Select({ width: "11rem", selectedKey: "{imp>/domain}", change: function () { m.setProperty("/table", "raw." + m.getProperty("/domain")); validate(); },
-			items: withRepo.map(function (d) {
+			items: DOMAINS.map(function (d) {
 				var x = (oCtrl.data().getProperty("/domains") || []).filter(function (y) { return y.key === d; })[0];
 				return new Item({ key: d, text: x ? (ar ? x.name : x.en) : d });
 			}) });
@@ -187,10 +216,10 @@ sap.ui.define([
 		var oLimit = new Input({ width: "7rem", value: "{imp>/limit}", valueLiveUpdate: true, liveChange: validate, type: "Number", placeholder: T("p.imp.allRows") });
 
 		var oDlg = new Dialog({
-			title: T("imp.title"), contentWidth: "64rem", resizable: true, draggable: true, busy: "{imp>/busy}", busyIndicatorDelay: 0,
-			content: [new VBox({ items: [
+			title: T("imp.title"), contentWidth: "64rem", resizable: true, draggable: true,
+			content: [new VBox({ busy: "{imp>/busy}", busyIndicatorDelay: 0, items: [
 				new Label({ text: T("imp.file", [maxMb]), labelFor: oUploader }),
-				new HBox({ alignItems: "Center", items: [oUploader] }),
+				new HBox({ alignItems: "Center", items: [oUploader, new Text({ text: T("p.imp.drop") }).addStyleClass("repoioHint sapUiSmallMarginBegin")] }),
 				new HBox({ wrap: "Wrap", items: [
 					new CheckBox({ text: T("imp.replace"), selected: "{imp>/replace}", tooltip: T("imp.replaceHint"), select: validate }).addStyleClass("sapUiMediumMarginEnd"),
 					new CheckBox({ text: T("imp.header"), selected: "{imp>/header}", select: applyMatrix })
@@ -213,12 +242,19 @@ sap.ui.define([
 				new ScrollContainer({ horizontal: true, vertical: true, height: "19rem", width: "100%", content: [oTable] }).addStyleClass("repoioImpScroll"),
 				new MessageStrip({ text: "{imp>/issues}", type: "Warning", showIcon: true, visible: "{= !!${imp>/issues} }" }).addStyleClass("sapUiTinyMarginTop"),
 				new Text({ text: T("p.imp.asIs") }).addStyleClass("repoioHint sapUiTinyMarginTop")
-			] }).addStyleClass("sapUiSmallMargin repoioImp")],
-			beginButton: new Button({ text: T("imp.import"), type: "Emphasized", enabled: "{imp>/ready}", press: send }),
-			endButton: new Button({ text: T("common.cancel"), press: function () { oDlg.close(); } }),
+			] }).addStyleClass("sapUiSmallMargin repoioImp"),
+			new VBox({ visible: "{= !!${imp>/stage} }", items: [
+				new Text({ text: "{imp>/progress}" }),
+				new ProgressIndicator({ percentValue: "{imp>/percent}", showValue: false, state: "Information", width: "100%", visible: "{= ${imp>/stage} === 'loading' }" }),
+				new Text({ text: T("p.imp.mayClose"), visible: "{= ${imp>/stage} === 'loading' }" }).addStyleClass("repoioHint")
+			] }).addStyleClass("sapUiSmallMarginBeginEnd sapUiSmallMarginBottom")],
+			beginButton: new Button({ text: T("imp.import"), type: "Emphasized", enabled: "{= ${imp>/ready} && !${imp>/busy} }", press: send }),
+			endButton: new Button({ text: "{imp>/leave}", enabled: "{= ${imp>/stage} !== 'sending' }", press: function () { oDlg.close(); } }),
 			afterClose: function () { oDlg.destroy(); }
 		});
 		oDlg.setModel(m, "imp");
+		oDlg.addEventDelegate({ ondragover: function (e) { e.preventDefault(); }, ondrop: onDrop });
+		rebuildTable();
 		oCtrl.getView().addDependent(oDlg);
 		oDlg.open();
 		return oDlg;
