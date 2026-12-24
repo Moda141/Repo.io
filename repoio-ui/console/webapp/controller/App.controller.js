@@ -360,6 +360,8 @@ sap.ui.define([
 			}.bind(this));
 			vm.setProperty("/shell/signedIn", true);
 			if (first) {
+				// a page being placed closes the open dialogs: what opens over the first page waits for it
+				this._firstPage = new Promise(function (ok) { this.getOwnerComponent().getRouter().attachEventOnce("routeMatched", ok); }.bind(this));
 				this.getOwnerComponent().startPages();
 				this.getOwnerComponent().bundleReady.then(this._startTray.bind(this));
 				// Entity pages follow the user's domain grants: rebuild once they are known
@@ -400,7 +402,9 @@ sap.ui.define([
 						window.history.replaceState(null, "", window.location.pathname + window.location.search);
 					}
 					that._session(r.body);
-					if (r.body.mustChangePassword) { that.onChangePw(true); } else if (!Tour.seen("platform")) { setTimeout(that.onTour.bind(that), 1200); }
+					that._firstPage.then(function () {
+						if (r.body.mustChangePassword) { that.onChangePw(true); } else if (!Tour.seen("platform")) { setTimeout(that.onTour.bind(that), 1200); }
+					});
 					return;
 				}
 				vm.setProperty("/signin/pass", "");
