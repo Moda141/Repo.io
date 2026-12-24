@@ -100,3 +100,6 @@ search appears four times in the history; it is not sent twice.
   second before its data: it now returns the read already on its way. Match detection showed before its first page of
   pairs in the same way: its opening now waits for it. When a height changed, a font was still arriving or the content had not followed its title yet, the layout
   has to hold for five checks (240 ms) before the page shows, still at most 0.8 s.
+
+2026-12-24: a list drawn while hidden (its record opened first, from a link or the search) started under its own title. The
+title's room is measured in the frame the page shows (`util/titleRoom`); the browser test opens a record first.

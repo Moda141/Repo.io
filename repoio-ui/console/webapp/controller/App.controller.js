@@ -26,9 +26,10 @@ sap.ui.define([
 	"repoio/console/util/sideNav",
 	"repoio/console/util/tray",
 	"repoio/console/util/navAccess",
-	"repoio/console/util/session"
+	"repoio/console/util/session",
+	"repoio/console/util/titleRoom"
 ], function (Controller, NavigationListItem, NavigationListGroup, ResponsivePopover, VBox, HBox, Avatar, Title, Text, Label, ObjectStatus, List, StandardListItem,
-	MessageToast, Tour, BaseController, HashChanger, Button, Bar, Icon, Link, FlexBox, ShellSearch, Api, SideNav, Tray, NavAccess, Session) {
+	MessageToast, Tour, BaseController, HashChanger, Button, Bar, Icon, Link, FlexBox, ShellSearch, Api, SideNav, Tray, NavAccess, Session, TitleRoom) {
 	"use strict";
 
 	return Controller.extend("repoio.console.controller.App", Object.assign({}, Tray, ShellSearch, {
@@ -70,7 +71,8 @@ sap.ui.define([
 					if (w._repoioH !== v) { w._repoioH = v; w.style.setProperty("--repoioScrollH", v); }
 				},
 				oSize = new ResizeObserver(function (entries) {
-					entries.forEach(function (e) { measure(e.target._repoioWrapper || e.target); });
+					// before the browser paints: a title that has just got its height takes its room in the same frame
+					entries.forEach(function (e) { var w = e.target._repoioWrapper || e.target; TitleRoom.fix(w.closest(".sapFDynamicPage")); measure(w); });
 				}),
 				bQueued = false,
 				scan = function () {
