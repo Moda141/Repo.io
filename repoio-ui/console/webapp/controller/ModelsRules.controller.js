@@ -262,14 +262,11 @@ this._show();
 			} });
 		},
 		_attrDialog: function (oAttr) {
-			var that = this, m = this._model(), cat = this._catalogue(m) || { attributes: [] },
+			var that = this, m = this._model(),
 				have = (m.attributes || []).map(function (a) { return a.name; }),
 				TYPES = ["name", "text", "code", "digits", "phone", "email", "number", "date", "boolean"],
 				MASK = { phone: "phone", email: "email", digits: "last4" }, maskTouched = !!oAttr,
 				opt = function (prefix, k) { return new Item({ key: k, text: that.text(prefix + k) }); },
-				oSug = new Select({ width: "100%", selectedKey: "", visible: !oAttr,
-					items: [new Item({ key: "", text: that.text("p.mr.attrs.sugNone") })].concat(cat.attributes.filter(function (s) { return have.indexOf(s.name) < 0; })
-						.map(function (s) { var f = that._field(s.name, m); return new Item({ key: s.name, text: (that._t(f) || s.name) + " · " + s.name }); })) }),
 				oName = new Input({ width: "100%", value: oAttr ? oAttr.name : "", enabled: !oAttr, placeholder: "governorate", textDirection: "LTR" }),
 				oEn = new Input({ width: "100%", value: oAttr ? oAttr.en || "" : "" }),
 				oAr = new Input({ width: "100%", value: oAttr ? oAttr.ar || "" : "", textDirection: "RTL" }),
@@ -282,14 +279,6 @@ this._show();
 					oMask.setEnabled(lv !== "none");
 					oSensHint.setText(that.text("p.mr.sens." + lv + "Hint"));
 				};
-			oSug.attachChange(function () {
-				var s = cat.attributes.filter(function (x) { return x.name === oSug.getSelectedKey(); })[0];
-				if (!s) { return; }
-				var f = that._field(s.name, m);
-				oName.setValue(s.name); oEn.setValue(f.en || s.name); oAr.setValue(f.ar || "");
-				oType.setSelectedKey(s.type); oSens.setSelectedKey(s.sensitivity); oMask.setSelectedKey(s.mask); maskTouched = false;
-				sync();
-			});
 			oType.attachChange(function () { if (!maskTouched) { oMask.setSelectedKey(MASK[oType.getSelectedKey()] || "full"); } });
 			oMask.attachChange(function () { maskTouched = true; });
 			oSens.attachChange(sync);
@@ -297,7 +286,6 @@ this._show();
 			var oDlg = new Dialog({
 				title: this.text(oAttr ? "p.mr.attrs.editTitle" : "p.mr.attrs.addTitle"), contentWidth: "32rem",
 				content: [new SimpleForm({ editable: true, layout: "ResponsiveGridLayout", labelSpanM: 12, labelSpanL: 12, columnsL: 1, columnsM: 1, content: [
-					new Label({ text: this.text("p.mr.attrs.sug"), visible: !oAttr }), oSug,
 					new Label({ text: this.text("p.mr.attrs.techName"), required: true }), oName,
 					new Text({ text: this.text("p.mr.attrs.techHint") }).addStyleClass("repoioUmMuted"),
 					new Label({ text: this.text("p.mr.attrs.labelEn"), required: true }), oEn,

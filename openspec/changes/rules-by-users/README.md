@@ -29,3 +29,5 @@ Request forms still ask for a name when a person creates a record by hand.
 
 - Stream tests: without rules nothing is held or scored; a required name holds; the console's list of rules matches.
 - End to end: a customer without a name is mastered; every held record of the trial failed a test or a required attribute.
+
+Corrected 2026-12-24: Data sync still blocked a deploy when the name was not mapped; it now follows *Required* alone.

@@ -26,7 +26,7 @@ sensitivity that was set
 ## Rules
 
 1. **Attributes belong to the repository's model, and the model starts empty.** Nothing is added for the user.
-   The domain's contract fields are offered as suggestions under "Add attribute", with their type and suggested
+   (Removed 2026-12-24: the owner types every attribute.) The domain's contract fields were offered as suggestions under "Add attribute", with their type and suggested
    sensitivity filled in. The user can pick a suggestion or type a new attribute, and changes either one before
    saving.
 2. **Who:** the people who can create repositories in the domain (stewards and admins today; the repository's

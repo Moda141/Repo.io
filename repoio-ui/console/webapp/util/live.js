@@ -262,7 +262,7 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 						var cat = r[0][i], repo = D.repos[repoName(d)] || {}, m = repo.draftModel || repo.modelApi;
 						catalogs[d] = cat;
 						entities[d] = (m ? m.attributes || [] : []).map(function (a) {
-							return { name: a.name, type: a.type, key: false, req: a.type === "name" || (m.required || []).indexOf(a.name) > -1,
+							return { name: a.name, type: a.type, key: false, req: (m.required || []).indexOf(a.name) > -1,
 								codeList: a.type === "code", label: (arUi() ? a.ar || a.en : a.en || a.ar) || a.name };
 						});
 						byDomain[PLURAL(d)] = [d];

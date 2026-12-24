@@ -14,7 +14,8 @@ Today the contract decides sensitivity, and the console keeps a copy of it.
 
 1. **A repository's attributes are user-defined.** They are stored as part of its versioned model in the control
    plane. They are created by the people allowed to create repositories in the domain, and checked on the server.
-   The domain's contract fields remain as suggestions.
+   The domain's contract fields are no longer offered as suggestions
+   (Mohamed, 2026-12-24: "this list should not be there"): the owner names every attribute.
 2. **Each attribute carries its sensitivity** (`none`, `confidential` or `restricted`) and a masking rule. Both
    are set by the same people, versioned with the model and audited, and lowering a level is recorded explicitly.
 3. **The per-repository contract is generated from the published model** (`GET /repositories/{id}/schema`, JSON
