@@ -9,8 +9,9 @@ sap.ui.define([
 	"repoio/console/util/templatesLive",
 	"repoio/console/util/survivorship",
 	"repoio/console/util/heldRecords",
-	"repoio/console/util/session"
-], function (JSONModel, api, Sens, Settle, F, R, SourceLogo, Tpls, Surv, Held, Session) {
+	"repoio/console/util/session",
+	"repoio/console/util/people"
+], function (JSONModel, api, Sens, Settle, F, R, SourceLogo, Tpls, Surv, Held, Session, People) {
 	"use strict";
 	/* The console's data layer (M4). The approved prototype's pages read shared models (data, golden, requests, users, …);
 	   here those models are filled from the platform's APIs, in the shapes the pages expect, and nothing else: no sample
@@ -355,6 +356,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 				// The user list is an Admin API; everyone else keeps the empty directory
 				return (roles.indexOf("ADMIN") > -1 ? api.get("api/v1/users").catch(function () { return []; }) : Promise.resolve([])).then(function (list) {
 					var teams = {}, employees = [], users = [];
+					if (roles.indexOf("ADMIN") > -1 && list.length) { People.fill(list); }
 					(list || []).forEach(function (u) {
 						var id = u.employeeId || u.username;
 						if (u.teamId) { teams[u.teamId] = 1; }

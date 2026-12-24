@@ -180,7 +180,7 @@
 										<Text text="{view>on}" textDirection="LTR"/>
 										<Text text="{view>brings}" textDirection="LTR"/>
 										<Text text="{view>relation}"/>
-										<Text text="{view>at} · {view>by}"/>
+										<HBox renderType="Bare" alignItems="Center"><Text text="{view>at}" class="sapUiTinyMarginEnd"/><rc:PersonLink name="{view>by}" showName="true"/></HBox>
 										<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>mv.edit}" press=".onAssocEdit"/>
 									</ColumnListItem>
 								</items>

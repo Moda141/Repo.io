@@ -46,7 +46,7 @@ sap.ui.define([
 		kindIcon: function (k) { return KIND_ICON[k] || "sap-icon://process"; },
 		kindText: function (c, k) { return c.text("jr.kind." + (k === "push" ? "push" : k)); },
 		finished: function (s) { return ["running", "queued"].indexOf(s) < 0; },
-		person: function (n, lang) { var p = people.get(n); return p && lang === "en" ? p.en : n; },
+		person: function (n, lang) { return people.label(n, lang === "ar"); },
 		params: function (o) { return Object.keys(o || {}).map(function (k) { return k + "=" + o[k]; }).join(", "); },
 		msg: function (c, key, args, lang) {
 			return c.text(key, (args || []).map(function (a) { return H.person(a, lang); }));

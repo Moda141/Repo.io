@@ -1,4 +1,4 @@
-sap.ui.define(["repoio/console/util/feedApi", "repoio/console/util/liveFormat"], function (Api, F) {
+sap.ui.define(["repoio/console/util/feedApi", "repoio/console/util/liveFormat", "repoio/console/util/people"], function (Api, F, People) {
 	"use strict";
 
 	/* An item of the stream → the card the Feeds page shows. c is the page's context: T (texts), ar, me (username), pref, open
@@ -39,7 +39,7 @@ sap.ui.define(["repoio/console/util/feedApi", "repoio/console/util/liveFormat"],
 				by = x.actor ? x.actor.displayName || x.actor.username : "", sys = !x.actor || x.actor.username === SYSTEM, kind = x.type === "setup" ? x.status : x.type === "match" && x.title !== "pair" ? "quarantine" : x.type,
 				names = function (l) { return l.map(function (u) { return c.names[u] || u; }); };
 			return {
-				id: x.key, type: x.type, actor: by, initials: F.initials(by), sys: sys, actorText: by || T("feed.system"), ago: this.ago(T, x.at), isNew: !!c.pref.lastVisit && new Date(x.at) > new Date(c.pref.lastVisit) && !(x.actor && x.actor.username === c.me),
+				id: x.key, type: x.type, actor: by, person: sys ? "" : x.actor.username, initials: F.initials(by), sys: sys, actorText: (sys || People.label(x.actor.username, c.ar) === x.actor.username ? by : People.label(x.actor.username, c.ar)) || T("feed.system"), ago: this.ago(T, x.at), isNew: !!c.pref.lastVisit && new Date(x.at) > new Date(c.pref.lastVisit) && !(x.actor && x.actor.username === c.me),
 				where: d ? T("feed.in", [d.text]) : "", domain: x.domain, isPost: post, deleted: x.deleted, mine: post && !!x.actor && x.actor.username === c.me,
 				html: x.deleted ? "<em>" + esc(T("feed.deletedPost")) + "</em>" : post ? this.rich(c, x.body) : esc(T("feed.x." + (x.type === "setup" ? "publish" : x.type) + "." + x.status)),
 				hasObj: !post, objIcon: ICON[kind] || "", objTitle: post ? "" : x.type === "match" ? T("feed.obj." + kind) : x.type === "setup" ? x.title : x.object,
@@ -50,7 +50,7 @@ sap.ui.define(["repoio/console/util/feedApi", "repoio/console/util/liveFormat"],
 				commentsText: live === 1 ? T("feed.comments1") : live ? T("feed.commentsN", [live]) : T("feed.comment"), thread: !!c.open[x.key], draft: c.drafts[x.key] || "",
 				comments: x.comments.map(function (m) {
 					var who = m.by.displayName || m.by.username;
-					return { id: String(m.id), item: x.key, by: who, initials: F.initials(who), username: m.by.username, byText: who, ago: that.ago(T, m.at), deleted: m.deleted, html: m.deleted ? "<em>" + esc(T("feed.deletedComment")) + "</em>" : that.rich(c, m.body),
+					return { id: String(m.id), item: x.key, by: who, initials: F.initials(who), username: m.by.username, person: m.by.username, byText: People.label(m.by.username, c.ar) === m.by.username ? who : People.label(m.by.username, c.ar), ago: that.ago(T, m.at), deleted: m.deleted, html: m.deleted ? "<em>" + esc(T("feed.deletedComment")) + "</em>" : that.rich(c, m.body),
 						liked: m.likes.indexOf(c.me) > -1, likeText: m.likes.length ? T("feed.likeN", [m.likes.length]) : T("feed.like"), mine: !m.deleted && (m.by.username === c.me || c.admin) };
 				})
 			};
@@ -67,7 +67,7 @@ sap.ui.define(["repoio/console/util/feedApi", "repoio/console/util/liveFormat"],
 		},
 		announcement: function (c, a) {
 			var live = a.state === "live";
-			return { id: a.id, title: c.ar ? a.ar : a.en, body: c.ar ? a.body_ar : a.body_en, initials: F.initials(a.author), authorText: a.author, ago: this.ago(c.T, a.from), active: live, pinned: a.pinned && live,
+			return { id: a.id, title: c.ar ? a.ar : a.en, body: c.ar ? a.body_ar : a.body_en, initials: F.initials(a.author), person: a.author, authorText: People.label(a.author, c.ar), ago: this.ago(c.T, a.from), active: live, pinned: a.pinned && live,
 				typeText: c.T("an.type." + a.type), typeState: a.type === "maintenance" ? "Warning" : a.type === "release" ? "Success" : "Information",
 				windowText: c.T("feed.window", [a.from.replace("T", " "), a.until ? a.until.replace("T", " ") : "—"]),
 				icon: a.type === "maintenance" ? "sap-icon://wrench" : a.type === "release" ? "sap-icon://lightbulb" : "sap-icon://marketing-campaign" };

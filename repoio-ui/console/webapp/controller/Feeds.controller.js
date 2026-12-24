@@ -145,6 +145,7 @@ sap.ui.define([
 		_filter: function (o) { Object.assign(this.viewModel().getProperty("/fd"), { view: "activity", one: "" }, o); this._load(); },
 		onChannel: function (oEvent) { var id = this._ctx(oEvent).id; this._filter({ domain: this.viewModel().getProperty("/fd/domain") === id ? "" : id }); },
 		onAllDomains: function () { this._filter({ domain: "" }); },
+		onPersonOf: function (oEvent) { this.openPerson(this._ctx(oEvent).person, oEvent.getSource()); },
 		onDomainChip: function (oEvent) { this._filter({ domain: this._ctx(oEvent).domain + "s" }); },
 		onTab: function () { this._filter({}); },
 		onSearch: function () { this._filter({}); },

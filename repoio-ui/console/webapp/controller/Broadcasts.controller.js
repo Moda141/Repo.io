@@ -64,7 +64,7 @@ sap.ui.define([
 		},
 
 		_report: function (id) { return this._reports.filter(function (r) { return r.id === id; })[0]; },
-		_pname: function (n) { var p = people.get(n); return p && this.lang() === "en" ? p.en : n; },
+		_pname: function (n) { return people.label(n, this.lang() === "ar"); },
 		_dayText: function (sched, day) {
 			return sched === "weekly" ? this.text("bc.day." + day) : this.text("bc.dayOfMonth", [day]);
 		},

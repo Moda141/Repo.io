@@ -55,7 +55,7 @@ sap.ui.define([
 				var a = x.a, t = TYPE[a.type] || TYPE.info, s = STATE[x.st];
 				return { id: a.id, titleText: ar ? a.ar : a.en, bodyText: (ar ? a.body_ar : a.body_en) || "—", icon: t[0], iconColor: t[1],
 					audienceText: that._audText(a.audience), windowText: that._window(a), statusText: that.text("an.st." + x.st), statusState: s[0], statusIcon: s[1],
-					pinned: a.pinned && x.st !== "retired" && x.st !== "expired", author: Directory.name(a.author, ar), updatedText: that._fmt(a.updated).slice(0, 16) };
+					pinned: a.pinned && x.st !== "retired" && x.st !== "expired", author: Directory.name(a.author, ar), authorKey: a.author, updatedText: that._fmt(a.updated).slice(0, 16) };
 			});
 			var live = this._list.filter(function (a) { return a.state === "live"; }), pin = live.filter(function (a) { return a.pinned; })[0];
 			vm.setProperty("/an/rows", rows);

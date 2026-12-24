@@ -56,7 +56,7 @@
 							<Text text="{view>windowText}" textDirection="LTR"/>
 							<ObjectStatus text="{view>statusText}" state="{view>statusState}" icon="{view>statusIcon}"/>
 							<core:Icon src="{= ${view>pinned} ? 'sap-icon://pushpin-on' : '' }" tooltip="{i18n>an.col.pinned}"/>
-							<Text text="{view>author}" wrapping="false" tooltip="{view>author}"/>
+							<rc:PersonLink name="{view>authorKey}" showName="true"/>
 							<Text text="{view>updatedText}"/>
 						</ColumnListItem>
 					</items>

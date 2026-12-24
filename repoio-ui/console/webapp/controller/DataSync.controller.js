@@ -69,8 +69,7 @@ sap.ui.define([
 			vm.setProperty("/sf/statusText", this.text("ds.st." + f.status));
 			vm.setProperty("/sf/statusState", st[0]);
 			vm.setProperty("/sf/statusIcon", st[1]);
-			var pp = people.get(f.owner);
-			vm.setProperty("/sf/ownerText", pp && !ar ? pp.en : f.owner);
+			vm.setProperty("/sf/ownerText", people.label(f.owner, ar));
 			// ADR-0005: Deploy writes the flow's DAG to dags/<domain>/<repository>/sync/<flow>.py.
 			var seg = f.repo ? Fld.path(this, f.repo, "sync") : null;
 			vm.setProperty("/sf/dagFile", seg && f.id ? Fld.file(seg, f.id) : "—");

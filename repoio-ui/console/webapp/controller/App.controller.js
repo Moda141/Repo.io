@@ -27,9 +27,10 @@ sap.ui.define([
 	"repoio/console/util/tray",
 	"repoio/console/util/navAccess",
 	"repoio/console/util/session",
-	"repoio/console/util/titleRoom"
+	"repoio/console/util/titleRoom",
+	"repoio/console/util/people"
 ], function (Controller, NavigationListItem, NavigationListGroup, ResponsivePopover, VBox, HBox, Avatar, Title, Text, Label, ObjectStatus, List, StandardListItem,
-	MessageToast, Tour, BaseController, HashChanger, Button, Bar, Icon, Link, FlexBox, ShellSearch, Api, SideNav, Tray, NavAccess, Session, TitleRoom) {
+	MessageToast, Tour, BaseController, HashChanger, Button, Bar, Icon, Link, FlexBox, ShellSearch, Api, SideNav, Tray, NavAccess, Session, TitleRoom, People) {
 	"use strict";
 
 	return Controller.extend("repoio.console.controller.App", Object.assign({}, Tray, ShellSearch, {
@@ -369,6 +370,8 @@ sap.ui.define([
 				return this.getOwnerComponent().bundleReady.then(function () { this._buildNavigation(""); this._guard(this._sSelectedKey); }.bind(this));
 			}.bind(this));
 			vm.setProperty("/shell/signedIn", true);
+			// the names on every page open the person's quick view: administrators' own list fills it (util/live), stewards read theirs
+			if (Session.has("ADMIN")) { this.getOwnerComponent().getModel("users").dataLoaded(); } else { People.load(); }
 			if (first) {
 				// a page being placed closes the open dialogs: what opens over the first page waits for it
 				this._firstPage = new Promise(function (ok) { this.getOwnerComponent().getRouter().attachEventOnce("routeMatched", ok); }.bind(this));

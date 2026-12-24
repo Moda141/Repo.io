@@ -36,7 +36,7 @@ sap.ui.define([
 		_ar: function () { return this.lang() === "ar"; },
 		_t: function (o) { return o ? (this._ar() ? o.ar : o.en) : ""; },
 		_ename: function (e) { return this._ar() ? e.name : e.nameEn || e.name; },
-		_pname: function (n) { var p = People.get(n); return p && !this._ar() ? p.en : n; },
+		_pname: function (n) { return People.label(n, this._ar()); },
 		_domainsText: function (r) {
 			var that = this;
 			if (r.domains.indexOf("*") > -1) { return this.text("ra.allDomains"); }

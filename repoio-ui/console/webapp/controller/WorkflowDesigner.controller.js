@@ -142,7 +142,7 @@ sap.ui.define([
 		_conn: function (k) { return this.viewModel().getProperty("/wf/connections").filter(function (c) { return c.key === k; })[0]; },
 		_team: function (k) { return TEAMS.filter(function (x) { return x.key === k; })[0]; },
 		_teamText: function (k) { var t = this._team(k); return t ? (this.lang() === "ar" ? t.ar : t.en) : ""; },
-		_personText: function (n) { var p = People.get(n); return p ? (this.lang() === "ar" ? n : p.en) : Directory.name(n, this.lang() === "ar"); },
+		_personText: function (n) { return People.get(n) ? People.label(n, this.lang() === "ar") : Directory.name(n, this.lang() === "ar"); },
 		_whoText: function (k) {
 			if (!k) { return ""; }
 			return k.indexOf("team:") === 0 ? this._teamText(k.slice(5)) : this._personText(k.replace(/^user:/, ""));

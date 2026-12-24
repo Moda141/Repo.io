@@ -33,7 +33,7 @@ sap.ui.define([
 			});
 		},
 		_ar: function () { return this.lang() === "ar"; },
-		_pname: function (n) { var p = People.get(n); return p && !this._ar() ? p.en : n; },
+		_pname: function (n) { return People.label(n, this._ar()); },
 
 		/* The admin trail plus the user-management history, merged and newest first. */
 		_all: function () {

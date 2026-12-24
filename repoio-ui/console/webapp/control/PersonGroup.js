@@ -45,7 +45,7 @@ sap.ui.define([
 		},
 
 		_names: function () { return (this.getNames() || []).filter(Boolean); },
-		_label: function (n) { var p = people.get(n); return p && !isAr() ? p.en : n; },
+		_label: function (n) { return people.label(n, isAr()); },
 
 		/* Inner controls are rebuilt when the names change, never during rendering (that would re-render in a loop) */
 		setNames: function (v) { this.setProperty("names", v); this._sync(); return this; },

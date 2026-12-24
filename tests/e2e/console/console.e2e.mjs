@@ -148,6 +148,15 @@ async function run(lang) {
   ok("a user is created with a role, and the quick view shows it");
   await shot("user-quick-view");
   await page.keyboard.press("Escape");
+  // the same quick view wherever a person is named (openspec/changes/person-quick-view)
+  for (const h of ["domains/repository/customer-master", "admin/audit"]) {
+    await go(h);
+    await page.locator(".repoioPerson:not(.repoioPersonUnknown):visible").first().click({ timeout: 20000 });
+    await card.first().waitFor({ timeout: 10000 });
+    await page.keyboard.press("Escape");
+    await card.first().waitFor({ state: "hidden", timeout: 10000 });
+  }
+  ok("an owner and an actor of the audit log open the same quick view");
   await go("jobs/runs");
   // The Run now of the trial fails in CI (no C4C tenant): the failed pull is listed all the same
   // (openspec/changes/raw-before-repository)

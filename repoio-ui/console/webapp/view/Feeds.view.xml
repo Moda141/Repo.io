@@ -159,11 +159,12 @@
 								<core:CustomData key="post" value="{= ${view>isPost} ? 'yes' : 'no' }" writeToDom="true"/>
 							</customData>
 							<HBox alignItems="Center" renderType="Bare" class="repoioFdHead">
-								<Avatar initials="{view>initials}" displaySize="XS" backgroundColor="Accent6" decorative="true" visible="{= !${view>sys} }"/>
+								<Avatar initials="{view>initials}" displaySize="XS" backgroundColor="Accent6" visible="{= !${view>sys} }" press=".onPersonOf" tooltip="{view>actorText}"/>
 								<Avatar src="img/favicon.svg" displaySize="XS" backgroundColor="Transparent" visible="{= !!${view>sys} }" class="repoioFdSysAv" tooltip="{view>actorText}"/>
 								<VBox renderType="Bare" class="repoioFdWho">
 									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
-										<Text text="{view>actorText}" class="repoioFdName"/>
+										<Text text="{view>actorText}" class="repoioFdName" visible="{= !!${view>sys} }"/>
+										<Link text="{view>actorText}" class="repoioFdName" press=".onPersonOf" visible="{= !${view>sys} }"/>
 										<Text text="· {view>ago}" class="repoioUmMuted"/>
 										<GenericTag text="{i18n>feed.new}" status="Information" design="StatusIconHidden" visible="{= !!${view>isNew} }" class="repoioFdTag"/>
 									</HBox>
@@ -208,10 +209,10 @@
 								<VBox renderType="Bare" class="repoioFdList" items="{path: 'view>comments', templateShareable: false}">
 									<HBox alignItems="Start" renderType="Bare" class="repoioFdCmt">
 										<customData><core:CustomData key="cmt" value="{view>id}" writeToDom="true"/></customData>
-										<Avatar initials="{view>initials}" displaySize="XS" backgroundColor="Accent6" decorative="true"/>
+										<Avatar initials="{view>initials}" displaySize="XS" backgroundColor="Accent6" press=".onPersonOf" tooltip="{view>byText}"/>
 										<VBox renderType="Bare" class="repoioFdCmtMain">
 											<VBox renderType="Bare" class="repoioFdBubble">
-												<Text text="{view>byText}" class="repoioFdName"/>
+												<Link text="{view>byText}" class="repoioFdName" press=".onPersonOf"/>
 												<FormattedText htmlText="{view>html}"/>
 											</VBox>
 											<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioFdCmtActs" visible="{= !!(!${view>deleted}) }">
@@ -253,7 +254,7 @@
 								<Avatar src="img/favicon.svg" displaySize="XS" backgroundColor="Transparent" class="repoioFdSysAv" decorative="true"/>
 								<VBox renderType="Bare" class="repoioFdWho">
 									<HBox alignItems="Center" wrap="Wrap" renderType="Bare" class="repoioPersonLine">
-										<Text text="{view>authorText}" class="repoioFdName"/>
+										<Link text="{view>authorText}" class="repoioFdName" press=".onPersonOf"/>
 										<Text text="· {view>ago}" class="repoioUmMuted"/>
 									</HBox>
 									<Text text="{view>windowText}" class="repoioUmMuted"/>

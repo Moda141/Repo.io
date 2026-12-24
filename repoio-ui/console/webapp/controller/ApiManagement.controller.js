@@ -50,7 +50,7 @@ sap.ui.define([
 			var d = (this.data().getProperty("/domains") || []).filter(function (x) { return x.id === id; })[0];
 			return d ? this.domainName(d) : this.text("api.allDomains");
 		},
-		_person: function (name) { var p = People.get(name); return p ? (this.lang() === "ar" ? name : p.en) : name; },
+		_person: function (name) { return People.label(name, this.lang() === "ar"); },
 		_app: function (id) { return (this._d.apps || []).filter(function (a) { return a.id === id; })[0]; },
 		_owner: function (id, type) { if (type === "app") { var a = this._app(id); return a ? a.name : id; } return this._person(id); },
 		_scopes: function (a) { var that = this; return a.map(function (s) { return that.text("api.scopeShort." + s); }).join(" · "); },
