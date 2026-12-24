@@ -143,7 +143,7 @@ case "$ST" in *"[100.0]"*"customer-master.governorate"*) ;; *) echo "FAILED: Nam
 grep -q '"email":"o•••@shorouk.example"' "$JAR/g.json"   # restricted: masked even for an admin, by its masking rule
 grep -q '"mobile1":"+201001234567"' "$JAR/g.json"         # confidential: in clear for an admin
 call -b "$JAR/c" "$BASE/api/v1/repositories/customer-master/schema" | tee "$JAR/schema.json" | head -c 300; echo
-py '[d["properties"]["email"]["x-classification"], d["required"][0]]' < "$JAR/schema.json" | grep -q "'restricted', 'name'"
+py '[d["properties"]["email"]["x-classification"], d["required"]]' < "$JAR/schema.json" | grep -qx "\['restricted', \[\]\]"  # nothing required: the owner marked nothing (rules-by-users)
 curl -sS --fail-with-body -b "$JAR/c" "$BASE/api/v1/goldenRecords/customer/stats"; echo
 
 echo "10. an approved change request reaches the golden record"
@@ -480,7 +480,8 @@ print("   ok: no thresholds suggested from", s.get("confirmed", 0) + s.get("reje
 ' "$(json "$BASE/api/v1/models/$V3ID/train" | py 'd["result"]["saved"]')" || { echo "FAILED: the threshold suggestion"; json "$BASE/api/v1/models/$V3ID/threshold-suggestion"; exit 1; }
 
 echo "24. The unfiltered list and the statistics come from the stream's summary, with the same answers (openspec/changes/console-read-path §3)"
-summary_current() { [ "$(stats_total)" = "$(sql "SELECT count(*) FROM lake.golden.customer" < /dev/null)" ]; }
+# total and active: a merge changes the second alone, and the summary follows it a moment later
+summary_current() { [ "$(json "$BASE/api/v1/goldenRecords/customer/stats" | py '"%s|%s" % (d["total"], d["active"])')" = "$(sql "SELECT concat(cast(count(*) AS varchar), '|', cast(count_if(status = 'Active') AS varchar)) FROM lake.golden.customer" < /dev/null)" ]; }
 wait_for "the summary to count the golden table" 120 summary_current
 NEWEST=$(sql "SELECT master_id FROM lake.golden.customer ORDER BY changed_at DESC, master_id LIMIT 1" < /dev/null)
 ACTIVE=$(sql "SELECT count(*) FROM lake.golden.customer WHERE status = 'Active'" < /dev/null)
