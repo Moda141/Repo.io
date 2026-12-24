@@ -134,7 +134,7 @@ paths:
     get:
       tags: [users]
       operationId: listUsers
-      description: ADMIN only.
+      description: ADMIN only. The people with an account; the platform's own account is not one of them.
       responses:
         '200':
           description: Users.
@@ -177,6 +177,38 @@ paths:
                   temporaryPassword: {type: string}
         '400': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /api/v1/users/{id}:
+    put:
+      tags: [users]
+      operationId: updateUser
+      description: >-
+        ADMIN only. Corrects a user's names, job titles, mobile, team and manager, checked as at creation. A field left out
+        keeps its value, an empty one is cleared. The employee ID and the e-mail identify the account and do not change.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name_ar: {type: string}
+                name_en: {type: string}
+                mobile: {type: string, description: 'Digits, spaces or dashes, with an optional leading +.'}
+                job_title_en: {type: string}
+                job_title_ar: {type: string}
+                team_id: {type: string}
+                manager_email: {type: string, format: email}
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /api/v1/users/{id}/history:
     get:
       tags: [users]
@@ -195,7 +227,7 @@ paths:
                   type: object
                   properties:
                     at: {type: string, format: date-time}
-                    event: {type: string, enum: [signin, signout, password_change, password_reset, bootstrap, import, create, roles, lock, unlock, validity]}
+                    event: {type: string, enum: [signin, signout, password_change, password_reset, bootstrap, import, create, roles, lock, unlock, validity, profile]}
                     success: {type: boolean}
                     detail: {type: [string, 'null']}
         '403': {$ref: '#/components/responses/Problem'}

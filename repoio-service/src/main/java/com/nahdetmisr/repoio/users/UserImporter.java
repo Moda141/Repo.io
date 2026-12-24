@@ -106,16 +106,8 @@ public class UserImporter {
     if (emp.isEmpty()) {
       errs.add(err("employee_id", "required", "Employee ID is required.", "رقم الموظف مطلوب."));
     }
-    if (v.getOrDefault("name_ar", "").isEmpty() && v.getOrDefault("name_en", "").isEmpty()) {
-      errs.add(err("name_ar", "required", "Enter the name in Arabic or English.", "أدخل الاسم بالعربية أو الإنجليزية."));
-    }
     if (!EMAIL.matcher(email).matches()) {
       errs.add(err("email", "format", "Enter a valid e-mail address.", "اكتب بريدًا إلكترونيًا صحيحًا."));
-    }
-    String mgr = v.getOrDefault("manager_email", "");
-    if (!mgr.isEmpty() && !EMAIL.matcher(mgr).matches()) {
-      errs.add(err("manager_email", "format", "Enter a valid manager e-mail address.",
-          "اكتب بريد المدير الإلكتروني بشكل صحيح."));
     }
     if (!email.isEmpty() && (existing.contains(email) || !seen.add(email))) {
       errs.add(err("email", "duplicate", "This e-mail is already a user or appears twice in the file.",
@@ -125,6 +117,21 @@ public class UserImporter {
       errs.add(err("employee_id", "duplicate", "This employee ID already exists or appears twice in the file.",
           "رقم الموظف موجود بالفعل أو مكرر في الملف."));
     }
+    errs.addAll(checkProfile(v));
+    return errs;
+  }
+
+  /** The checks of the values that may change after creation (openspec/changes/user-lifecycle). */
+  static List<FieldError> checkProfile(Map<String, String> v) {
+    List<FieldError> errs = new ArrayList<>();
+    if (v.getOrDefault("name_ar", "").isEmpty() && v.getOrDefault("name_en", "").isEmpty()) {
+      errs.add(err("name_ar", "required", "Enter the name in Arabic or English.", "أدخل الاسم بالعربية أو الإنجليزية."));
+    }
+    String mgr = v.getOrDefault("manager_email", "");
+    if (!mgr.isEmpty() && !EMAIL.matcher(mgr).matches()) {
+      errs.add(err("manager_email", "format", "Enter a valid manager e-mail address.",
+          "اكتب بريد المدير الإلكتروني بشكل صحيح."));
+    }
     String mobile = v.getOrDefault("mobile", "");
     if (!mobile.isEmpty() && !MOBILE.matcher(mobile).matches()) {
       errs.add(err("mobile", "format", "Enter the mobile number with digits only (a leading + is allowed).",
@@ -133,7 +140,7 @@ public class UserImporter {
     return errs;
   }
 
-  private static NewUser toUser(Map<String, String> v, String email, String emp) {
+  static NewUser toUser(Map<String, String> v, String email, String emp) {
     return new NewUser(email, email, blankToNull(v.get("name_en")), blankToNull(v.get("name_ar")), emp,
         blankToNull(v.get("job_title_en")), blankToNull(v.get("job_title_ar")), blankToNull(v.get("team_id")),
         blankToNull(v.get("manager_email")), blankToNull(v.get("mobile")));

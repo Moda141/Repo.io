@@ -1,5 +1,6 @@
 package com.nahdetmisr.repoio.users;
 
+import com.nahdetmisr.repoio.api.FieldError;
 import com.nahdetmisr.repoio.api.ProblemException;
 import com.nahdetmisr.repoio.auth.PasswordHasher;
 import com.nahdetmisr.repoio.auth.Role;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Users for Admins: list, Excel import, roles, password reset (ADR-0026). */
 @Path("/api/v1/users")
@@ -89,8 +91,7 @@ public class UserResource {
     }
     UserImporter.RowResult r = importer.createOne(body, sc.getUserPrincipal().getName());
     if (!"created".equals(r.status())) {
-      return Response.status(400).type("application/problem+json").entity(Map.of("status", 400, "code", "invalid_user",
-          "detail", r.errors().stream().map(e -> e.message()).collect(java.util.stream.Collectors.joining(" ")), "errors", r.errors())).build();
+      return invalid(r.errors());
     }
     return Response.status(201).entity(Map.of("user", users.byId(r.userId()).orElseThrow(), "temporaryPassword", r.temporaryPassword())).build();
   }
@@ -101,18 +102,50 @@ public class UserResource {
   @GET
   @Path("/{id}/history")
   public List<HistoryEntry> history(@PathParam("id") UUID id) {
-    users.byId(id).orElseThrow(() -> ProblemException.notFound("No such user."));
+    person(id);
     return users.jdbi().withHandle(h -> h.createQuery("SELECT at, event, success, detail FROM auth_event WHERE user_id = :id "
             + "ORDER BY at DESC LIMIT 200").bind("id", id)
         .map((rs, ctx) -> new HistoryEntry(rs.getObject("at", java.time.OffsetDateTime.class), rs.getString("event"),
             rs.getBoolean("success"), rs.getString("detail"))).list());
   }
 
+  /** The user behind an id; the platform's own account is no user. */
+  private User person(UUID id) {
+    return users.byId(id).filter(u -> !UserStore.SYSTEM.equals(u.username())).orElseThrow(() -> ProblemException.notFound("No such user."));
+  }
+
+  /** Corrects a user's names, job titles, mobile, team and manager (openspec/changes/user-lifecycle). */
+  @PUT
+  @Path("/{id}")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public Response update(@PathParam("id") UUID id, Map<String, String> body, @Context SecurityContext sc) {
+    User u = person(id);
+    if (body == null) {
+      throw ProblemException.badRequest("empty_user", "Send the user's values.");
+    }
+    UserProfile.Change c = UserProfile.of(u, body);
+    if (!c.errors().isEmpty()) {
+      return invalid(c.errors());
+    }
+    if (!c.changed().isEmpty()) {
+      users.jdbi().useTransaction(h -> {
+        users.updateProfile(h, id, c.values());
+        users.audit(h, u.username(), id, "profile", true, String.join(", ", c.changed()) + " by " + sc.getUserPrincipal().getName(), null);
+      });
+    }
+    return Response.ok(person(id)).build();
+  }
+
+  private static Response invalid(List<FieldError> errors) {
+    return Response.status(400).type("application/problem+json").entity(Map.of("status", 400, "code", "invalid_user",
+        "detail", errors.stream().map(FieldError::message).collect(Collectors.joining(" ")), "errors", errors)).build();
+  }
+
   @PUT
   @Path("/{id}/roles")
   @Consumes(MediaType.APPLICATION_JSON)
   public User setRoles(@PathParam("id") UUID id, RolesRequest req, @Context SecurityContext sc) {
-    User u = users.byId(id).orElseThrow(() -> ProblemException.notFound("No such user."));
+    User u = person(id);
     if (req == null || req.roles() == null) {
       throw ProblemException.badRequest("roles_required", "Send the list of roles.");
     }
@@ -133,7 +166,7 @@ public class UserResource {
   @Path("/{id}/lock")
   @Consumes(MediaType.APPLICATION_JSON)
   public User lock(@PathParam("id") UUID id, LockRequest req, @Context SecurityContext sc) {
-    User u = users.byId(id).orElseThrow(() -> ProblemException.notFound("No such user."));
+    User u = person(id);
     String reason = req == null || req.reason() == null ? "" : req.reason().trim();
     if (reason.isEmpty() || reason.length() > 300) {
       throw ProblemException.badRequest("reason_required", "Say why the user is locked, in at most 300 characters.");
@@ -152,7 +185,7 @@ public class UserResource {
   @POST
   @Path("/{id}/unlock")
   public User unlock(@PathParam("id") UUID id, @Context SecurityContext sc) {
-    User u = users.byId(id).orElseThrow(() -> ProblemException.notFound("No such user."));
+    User u = person(id);
     users.setActive(id, true);
     users.audit(u.username(), id, "unlock", true, "by " + sc.getUserPrincipal().getName(), null);
     return users.byId(id).orElseThrow();
@@ -166,7 +199,7 @@ public class UserResource {
   @Path("/{id}/validity")
   @Consumes(MediaType.APPLICATION_JSON)
   public User setValidity(@PathParam("id") UUID id, ValidityRequest req, @Context SecurityContext sc) {
-    User u = users.byId(id).orElseThrow(() -> ProblemException.notFound("No such user."));
+    User u = person(id);
     Validity v = Validity.of(req == null ? null : req.validFrom(), req == null ? null : req.validTo());
     if (id.equals(((UserPrincipal) sc.getUserPrincipal()).id())) {
       throw ProblemException.conflict("own_account", "You cannot change the validity of your own account.");
@@ -181,7 +214,7 @@ public class UserResource {
   @POST
   @Path("/{id}/resetPassword")
   public TemporaryPassword resetPassword(@PathParam("id") UUID id, @Context SecurityContext sc) {
-    User u = users.byId(id).orElseThrow(() -> ProblemException.notFound("No such user."));
+    User u = person(id);
     String temp = hasher.temporaryPassword();
     users.setPassword(id, hasher.hash(temp), true);
     sessions.endAll(id);

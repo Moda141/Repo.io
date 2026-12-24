@@ -21,6 +21,9 @@ public class UserStore {
       + "u.job_title_en, u.job_title_ar, u.team_id, u.manager_email, u.mobile, u.source, u.password_hash, "
       + "u.must_change_password, u.active, u.last_sign_in_at, u.valid_from, u.valid_to";
 
+  /** The platform's own account (V2): it signs what the platform does and is no person. */
+  public static final String SYSTEM = "repoio-system";
+
   private final Jdbi jdbi;
 
   public UserStore(Jdbi jdbi) {
@@ -45,10 +48,11 @@ public class UserStore {
         .bind("id", id).map((rs, ctx) -> row(rs)).findOne().map(u -> withRoles(h, u)));
   }
 
+  /** The people with an account, never the platform's own. */
   public List<User> list() {
     return jdbi.withHandle(h -> {
-      List<User> users = h.createQuery("SELECT " + COLS + " FROM app_user u ORDER BY u.username")
-          .map((rs, ctx) -> row(rs)).list();
+      List<User> users = h.createQuery("SELECT " + COLS + " FROM app_user u WHERE u.username <> :sys ORDER BY u.username")
+          .bind("sys", SYSTEM).map((rs, ctx) -> row(rs)).list();
       Map<UUID, Set<Role>> roles = new HashMap<>();
       h.createQuery("SELECT user_id, role FROM user_role")
           .map((rs, ctx) -> Map.entry(rs.getObject("user_id", UUID.class), Role.valueOf(rs.getString("role"))))
@@ -90,6 +94,14 @@ public class UserStore {
       }
       h.createUpdate("UPDATE app_user SET updated_at = now() WHERE id = :id").bind("id", id).execute();
     });
+  }
+
+  /** What an administrator may correct after creation; the employee ID and the e-mail identify the account and stay. */
+  public void updateProfile(Handle h, UUID id, NewUser n) {
+    h.createUpdate("UPDATE app_user SET display_name = :dn, display_name_ar = :dnAr, job_title_en = :jtEn, job_title_ar = :jtAr, "
+            + "team_id = :team, manager_email = :mgr, mobile = :mobile, updated_at = now() WHERE id = :id")
+        .bind("dn", n.displayName()).bind("dnAr", n.displayNameAr()).bind("jtEn", n.jobTitleEn()).bind("jtAr", n.jobTitleAr())
+        .bind("team", n.teamId()).bind("mgr", n.managerEmail()).bind("mobile", n.mobile()).bind("id", id).execute();
   }
 
   public void setPassword(UUID id, String hash, boolean mustChange) {
