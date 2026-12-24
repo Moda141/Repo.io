@@ -23,7 +23,8 @@ sap.ui.define(["repoio/console/util/feedApi", "repoio/console/util/liveFormat", 
 		/* Plain text → FormattedText: escaped, and the people the service recognised shown by name (ADR-0012: no markup) */
 		rich: function (c, s) {
 			return esc(s).replace(/(^|[^\w.])@([\w.%+-]+(?:@[\w-]+(?:\.[\w-]+)+)?)/g, function (all, before, name) {
-				var n = name.replace(/\.+$/, ""), label = c.names[n.toLowerCase()];
+				var n = name.replace(/\.+$/, ""), label = c.names[n.toLowerCase()], p = label && People.get(n);
+				if (p) { label = c.ar ? p.ar : p.en; }
 				return label ? before + "<strong class=\"repoioFdMention\">@" + esc(label) + "</strong>" + name.slice(n.length) : all;
 			}).replace(/\n/g, "<br>");
 		},

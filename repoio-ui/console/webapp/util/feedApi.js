@@ -35,11 +35,14 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/directory"], func
 		preference: function () { return api.get(F + "/preferences"); },
 		prefer: function (p) { return api.put(F + "/preferences", { domains: p.domains, records: p.records, saved: p.saved }); },
 		visited: function () { return api.post(F + "/visited", {}); },
-		/* "@Sara Adel" as a person types it → "@sara@example.com", the name the service knows. Longest names first. */
+		/* "@Sara Adel" as a person types it → "@sara@example.com", the name the service knows. Longest names first;
+		   a name two people share stays as typed: it cannot tell whom it means. */
 		mentions: function (text, ar) {
 			return Directory.items(ar).then(function (list) {
 				return Directory.items(!ar).then(function (more) {
-					list.concat(more).filter(function (p) { return p.text; }).sort(function (a, b) { return b.text.length - a.text.length; })
+					var all = list.concat(more), whose = {};
+					all.forEach(function (p) { (whose[p.text] = whose[p.text] || {})[p.key] = 1; });
+					all.filter(function (p) { return p.text && Object.keys(whose[p.text]).length === 1; }).sort(function (a, b) { return b.text.length - a.text.length; })
 						.forEach(function (p) { text = text.split("@" + p.text).join("@" + p.key); });
 					return text;
 				});

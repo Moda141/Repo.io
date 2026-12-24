@@ -1792,7 +1792,7 @@ html[dir="rtl"] .repoioFdPost[data-new="yes"] { box-shadow: inset -3px 0 0 var(-
 .repoioFdNote.sapMText { font-style: italic; color: var(--sapContent_LabelColor, #556b82); }
 .repoioFdFoot { border-top: 1px solid var(--sapGroup_ContentBorderColor, #e5e5e5); padding-top: 0.25rem; margin-top: 0.125rem; gap: 0.5rem; flex-wrap: wrap; }
 .repoioFdBody.sapMFT { font-size: 1rem; line-height: 1.55; color: var(--sapTextColor, #1d2d3e); white-space: pre-wrap; overflow-wrap: anywhere; }
-.repoioFdMention { color: var(--sapLinkColor, var(--sapHighlightColor)); font-weight: 600; }
+.repoioFdMention { cursor: pointer; color: var(--sapLinkColor, var(--sapHighlightColor)); font-weight: 600; }
 /* Discussions (ADR-0012): composer, like, thread */
 .repoioFdComposer { padding: 0.875rem 1rem 0.625rem; gap: 0.5rem; display: flex; flex-direction: column; }
 .repoioFdComposeRow { gap: 0.75rem; }
@@ -2605,3 +2605,5 @@ html[dir="rtl"] .repoioRqSumArrow { transform: scaleX(-1); }
 .repoioUmUserActs { margin-inline-start: auto; flex: none; }
 /* An e-mail or a number reads left to right, and still starts where the Arabic line starts */
 html[dir="rtl"] .repoioUq [dir="ltr"], html[dir="rtl"] .repoioUmForm .sapMText[dir="ltr"] { text-align: right !important; }
+/* The people offered after "@" (util/mentionPicker): the marked one is taken by Enter */
+.repoioMention .repoioMentionOn.sapMLIB { background: var(--sapList_SelectionBackgroundColor, #ebf8ff); }

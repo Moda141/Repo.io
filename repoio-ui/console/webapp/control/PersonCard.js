@@ -29,7 +29,8 @@ sap.ui.define([
 	}
 
 	return {
-		/* name: how the page names the person; oOwner: a control on the page. opts.actions: [{ text, icon, press }], opts.onClose.
+		/* name: how the page names the person; oOwner: a control on the page. opts.actions: [{ text, icon, press }], opts.onClose; opts.at (openFor): the
+		   element beside which the card stands, for a name inside a text.
 		   Undefined for somebody not known. The caller adds it to its dependents and opens it. */
 		create: function (sName, oOwner, opts) {
 			var p = People.get(sName), c = p && component(oOwner);
@@ -62,7 +63,12 @@ sap.ui.define([
 		},
 		openFor: function (sName, oOpener, opts) {
 			var q = oOpener && this.create(sName, oOpener, Object.assign({}, opts, { onClose: function () { q.destroy(); } }));
-			if (q) { oOpener.addDependent(q); q.openBy(oOpener); }
+			if (!q) { return; }
+			// belongs to the page, not to the opener: a new dependent draws some controls again, and the card would lose its place
+			var page = oOpener;
+			while (page.getParent && page.getParent() && !page.isA("sap.ui.core.mvc.View")) { page = page.getParent(); }
+			(page.isA("sap.ui.core.mvc.View") ? page : oOpener).addDependent(q);
+			q.openBy((opts && opts.at) || oOpener);
 		}
 	};
 });

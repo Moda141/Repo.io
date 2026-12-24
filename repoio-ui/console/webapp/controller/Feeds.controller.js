@@ -1,4 +1,5 @@
 sap.ui.define([
+	"sap/ui/core/Element",
 	"repoio/console/controller/BaseController",
 	"sap/m/MessageToast",
 	"sap/m/MessageBox",
@@ -9,8 +10,9 @@ sap.ui.define([
 	"repoio/console/util/feedCards",
 	"repoio/console/util/liveFormat",
 	"repoio/console/util/live",
-	"repoio/console/util/session"
-], function (BaseController, MessageToast, MessageBox, Menu, MenuItem, http, Api, Cards, F, Live, Session) {
+	"repoio/console/util/session",
+	"repoio/console/util/mentionPicker"
+], function (Element, BaseController, MessageToast, MessageBox, Menu, MenuItem, http, Api, Cards, F, Live, Session, MentionPicker) {
 	"use strict";
 
 	/* J13 Feeds — the awareness layer (ARCHITECTURE.md §2.7, ADR-0012): what happened in the reader's domains, posts and their
@@ -22,6 +24,12 @@ sap.ui.define([
 			this._items = []; this._changes = []; this._anns = []; this._open = {}; this._drafts = {}; this._names = {}; this._unread = [];
 			this._pref = { domains: [], records: [], saved: [], lastVisit: null };
 			this.router().getRoute("feeds").attachPatternMatched(this._onMatched, this);
+			MentionPicker.attach(this.getView(), { ar: function () { return this.lang() === "ar"; }.bind(this) });
+			// a mentioned name opens the person's quick view, like every other name
+			this.getView().attachBrowserEvent("click", function (e) {
+				var el = e.target.closest && e.target.closest(".repoioFdMention"), o = el && Element.closestTo(el);
+				if (o) { this.openPerson(el.textContent.replace(/^@/, ""), o, { at: el }); }
+			}, this);
 			// The shell's notification tray opens an item here (also when Feeds is already on screen)
 			sap.ui.getCore().getEventBus().subscribe("repoio.feeds", "focus", function () { if (this._me) { this._takeFocus(); } }, this);
 		},

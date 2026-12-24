@@ -88,7 +88,7 @@ sap.ui.define([
 			goldenEmployees: { domain: "employees" }
 		},
 		/* Open a person's business card from a control that is not a PersonLink (a feed sender, a card header). */
-		openPerson: function (sName, oOpener) { PersonLink.openFor(sName, oOpener); },
+		openPerson: function (sName, oOpener, opts) { PersonLink.openFor(sName, oOpener, opts); },
 		/* A person's display name in the current language (people are keyed by their Arabic name in the sample directory). */
 		personLabel: function (sName) { return PersonLink.label(sName); },
 		navKey: function (sKey, oArgs) {

@@ -213,6 +213,18 @@ async function run(lang) {
   await go("feeds");
   await seen(page, /E2E post/).waitFor({ timeout: 20000 });
   ok("the announcement is listed and the post is in Feeds");
+  // "@" offers the people's names (openspec/changes/feed-mentions)
+  const compose = page.locator(".repoioFdComposer textarea"), offered = page.locator(".repoioMention li:visible");
+  await compose.click();
+  await compose.pressSequentially("Hello @cyc");
+  await offered.filter({ hasText: "Cycle Test" }).first().waitFor({ timeout: 20000 });
+  await shot("feed-mention");
+  await compose.press("Enter");
+  await offered.first().waitFor({ state: "hidden", timeout: 10000 });
+  if (!/^Hello @(Cycle Test|cycle\.\d+@example\.com) $/.test(await compose.inputValue())) { fail(`the name taken is not in the text: ${await compose.inputValue()}`); }
+  await page.locator(".repoioFdComposer .sapMFeedInBtn button, .repoioFdComposer button[id$='-button']").first().click();
+  await page.locator(".repoioFdMention:visible").filter({ hasText: "@Cycle Test" }).first().waitFor({ timeout: 20000 });
+  ok("@ offers a name, takes it with Enter, and the post shows the mention");
   // the data quality test of step 29: listed with its result, and its page with the results and what it holds
   await go("data-quality/tests");
   await seen(page, word(/E2E mobile/, /موبايل مصري/)).click();

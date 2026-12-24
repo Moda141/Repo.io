@@ -1,6 +1,6 @@
 /* The people the console names (openspec/changes/person-quick-view): read from the platform's users once somebody is signed in,
    and found by user name, e-mail or display name, as the APIs name them one way or the other. Administrators get the whole user
-   list, stewards the directory of colleagues; requesters neither, so names stay plain text for them. Never sample names. */
+   list, everyone else the directory of colleagues. Never sample names. */
 sap.ui.define(["repoio/console/util/api", "repoio/console/util/session"], function (api, Session) {
 	"use strict";
 	var P = {}, listeners = [], AGAIN_MS = 300000, at = 0;
@@ -30,7 +30,6 @@ sap.ui.define(["repoio/console/util/api", "repoio/console/util/session"], functi
 			listeners.slice().forEach(function (fn) { fn(); });
 		},
 		load: function () {
-			if (!Session.has("STEWARD") && !Session.has("ADMIN")) { return Promise.resolve(); }
 			at = Date.now();
 			return api.get(Session.has("ADMIN") ? "api/v1/users" : "api/v1/users/directory", Session.has("ADMIN") ? undefined : { all: true }).then(People.fill, function () { /* names stay plain text */ });
 		},

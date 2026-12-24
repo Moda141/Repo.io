@@ -95,7 +95,7 @@ sap.ui.define([
 		exit: function () { clearTimeout(this._t); people.offChange(this._onPeople); }
 	});
 	/* Open the card for a person from any control (e.g. a FeedListItem sender or a card header). */
-	PersonLink.openFor = function (sName, oOpener) { PersonCard.openFor(sName, oOpener); };
+	PersonLink.openFor = function (sName, oOpener, opts) { PersonCard.openFor(sName, oOpener, opts); };
 	/* The display name of a person in the current language (plain text, for tooltips and sorting only). */
 	PersonLink.label = function (sName) { return people.label(sName, isAr()); };
 	return PersonLink;
