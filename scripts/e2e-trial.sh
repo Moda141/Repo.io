@@ -818,4 +818,26 @@ $COMPOSE start repoio-stream >/dev/null 2>&1  # the console's checks come next
 wait_for "the started stream shown as running again" 240 stream_is "[['running', 'running']]"
 echo "   ok: running with its last batch, stopped once it no longer reports, read in ${T_ST} ms (median of five)"
 
+echo "33. A large file, compressed, loads after the answer (openspec/changes/large-uploads)"
+python3 - "$JAR/large.csv.gz" <<'PY'
+import gzip, sys
+with gzip.open(sys.argv[1], "wt", encoding="utf-8") as f:
+    f.write("ItemNo,Title\n")
+    f.writelines(f"BIG-{i},Invented item {i}\n" for i in range(120000))
+PY
+large() { call -b "$JAR/c" -F "file=@$JAR/large.csv.gz;type=application/gzip" "$INGEST/ingest/v1/product/files?source=e2e_large&key=ItemNo&background=true$1" | py 'd["batchId"] if d["status"] == "running" else ""'; }
+BIG=$(large "&replace=true")
+[ -n "$BIG" ] || { echo "FAILED: the large file was not taken in the background"; exit 1; }
+T_H=$(for _ in 1 2 3 4 5; do curl -sS --fail-with-body -o /dev/null -w '%{time_total}\n' "$INGEST/ingest/health"; done | median)
+[ "$T_H" -le 1000 ] || { echo "FAILED: the ingest service took $T_H ms to answer while it loads a file"; exit 1; }
+big_in() { call -b "$JAR/c" "$INGEST/ingest/v1/batches/$1" | py '" ".join(str(d[k]) for k in ("status", "records", "error"))' | grep -qx "published 120000 None"; }
+wait_for "120,000 records sent" 300 big_in "$BIG" || { call -b "$JAR/c" "$INGEST/ingest/v1/batches/$BIG"; $COMPOSE logs --tail 40 repoio-ingest; exit 1; }
+big_raw() { [ "$(sql "SELECT count(DISTINCT source_id) FROM lake.raw.product WHERE source_system = 'e2e_large'")" = "120000" ]; }
+wait_for "120,000 records in raw" 600 big_raw || { $COMPOSE logs --tail 40 repoio-stream; exit 1; }
+LOST=$(large "")
+$COMPOSE restart repoio-ingest >/dev/null 2>&1
+wait_for "ingest health" 120 curl -sS --fail-with-body "$INGEST/ingest/health"
+call -b "$JAR/c" "$INGEST/ingest/v1/batches/$LOST" | py 'd["status"]' | grep -qx "failed\|published" || { echo "FAILED: a file the service was loading when it restarted still says it runs"; exit 1; }
+echo "   ok: every record in raw, the service answering in ${T_H} ms meanwhile, a restart leaves no run open"
+
 echo "trial e2e OK"
