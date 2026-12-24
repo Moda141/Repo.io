@@ -86,7 +86,7 @@
 									<rc:columns>
 										<t:Column width="13rem"><Label text="{i18n>um.col.employee}" wrapping="false"/>
 											<t:template><HBox alignItems="Center" renderType="Bare" class="repoioUmWho">
-												<Avatar displaySize="XS" initials="{view>initials}" fallbackIcon="sap-icon://person-placeholder" class="sapUiTinyMarginEnd"/>
+												<Avatar displaySize="Custom" customDisplaySize="1.5rem" customFontSize="0.625rem" initials="{view>initials}" fallbackIcon="sap-icon://person-placeholder" class="sapUiTinyMarginEnd"/>
 												<Text text="{view>nameText}" wrapping="false" class="repoioUmName"/>
 											</HBox></t:template>
 										</t:Column>
@@ -154,7 +154,7 @@
 									<rc:columns>
 										<t:Column width="13rem"><Label text="{i18n>um.col.user}" wrapping="false"/>
 											<t:template><HBox alignItems="Center" renderType="Bare" class="repoioUmWho">
-												<Avatar displaySize="XS" initials="{view>initials}" fallbackIcon="sap-icon://person-placeholder" class="sapUiTinyMarginEnd"/>
+												<Avatar displaySize="Custom" customDisplaySize="1.5rem" customFontSize="0.625rem" initials="{view>initials}" fallbackIcon="sap-icon://person-placeholder" class="sapUiTinyMarginEnd"/>
 												<Link text="{view>nameText}" press=".onQuickView" wrapping="false" class="repoioUmName" ariaHasPopup="Dialog"/>
 											</HBox></t:template>
 										</t:Column>
