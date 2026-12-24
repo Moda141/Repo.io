@@ -54,7 +54,7 @@ data: function () { return { domains: [], repos: {}, sources: {}, connections: [
 			runDays: [], todayRuns: [], recent: [], attention: [], links: [], actions: [], steps: [] }; },
 		requests: function () { return { now: nowText(), flows: {}, requests: [] }; },
 		users: function () { return { now: nowText(), sync: {}, org: { id: "org", units: [] }, permissions: [], roles: [], unitRoles: {}, employees: [], users: [],
-			history: [], sod: [], reviews: [], navAccess: {}, sensitiveAccess: {} }; },
+			history: [], sod: [], reviews: [], sensitiveAccess: {} }; },
 		templates: function () { return { me: "", grants: DOMAINS.map(PLURAL), refLists: {}, workflows: [], starters: {}, systems: {}, systemNames: {}, scope: {},
 			schema: {}, widgets: {}, types: [], identifiers: [], scopeSystems: [], templates: [] }; },
 		runs: function () { return { now: nowText(), jobs: [], runs: [] }; },

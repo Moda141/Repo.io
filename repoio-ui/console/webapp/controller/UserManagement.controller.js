@@ -17,8 +17,9 @@ sap.ui.define([
 	"repoio/console/util/tabular",
 	"repoio/console/util/xlsxTemplate",
 	"repoio/console/util/views",
-	"repoio/console/controller/UserValidity"
-], function (Live, BaseController, People, A, Fragment, MessageToast, MessageBox, Dialog, Button, Label, DatePicker, TextArea, Text, VBox, Busy, tabular, xlsxTemplate, Views, Validity) {
+	"repoio/console/controller/UserValidity",
+	"repoio/console/util/accessPreview"
+], function (Live, BaseController, People, A, Fragment, MessageToast, MessageBox, Dialog, Button, Label, DatePicker, TextArea, Text, VBox, Busy, tabular, xlsxTemplate, Views, Validity, AccessPreview) {
 	"use strict";
 
 	var ME = "",
@@ -934,10 +935,10 @@ sap.ui.define([
 		},
 
 		onPreviewUser: function () {
-			var d = this._d, u = A.user(d, this._ud), e = this._emp(this._ud), acc = A.access(d, this._idx, u, e),
-				doms = {}; acc.forEach(function (a) { Object.keys(a.domains).forEach(function (k) { doms[k] = 1; }); });
-			A.preview(this, this.text("ra.pv.titleUser", [this._pname(e.name)]), A.status(d, u, e) === "active" ? acc.map(function (a) { return a.perm; }) : [],
-				A.status(d, u, e) === "active" ? this._domText(Object.keys(doms)) : this.text("um.ud.blocked"));
+			var d = this._d, u = A.user(d, this._ud), e = this._emp(this._ud), active = A.status(d, u, e) === "active", doms = {};
+			A.access(d, this._idx, u, e).forEach(function (a) { Object.keys(a.domains).forEach(function (k) { doms[k] = 1; }); });
+			AccessPreview.open(this, this.text("ra.pv.titleUser", [this._pname(e.name)]), active ? A.effective(d, this._idx, u, e).map(function (x) { return x.role; }) : [],
+				active ? this._domText(Object.keys(doms)) : this.text("um.ud.blocked"));
 		},
 		onUserAudit: function () {
 			var o = this.byId("umUserDlg"); this._noBack = true; if (o) { o.close(); }
