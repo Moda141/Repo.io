@@ -221,6 +221,14 @@ async function run(lang) {
   await page.locator(".repoioStTable .repoioStName >> visible=true").first().waitFor({ timeout: 30000 }).catch(() => fail("streams: no stream listed"));
   ok("the streams are listed as the mastering job reports them");
 
+  // the access preview of a role says what the menu of a person with it shows
+  await go("admin/roles/REQUESTER");
+  await page.locator(`button[title="Preview access"], button[title="معاينة الوصول"]`).first().click({ timeout: 20000 });
+  await page.locator(".repoioPvList li .sapMSLITitleOnly >> visible=true").first().waitFor({ timeout: 20000 }).catch(() => fail("role preview: no page listed"));
+  ok("the access preview of a role lists its pages");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+
   for (const h of PENDING) {
     await go(h);
     const t = await page.locator("[id$='pendingStrip']").first().isVisible().catch(() => false);
