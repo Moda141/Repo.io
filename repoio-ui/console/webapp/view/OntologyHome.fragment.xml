@@ -36,9 +36,9 @@
 				</HBox>
 				<!-- the network's toolbar, on the end edge -->
 				<VBox class="repoioNetTools" renderType="Bare">
-					<ToggleButton icon="sap-icon://chain-link" pressed="{view>/onto/home/net/set/dup}" enabled="{view>/onto/home/net/open}" press=".onNetSet" tooltip="{i18n>net.tDup}" type="Transparent"/>
-					<ToggleButton icon="sap-icon://warning2" pressed="{view>/onto/home/net/set/problem}" enabled="{view>/onto/home/net/open}" press=".onNetSet" tooltip="{i18n>net.tProblem}" type="Transparent"/>
-					<ToggleButton icon="sap-icon://map" pressed="{view>/onto/home/net/set/shared}" enabled="{view>/onto/home/net/open}" press=".onNetSet" tooltip="{i18n>net.tShared}" type="Transparent"/>
+					<ToggleButton icon="sap-icon://chain-link" pressed="{view>/onto/home/net/set/dup}" enabled="{= !!${view>/onto/home/net/open} }" press=".onNetSet" tooltip="{i18n>net.tDup}" type="Transparent"/>
+					<ToggleButton icon="sap-icon://warning2" pressed="{view>/onto/home/net/set/problem}" enabled="{= !!${view>/onto/home/net/open} }" press=".onNetSet" tooltip="{i18n>net.tProblem}" type="Transparent"/>
+					<ToggleButton icon="sap-icon://map" pressed="{view>/onto/home/net/set/shared}" enabled="{= !!${view>/onto/home/net/open} }" press=".onNetSet" tooltip="{i18n>net.tShared}" type="Transparent"/>
 					<ToggleButton icon="sap-icon://text" pressed="{view>/onto/home/net/set/labels}" press=".onNetSet" tooltip="{i18n>net.tLabels}" type="Transparent"/>
 					<ToolbarSeparator/>
 					<Button icon="sap-icon://zoom-in" type="Transparent" tooltip="{i18n>onto.zoomIn}" press=".onNetZoomIn"/>

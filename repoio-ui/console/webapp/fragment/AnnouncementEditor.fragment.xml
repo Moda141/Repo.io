@@ -10,7 +10,7 @@
 							<f:SimpleForm editable="true" layout="ResponsiveGridLayout" labelSpanL="3" labelSpanM="3" labelSpanS="12" columnsL="1" columnsM="1">
 								<core:Title text="{i18n>an.sec.content}"/>
 								<Label text="{i18n>an.f.type}"/>
-								<SegmentedButton selectedKey="{view>/an/e/type}" enabled="{view>/an/e/editable}" selectionChange=".onPreview">
+								<SegmentedButton selectedKey="{view>/an/e/type}" enabled="{= !!${view>/an/e/editable} }" selectionChange=".onPreview">
 									<items>
 										<SegmentedButtonItem key="info" text="{i18n>an.type.info}" icon="sap-icon://message-information"/>
 										<SegmentedButtonItem key="maintenance" text="{i18n>an.type.maintenance}" icon="sap-icon://wrench"/>
@@ -28,11 +28,11 @@
 								<core:Title text="{i18n>an.sec.audience}"/>
 								<Label text="{i18n>an.col.audience}"/>
 								<HBox alignItems="Center" renderType="Bare" class="repoioAnAud">
-									<Select selectedKey="{view>/an/e/aud}" change=".onAudKind" width="11rem" enabled="{view>/an/e/editable}">
+									<Select selectedKey="{view>/an/e/aud}" change=".onAudKind" width="11rem" enabled="{= !!${view>/an/e/editable} }">
 										<core:Item key="all" text="{i18n>an.aud.all}"/>
 										<core:Item key="role" text="{i18n>an.aud.role}"/>
 									</Select>
-									<Select selectedKey="{view>/an/e/audValue}" items="{view>/an/e/audItems}" visible="{= ${view>/an/e/aud} !== 'all' }" width="16rem" enabled="{view>/an/e/editable}" change=".onAudKind" valueState="{view>/an/e/vs/aud}">
+									<Select selectedKey="{view>/an/e/audValue}" items="{view>/an/e/audItems}" visible="{= ${view>/an/e/aud} !== 'all' }" width="16rem" enabled="{= !!${view>/an/e/editable} }" change=".onAudKind" valueState="{view>/an/e/vs/aud}">
 										<core:Item key="{view>key}" text="{view>text}"/>
 									</Select>
 								</HBox>
@@ -44,7 +44,7 @@
 								<Label text="{i18n>an.f.until}"/>
 								<DateTimePicker value="{view>/an/e/until}" valueFormat="yyyy-MM-dd'T'HH:mm" displayFormat="yyyy-MM-dd HH:mm" width="14rem" placeholder="{i18n>an.f.noEnd}" valueState="{view>/an/e/vs/until}" editable="{view>/an/e/editable}" change=".onPreview"/>
 								<Label text=""/>
-								<CheckBox text="{i18n>an.f.pinned}" selected="{view>/an/e/pinned}" enabled="{view>/an/e/editable}"/>
+								<CheckBox text="{i18n>an.f.pinned}" selected="{view>/an/e/pinned}" enabled="{= !!${view>/an/e/editable} }"/>
 							</f:SimpleForm>
 							<Title text="{i18n>an.preview}" level="H4" class="sapUiSmallMarginTop sapUiTinyMarginBottom"/>
 							<MessageStrip text="{view>/an/e/previewText}" type="{view>/an/e/previewType}" showIcon="true" class="repoioAnPreview"/>

@@ -24,7 +24,7 @@
 				</uxap:snappedHeading>
 				<uxap:snappedContent><GenericTag text="{view>/rp/healthText}" status="{view>/rp/healthState}" design="Full" class="repoioSitTag"/></uxap:snappedContent>
 				<uxap:actions>
-					<Button text="{i18n>rc.open}" type="Transparent" press=".onConnect" enabled="{view>/rp/deployed}"/>
+					<Button text="{i18n>rc.open}" type="Transparent" press=".onConnect" enabled="{= !!${view>/rp/deployed} }"/>
 					<Button text="{i18n>rp.openGolden}" type="Transparent" visible="{= !!${view>/rp/hasGoldenList} }" press=".onOpenGolden"/>
 					<Button text="{i18n>rp.openModel}" type="Transparent" visible="{= !!${view>/rp/hasModel} }" press=".onOpenModel"/>
 					<Button icon="sap-icon://action" type="Transparent" tooltip="{i18n>cat.copyLink}" press=".onCopyLink"/>
@@ -170,7 +170,7 @@
 									<OverflowToolbar style="Clear">
 										<Title text="{view>/rp/acc/title}" level="H3" titleStyle="H5"/>
 										<ToolbarSpacer/>
-										<Button text="{i18n>sens.add}" icon="sap-icon://add" type="Transparent" enabled="{view>/rp/acc/canEdit}" tooltip="{= ${view>/rp/acc/canEdit} ? '' : ${i18n>sens.ownerOnly} }" press=".onAccessAdd"/>
+										<Button text="{i18n>sens.add}" icon="sap-icon://add" type="Transparent" enabled="{= !!${view>/rp/acc/canEdit} }" tooltip="{= ${view>/rp/acc/canEdit} ? '' : ${i18n>sens.ownerOnly} }" press=".onAccessAdd"/>
 									</OverflowToolbar>
 								</headerToolbar>
 								<columns>
@@ -188,7 +188,7 @@
 										</VBox>
 									</HBox>
 									<Text text="{= ${view>kind} === 'team' ? ${i18n>um.type.team} : ${view>sub} }"/>
-									<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>sens.remove}" enabled="{view>/rp/acc/canEdit}" press=".onAccessRemove"/>
+									<Button icon="sap-icon://decline" type="Transparent" tooltip="{i18n>sens.remove}" enabled="{= !!${view>/rp/acc/canEdit} }" press=".onAccessRemove"/>
 								</ColumnListItem>
 							</Table>
 						</VBox>

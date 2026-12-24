@@ -29,11 +29,11 @@
 					<Text text="{view>/go/snapped}" class="repoioUmMuted"/>
 				</uxap:snappedContent>
 				<uxap:actions>
-					<Button text="{i18n>go.request}" type="Emphasized" icon="sap-icon://request" press=".onRequest"/>
-					<ToggleButton text="{i18n>go.showProv}" icon="sap-icon://chain-link" type="Transparent" pressed="{view>/goShowProv}" press=".onShowProv"/>
-					<ToggleButton text="{= ${view>/goFollow} ? ${i18n>feed.followingRec} : ${i18n>feed.followRec} }" icon="sap-icon://add-favorite" type="Transparent" pressed="{view>/goFollow}" press=".onFollow"/>
-					<Button text="{i18n>go.lineage}" type="Transparent" press=".onLineage"/>
-					<Button icon="sap-icon://action" type="Transparent" tooltip="{i18n>gr.share}" press=".onShare"/>
+					<Button visible="{= !${view>/go/missing} }" text="{i18n>go.request}" type="Emphasized" icon="sap-icon://request" press=".onRequest"/>
+					<ToggleButton visible="{= !${view>/go/missing} }" text="{i18n>go.showProv}" icon="sap-icon://chain-link" type="Transparent" pressed="{view>/goShowProv}" press=".onShowProv"/>
+					<ToggleButton visible="{= !${view>/go/missing} }" text="{= ${view>/goFollow} ? ${i18n>feed.followingRec} : ${i18n>feed.followRec} }" icon="sap-icon://add-favorite" type="Transparent" pressed="{view>/goFollow}" press=".onFollow"/>
+					<Button visible="{= !${view>/go/missing} }" text="{i18n>go.lineage}" type="Transparent" press=".onLineage"/>
+					<Button visible="{= !${view>/go/missing} }" icon="sap-icon://action" type="Transparent" tooltip="{i18n>gr.share}" press=".onShare"/>
 				</uxap:actions>
 				<uxap:navigationActions>
 					<Button icon="sap-icon://navigation-up-arrow" type="Transparent" tooltip="{i18n>md.prev}" press=".onPrev" visible="{= !!${view>/go/embedded} }"/>
@@ -46,7 +46,7 @@
 		</uxap:headerTitle>
 
 		<uxap:headerContent>
-			<FlexBox wrap="Wrap" alignItems="Start" class="repoioGoHead">
+			<FlexBox wrap="Wrap" alignItems="Start" class="repoioGoHead" visible="{= !${view>/go/missing} }">
 				<Avatar src="{view>/go/icon}" displayShape="Square" displaySize="XL" backgroundColor="{view>/go/color}" class="repoioGoAvatar"
 					badgeIcon="sap-icon://camera" badgeTooltip="{= ${view>/go/hasImage} ? ${i18n>img.change} : ${i18n>img.add} }" press=".onImage"
 					tooltip="{= ${view>/go/hasImage} ? ${i18n>img.change} : ${i18n>img.add} }"/>

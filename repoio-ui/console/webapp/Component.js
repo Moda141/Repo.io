@@ -80,10 +80,15 @@ sap.ui.define([
 				// links show the page and a key, never record IDs, filters or search text (ADR-0032)
 				Links.install(this.getManifestEntry("/sap.ui5/routing/routes"), oBundle.getText("links.expired"));
 				oRouter.attachRouteMatched(this._pending, this);
-				oRouter.initialize();
 				oRouter.attachRouteMatched(this._warmUp, this);
 				return oBundle;
 			}.bind(this));
+		},
+
+		/* The first page opens once somebody is signed in: a page built earlier would read, and keep, what the service
+		   answers to nobody (2026-12-24: "Needs the Data steward role" shown to the administrator after sign-in) */
+		startPages: function () {
+			return this.bundleReady.then(function () { this.getRouter().initialize(); }.bind(this));
 		},
 
 		/* p1-trial B18: the first open of a page builds its view (XML to controls), ~100–300 ms on a fast laptop. Once

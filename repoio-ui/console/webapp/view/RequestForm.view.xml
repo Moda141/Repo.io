@@ -73,7 +73,7 @@
 							<Label text="{i18n>rf.dup.decide}" class="sapUiSmallMarginTop"/>
 							<RadioButtonGroup selectedIndex="{rf>/dup/choice}" select=".onDupChoice" columns="1">
 								<RadioButton text="{i18n>rf.dup.notDup}"/>
-								<RadioButton text="{rf>/dup/sameText}" enabled="{rf>/dup/canChange}"/>
+								<RadioButton text="{rf>/dup/sameText}" enabled="{= !!${rf>/dup/canChange} }"/>
 							</RadioButtonGroup>
 							<TextArea value="{rf>/dup/reason}" valueLiveUpdate="true" visible="{= !!(${rf>/dup/choice} === 0) }" rows="2" width="100%" growing="true"
 								placeholder="{i18n>rf.dup.reasonPh}" liveChange=".onDupReason" valueState="{rf>/dup/reasonState}"/>

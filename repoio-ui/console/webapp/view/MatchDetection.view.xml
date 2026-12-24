@@ -125,7 +125,7 @@
 										<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
 									</SearchField>
 									<Button text="{i18n>md.a.selectEligible}" type="Transparent" visible="{= !!(${view>/md/tab} === 'pairs') }" press=".onSelectEligible"/>
-									<Button text="{view>/md/batchText}" type="Emphasized" visible="{= !!(${view>/md/tab} === 'pairs') }" enabled="{view>/md/batchOk}"
+									<Button text="{view>/md/batchText}" type="Emphasized" visible="{= !!(${view>/md/tab} === 'pairs') }" enabled="{= !!${view>/md/batchOk} }"
 										tooltip="{view>/md/batchWhy}" press=".onBatch"/>
 									<Button text="{i18n>md.a.assignMe}" type="Transparent" visible="{= !!(${view>/md/tab} === 'pairs') }" enabled="{= ${view>/md/selCount} > 0 }" press=".onAssignMe"/>
 									<Button text="{i18n>opt.as.btn}" icon="sap-icon://simulate" type="Transparent" visible="{= !!(${view>/md/tab} === 'pairs' || ${view>/md/tab} === 'requests') }"
@@ -344,10 +344,10 @@
 						<Button text="{view>/md/it/mergeText}" type="Emphasized" press=".onMerge" visible="{= !!(${view>/md/it/actions} === 'pair') }"/>
 						<Button text="{i18n>md.a.reject}" press=".onRejectRequest" visible="{= !!(${view>/md/it/actions} === 'request') }"/>
 						<Button text="{view>/md/it/releaseText}" type="Emphasized" press=".onRelease" visible="{= !!(${view>/md/it/actions} === 'request') }"
-							enabled="{view>/md/it/canRelease}" tooltip="{view>/md/it/releaseWhy}"/>
-						<Button text="{i18n>md.a.sendBack}" press=".onSendBack" visible="{= !!(${view>/md/it/actions} === 'second') }" enabled="{view>/md/it/canSecond}"/>
+							enabled="{= !!${view>/md/it/canRelease} }" tooltip="{view>/md/it/releaseWhy}"/>
+						<Button text="{i18n>md.a.sendBack}" press=".onSendBack" visible="{= !!(${view>/md/it/actions} === 'second') }" enabled="{= !!${view>/md/it/canSecond} }"/>
 						<Button text="{i18n>md.a.approve}" type="Emphasized" press=".onApproveSecond" visible="{= !!(${view>/md/it/actions} === 'second') }"
-							enabled="{view>/md/it/canSecond}" tooltip="{view>/md/it/secondWhy}"/>
+							enabled="{= !!${view>/md/it/canSecond} }" tooltip="{view>/md/it/secondWhy}"/>
 					</OverflowToolbar>
 				</f:footer>
 			</f:DynamicPage>

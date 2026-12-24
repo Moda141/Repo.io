@@ -16,7 +16,7 @@
 				<SegmentedButton id="wfMode" selectedKey="{path: 'view>/wf/mode', mode: 'OneWay'}" selectionChange=".onMode" class="repoioWfMode">
 					<items>
 						<SegmentedButtonItem key="design" text="{i18n>fd.mode.design}" icon="sap-icon://edit"/>
-						<SegmentedButtonItem key="runs" text="{i18n>fd.mode.runs}" icon="sap-icon://line-chart" enabled="{view>/wf/hasPublished}"/>
+						<SegmentedButtonItem key="runs" text="{i18n>fd.mode.runs}" icon="sap-icon://line-chart" enabled="{= !!${view>/wf/hasPublished} }"/>
 					</items>
 				</SegmentedButton>
 				<ToolbarSeparator/>

@@ -454,7 +454,7 @@ sap.ui.define([
 			var T = this.text.bind(this);
 			this._remove(list, it);
 			if (list === "pairs") { it.state = "done"; }
-			this._q.decided.unshift({ id: it.id, kind: it.kind, decision: decision, by: this._me(), at: "2026-11-16 " + new Date().toTimeString().slice(0, 5),
+			this._q.decided.unshift({ id: it.id, kind: it.kind, decision: decision, by: this._me(), at: new Date().toLocaleString("sv-SE").slice(0, 16),
 				names: this._names(it), prob: it.prob, segment: it.segment, note: note || "" });
 			if (it.kind !== "request") { this._cfg.training.since++; }
 			Audit.log(this, { area: "data", action: "update", type: "record", object: it.id + " · " + this._names(it),
@@ -463,10 +463,10 @@ sap.ui.define([
 		_toSecond: function (it, list, decision, note) {
 			this._remove(list, it);
 			if (list === "pairs") { it.state = "second"; }
-			it.first = { by: this._me(), at: "2026-11-16 " + new Date().toTimeString().slice(0, 5), decision: decision, survivor: it.survivor, note: note || "" };
+			it.first = { by: this._me(), at: new Date().toLocaleString("sv-SE").slice(0, 16), decision: decision, survivor: it.survivor, note: note || "" };
 			this._q.second.unshift(it);
 			Audit.log(this, { area: "data", action: "update", type: "record", object: it.id + " · " + this._names(it),
-				en: "Match decision sent for a second approval", ar: "قرار مطابقة اتبعت لموافقة تانية", ref: { route: "matches", args: { id: it.id } } });
+				en: "Match decision sent for a second approval", ar: "أُرسل قرار مطابقة لموافقة ثانية", ref: { route: "matches", args: { id: it.id } } });
 		},
 		_next: function (id) {
 			var rows = this.viewModel().getProperty("/md/rows"), i = rows.findIndex(function (r) { return r.id === id; }), nxt = rows[i + 1] || rows[i - 1];

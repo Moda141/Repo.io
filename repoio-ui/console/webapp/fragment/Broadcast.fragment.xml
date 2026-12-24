@@ -72,10 +72,10 @@
 			</form:SimpleForm>
 		</content>
 		<buttons>
-			<Button text="{i18n>bc.d.saveStart}" icon="sap-icon://paper-plane" press=".onDlgSave" enabled="{view>/bc/d/valid}">
+			<Button text="{i18n>bc.d.saveStart}" icon="sap-icon://paper-plane" press=".onDlgSave" enabled="{= !!${view>/bc/d/valid} }">
 				<customData><core:CustomData key="start" value="yes"/></customData>
 			</Button>
-			<Button text="{i18n>bc.d.saveClose}" type="Emphasized" press=".onDlgSave" enabled="{view>/bc/d/valid}"/>
+			<Button text="{i18n>bc.d.saveClose}" type="Emphasized" press=".onDlgSave" enabled="{= !!${view>/bc/d/valid} }"/>
 			<Button text="{i18n>common.cancel}" press=".onDlgCancel"/>
 		</buttons>
 	</Dialog>

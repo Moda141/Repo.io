@@ -92,7 +92,7 @@
 			<Button text="{i18n>conn.next}" type="Emphasized" visible="{= ${view>/wiz/step} &lt; 3 }"
 				enabled="{= ${view>/wiz/step} === 1 ? !!${view>/wiz/type} : ${view>/wiz/propsValid} }" press=".onNext"/>
 			<Button text="{= ${view>/wiz/edit} ? ${i18n>common.save} : ${i18n>conn.create} }" type="Emphasized" visible="{= ${view>/wiz/step} === 3 }"
-				enabled="{view>/wiz/nameValid}" press=".onFinish"/>
+				enabled="{= !!${view>/wiz/nameValid} }" press=".onFinish"/>
 			<Button text="{i18n>common.cancel}" press=".onCancel"/>
 		</buttons>
 	</Dialog>

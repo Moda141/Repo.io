@@ -8,8 +8,9 @@ sap.ui.define([
 	"repoio/console/util/sourceLogo",
 	"repoio/console/util/templatesLive",
 	"repoio/console/util/survivorship",
-	"repoio/console/util/heldRecords"
-], function (JSONModel, api, Sens, Settle, F, R, SourceLogo, Tpls, Surv, Held) {
+	"repoio/console/util/heldRecords",
+	"repoio/console/util/session"
+], function (JSONModel, api, Sens, Settle, F, R, SourceLogo, Tpls, Surv, Held, Session) {
 	"use strict";
 	/* The console's data layer (M4). The approved prototype's pages read shared models (data, golden, requests, users, …);
 	   here those models are filled from the platform's APIs, in the shapes the pages expect, and nothing else: no sample
@@ -109,7 +110,7 @@ sync: function () { return { flows: [], source: {}, entities: {}, catalog: {}, c
 		};
 	}
 
-	var C, state = {}, me = null;
+	var C, state = {};
 
 	/* A background read that brings the same data changes nothing: setting it again would make every bound table on
 	   every open page re-render (the lag on each navigation), so the model is left as it is and no "loaded" goes out. */
@@ -317,7 +318,7 @@ var r = lists[i], name = repoName(d), prev = repos[name] || {}, s = (dataRepos[n
 		},
 		/* Templates stewards wrote and published (openspec/changes/request-templates); the fields come from each published model */
 		templates: function () {
-			return Promise.all([session(), C.bundleReady, C.getModel("golden").dataLoaded(), C.getModel("data").dataLoaded()]).then(function (r) {
+			return Promise.all([Session.ready(), C.bundleReady, C.getModel("golden").dataLoaded(), C.getModel("data").dataLoaded()]).then(function (r) {
 				var m = r[0], repos = {}, D = C.getModel("data").getProperty("/repos") || {}, old = C.getModel("templates").getData();
 				DOMAINS.forEach(function (d) { var n = repoName(d); if (n && D[n] && D[n].modelVersion !== 0) { repos[d] = n; } });
 				return Tpls.load(m ? m.user.username : "", m ? m.roles || [] : [], DOMAINS, repos, old.systems || {}, r[1]).then(function (t) {
@@ -335,9 +336,9 @@ var r = lists[i], name = repoName(d), prev = repos[name] || {}, s = (dataRepos[n
 			});
 		},
 		requests: function () {
-			return session().then(function () { return api.get("api/v1/changeRequests"); }).then(function (list) {
+			return Session.ready().then(function () { return api.get("api/v1/changeRequests"); }).then(function (list) {
 				// The step belongs to the data stewards: a steward sees it as theirs, anyone else sees the team
-				var flows = {}, steward = me && (me.roles || []).indexOf("STEWARD") > -1, owner = steward ? (me.user.displayName || me.user.username) : C.bundle ? C.bundle.getText("p.stewards") : "";
+				var flows = {}, steward = Session.has("STEWARD"), me = Session.current().user, owner = steward ? (me.displayName || me.username) : C.bundle ? C.bundle.getText("p.stewards") : "";
 				flows[FLOW] = [{ key: "review", kind: "review", en: "Data steward review", ar: "مراجعة أمين البيانات", owner: owner, slaH: null, teamEn: "Data stewards", teamAr: "أمناء البيانات" }];
 				setData("requests", { now: nowText(), flows: flows, requests: (list || []).map(request) });
 			}).catch(function () { setData("requests", { requests: [] }); });
@@ -345,7 +346,7 @@ var r = lists[i], name = repoName(d), prev = repos[name] || {}, s = (dataRepos[n
 		/* Sensitive values (ADR-0022): until repository access lands (M5) the API unmasks them for stewards and admins, so the
 		   pages give those roles the same access the API gave them */
 users: function () {
-			return Promise.all([session(), C.getModel("data").dataLoaded()]).then(function (rr) {
+			return Promise.all([Session.ready(), C.getModel("data").dataLoaded()]).then(function (rr) {
 				var m = rr[0];
 				var name = m ? m.user.displayName || m.user.username : "", roles = m ? m.roles || [] : [], access = {};
 if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
@@ -396,7 +397,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 			}).catch(function () { setData("runs", { runs: [], jobs: jobs([], []) }); });
 		},
 		stewardship: function () {
-			return Promise.all([session(), C.getModel("data").dataLoaded()]).then(function (a) {
+			return Promise.all([Session.ready(), C.getModel("data").dataLoaded()]).then(function (a) {
 				var m = a[0];
 				return Promise.all(DOMAINS.map(function (d) {
 					// a domain without a repository has no review queue
@@ -462,7 +463,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 			});
 		},
 		home: function () {
-			return Promise.all([C.getModel("data").dataLoaded(), C.getModel("requests").dataLoaded(), session()]).then(function (r) {
+			return Promise.all([C.getModel("data").dataLoaded(), C.getModel("requests").dataLoaded(), Session.ready()]).then(function (r) {
 				var m = r[2] || { user: {} }, D = C.getModel("data").getData(), R = C.getModel("requests").getProperty("/requests") || [],
 					total = D.domains.reduce(function (a, x) { return a + (x.golden || 0); }, 0),
 					qs = D.domains.filter(function (x) { return x.quality !== null; }), q = qs.length ? Math.round(qs.reduce(function (a, x) { return a + x.quality; }, 0) / qs.length * 10) / 10 : null,
@@ -570,6 +571,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 	}
 	/* ---------------- the golden record page: one record with its sources and change log ---------------- */
 	function record(d, id) {
+		if (!d) { return Promise.reject({ status: 404, detail: C.bundle.getText("go.notFound") }); }  // a link to a repository that is not there
 		return Promise.all([api.get("api/v1/goldenRecords/" + d + "/" + encodeURIComponent(id)), C.getModel("golden").dataLoaded()]).then(function (r) {
 			var x = r[0], g = C.getModel("golden"), name = repoName(d), rd = g.getProperty("/repos/" + name) || { rows: [], details: {}, kpis: [], total: 0 },
 				open = openByRecord(), rec = row(d, x.record, open), sources = x.sources || [], flat = flatten(x.record),
@@ -599,12 +601,7 @@ if (roles.indexOf("STEWARD") > -1 || roles.indexOf("ADMIN") > -1) {
 		});
 	}
 
-	function session() {
-		if (me) { return Promise.resolve(me); }
-		return api.get("api/v1/auth/me").then(function (m) { me = m; return m; }).catch(function () { return null; });
-	}
-
-function refresh(names) { return Promise.all(names.map(function (n) { return load(n, true); })); }
+	function refresh(names) { return Promise.all(names.map(function (n) { return load(n, true); })); }
 
 	var waits = 0, navAt = 0, navHooked = false;
 	function waiting(p) {
@@ -707,8 +704,6 @@ function refresh(names) { return Promise.all(names.map(function (n) { return loa
 				};
 			});
 		},
-		/* After sign-in (or sign-out) everything is read again for the new session */
-		reset: function () { me = null; state = {}; },
 		reload: function (name) { return load(name, true); },
 		record: function (domain, id) { return record(domain, id); },
 		/* A request from a template form (util/templates values) → POST /api/v1/changeRequests, then submit */

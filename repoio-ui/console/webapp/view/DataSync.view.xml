@@ -10,7 +10,7 @@
 			<VBox class="repoioDsTbGrp" renderType="Bare">
 				<Text text="{i18n>ds.tb.general}" class="repoioDsTbLbl"/>
 				<HBox>
-					<Button icon="sap-icon://save" type="Transparent" tooltip="{i18n>common.save}" press=".onSave" enabled="{view>/sf/dirty}"/>
+					<Button icon="sap-icon://save" type="Transparent" tooltip="{i18n>common.save}" press=".onSave" enabled="{= !!${view>/sf/dirty} }"/>
 					<Button icon="sap-icon://upload-to-cloud" type="Transparent" tooltip="{i18n>ds.deploy}" press=".onDeploy" enabled="{= !${view>/sf/isNew} &amp;&amp; (${view>/sf/status} !== 'deployed' || ${view>/sf/dirty}) }"/>
 					<Button icon="sap-icon://media-play" type="Transparent" tooltip="{i18n>ds.run}" press=".onRun" enabled="{= ${view>/sf/status} === 'deployed' || ${view>/sf/status} === 'changed' }"/>
 				</HBox>

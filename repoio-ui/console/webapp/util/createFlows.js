@@ -43,10 +43,10 @@ sap.ui.define([
 	   once they arrive; the signed-in user is picked by default. */
 	function people(ctrl, m, ownersPath, single) {
 		var en = ctrl.lang() === "en";
-		sap.ui.require(["repoio/console/util/api"], function (api) {
-			Promise.all([api.get("api/v1/users/directory").catch(function () { return []; }), api.get("api/v1/auth/me").catch(function () { return null; })])
+		sap.ui.require(["repoio/console/util/directory"], function (Directory) {
+			Promise.all([Directory.load(), Directory.me()])
 				.then(function (r) {
-					var me = r[1] && r[1].user ? r[1].user.username : "";
+					var me = r[1];
 					m.setProperty("/people", (r[0] || []).map(function (u) {
 						return { key: u.username, text: (en ? u.displayName : u.displayNameAr || u.displayName) || u.username,
 							sub: (en ? u.jobTitleEn : u.jobTitleAr || u.jobTitleEn) || u.username };

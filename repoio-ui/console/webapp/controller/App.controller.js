@@ -22,13 +22,13 @@ sap.ui.define([
 	"sap/m/Link",
 	"sap/m/FlexBox",
 	"repoio/console/util/shellSearch",
-	"repoio/console/util/live",
 	"repoio/console/util/api",
 	"repoio/console/util/sideNav",
 	"repoio/console/util/tray",
-	"repoio/console/util/navAccess"
+	"repoio/console/util/navAccess",
+	"repoio/console/util/session"
 ], function (Controller, NavigationListItem, NavigationListGroup, ResponsivePopover, VBox, HBox, Avatar, Title, Text, Label, ObjectStatus, List, StandardListItem,
-	MessageToast, Tour, BaseController, HashChanger, Button, Bar, Icon, Link, FlexBox, ShellSearch, Live, Api, SideNav, Tray, NavAccess) {
+	MessageToast, Tour, BaseController, HashChanger, Button, Bar, Icon, Link, FlexBox, ShellSearch, Api, SideNav, Tray, NavAccess, Session) {
 	"use strict";
 
 	return Controller.extend("repoio.console.controller.App", Object.assign({}, Tray, ShellSearch, {
@@ -37,16 +37,16 @@ sap.ui.define([
 			// Shell state lives under /shell; JSONModel.setProperty does not create the parent object, so it exists first
 			// The session lives in an HttpOnly cookie (ADR-0026); the shell asks the API who is signed in.
 			var bSigned = false;
-			this._me();
 			this.getOwnerComponent().getModel("view").setProperty("/shell", { lang: this._lang(), pageTour: false, canBack: false, backTip: "", signedIn: bSigned });
 			this._resetSignIn();
+			this._me();
+			// the service ended the session (idle or absolute limit): the sign-in page says so instead of every page failing
+			Session.whenEnded(function () { this.getOwnerComponent().getModel("view").setProperty("/shell/signedIn", false); }.bind(this));
 			var sLang = this._lang();
 			this.byId("langMenu").getItems().forEach(function (it) { it.setIcon(it.getKey() === sLang ? "sap-icon://accept" : ""); });
 			var oNav = this.getOwnerComponent().getModel("nav");
 			Promise.all([oNav.dataLoaded(), this.getOwnerComponent().bundleReady]).then(function () {
 				this._buildNavigation("");
-				// Entity pages follow the user's domain grants: rebuild once they are known
-				this.getOwnerComponent().getModel("templates").dataLoaded().then(function () { this._buildNavigation(""); }.bind(this));
 				// First login: the guided tour opens once the shell is on screen (per-user "seen" flag; replay from the user menu)
 				if (bSigned && !Tour.seen("platform")) { setTimeout(this.onTour.bind(this), 1500); }
 			}.bind(this));
@@ -345,13 +345,8 @@ sap.ui.define([
 			}).catch(function () { vm.setProperty("/shell/signedIn", false); });
 		},
 		_session: function (me) {
-			var vm = this.getOwnerComponent().getModel("view");
-			if ((vm.getProperty("/me/user") || {}).id !== (me.user || {}).id) {
-				// A new session: read everything again and re-open the current page with the new user's data
-				Live.reset();
-				var R = this.getOwnerComponent().getRouter();
-				if (vm.getProperty("/shell/signedIn") === false) { setTimeout(function () { R.parse(HashChanger.getInstance().getHash()); }, 0); }
-			}
+			var vm = this.getOwnerComponent().getModel("view"), first = !Session.current();
+			Session.start(me);
 			vm.setProperty("/me", me);
 			this._api("GET", "api/v1/navigation").then(function (r) {
 				if (r.status !== 200) { return; }
@@ -359,7 +354,12 @@ sap.ui.define([
 				return this.getOwnerComponent().bundleReady.then(function () { this._buildNavigation(""); }.bind(this));
 			}.bind(this));
 			vm.setProperty("/shell/signedIn", true);
-			this.getOwnerComponent().bundleReady.then(this._startTray.bind(this));
+			if (first) {
+				this.getOwnerComponent().startPages();
+				this.getOwnerComponent().bundleReady.then(this._startTray.bind(this));
+				// Entity pages follow the user's domain grants: rebuild once they are known
+				this.getOwnerComponent().getModel("templates").dataLoaded().then(function () { this._buildNavigation(""); }.bind(this));
+			}
 			this._inbox();
 			clearInterval(this._inboxTimer);
 			this._inboxTimer = setInterval(this._inbox.bind(this), 60000);
@@ -387,8 +387,13 @@ sap.ui.define([
 				vm.setProperty("/signin/busy", false);
 				if (r.status === 200) {
 					that._resetSignIn();
-					// every sign-in opens on Home and its welcome, never on the last page of an earlier session (p1-trial)
-					HashChanger.getInstance().replaceHash("");
+					if (Session.current()) {
+						// signed out by the service while working: the same user goes on where they were, another one starts anew
+						if (Session.username() !== r.body.user.username) { window.location.replace(window.location.pathname + window.location.search); return; }
+					} else {
+						// every sign-in opens on Home and its welcome, never on the last page of an earlier session (p1-trial)
+						window.history.replaceState(null, "", window.location.pathname + window.location.search);
+					}
 					that._session(r.body);
 					if (r.body.mustChangePassword) { that.onChangePw(true); } else if (!Tour.seen("platform")) { setTimeout(that.onTour.bind(that), 1200); }
 					return;
@@ -453,7 +458,6 @@ sap.ui.define([
 			var that = this;
 			if (this._userPop) { this._userPop.close(); }
 			clearInterval(this._inboxTimer);
-			Live.reset();
 			this._api("POST", "api/v1/auth/signout").finally(function () {
 				// a clean start: the next sign-in begins on Home with nothing left over from this session's pages
 				window.location.replace(window.location.pathname + window.location.search + "#/");

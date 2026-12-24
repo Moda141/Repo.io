@@ -8,8 +8,9 @@ sap.ui.define([
 	"repoio/console/util/feedApi",
 	"repoio/console/util/feedCards",
 	"repoio/console/util/liveFormat",
-	"repoio/console/util/live"
-], function (BaseController, MessageToast, MessageBox, Menu, MenuItem, http, Api, Cards, F, Live) {
+	"repoio/console/util/live",
+	"repoio/console/util/session"
+], function (BaseController, MessageToast, MessageBox, Menu, MenuItem, http, Api, Cards, F, Live, Session) {
 	"use strict";
 
 	/* J13 Feeds — the awareness layer (ARCHITECTURE.md §2.7, ADR-0012): what happened in the reader's domains, posts and their
@@ -26,7 +27,7 @@ sap.ui.define([
 		},
 		_onMatched: function (oEvent) {
 			var that = this, v = (oEvent.getParameter("arguments") || {}).view, vm = this.viewModel();
-			Promise.all([http.get("api/v1/auth/me"), this.data().dataLoaded(), this.getOwnerComponent().bundleReady, this.getOwnerComponent().getModel("rules").dataLoaded()]).then(function (r) {
+			Promise.all([Session.ready(), this.data().dataLoaded(), this.getOwnerComponent().bundleReady, this.getOwnerComponent().getModel("rules").dataLoaded()]).then(function (r) {
 				var u = r[0].user, roles = r[0].roles || [];
 				that._me = u.username;
 				vm.setProperty("/fd/meInitials", F.initials(u.displayName || u.username));

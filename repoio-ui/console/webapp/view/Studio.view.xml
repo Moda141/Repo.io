@@ -12,7 +12,7 @@
 			</Title>
 			<ObjectStatus text="{view>/st/statusText}" state="{view>/st/statusState}" class="sapUiTinyMarginBegin"/>
 			<ToolbarSeparator visible="{= !!${view>/st/edit} }"/>
-			<Button icon="sap-icon://save" type="Transparent" tooltip="{i18n>common.save}" press=".onSave" visible="{= !!${view>/st/edit} }" enabled="{view>/st/dirty}"/>
+			<Button icon="sap-icon://save" type="Transparent" tooltip="{i18n>common.save}" press=".onSave" visible="{= !!${view>/st/edit} }" enabled="{= !!${view>/st/dirty} }"/>
 			<MenuButton text="{i18n>st.insert}" icon="sap-icon://add" type="Transparent" visible="{= !!${view>/st/edit} }">
 				<menu>
 					<Menu itemSelected=".onInsert">

@@ -54,7 +54,7 @@
 							<core:Item key="{view>key}" text="{view>text}"/>
 						</MultiComboBox>
 					</VBox>
-					<Button text="{i18n>do.clear}" type="Transparent" press=".onClear" enabled="{view>/do/hasFilter}" class="repoioDoClear"/>
+					<Button text="{i18n>do.clear}" type="Transparent" press=".onClear" enabled="{= !!${view>/do/hasFilter} }" class="repoioDoClear"/>
 				</FlexBox>
 			</f:DynamicPageHeader>
 		</f:header>

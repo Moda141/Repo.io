@@ -1,4 +1,4 @@
-sap.ui.define([], function () {
+sap.ui.define(["repoio/console/util/session"], function (Session) {
 	"use strict";
 	/* The console's only way to the backend: same-origin calls through nginx, /api → repoio-service and
 	   /ingest → repoio-ingest. The session is the HttpOnly cookie (ADR-0026). Errors are problem+json; the promise
@@ -32,6 +32,8 @@ sap.ui.define([], function () {
 				try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
 				if (r.status >= 400) {
 					var p = j || {};
+					// the session ended while working: the shell shows the sign-in page, and what the page asked goes on after it
+					if (r.status === 401 && Session.current()) { return Session.ended().then(function () { return send(method, path, body, headers); }); }
 					return Promise.reject({ status: r.status, code: p.code || "http_" + r.status, detail: p.detail || p.title || r.statusText,
 						errors: p.errors || [] });
 				}

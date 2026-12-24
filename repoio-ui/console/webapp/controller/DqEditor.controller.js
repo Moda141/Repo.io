@@ -69,19 +69,28 @@ sap.ui.define([
 			this._loadTarget(null, false);
 			this._state();
 		},
+		/* What the chosen table or repository offers; null when there is none yet (a new platform has neither) */
+		_source: function () {
+			var key = this.viewModel().getProperty("/dqe/tableKey");
+			return (key && this.getOwnerComponent().getModel("tables").getProperty("/tables/" + key)) || null;
+		},
+		_repoColumns: function (repo) {
+			return (repo && this.getOwnerComponent().getModel("rules").getProperty("/repoColumns/" + repo)) || [];
+		},
+		onNoTarget: function () { this.router().navTo(this.viewModel().getProperty("/dqe/level") === "source" ? "connections" : "domains"); },
 		_loadTarget: function (base, isEdit) {
 			var that = this, T = this.text.bind(this), vm = this.viewModel(), ar = this.lang() === "ar", lvl = vm.getProperty("/dqe/level"), cols = [];
 			var tests = this._m.getProperty("/tests"), mine;
 			cols.push({ key: "", name: "", label: T("dqe.wholeTable"), icon: "sap-icon://table-view", meta: T("dqe.tableLevel"), kind: "table" });
 			if (lvl === "repository") {
-				var repo = vm.getProperty("/dqe/repo"), rc = this.getOwnerComponent().getModel("rules").getProperty("/repoColumns/" + repo) || [];
+				var repo = vm.getProperty("/dqe/repo"), rc = this._repoColumns(repo);
 				rc.filter(function (c) { return c.kind; }).forEach(function (c) {
 					cols.push({ key: c.col, name: c.col, label: ar ? c.ar : c.en, icon: that._icon(c.kind), meta: that.label("dqe.kind.", c.kind || "text"), kind: c.kind || "text" });
 				});
 				mine = tests.filter(function (t) { return t.level === "repository" && t.repo === repo; });
 				this._target = { level: lvl, repo: repo, domain: this.data().getProperty("/repos/" + repo + "/domainKey") || "" };
 			} else {
-				var key = vm.getProperty("/dqe/tableKey"), X = this.getOwnerComponent().getModel("tables").getProperty("/tables/" + key) || { columns: [] }, p = key.split(".");
+				var key = vm.getProperty("/dqe/tableKey"), X = this._source() || { columns: [] }, p = key.split(".");
 				X.columns.forEach(function (c) {
 					cols.push({ key: c.name, name: c.name, label: ar ? c.ar : c.en, icon: that._icon(c.type === "Date" ? "date" : /Int|Dec|Num/.test(c.type) ? "number" : "text"),
 						meta: T("dqe.empty", [c.nullPct.toFixed(1)]), kind: c.type === "Date" ? "date" : "text" });
@@ -89,6 +98,11 @@ sap.ui.define([
 				mine = tests.filter(function (t) { return t.level === "source" && t.source === p[0] && t.schema === p[1] && t.table === p[2]; });
 				this._target = { level: lvl, source: p[0], schema: p[1], table: p[2], domain: p[2] };
 			}
+			// nothing to test yet: the page says what comes first instead of offering a table of no columns
+			var none = lvl === "repository" ? !this._target.repo : !this._source();
+			vm.setProperty("/dqe/none", none ? T("dqe.none." + lvl) : "");
+			vm.setProperty("/dqe/noneGo", T("dqe.noneGo." + lvl));
+			if (none) { cols = []; }
 			// Tests that already exist show on their columns (a column a test names but the list lacks is added)
 			mine.forEach(function (t) {
 				if (!cols.some(function (c) { return c.key === t.column; })) {
@@ -146,7 +160,7 @@ sap.ui.define([
 				}) });
 			}));
 			var total = this._cols.reduce(function (s, c) { return s + c.checks.length; }, 0);
-			vm.setProperty("/dqe/colsTitle", T("dqe.cols", [this._cols.length - 1, total]));
+			vm.setProperty("/dqe/colsTitle", T("dqe.cols", [Math.max(this._cols.length - 1, 0), total]));
 			vm.setProperty("/dqe/colOpts", this._cols.filter(function (c) { return c.kind !== "table"; }).map(function (c) { return { key: c.key, text: c.label + " · " + c.name }; }));
 			vm.setProperty("/dqe/levelHint", T("dq.tabHint." + vm.getProperty("/dqe/level")));
 			this._cur();
@@ -191,10 +205,10 @@ sap.ui.define([
 		},
 		_labelIn: function (l, col) {
 			if (this._target.level === "repository") {
-				var c = (this.getOwnerComponent().getModel("rules").getProperty("/repoColumns/" + this._target.repo) || []).filter(function (x) { return x.col === col.key; })[0];
+				var c = this._repoColumns(this._target.repo).filter(function (x) { return x.col === col.key; })[0];
 				return c ? c[l] : col.name;
 			}
-			var X = this.getOwnerComponent().getModel("tables").getProperty("/tables/" + this.viewModel().getProperty("/dqe/tableKey")) || { columns: [] },
+			var X = this._source() || { columns: [] },
 				d = X.columns.filter(function (x) { return x.name === col.key; })[0];
 			return d ? d[l] : col.name;
 		},

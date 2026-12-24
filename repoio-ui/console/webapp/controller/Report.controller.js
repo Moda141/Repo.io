@@ -154,6 +154,7 @@ sap.ui.define([
 		},
 
 		_mainChart: function () {
+			if (!this._alp) { return; }  // no report published yet
 			var that = this, vm = this.viewModel(), c = this.colors, rtl = this.isRtl(), d = vm.getProperty("/rp/viewBy"),
 				type = vm.getProperty("/rp/chartType"), ks = this._alp.dims[d].map(function (v) { return v.key; }),
 				m = this._count(d, this._rowsFor()), names = ks.map(function (k) { return that._names[d][k]; }),

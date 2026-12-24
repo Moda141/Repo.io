@@ -33,8 +33,8 @@
 										</items>
 									</SegmentedButton>
 									<ToolbarSpacer/>
-									<Button text="{i18n>al.a.ack}" icon="sap-icon://employee-approvals" type="Transparent" enabled="{view>/al/canAck}" press=".onAck"/>
-									<Button text="{i18n>al.a.resolve}" icon="sap-icon://accept" type="Transparent" enabled="{view>/al/canResolve}" press=".onResolve"/>
+									<Button text="{i18n>al.a.ack}" icon="sap-icon://employee-approvals" type="Transparent" enabled="{= !!${view>/al/canAck} }" press=".onAck"/>
+									<Button text="{i18n>al.a.resolve}" icon="sap-icon://accept" type="Transparent" enabled="{= !!${view>/al/canResolve} }" press=".onResolve"/>
 								</OverflowToolbar>
 							</rc:extension>
 							<rc:rowSettingsTemplate><t:RowSettings highlight="{= ${view>status} === 'open' ? 'Error' : 'None' }"/></rc:rowSettingsTemplate>

@@ -431,7 +431,7 @@
 				</items>
 			</Table>
 		</content>
-		<beginButton><Button text="{i18n>um.rv.close}" type="Emphasized" press=".onCloseReview" enabled="{view>/um/rv/canClose}" visible="{view>/um/rv/open}"/></beginButton>
+		<beginButton><Button text="{i18n>um.rv.close}" type="Emphasized" press=".onCloseReview" enabled="{= !!${view>/um/rv/canClose} }" visible="{view>/um/rv/open}"/></beginButton>
 		<endButton><Button text="{i18n>common.close}" press=".onCloseDlg"/></endButton>
 	</Dialog>
 </core:FragmentDefinition>

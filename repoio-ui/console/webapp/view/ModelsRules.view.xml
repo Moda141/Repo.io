@@ -174,7 +174,7 @@
 									<!-- Weights learned from the data (openspec/changes/match-training) -->
 									<OverflowToolbar style="Clear" class="repoioMrSec repoioRmBar">
 										<Title text="{i18n>mr.tr.title}" level="H3"/>
-										<Button text="{i18n>mr.tr.start}" icon="sap-icon://learning-assistant" type="Emphasized" press=".onTrStart" enabled="{view>/mr/tr/canStart}" tooltip="{i18n>mr.tr.startTip}"/>
+										<Button text="{i18n>mr.tr.start}" icon="sap-icon://learning-assistant" type="Emphasized" press=".onTrStart" enabled="{= !!${view>/mr/tr/canStart} }" tooltip="{i18n>mr.tr.startTip}"/>
 										<Button text="{i18n>mr.results}" icon="sap-icon://popup-window" press=".onTrResults" visible="{= !!(${view>/mr/tr/levels}.length > 0 || ${view>/mr/tr/quality}.length > 0) }"/>
 										<Button icon="sap-icon://refresh" type="Transparent" press=".onTrRefresh" tooltip="{i18n>p.refresh}" visible="{= !!${view>/mr/tr/has} }"/>
 									</OverflowToolbar>
@@ -185,7 +185,7 @@
 									<!-- Re-match every record with this version (openspec/changes/rematch-with-model) -->
 									<OverflowToolbar style="Clear" class="repoioMrSec repoioRmBar">
 										<Title text="{i18n>mr.rm.title}" level="H3"/>
-										<Button text="{i18n>mr.rm.start}" icon="sap-icon://synchronize" type="Emphasized" press=".onRmStart" enabled="{view>/mr/rm/canStart}" tooltip="{i18n>mr.rm.startTip}"/>
+										<Button text="{i18n>mr.rm.start}" icon="sap-icon://synchronize" type="Emphasized" press=".onRmStart" enabled="{= !!${view>/mr/rm/canStart} }" tooltip="{i18n>mr.rm.startTip}"/>
 										<Button text="{i18n>mr.results}" icon="sap-icon://popup-window" press=".onRmResults" visible="{= !!(${view>/mr/rm/rows}.length > 0) }"/>
 										<Button icon="sap-icon://refresh" type="Transparent" press=".onRmRefresh" tooltip="{i18n>p.refresh}" visible="{= !!${view>/mr/rm/has} }"/>
 										<Button text="{i18n>common.cancel}" type="Transparent" press=".onRmCancel" visible="{= !!${view>/mr/rm/canCancel} }"/>
@@ -248,7 +248,7 @@
 											<VBox class="repoioMrStep">
 												<Label text="{i18n>mr.con.autoAt}" labelFor="mrAuto"/>
 												<StepInput id="mrAuto" value="{view>/mr/m/consolidation/autoMerge}" min="0.6" max="0.99" step="0.01" displayValuePrecision="2" width="9rem"
-													enabled="{view>/mr/m/consolidation/auto}" change=".onEdit" valueState="{view>/mr/m/conState}" valueStateText="{i18n>mr.v.bands}"/>
+													enabled="{= !!${view>/mr/m/consolidation/auto} }" change=".onEdit" valueState="{view>/mr/m/conState}" valueStateText="{i18n>mr.v.bands}"/>
 											</VBox>
 											<VBox class="repoioMrStep">
 												<Label text="{i18n>mr.con.reviewAt}" labelFor="mrReview"/>

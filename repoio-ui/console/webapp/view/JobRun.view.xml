@@ -15,7 +15,7 @@
 					<menu>
 						<Menu>
 							<MenuItem text="{i18n>jr.a.runNow}" icon="sap-icon://media-play" press=".onRunNow" enabled="{= ${view>/jd/job/kind} !== 'stream' }"/>
-							<MenuItem text="{i18n>jr.a.replay}" icon="sap-icon://replay" press=".onReplay" enabled="{view>/jd/run/finished}"/>
+							<MenuItem text="{i18n>jr.a.replay}" icon="sap-icon://replay" press=".onReplay" enabled="{= !!${view>/jd/run/finished} }"/>
 							<MenuItem text="{i18n>jr.a.stop}" icon="sap-icon://stop" press=".onStop" enabled="{= !${view>/jd/run/finished} }"/>
 						</Menu>
 					</menu>

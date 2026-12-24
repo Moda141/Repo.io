@@ -36,7 +36,7 @@
 				<Text text="{view>/api/d/grantHint}" class="repoioApiSub"/>
 			</form:SimpleForm>
 		</VBox>
-		<beginButton><Button text="{i18n>api.f.generate}" type="Emphasized" enabled="{view>/api/d/valid}" press=".onGenerate"/></beginButton>
+		<beginButton><Button text="{i18n>api.f.generate}" type="Emphasized" enabled="{= !!${view>/api/d/valid} }" press=".onGenerate"/></beginButton>
 		<endButton><Button text="{i18n>common.cancel}" press=".onDlgClose"/></endButton>
 	</Dialog>
 
@@ -79,7 +79,7 @@
 			<Label text=""/>
 			<Text text="{i18n>api.wh.secretHint}" class="repoioApiSub"/>
 		</form:SimpleForm>
-		<beginButton><Button text="{i18n>common.create}" type="Emphasized" enabled="{view>/api/w/valid}" press=".onCreateWebhook"/></beginButton>
+		<beginButton><Button text="{i18n>common.create}" type="Emphasized" enabled="{= !!${view>/api/w/valid} }" press=".onCreateWebhook"/></beginButton>
 		<endButton><Button text="{i18n>common.cancel}" press=".onDlgClose"/></endButton>
 	</Dialog>
 
@@ -97,7 +97,7 @@
 			<Label text=""/>
 			<Text text="{i18n>api.app.hint}" class="repoioApiSub"/>
 		</form:SimpleForm>
-		<beginButton><Button text="{i18n>api.app.register}" type="Emphasized" enabled="{view>/api/a/valid}" press=".onRegisterApp"/></beginButton>
+		<beginButton><Button text="{i18n>api.app.register}" type="Emphasized" enabled="{= !!${view>/api/a/valid} }" press=".onRegisterApp"/></beginButton>
 		<endButton><Button text="{i18n>common.cancel}" press=".onDlgClose"/></endButton>
 	</Dialog>
 

@@ -27,10 +27,10 @@
 				</menu>
 			</MenuButton>
 			<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>rl.editStudio}" enabled="{= ${view>/rl/selected} === 1 }" press=".onEdit"/>
-			<Button icon="sap-icon://email" type="Transparent" tooltip="{i18n>rl.broadcast}" enabled="{view>/rl/canBroadcast}" press=".onBroadcast"/>
+			<Button icon="sap-icon://email" type="Transparent" tooltip="{i18n>rl.broadcast}" enabled="{= !!${view>/rl/canBroadcast} }" press=".onBroadcast"/>
 			<Button icon="sap-icon://download" type="Transparent" tooltip="{i18n>common.export}" enabled="{= ${view>/rl/selected} === 1 }" press=".onExport"/>
-			<Button icon="sap-icon://locked" type="Transparent" tooltip="{i18n>wl.retire}" enabled="{view>/rl/canRetire}" press=".onRetire"/>
-			<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>common.delete}" enabled="{view>/rl/canDelete}" press=".onDelete"/>
+			<Button icon="sap-icon://locked" type="Transparent" tooltip="{i18n>wl.retire}" enabled="{= !!${view>/rl/canRetire} }" press=".onRetire"/>
+			<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>common.delete}" enabled="{= !!${view>/rl/canDelete} }" press=".onDelete"/>
 		</OverflowToolbar>
 		<HBox class="repoioExBody" renderType="Bare">
 			<ScrollContainer vertical="true" height="100%" width="15rem" visible="{= !!${view>/rl/showFilters} }" class="repoioFacetPanel">

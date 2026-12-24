@@ -151,7 +151,7 @@ sap.ui.define([
 			var that = this, vm = this.viewModel(), rd = this._g.repos[this._repo], rec = rd && rd.rows.filter(function (r) { return r.id === that._id; })[0];
 			// a record the API did not answer for (gone, or not readable) shows as not found, never a half-built page
 			if (rec && !(rd.details || {})[rec.id]) { rec = null; }
-			if (!rec) { vm.setProperty("/go", { rec: { id: this._id, name: this.text("go.notFound") }, basic: [], basicMore: [], contact: [], address: [], typeFields: [],
+			if (!rec) { this._rec = null; vm.setProperty("/go", { missing: true, rec: { id: this._id, name: this.text("go.notFound") }, basic: [], basicMore: [], contact: [], address: [], typeFields: [],
 				sources: [], prov: [], rel: [], history: [], requests: [], dq: [], facet1: [], facet2: [] }); return; }
 			var d = rd.details[rec.id], P = {}, seg = ((this._model() || {}).segments || []).filter(function (s) { return s.key === rec.segment; })[0], repo = (this.data().getProperty("/repos") || {})[this._repo],
 				K = Kinds.get(this._repo), cust = K.key === "customer";

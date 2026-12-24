@@ -107,9 +107,9 @@
 							<SearchField value="{view>/dq/f/q}" liveChange=".onFilter" placeholder="{i18n>dq.search}" width="16rem">
 								<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
 							</SearchField>
-							<Button text="{i18n>dq.a.run}" icon="sap-icon://media-play" type="Transparent" enabled="{view>/dq/canRun}" visible="{= !!${view>/dq/steward} }" press=".onRun"/>
-							<Button text="{view>/dq/toggleText}" icon="sap-icon://media-pause" type="Transparent" enabled="{view>/dq/canToggle}" visible="{= !!${view>/dq/steward} }" press=".onToggle"/>
-							<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>dq.a.deleteDrafts}" enabled="{view>/dq/canDelete}" visible="{= !!${view>/dq/steward} }" press=".onDelete"/>
+							<Button text="{i18n>dq.a.run}" icon="sap-icon://media-play" type="Transparent" enabled="{= !!${view>/dq/canRun} }" visible="{= !!${view>/dq/steward} }" press=".onRun"/>
+							<Button text="{view>/dq/toggleText}" icon="sap-icon://media-pause" type="Transparent" enabled="{= !!${view>/dq/canToggle} }" visible="{= !!${view>/dq/steward} }" press=".onToggle"/>
+							<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>dq.a.deleteDrafts}" enabled="{= !!${view>/dq/canDelete} }" visible="{= !!${view>/dq/steward} }" press=".onDelete"/>
 						</OverflowToolbar>
 					</rc:extension>
 					<rc:rowSettingsTemplate><t:RowSettings highlight="{= ${view>result} === 'fail' ? 'Error' : ${view>result} === 'warn' ? 'Warning' : 'None' }"/></rc:rowSettingsTemplate>

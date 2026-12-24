@@ -19,9 +19,9 @@
 			<ToolbarSpacer/>
 			<Button icon="sap-icon://add" text="{i18n>common.create}" type="Transparent" tooltip="{i18n>bc.new}" press=".onNew"/>
 			<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>common.edit}" enabled="{= ${view>/bc/selected} === 1 }" press=".onEdit"/>
-			<Button icon="sap-icon://paper-plane" type="Transparent" tooltip="{i18n>bc.startNow}" enabled="{view>/bc/canStart}" press=".onStart"/>
-			<Button icon="sap-icon://media-pause" type="Transparent" tooltip="{i18n>bc.pause}" enabled="{view>/bc/canPause}" press=".onPause"/>
-			<Button icon="sap-icon://media-play" type="Transparent" tooltip="{i18n>bc.resume}" enabled="{view>/bc/canResume}" press=".onResume"/>
+			<Button icon="sap-icon://paper-plane" type="Transparent" tooltip="{i18n>bc.startNow}" enabled="{= !!${view>/bc/canStart} }" press=".onStart"/>
+			<Button icon="sap-icon://media-pause" type="Transparent" tooltip="{i18n>bc.pause}" enabled="{= !!${view>/bc/canPause} }" press=".onPause"/>
+			<Button icon="sap-icon://media-play" type="Transparent" tooltip="{i18n>bc.resume}" enabled="{= !!${view>/bc/canResume} }" press=".onResume"/>
 			<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>common.delete}" enabled="{= ${view>/bc/selected} > 0 }" press=".onDelete"/>
 		</OverflowToolbar>
 		<MessageStrip text="{view>/bc/mailText}" type="{view>/bc/mailType}" showIcon="true" customIcon="sap-icon://email" class="repoioBcMail">

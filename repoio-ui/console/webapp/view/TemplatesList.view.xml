@@ -18,7 +18,7 @@
 						</items>
 					</SegmentedButton>
 					<Button text="{i18n>tl.refData}" icon="sap-icon://list" type="Transparent" press=".onRefData"/>
-					<Button id="tlNew" text="{i18n>tl.new}" icon="sap-icon://add" type="Emphasized" press=".onNew" enabled="{tl>/canAuthor}" tooltip="{= ${tl>/canAuthor} ? '' : ${i18n>tl.noAuthor} }"/>
+					<Button id="tlNew" text="{i18n>tl.new}" icon="sap-icon://add" type="Emphasized" press=".onNew" enabled="{= !!${tl>/canAuthor} }" tooltip="{= ${tl>/canAuthor} ? '' : ${i18n>tl.noAuthor} }"/>
 				</f:actions>
 			</f:DynamicPageTitle>
 		</f:title>
@@ -114,9 +114,9 @@
 							<SearchField value="{tl>/f/q}" liveChange=".onFilter" placeholder="{i18n>tl.search}" width="16rem">
 								<layoutData><OverflowToolbarLayoutData priority="NeverOverflow" shrinkable="true" minWidth="9rem"/></layoutData>
 							</SearchField>
-							<Button text="{i18n>ts.newVersion}" icon="sap-icon://write-new-document" type="Transparent" enabled="{tl>/can/newVersion}" press=".onNewVersions"/>
-							<Button text="{i18n>ts.archive}" icon="sap-icon://inbox" type="Transparent" enabled="{tl>/can/archive}" press=".onArchive"/>
-							<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>tl.deleteDrafts}" enabled="{tl>/can/delete}" press=".onDelete"/>
+							<Button text="{i18n>ts.newVersion}" icon="sap-icon://write-new-document" type="Transparent" enabled="{= !!${tl>/can/newVersion} }" press=".onNewVersions"/>
+							<Button text="{i18n>ts.archive}" icon="sap-icon://inbox" type="Transparent" enabled="{= !!${tl>/can/archive} }" press=".onArchive"/>
+							<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>tl.deleteDrafts}" enabled="{= !!${tl>/can/delete} }" press=".onDelete"/>
 						</OverflowToolbar>
 					</rc:extension>
 					<rc:rowSettingsTemplate><t:RowSettings highlight="{tl>highlight}"/></rc:rowSettingsTemplate>

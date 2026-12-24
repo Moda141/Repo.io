@@ -257,8 +257,8 @@
 										<core:Item key="write" text="{i18n>api.f.writeTools}"/>
 									</Select>
 									<ToolbarSeparator/>
-									<Button text="{i18n>common.cancel}" type="Transparent" enabled="{view>/api/mcp/dirty}" press=".onMcpReset"/>
-									<Button text="{i18n>api.mcp.save}" type="Emphasized" enabled="{view>/api/mcp/dirty}" press=".onMcpSave"/>
+									<Button text="{i18n>common.cancel}" type="Transparent" enabled="{= !!${view>/api/mcp/dirty} }" press=".onMcpReset"/>
+									<Button text="{i18n>api.mcp.save}" type="Emphasized" enabled="{= !!${view>/api/mcp/dirty} }" press=".onMcpSave"/>
 								</OverflowToolbar>
 							</rc:extension>
 							<rc:columns>

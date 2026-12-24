@@ -74,7 +74,7 @@
 					<menu>
 						<Menu itemSelected=".onHelp">
 							<MenuItem key="platform" text="{i18n>help.platform}" icon="sap-icon://travel-request"/>
-							<MenuItem key="page" text="{i18n>help.page}" icon="sap-icon://hint" enabled="{view>/shell/pageTour}"/>
+							<MenuItem key="page" text="{i18n>help.page}" icon="sap-icon://hint" enabled="{= !!${view>/shell/pageTour} }"/>
 							<MenuItem key="bestPractices" text="{i18n>bp.menu}" icon="sap-icon://lightbulb"/>
 							<MenuItem text="{i18n>help.preview}" icon="sap-icon://role" startsSection="true">
 								<items>

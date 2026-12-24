@@ -79,7 +79,7 @@
 			</IconTabBar>
 		</content>
 		<beginButton>
-			<Button text="{i18n>ds.ok}" type="Emphasized" press=".onPjApply" enabled="{view>/pj/valid}"/>
+			<Button text="{i18n>ds.ok}" type="Emphasized" press=".onPjApply" enabled="{= !!${view>/pj/valid} }"/>
 		</beginButton>
 		<endButton>
 			<Button text="{i18n>common.cancel}" press=".onPjCancel"/>

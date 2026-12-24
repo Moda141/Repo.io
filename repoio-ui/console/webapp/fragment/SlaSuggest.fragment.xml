@@ -45,7 +45,7 @@
 			</VBox>
 		</content>
 		<beginButton>
-			<Button text="{i18n>opt.applyDraft}" type="Emphasized" enabled="{view>/wf/slaS/canApply}" press=".onSlaApply"/>
+			<Button text="{i18n>opt.applyDraft}" type="Emphasized" enabled="{= !!${view>/wf/slaS/canApply} }" press=".onSlaApply"/>
 		</beginButton>
 		<endButton>
 			<Button text="{i18n>common.close}" press=".onWfOptClose"/>

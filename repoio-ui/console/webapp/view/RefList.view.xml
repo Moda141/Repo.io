@@ -68,7 +68,7 @@
 											<Button text="{i18n>rd.upload}" icon="sap-icon://excel-attachment" type="Transparent" press=".onUpload"/>
 										<Button text="{i18n>ts.approve}" icon="sap-icon://accept" type="Transparent" visible="{= !!${rl>/can/decide} }" press=".onApprove"/>
 										<Button text="{i18n>rd.reject}" icon="sap-icon://decline" type="Transparent" visible="{= !!${rl>/can/decide} }" press=".onReject"/>
-										<Button text="{i18n>rd.retire}" icon="sap-icon://past" type="Transparent" enabled="{rl>/can/retire}" press=".onRetire"/>
+										<Button text="{i18n>rd.retire}" icon="sap-icon://past" type="Transparent" enabled="{= !!${rl>/can/retire} }" press=".onRetire"/>
 									</OverflowToolbar>
 								</t:extension>
 								<t:columns>
