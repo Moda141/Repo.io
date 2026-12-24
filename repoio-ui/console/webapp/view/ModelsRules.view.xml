@@ -85,7 +85,7 @@
 													</VBox>
 													<Text text="{view>typeText}"/>
 													<ObjectStatus text="{view>sensText}" state="{view>sensState}" icon="{view>sensIcon}"/>
-													<CheckBox selected="{view>req}" enabled="{= !${view>isName} }" select=".onAttrToggle"/>
+													<CheckBox selected="{view>req}" select=".onAttrToggle"/>
 													<HBox justifyContent="End" renderType="Bare">
 														<Button icon="sap-icon://edit" type="Transparent" tooltip="{i18n>p.mr.attrs.edit}" press=".onEditAttr"/>
 														<Button icon="sap-icon://delete" type="Transparent" tooltip="{i18n>p.mr.attrs.remove}" press=".onDelAttr"/>

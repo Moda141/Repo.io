@@ -233,8 +233,7 @@ this._show();
 			var req = m.required || [];
 			vm.setProperty("/mr/attrs", (m.attributes || []).map(function (a) {
 				var level = a.sensitivity || "none";
-				return { name: a.name, label: that._attrLabel(a), typeText: that.text("p.mr.type." + a.type), isName: a.type === "name",
-					req: a.type === "name" || req.indexOf(a.name) > -1, sensText: that.text("p.mr.sens." + level) + (level === "none" ? "" : " · " + that.text("sens.rule." + a.mask)),
+				return { name: a.name, label: that._attrLabel(a), typeText: that.text("p.mr.type." + a.type), req: req.indexOf(a.name) > -1, sensText: that.text("p.mr.sens." + level) + (level === "none" ? "" : " · " + that.text("sens.rule." + a.mask)),
 					sensState: level === "restricted" ? "Error" : level === "confidential" ? "Warning" : "None", sensIcon: level === "none" ? "" : "sap-icon://locked" };
 			}));
 			vm.setProperty("/mr/attrCount", String((m.attributes || []).length));
@@ -242,7 +241,7 @@ this._show();
 		},
 		onAttrToggle: function () {
 			var m = this._model(), rows = this.viewModel().getProperty("/mr/attrs") || [];
-			m.required = rows.filter(function (r) { return r.req && !r.isName; }).map(function (r) { return r.name; });
+			m.required = rows.filter(function (r) { return r.req; }).map(function (r) { return r.name; });
 			m.dirty = true;
 			this._refresh();
 		},
