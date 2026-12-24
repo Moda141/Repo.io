@@ -19,7 +19,7 @@
 
 Scope: the brand covers the logo, presentations, documentation, the PDF and PPT
 exports of broadcasts (ADR-0003), the favicon and the sign-in / splash screens.
-**It does not re-theme the console.** The console stays on `sap_fiori_3` (Quartz
+**It does not re-theme the console.** The console stays on `sap_horizon` (Morning Horizon; it was `sap_fiori_3`, Quartz
 Light, ADR-0031). Brand colours are not injected into UI5 theme parameters
 without a new ADR.
 
@@ -98,7 +98,7 @@ in a dark navy, and the master logo's wordmark is `#061235`. The logo files use
   - Latin body text: Outfit Regular.
   - Arabic text: Noto Sans Arabic, already bundled with the console.
   - Code and identifiers: a monospace font.
-- **Console:** keeps the theme's 72 font (ADR-0031); its colours are the brand's, as theme parameters over Quartz
+- **Console:** keeps the theme's 72 font (ADR-0035); its colours are the brand's, as theme parameters over Horizon (before: Quartz
   Light (ADR-0033, `scripts/make-console-theme.py`).
 
 ## Presentations and documents

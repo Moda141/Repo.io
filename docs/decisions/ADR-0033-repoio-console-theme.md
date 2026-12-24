@@ -2,6 +2,7 @@
 
 - Status: **accepted** (2026-12-15, Mohamed: "تمام تقدر تنفذ موضوع ال theme ده دلوقت", after the review of the UI SDK
   for commercial sale).
+- Amended by: ADR-0035 (the base theme is `sap_horizon`; the brand layer stays).
 - Amends: ADR-0031 (the console stays on `sap_fiori_3`; its "brand colours are not injected into theme parameters" no
   longer holds), CLAUDE.md §4 and §8, `docs/brand/README.md`.
 - Does not change: OpenUI5 (Apache 2.0), the shell controls, Arabic RTL and English LTR, no dark variant.

@@ -2,8 +2,8 @@
 
 > v0.7 — added Feeds (Activity + Announcements) and Announcements
 > authoring in Administration; v0.6 — shell locked: Tool Page Layout +
-> sap.tnt.SideNavigation (with search) on the Quartz Light theme (Morning
-> Horizon from ADR-0010, back to Quartz Light with ADR-0031);
+> sap.tnt.SideNavigation (with search) on the Morning Horizon theme with the
+> Repo.io brand layer (ADR-0035);
 > v0.5 — added the Relationships group (Relationships list +
 > Relationship builder): steward-owned governed instance links,
 > edited per record or by bulk upload — always as change requests;
@@ -423,13 +423,13 @@
   Ontology Explorer · Workflows · System & Administration) and carries the
   built-in search field that filters navigation items live. It is
   collapsible to an icon rail; in RTL the panel flips to the right
-  automatically. `sap.tnt` and `themelib_sap_fiori_3` both ship in
+  automatically. `sap.tnt` and `themelib_sap_horizon` both ship in
   the OpenUI5 distribution (verified in the SAP/openui5 repo) — no
   SAPUI5-only exception needed.
 - **Analytical list filters** — list pages with visual filters open on
   the compact filter bar; the charts are one click away (visual / compact
   switch in the title). Analytics reports keep their charts first.
-- **Theme** — **Quartz Light** = `sap_fiori_3` (ADR-0031, superseding
+- **Theme** — **Morning Horizon** = `sap_horizon` (ADR-0035, superseding ADR-0031;
   ADR-0010's Morning Horizon), applied at bootstrap for the whole console,
   shell included; no dark variant in v1.
 - **Navigation items come from APIs** — the tree renders from the

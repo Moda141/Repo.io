@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Writes repoio-ui/console/webapp/css/theme-repoio.css: the Repo.io brand layer over sap_fiori_3 (ADR-0033).
+"""Writes repoio-ui/console/webapp/css/theme-repoio.css: the Repo.io brand layer over sap_horizon (ADR-0033, ADR-0035).
 
-Reads the compiled sap_fiori_3 CSS of the libraries the console loads (from the console build, dist/resources) and
+Reads the compiled sap_horizon CSS of the libraries the console loads (from the console build, dist/resources) and
 1. maps the theme parameters (CSS custom properties) of the Fiori blue family to the brand violets, the shell to Ink;
 2. restates, with brand values, the rules that colour states with those blues as literal values.
 Semantic, chart, avatar, accent, legend and illustration colours keep their values, so status keeps its meaning.
@@ -20,26 +20,52 @@ LIBS = ["sap/ui/core", "sap/m", "sap/tnt", "sap/f", "sap/uxap", "sap/ui/layout",
 
 # The brand mapping: Fiori value -> Repo.io value (docs/brand/README.md, Colour).
 MAP = {
-    "#0a6ed1": "#7c3aed",  # brand / links / emphasized buttons         -> Violet
-    "#085caf": "#6d28d9",  # hover of the above                          -> Violet, darker
-    "#0854a0": "#5b21b6",  # highlight, selected, button text, icons     -> Violet, deep (8:1 on white)
-    "#074888": "#4c1d95",  # subtle links
-    "#0961b9": "#6d28d9",
-    "#ebf5fe": "#f3effe",  # light hover backgrounds                     -> Lavender Mist family
-    "#e5f0fa": "#efeafd",  # list selection
-    "#d8e8f7": "#e4dbfb",  # list selection, hover
-    "#d3e8fd": "#e2d7fc",  # inverted link
-    "#dcedfc": "#ebe4fd",
-    "#91c8f6": "#c4b5fd",
-    # shell (tool header, side navigation on dark)
-    "#354a5f": "#061235",  # shell                                       -> Ink
-    "#283848": "#13204a",  # shell hover
-    "#23303e": "#1b2a5c",  # shell selected / active
-    "#7996b4": "#6b74a8",
-    "#d1e8ff": "#e2d7fc",
-    "#b1d6fb": "#c4b5fd",
-    "#f7f7f7": "#f6f5fa",  # page background, lightly tinted
+    "#0070f2": "#7c3aed",  # brand / emphasized buttons                   -> Violet
+    "#0064d9": "#5b21b6",  # links, selected, button text, icons          -> Violet, deep (8:1 on white)
+    "#006be8": "#6d28d9",  # hover of emphasized                          -> Violet, darker
+    "#0058bf": "#6d28d9",
+    "#0032a5": "#4c1d95",  # focus outline
+    "#003e87": "#4c1d95",
+    "#edf5ff": "#f3effe",  # selected button background                   -> Lavender Mist family
+    "#d9eaff": "#e4dbfb",
+    "#e3f0ff": "#efeafd",
+    "#ebf8ff": "#efeafd",  # list selection
+    "#dcf3ff": "#e4dbfb",  # list selection, hover
+    "#b0d4ff": "#c4b5fd",
+    "#a5cfff": "#c4b5fd",
+    "#f5f6f7": "#f6f5fa",  # page background, lightly tinted
 }
+# Blues the theme writes with an alpha: hover and selection rings
+RGBA = {"rgba(79,160,255,0.5)": "rgba(124,58,237,0.4)", "rgba(237,245,255,0.5)": "rgba(243,239,254,0.5)"}
+# The shell on Ink: Horizon's bar is light, so its dark texts turn light with it
+SHELL = {
+    "--sapShellColor": "#061235", "--sapShell_Background": "#061235", "--sapShell_BackgroundImage": "none",
+    "--sapShell_BorderColor": "#061235", "--sapShell_TextColor": "#ffffff", "--sapShell_InteractiveTextColor": "#e2d7fc",
+    "--sapShell_InteractiveBackground": "#13204a", "--sapShell_InteractiveBorderColor": "#6b74a8",
+    "--sapShell_Hover_Background": "#13204a", "--sapShell_Active_Background": "#1b2a5c", "--sapShell_Active_TextColor": "#ffffff",
+    "--sapShell_Selected_Background": "#1b2a5c", "--sapShell_Selected_Hover_Background": "#1b2a5c", "--sapShell_Selected_TextColor": "#ffffff",
+    "--sapShell_GroupTitleTextColor": "#ffffff", "--sapShell_GroupTitleTextShadow": "none", "--sapShell_SubBrand_TextColor": "#e2d7fc",
+    "--sapShell_Navigation_Background": "#061235", "--sapShell_Navigation_TextColor": "#e2d7fc",
+    "--sapShell_Navigation_Hover_Background": "#13204a", "--sapShell_Navigation_Active_Background": "#1b2a5c",
+    "--sapShell_Navigation_Active_TextColor": "#ffffff", "--sapShell_Navigation_SelectedColor": "#e2d7fc",
+    "--sapShell_Navigation_Selected_TextColor": "#e2d7fc",
+}
+# The same for the literal colours of the tool header's own rules: by what the colour paints
+BAR = re.compile(r"\.sapTntToolHeader(?!Overflow)")
+BAR_ITSELF = re.compile(r"^\.sapTntToolHeader(:not\([^)]*\))?\.sapMTB(\.[A-Za-z]+)?$")
+BAR_TEXT = {"#131e29": "#e2d7fc", "#0070f2": "#ffffff", "#556b82": "#e2d7fc", "#0032a5": "#c4b5fd"}
+# Horizon's buttons are white with a border, which a white bar hides and Ink would show
+BAR_BUTTONS = [
+    (".sapTntToolHeader .sapMBarChild.sapMBtn .sapMBtnInner,.sapTntToolHeader .sapMMenuBtn .sapMBtn .sapMBtnInner,.sapTntToolHeader .sapMMenuBtn .sapMSB",
+     "background:transparent;border-color:transparent;box-shadow:none;color:#e2d7fc"),
+    (".sapTntToolHeader .sapMMenuBtn .sapMBtnContent,.sapTntToolHeader .sapMMenuBtn .sapUiIcon,.sapTntToolHeader .sapMMenuBtn.sapMMenuBtnRegular .sapMBtnInner.sapMBtnTransparent::after,"
+     ".sapTntToolHeader .sapMMenuBtn.sapMMenuBtnRegular:hover .sapMBtnInner.sapMBtnTransparent::after", "color:#e2d7fc"),
+    (".sapTntToolHeader .sapMBarChild.sapMBtn:hover:not(.sapMBtnDisabled)>.sapMBtnInner,.sapTntToolHeader .sapMMenuBtn .sapMBtn:hover:not(.sapMBtnDisabled)>.sapMBtnInner",
+     "background:#13204a;border-color:#13204a"),
+    (".sapTntToolHeader .sapMBarChild.sapMBtn>.sapMBtnInner.sapMBtnActive,.sapTntToolHeader .sapMMenuBtn .sapMBtn>.sapMBtnInner.sapMBtnActive,.sapTntToolHeader .sapMMenuBtn .sapMBtnInner.sapMToggleBtnPressed",
+     "background:#1b2a5c;border-color:#1b2a5c"),
+]
+BAR_FILL = {"#ffffff": "#1b2a5c", "#eff1f2": "#13204a", "#556b81": "#6b74a8", "#bcc3ca": "#6b74a8", "#0064d9": "#6b74a8"}
 # Parameters whose value stays even when it is in MAP: status, charts, avatars, accents, illustrations.
 KEEP = re.compile(r"Informative|Information|Indication|Chart|Legend|Accent|Avatar|Illustrative|Shell_Category|"
                   r"Positive|Negative|Critical|Neutral|Success|Error|Warning|Assistant|Tile_IconColor", re.I)
@@ -52,7 +78,17 @@ def norm(h):
 
 
 def swap(text):
+    for a, b in RGBA.items():
+        text = text.replace(a, b)
     return HEX.sub(lambda m: MAP.get(norm(m.group(0)), m.group(0)), text)
+
+
+def bar(sel, prop, val):
+    """A tool header colour on Ink."""
+    if BAR_ITSELF.match(sel):
+        return HEX.sub(lambda m: "#061235" if norm(m.group(0)) == "#ffffff" else m.group(0), val)
+    table = BAR_TEXT if prop in ("color", "outline") else BAR_FILL
+    return swap(HEX.sub(lambda m: table.get(norm(m.group(0)), m.group(0)), val))
 
 
 def rules(css):
@@ -121,7 +157,7 @@ def main():
     params = {}
     per_lib = []
     for lib in LIBS:
-        path = os.path.join(DIST, lib, "themes", "sap_fiori_3", "library.css")
+        path = os.path.join(DIST, lib, "themes", "sap_horizon", "library.css")
         if not os.path.exists(path):
             sys.exit("missing %s — run `npm run build` in repoio-ui/console first" % path)
         per_lib.append(rules(open(path, encoding="utf-8").read()))
@@ -130,11 +166,12 @@ def main():
         for prelude, sel, decls in rs:
             if sel.startswith(":root"):
                 for k, v in re.findall(r"(--sap[A-Za-z0-9_]+)\s*:\s*([^;]+)", decls):
-                    if k in params or KEEP.search(k):
+                    if k in params or k in SHELL or KEEP.search(k):
                         continue
                     nv = swap(v.strip())
                     if nv != v.strip():
                         params[k] = nv
+    params.update(SHELL)
     # 2. elements whose colour the theme sets with a literal blue
     touched = {}  # element class -> colour properties the theme sets with a literal blue
     for rs in per_lib:
@@ -151,6 +188,12 @@ def main():
         for prelude, sel, decls in rs:
             if sel.startswith(":root") or prelude.startswith(("@keyframes", "@font-face")):
                 continue
+            if BAR.search(sel):
+                cd = [(k, bar(sel, k, v)) for k, v in color_decls(decls)]
+                if cd:
+                    restated.append((prelude, sel, ";".join("%s:%s" % x for x in cd)))
+                    count += 1
+                continue
             props = set().union(*[touched.get(c, set()) for c in subjects(sel)]) if subjects(sel) else set()
             if not props:
                 continue
@@ -159,11 +202,12 @@ def main():
                 continue
             restated.append((prelude, sel, ";".join("%s:%s" % (k, swap(v)) for k, v in cd)))
             count += 1
-    lines = ["/* Repo.io brand layer over sap_fiori_3 (ADR-0033). GENERATED by scripts/make-console-theme.py — do not edit. */",
+    lines = ["/* Repo.io brand layer over sap_horizon (ADR-0033, ADR-0035). GENERATED by scripts/make-console-theme.py — do not edit. */",
              "/* Theme parameters: the Fiori blue family becomes the brand violets; the shell becomes Ink. */",
              ":root:root {"]
     lines += ["\t%s: %s;" % (k, params[k]) for k in sorted(params)]
     lines += ["}", "/* The colour rules of elements the theme colours with literal blues, in the theme's order, brand values. */"]
+    restated += [("", sel, decl) for sel, decl in BAR_BUTTONS]
     for prelude, sel, decl in restated:
         lines.append(("%s{%s{%s}}" % (prelude, sel, decl)) if prelude else "%s{%s}" % (sel, decl))
     open(OUT, "w", encoding="utf-8").write("\n".join(lines) + "\n")
