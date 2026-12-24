@@ -697,12 +697,17 @@ as t -d '{"revision":1}' "$DQ/tests/$TID/approve" >/dev/null
 gate_has() { as s "$BASE/api/v1/stewardship/customer/quarantine?limit=1" | py '[r["nameEn"] for r in d["rules"] if r["id"] == "test_'"$TID"'"]' | grep -qx "\['E2E mobile'\]"; }
 wait_for "the gate to take the approved test, named as its author named it" 120 gate_has
 # a landline is no mobile: held by the test; the other account goes on
-{ head -1 "$FIXTURE"; echo 'E2E-DQ-1,مكتبة الاختبار,02,0223456789,,01,القاهرة,1000,10,01'; echo 'E2E-DQ-2,مكتبة التجربة,02,01098765432,,01,القاهرة,1000,10,01'; } > "$JAR/dq.csv"
+{ head -1 "$FIXTURE"; echo 'E2E-DQ-1,مكتبة الاختبار,02,0223456789,,01,القاهرة,1000,10,01'; echo 'E2E-DQ-2,مكتبة التجربة,02,01098765432,,01,القاهرة,1000,10,01'; echo 'E2E-DQ-3,,02,01077778888,,01,القاهرة,1000,10,01'; } > "$JAR/dq.csv"
 call -b "$JAR/c" -F "file=@$JAR/dq.csv;type=text/csv" "$INGEST/ingest/v1/customer/files?source=c4c&key=Account%20ID" >/dev/null
 held_by_test() { [ "$(sql "SELECT count(*) FROM lake.quarantine.customer WHERE source_key = 'c4c:E2E-DQ-1' AND status = 'open' AND contains(dq_failures, 'test_$TID')")" = "1" ]; }
 wait_for "the failing record in Quarantine because of the test" 300 held_by_test
 went_on() { [ "$(sql "SELECT count(*) FROM lake.staged.customer WHERE source_key = 'c4c:E2E-DQ-2'")" = "1" ]; }
 wait_for "the record that passes, staged" 120 went_on
+# no rule but the ones people set (openspec/changes/rules-by-users): without a name, and nobody asked for one, it is mastered
+nameless() { [ "$(sql "SELECT count(*) FROM lake.golden.customer WHERE contains(source_keys, 'c4c:E2E-DQ-3') AND name IS NULL")" = "1" ]; }
+wait_for "the record without a name, mastered" 300 nameless
+[ "$(sql "SELECT count(*) FROM lake.quarantine.customer q CROSS JOIN UNNEST(q.dq_failures) f(id) WHERE q.source_key LIKE 'c4c:E2E%' AND f.id NOT LIKE 'test_%' AND f.id NOT LIKE '%_required'")" = "0" ] \
+  || { echo "FAILED: a rule nobody set held a record"; exit 1; }
 [ "$(as s "$DQ/tests/$TID/failing" | py 'd["held"]')" -ge 1 ] || { echo "FAILED: the test's page does not show what it holds"; exit 1; }
 # corrected and run again (openspec/changes/held-record-correction): it passes, keeps the correction while the source says the same,
 # and follows the source as soon as it says something else
