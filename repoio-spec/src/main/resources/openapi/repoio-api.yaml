@@ -2125,12 +2125,20 @@ paths:
       tags: [console]
       operationId: navigation
       description: The console pages the caller can use, by their key. A page whose APIs refuse the caller is left out.
+      parameters:
+        - name: role
+          in: query
+          description: ADMIN only. The pages a person with these roles sees instead of the caller's; repeat for several.
+          schema: {type: array, items: {type: string, enum: [ADMIN, STEWARD, REQUESTER]}}
+          explode: true
       responses:
         '200':
           description: The keys.
           content:
             application/json:
               schema: {type: array, items: {type: string}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /api/v1/app-states:
     post:
       tags: [console]
