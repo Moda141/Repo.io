@@ -289,7 +289,7 @@ sap.ui.define([
 		   busy building a page, so a timer could not show it: it is shown at once on navigation, and only reads and
 		   writes outside a navigation wait 250 ms so a quick save does not flash. */
 		_pageBusy: function () {
-			var pc = this.byId("pageContainer"), opening = false, R = this.getOwnerComponent().getRouter(), late = null;
+			var pc = this.byId("pageContainer"), opening = false, R = this.getOwnerComponent().getRouter(), late = null, none = null;
 			if (!pc) { return; }
 			pc.setBusyIndicatorDelay(0);
 			var frames = function (fn) { requestAnimationFrame(function () { requestAnimationFrame(fn); }); };
@@ -307,8 +307,13 @@ sap.ui.define([
 			Api.busy.on(function () { setTimeout(show, 0); });
 			var opens = function () { Api.busy.window(1500); opening = true; show(); };
 			// shown before the page is built (the router waits two frames for it), and again as its route matches
-			sap.ui.require(["repoio/console/util/links"], function (Links) { Links.onBeforeOpen(opens); });
-			R.attachBeforeRouteMatched(opens);
+			sap.ui.require(["repoio/console/util/links"], function (Links) { Links.onBeforeOpen(function () {
+				opens();
+				// the address of the page already shown, written another way ("#/" for "#"): no route follows
+				clearTimeout(none);
+				none = setTimeout(function () { opening = false; show(); }, 2000);
+			}); });
+			R.attachBeforeRouteMatched(function () { clearTimeout(none); opens(); });
 			// inside a page: the reads a click or Enter starts (a filter, a tab, the next page) show it too, after 250 ms
 			var acted = function (e) { if (e.type === "click" || e.key === "Enter") { Api.busy.window(1500); } };
 			document.addEventListener("click", acted, true);
