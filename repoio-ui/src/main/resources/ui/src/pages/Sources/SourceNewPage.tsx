@@ -212,7 +212,7 @@ export default function SourceNewPage() {
                       />
                     </Form.Item>
                     <Form.Item label="Tenant" name="tenant">
-                      <Input placeholder="nahdetmisr-prod" />
+                      <Input placeholder="company-prod" />
                     </Form.Item>
                     <Form.Item label="Auth mode" name="auth_mode">
                       <Radio.Group>

@@ -108,7 +108,7 @@ sink:
 `;
 
 const sampleLog = `[15:02:11] INFO  dispatcher     Starting run r-11021502
-[15:02:12] INFO  c4c.client     Authenticated with SAP C4C (tenant: nahdetmisr)
+[15:02:12] INFO  c4c.client     Authenticated with SAP C4C (tenant: company)
 [15:02:14] INFO  c4c.extract    Pulling business partners since 2026-11-02T09:00Z
 [15:02:38] INFO  c4c.extract    Received 1,204 records
 [15:02:39] INFO  kafka.sink     Writing to raw.customer (partitions=6)

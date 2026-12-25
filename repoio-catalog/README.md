@@ -26,7 +26,7 @@ Apache Iceberg REST catalog and table definitions for Repo.io.
 
 ```
 src/main/
-  java/com/nahdetmisr/repoio/catalog/
+  java/io/repoio/catalog/
     CatalogConfig.java           # Dropwizard config binding
     TableRegistry.java           # DDL loader
   resources/

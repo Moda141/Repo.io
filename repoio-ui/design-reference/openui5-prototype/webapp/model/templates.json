@@ -1886,8 +1886,8 @@
    "values": [
     {
      "code": "1000",
-     "en": "Nahdet Misr Publishing",
-     "ar": "نهضة مصر للنشر",
+     "en": "Sample Publishing",
+     "ar": "دار النشر النموذجية",
      "systems": [
       "c4c",
       "erp"

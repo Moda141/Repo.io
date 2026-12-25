@@ -25,7 +25,7 @@ export default function EmbedsPage() {
   const [width, setWidth] = useState('100%');
   const [height, setHeight] = useState('640');
 
-  const url = `https://repoio.nahdetmisr.com${target}?embed=1&theme=${theme}${hideChrome ? '&chrome=0' : ''}`;
+  const url = `https://repoio.example.com${target}?embed=1&theme=${theme}${hideChrome ? '&chrome=0' : ''}`;
   const iframe = `<iframe
   src="${url}"
   width="${width}"
@@ -36,7 +36,7 @@ export default function EmbedsPage() {
 ></iframe>`;
 
   const scriptTag = `<script
-  src="https://repoio.nahdetmisr.com/embed.js"
+  src="https://repoio.example.com/embed.js"
   data-target="${target}"
   data-theme="${theme}"
 ></script>`;

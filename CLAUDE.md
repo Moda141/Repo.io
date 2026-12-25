@@ -1,7 +1,7 @@
 # CLAUDE.md — Repo.io Agent Operating Manual
 
 You are an AI engineering agent working on **Repo.io**, the lakehouse-native
-Master Data Management platform for Nahdet Misr Publishing Group. This file
+Master Data Management platform owned by Mohamed Kamal. This file
 is your operating manual. Read it fully at the start of every session — it
 is short on purpose so that you can.
 

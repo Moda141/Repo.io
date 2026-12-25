@@ -47,7 +47,7 @@ const seed: User[] = [
   {
     id: 'u-01',
     name: 'Mohamed Mahmoud',
-    email: 'mohamed@nahdetmisr.com',
+    email: 'mohamed@example.com',
     roles: ['Steward', 'Admin'],
     team: 'Data Management',
     status: 'active',
@@ -57,7 +57,7 @@ const seed: User[] = [
   {
     id: 'u-02',
     name: 'Ahmed Hassan',
-    email: 'ahmed@nahdetmisr.com',
+    email: 'ahmed@example.com',
     roles: ['Steward'],
     team: 'Sales ops',
     status: 'active',
@@ -67,7 +67,7 @@ const seed: User[] = [
   {
     id: 'u-03',
     name: 'Nour Ibrahim',
-    email: 'nour@nahdetmisr.com',
+    email: 'nour@example.com',
     roles: ['Reader'],
     team: 'Finance',
     status: 'active',
@@ -77,7 +77,7 @@ const seed: User[] = [
   {
     id: 'u-04',
     name: 'Yara Fouad',
-    email: 'yara@nahdetmisr.com',
+    email: 'yara@example.com',
     roles: ['Reader'],
     team: 'Marketing',
     status: 'invited',
@@ -87,7 +87,7 @@ const seed: User[] = [
   {
     id: 'u-05',
     name: 'Khaled Osman',
-    email: 'khaled@nahdetmisr.com',
+    email: 'khaled@example.com',
     roles: ['Steward'],
     team: 'Publishing',
     status: 'disabled',
@@ -311,7 +311,7 @@ export default function UsersPage() {
         }}>
         <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
           <Form.Item label="Email" name="email" rules={[{ required: true }]}>
-            <Input placeholder="person@nahdetmisr.com" />
+            <Input placeholder="person@example.com" />
           </Form.Item>
           <Form.Item label="Team" name="team">
             <Select

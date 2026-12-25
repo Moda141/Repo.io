@@ -233,7 +233,7 @@ export default function SourceDetailPage() {
                         </Space>
                       </Descriptions.Item>
                       <Descriptions.Item label="Tenant">
-                        nahdetmisr-prod
+                        company-prod
                       </Descriptions.Item>
                       <Descriptions.Item label="Auth">
                         <Tag color="processing" bordered={false}>

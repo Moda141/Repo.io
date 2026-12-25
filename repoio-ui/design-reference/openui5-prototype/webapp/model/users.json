@@ -102,8 +102,8 @@
 	"org": {
 		"id": "nm",
 		"type": "org",
-		"en": "Nahdet Misr Publishing Group",
-		"ar": "مجموعة نهضة مصر للنشر",
+		"en": "Sample Publishing Group",
+		"ar": "مجموعة النشر النموذجية",
 		"units": [
 			{
 				"id": "bu-corp",

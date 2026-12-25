@@ -46,7 +46,7 @@ sap.ui.define([
 				row("sap-icon://email", t.email, new Link({ text: p.email, href: "mailto:" + p.email + "?subject=Repo.io", wrapping: false, textDirection: "LTR" }).addStyleClass("repoioPcVal")),
 				row("sap-icon://call", t.phone, new Link({ text: "\u2066" + p.phone + "\u2069", href: "tel:" + p.phone.replace(/\s/g, ""), wrapping: false, textDirection: "LTR" }).addStyleClass("repoioPcVal")),
 				row("sap-icon://group", t.team, new Text({ text: ar ? p.team_ar : p.team_en, wrapping: false }).addStyleClass("repoioPcVal")),
-				row("sap-icon://building", t.org, new Text({ text: ar ? "مجموعة نهضة مصر للنشر" : "Nahdet Misr Publishing Group", wrapping: false }).addStyleClass("repoioPcVal"))
+				row("sap-icon://building", t.org, new Text({ text: ar ? "مجموعة النشر النموذجية" : "Sample Publishing Group", wrapping: false }).addStyleClass("repoioPcVal"))
 			] }).addStyleClass("repoioPcBody")]
 		}).addStyleClass("repoioPersonCard");
 	}

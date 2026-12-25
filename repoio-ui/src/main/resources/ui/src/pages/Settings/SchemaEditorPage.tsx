@@ -127,7 +127,7 @@ export default function SchemaEditorPage() {
     }
     return {
       $schema: 'http://json-schema.org/draft-07/schema#',
-      $id: `https://repoio.nahdetmisr.com/schema/entity/${entityType}.json`,
+      $id: `https://repoio.example.com/schema/entity/${entityType}.json`,
       title: `${entityType[0]?.toUpperCase()}${entityType.slice(1)}`,
       type: 'object',
       required,

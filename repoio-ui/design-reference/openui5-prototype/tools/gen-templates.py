@@ -238,7 +238,7 @@ REF = {
         v("DEL-4", "Delta – Tanta", "الدلتا – طنطا", parents=["07"]), v("UPE-1", "Upper Egypt – Assiut", "الصعيد – أسيوط", parents=["08"]),
         v("UPE-2", "Upper Egypt – Sohag", "الصعيد – سوهاج", parents=["09"]), v("UPE-3", "Upper Egypt – Aswan", "الصعيد – أسوان", parents=["10"])]},
     "SALES_ORG": {"en": "Sales organisation", "ar": "مؤسسة المبيعات", "values": [
-        v("1000", "Nahdet Misr Publishing", "نهضة مصر للنشر"), v("2000", "Education services", "الخدمات التعليمية"),
+        v("1000", "Sample Publishing", "دار النشر النموذجية"), v("2000", "Education services", "الخدمات التعليمية"),
         v("3000", "Retail stores", "منافذ البيع"), v("4000", "Export", "التصدير", ("erp",))]},
     "DIST_CHANNEL": {"en": "Distribution channel", "ar": "قناة التوزيع", "values": [
         v("10", "Direct", "مباشر", parents=["1000", "2000", "3000", "4000"]), v("20", "Wholesale", "جملة", parents=["1000", "4000"]),

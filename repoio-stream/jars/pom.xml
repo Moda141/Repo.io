@@ -2,7 +2,7 @@
 <!-- Spark jars for the repoio-stream image, resolved at image build time (never at runtime). Not part of the reactor. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
-  <groupId>com.nahdetmisr.repoio</groupId>
+  <groupId>io.repoio</groupId>
   <artifactId>repoio-stream-jars</artifactId>
   <version>1</version>
   <packaging>pom</packaging>

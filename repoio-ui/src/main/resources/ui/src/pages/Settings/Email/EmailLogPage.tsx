@@ -36,7 +36,7 @@ const seed: Row[] = [
   {
     id: 'em-11021502',
     at: '2026-11-02 15:02:11',
-    to: 'ahmed@nahdetmisr.com',
+    to: 'ahmed@example.com',
     template: 'cr_opened',
     subject: 'Change request CR-00128 needs your review',
     status: 'delivered',
@@ -45,7 +45,7 @@ const seed: Row[] = [
   {
     id: 'em-11021450',
     at: '2026-11-02 14:50:12',
-    to: 'data-ops@nahdetmisr.com',
+    to: 'data-ops@example.com',
     template: 'alert_pipeline_failed',
     subject: 'Alert · sqlserver-products failed',
     status: 'delivered',
@@ -53,7 +53,7 @@ const seed: Row[] = [
   {
     id: 'em-11021300',
     at: '2026-11-02 13:00:04',
-    to: 'repoio-stewards@nahdetmisr.com',
+    to: 'repoio-stewards@example.com',
     template: 'alert_dq_breach',
     subject: 'Alert · completeness for author dropped to 68.7%',
     status: 'delivered',
@@ -61,7 +61,7 @@ const seed: Row[] = [
   {
     id: 'em-11020800',
     at: '2026-11-02 08:00:00',
-    to: 'yara@nahdetmisr.com',
+    to: 'yara@example.com',
     template: 'user_invited',
     subject: 'You have been invited to Repo.io',
     status: 'bounced',
@@ -74,7 +74,7 @@ const seed: Row[] = [
     template: 'cr_approved',
     subject: 'Change request CR-00126 approved',
     status: 'suppressed',
-    reason: 'Outside @nahdetmisr.com (guard enabled)',
+    reason: 'Outside @example.com (guard enabled)',
   },
 ];
 

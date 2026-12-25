@@ -60,7 +60,7 @@ export default function ApiReferencePage() {
   const [response, setResponse] = useState<string | null>(null);
 
   const curl = `curl -X ${selected.method} \\
-  "https://repoio.nahdetmisr.com/api${selected.path.replace(/\{entityType\}/g, 'customer').replace(/\{id\}/g, 'CUST-000142').replace(/\{crId\}/g, 'CR-00128').replace(/\{pipelineId\}/g, 'c4c-customers')}" \\
+  "https://repoio.example.com/api${selected.path.replace(/\{entityType\}/g, 'customer').replace(/\{id\}/g, 'CUST-000142').replace(/\{crId\}/g, 'CR-00128').replace(/\{pipelineId\}/g, 'c4c-customers')}" \\
   -H "Authorization: Bearer \\$REPOIO_TOKEN" \\
   -H "Content-Type: application/json"${
     selected.method !== 'GET'
@@ -220,7 +220,7 @@ export default function ApiReferencePage() {
                 message={
                   <>
                     Full OpenAPI 3.1 spec is at{' '}
-                    <code>https://repoio.nahdetmisr.com/api/openapi.json</code>.
+                    <code>https://repoio.example.com/api/openapi.json</code>.
                   </>
                 }
               />

@@ -45,7 +45,7 @@ export default function TopBar() {
   };
 
   const name = user?.name || 'Mohamed Mahmoud';
-  const email = user?.email || 'mohamed@nahdetmisr.com';
+  const email = user?.email || 'mohamed@example.com';
   const avatarLetter = (name || email)[0]?.toUpperCase() ?? 'M';
 
   const signOutAction = () => {

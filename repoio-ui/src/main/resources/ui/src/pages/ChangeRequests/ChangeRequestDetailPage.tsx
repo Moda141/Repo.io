@@ -70,7 +70,7 @@ const activity = [
     color: 'blue',
     children: (
       <>
-        <strong>mohamed@nahdetmisr.com</strong> opened this CR · 2026-10-29 11:14
+        <strong>mohamed@example.com</strong> opened this CR · 2026-10-29 11:14
       </>
     ),
   },
@@ -82,7 +82,7 @@ const activity = [
   {
     children: (
       <>
-        <strong>ahmed@nahdetmisr.com</strong> commented · 2026-10-29 14:32
+        <strong>ahmed@example.com</strong> commented · 2026-10-29 14:32
       </>
     ),
   },
@@ -184,7 +184,7 @@ export default function ChangeRequestDetailPage() {
                   value={
                     <Space>
                       <Avatar size="small" icon={<UserOutlined />} />
-                      <span>mohamed@nahdetmisr.com</span>
+                      <span>mohamed@example.com</span>
                     </Space>
                   }
                 />

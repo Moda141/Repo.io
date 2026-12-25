@@ -84,7 +84,7 @@
   },
   "auth": {
     "sign_in": "Sign in",
-    "sso_subtitle": "Use your Nahdet Misr Entra ID account.",
+    "sso_subtitle": "Use your company Entra ID account.",
     "continue_microsoft": "Continue with Microsoft",
     "use_password": "Sign in with a password instead",
     "or": "or",

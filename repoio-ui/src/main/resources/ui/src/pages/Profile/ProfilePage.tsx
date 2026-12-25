@@ -47,7 +47,7 @@ export default function ProfilePage() {
 
   const u = user ?? {
     name: 'Mohamed Mahmoud',
-    email: 'mohamed@nahdetmisr.com',
+    email: 'mohamed@example.com',
     roles: ['Admin', 'Steward'],
   };
   const initial = (u.name || u.email || 'M')[0]?.toUpperCase();
@@ -129,7 +129,7 @@ export default function ProfilePage() {
                 <Descriptions.Item label="Full name">{u.name}</Descriptions.Item>
                 <Descriptions.Item label="Email">{u.email}</Descriptions.Item>
                 <Descriptions.Item label="Team">Data Management</Descriptions.Item>
-                <Descriptions.Item label="Manager">it@nahdetmisr.com</Descriptions.Item>
+                <Descriptions.Item label="Manager">it@example.com</Descriptions.Item>
                 <Descriptions.Item label="Location">Cairo, Egypt</Descriptions.Item>
                 <Descriptions.Item label="Phone">+20 2 2345 1234</Descriptions.Item>
               </Descriptions>

@@ -40,7 +40,7 @@ const DEFAULT_EN = `# Change request {{cr.id}} needs your review
 [Open the change request]({{cr.url}})
 
 ---
-Repo.io · Nahdet Misr Publishing Group
+Repo.io
 `;
 
 const DEFAULT_AR = `# طلب التعديل {{cr.id}} بانتظار مراجعتك
@@ -53,7 +53,7 @@ const DEFAULT_AR = `# طلب التعديل {{cr.id}} بانتظار مراجع�
 [فتح طلب التعديل]({{cr.url}})
 
 ---
-Repo.io · نهضة مصر للنشر
+Repo.io
 `;
 
 export default function EmailTemplateEditPage() {
@@ -69,11 +69,11 @@ export default function EmailTemplateEditPage() {
   const sample = {
     cr: {
       id: 'CR-00128',
-      requested_by: 'mohamed@nahdetmisr.com',
+      requested_by: 'mohamed@example.com',
       target: { entity: 'Customer', id: 'CUST-000204' },
       summary: 'Update billing address',
       priority: 'normal',
-      url: 'https://repoio.nahdetmisr.com/change-requests/CR-00128',
+      url: 'https://repoio.example.com/change-requests/CR-00128',
     },
   };
 
@@ -231,7 +231,7 @@ export default function EmailTemplateEditPage() {
             />
             <Card size="small" title="Delivery">
               <Space direction="vertical" size={6} style={{ width: '100%' }}>
-                <Space><Tag bordered={false}>From</Tag><Text>repoio@nahdetmisr.com</Text></Space>
+                <Space><Tag bordered={false}>From</Tag><Text>repoio@example.com</Text></Space>
                 <Space><Tag bordered={false}>Reply-to</Tag><Text>no-reply@…</Text></Space>
                 <Text type="secondary" style={{ fontSize: 12 }}>
                   Change these on Settings → Email.

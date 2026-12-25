@@ -9,7 +9,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>com.nahdetmisr.repoio</groupId>
+  <groupId>io.repoio</groupId>
   <artifactId>platform</artifactId>
   <name>Repoio-Platform</name>
   <description>
@@ -87,7 +87,7 @@
         <type>pom</type>
         <scope>import</scope>
       </dependency>
-      <dependency><groupId>com.nahdetmisr.repoio</groupId><artifactId>repoio-spec</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>io.repoio</groupId><artifactId>repoio-spec</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-core</artifactId><version>${flyway.version}</version></dependency>
       <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-database-postgresql</artifactId><version>${flyway.version}</version></dependency>
       <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><version>${postgresql.version}</version></dependency>

@@ -278,7 +278,7 @@ its own.
 
 ## Open questions (business owner)
 
-1. Nahdet Misr's actual request types per domain. The five above are the
+1. The customer's actual request types per domain. The five above are the
    starting set.
 2. Whether conditions may also make a field read-only, not only shown or
    required.

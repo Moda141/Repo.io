@@ -51,7 +51,7 @@ const seed: Hook[] = [
   {
     id: 'wh-03',
     name: 'ERP outbox · customer changes',
-    url: 'https://erp.nahdetmisr.com/api/mdm/customer-changes',
+    url: 'https://erp.example.com/api/mdm/customer-changes',
     events: ['changes.customer'],
     enabled: true,
     last_fire: '2 min ago',

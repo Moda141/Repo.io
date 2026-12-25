@@ -1,7 +1,6 @@
 # Repo.io Code of Conduct
 
-Repo.io is built by the Data Management & Analytics team at Nahdet Misr Publishing Group and the people who work with
-it. Everyone taking part in the project — code, reviews, issues, documents, meetings — is expected to:
+Repo.io is built by Mohamed Kamal and the people who work with him on it. Everyone taking part in the project — code, reviews, issues, documents, meetings — is expected to:
 
 - be respectful and constructive, in Arabic and English alike;
 - give and accept feedback on the work, not on the person;

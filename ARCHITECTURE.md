@@ -1,6 +1,6 @@
 # Repo.io — Lakehouse-Native MDM Architecture
 
-> Nahdet Misr Publishing Group — Enterprise Master Data Management
+> Enterprise Master Data Management
 > Last reviewed: **7 Nov 2026**
 
 Repo.io is a lakehouse-native Master Data Management platform. It unifies
@@ -628,7 +628,7 @@ Never split across emails, never stored for linking.
 
 ## 3. Entity coverage (Phase 1)
 
-| Entity              | Owner (Nahdet Misr) | Golden record uses                     |
+| Entity              | Typical owner       | Golden record uses                     |
 |---------------------|---------------------|----------------------------------------|
 | **Customer**        | Sales / Marketing   | SAP C4C, CRM, campaigns, loyalty       |
 | **Vendor**          | Procurement         | SAP ERP, payments                      |

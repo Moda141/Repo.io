@@ -102,8 +102,8 @@ export default function LoginPage() {
           <Space direction="vertical" size={4}>
             <Text style={{ color: '#98A2B3', fontSize: 12 }}>
               {isAr
-                ? 'نهضة مصر للنشر · شغل الحوكمة الداخلية'
-                : 'Nahdet Misr Publishing Group · internal governance tooling'}
+                ? 'دار النشر النموذجية · شغل الحوكمة الداخلية'
+                : 'Sample Publishing Group · internal governance tooling'}
             </Text>
             <Text style={{ color: '#667085', fontSize: 11 }}>
               v1.0.0-SNAPSHOT
@@ -141,7 +141,7 @@ export default function LoginPage() {
                 onClick={() =>
                   demoSignIn(
                     'Mohamed Mahmoud',
-                    'mohamed@nahdetmisr.com',
+                    'mohamed@example.com',
                     ['Admin', 'Steward']
                   )
                 }>
@@ -183,7 +183,7 @@ export default function LoginPage() {
                       <Input
                         size="large"
                         prefix={<MailOutlined />}
-                        placeholder="you@nahdetmisr.com"
+                        placeholder="you@example.com"
                       />
                     </Form.Item>
                     <Form.Item name="password" rules={[{ required: true }]}>
@@ -219,7 +219,7 @@ export default function LoginPage() {
               <Divider style={{ margin: '8px 0' }} />
               <Text type="secondary" style={{ fontSize: 12, textAlign: 'center', display: 'block' }}>
                 {t('auth.need_help')}{' '}
-                <AntLink href="mailto:it@nahdetmisr.com">it@nahdetmisr.com</AntLink>
+                <AntLink href="mailto:it@example.com">it@example.com</AntLink>
               </Text>
             </Space>
           </Card>

@@ -17,7 +17,7 @@
 ## Context
 
 The connection types are SAP HANA (ERP), SAP C4C, SQL Server and file
-upload. Some systems Nahdet Misr uses have neither a database Repo.io may
+upload. Some systems companies use have neither a database Repo.io may
 read nor a dedicated connector, but they do expose a REST API. Examples are
 an e-commerce platform, a school portal, a logistics partner or an in-house
 service. These systems need a governed way in, and sometimes a way back,

@@ -33,5 +33,5 @@ yarn install && yarn start
 
 ```bash
 cd ingestion
-python -m metadata.cli ingest --config pipelines/nahdet-c4c-customers.yaml
+python -m metadata.cli ingest --config pipelines/c4c-customers.yaml
 ```

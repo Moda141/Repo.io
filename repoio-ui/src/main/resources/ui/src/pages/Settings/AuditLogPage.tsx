@@ -68,7 +68,7 @@ const seed: Entry[] = [
   {
     id: 'ev-11021502',
     at: '2026-11-02 15:02:11',
-    actor: 'mohamed@nahdetmisr.com',
+    actor: 'mohamed@example.com',
     actor_kind: 'user',
     action: 'cr_open',
     entity: 'Customer',
@@ -83,7 +83,7 @@ const seed: Entry[] = [
   {
     id: 'ev-11021450',
     at: '2026-11-02 14:50:04',
-    actor: 'ahmed@nahdetmisr.com',
+    actor: 'ahmed@example.com',
     actor_kind: 'user',
     action: 'cr_approve',
     entity: 'Customer',
@@ -106,7 +106,7 @@ const seed: Entry[] = [
   {
     id: 'ev-11021338',
     at: '2026-11-02 13:38:51',
-    actor: 'mohamed@nahdetmisr.com',
+    actor: 'mohamed@example.com',
     actor_kind: 'user',
     action: 'schema_change',
     entity: 'Customer',
@@ -120,7 +120,7 @@ const seed: Entry[] = [
   {
     id: 'ev-11020912',
     at: '2026-11-02 09:12:04',
-    actor: 'mohamed@nahdetmisr.com',
+    actor: 'mohamed@example.com',
     actor_kind: 'user',
     action: 'login',
     ip: '41.238.17.42',
@@ -130,13 +130,13 @@ const seed: Entry[] = [
   {
     id: 'ev-11020900',
     at: '2026-11-02 09:00:21',
-    actor: 'nour@nahdetmisr.com',
+    actor: 'nour@example.com',
     actor_kind: 'user',
     action: 'role_change',
     ip: '41.238.17.42',
     signed: true,
     payload: {
-      target: 'yara@nahdetmisr.com',
+      target: 'yara@example.com',
       from: ['Reader'],
       to: ['Reader', 'Steward'],
     },

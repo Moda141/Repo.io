@@ -15,7 +15,7 @@
 ## Decision
 
 1. The **Employee** domain has two supported source systems:
-   - **Orgarise**, Nahdet Misr's HR and payroll platform — the default;
+   - **Orgarise**, the first customer's HR and payroll platform — the default;
    - **SAP SuccessFactors** Employee Central, kept for a company of the
      group that runs it.
    Both are mapped in the model (one source column per system), so a

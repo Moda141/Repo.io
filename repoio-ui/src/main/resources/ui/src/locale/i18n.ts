@@ -5,7 +5,7 @@ import enUS from './languages/en-us.json';
 import arEG from './languages/ar-eg.json';
 
 /**
- * i18n — English (default) and Arabic (Egyptian for Nahdet Misr).
+ * i18n — English (default) and Arabic (Egyptian).
  * RTL direction is applied in AppRoot.ThemedApp based on i18n.dir().
  */
 void i18n

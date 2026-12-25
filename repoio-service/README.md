@@ -15,7 +15,7 @@ Apache Iceberg and are read from M2/M3 on; until then `GET /api/v1/goldenRecords
 
 | Entry point | What it is |
 |-------------|------------|
-| `com.nahdetmisr.repoio.RepoioApplication` | main class (`java -jar repoio-service-*.jar server config.yml`) |
+| `io.repoio.RepoioApplication` | main class (`java -jar repoio-service-*.jar server config.yml`) |
 | `auth/AuthResource` | `/api/v1/auth/*` — sign-in, sign-out, password change, current user |
 | `users/UserResource` | `/api/v1/users/*` — list, Excel / CSV import, roles, password reset (ADMIN) |
 | `customers/CustomerResource` | `/api/v1/schemas/customer`, `/api/v1/customers/validate` |

@@ -14,7 +14,7 @@ journey — it is owned by M5 and the `repoio-mcp-identity` skill.
 
 ## 1. Personas
 
-| Persona | Who (Nahdet Misr context) | What they do in Repo.io |
+| Persona | Who | What they do in Repo.io |
 |---------|---------------------------|--------------------------|
 | **Requester** | Business user in a domain team — Sales Ops, Procurement, Publishing (product/author), HR, Retail | Creates change requests from templates; tracks their progress |
 | **Approver** | Line manager or domain owner | Acts on ChangeRequests from the Inbox; approves / rejects with comment |

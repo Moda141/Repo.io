@@ -65,11 +65,11 @@ export default function EmailSettingsPage() {
                 host: 'smtp.office365.com',
                 port: 587,
                 encryption: 'tls',
-                username: 'repoio@nahdetmisr.com',
+                username: 'repoio@example.com',
                 password: '•••••••••••••',
-                from_email: 'repoio@nahdetmisr.com',
-                from_name: 'Repo.io · Nahdet Misr',
-                reply_to: 'no-reply@nahdetmisr.com',
+                from_email: 'repoio@example.com',
+                from_name: 'Repo.io',
+                reply_to: 'no-reply@example.com',
                 dkim: true,
                 suppress_outside: true,
                 rate_limit: 60,
@@ -154,7 +154,7 @@ export default function EmailSettingsPage() {
 
               <Divider>Delivery guards</Divider>
               <Form.Item
-                label="Suppress sends outside @nahdetmisr.com"
+                label="Suppress sends outside @example.com"
                 name="suppress_outside"
                 valuePropName="checked"
                 tooltip="Prevents sending to external addresses; useful in dev/staging">

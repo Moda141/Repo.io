@@ -6,8 +6,8 @@ set by ADR-0022 (RBAC + ABAC, masking, audit), ADR-0025 (personal data never rea
 
 ## Reporting a vulnerability
 
-Do not open a public issue. Report it privately to the project owner, the Data Management & Analytics Manager at
-Nahdet Misr Publishing Group, or through a private GitHub security advisory on this repository. Include the affected
+Do not open a public issue. Report it privately to the project owner, Mohamed Kamal, through a
+private GitHub security advisory on this repository. Include the affected
 version, the steps to reproduce and the impact you observed. You get an answer within three working days; a fix is
 planned by severity, and the report stays confidential until a fixed version is available.
 

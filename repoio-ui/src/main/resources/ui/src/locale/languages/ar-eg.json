@@ -84,7 +84,7 @@
   },
   "auth": {
     "sign_in": "تسجيل الدخول",
-    "sso_subtitle": "استخدم حساب نهضة مصر على Entra ID.",
+    "sso_subtitle": "استخدم حساب الشركة على Entra ID.",
     "continue_microsoft": "متابعة بـ Microsoft",
     "use_password": "تسجيل الدخول بكلمة المرور",
     "or": "أو",

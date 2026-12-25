@@ -116,7 +116,7 @@ const mockFields: FieldDef[] = [
     value: 'Priority account. Billing on Net 60.',
     provenance: {
       source: 'Manual (steward)',
-      sourceId: 'mohamed@nahdetmisr.com',
+      sourceId: 'mohamed@example.com',
       confidence: 1.0,
       receivedAt: '2026-10-29',
     },

@@ -732,7 +732,7 @@
     {
      "id": "s4",
      "name": "SAP S/4HANA",
-     "host": "s4prd.nahdetmisr.local",
+     "host": "s4prd.example.com",
      "type": "SAP S/4HANA (CDS views)",
      "priority": 2,
      "tables": 4,
@@ -946,7 +946,7 @@
     {
      "id": "s4",
      "name": "SAP S/4HANA",
-     "host": "s4prd.nahdetmisr.local",
+     "host": "s4prd.example.com",
      "type": "SAP S/4HANA (CDS views)",
      "priority": 1,
      "tables": 4,
@@ -1281,7 +1281,7 @@
     {
      "id": "s4",
      "name": "SAP S/4HANA",
-     "host": "s4prd.nahdetmisr.local",
+     "host": "s4prd.example.com",
      "type": "SAP S/4HANA (CDS views)",
      "priority": 1,
      "tables": 4,
@@ -1554,7 +1554,7 @@
     {
      "id": "s4",
      "name": "SAP S/4HANA",
-     "host": "s4prd.nahdetmisr.local",
+     "host": "s4prd.example.com",
      "type": "SAP S/4HANA (CDS views)",
      "priority": 1,
      "tables": 4,
@@ -1901,7 +1901,7 @@
    "id": "s4",
    "name": "SAP S/4HANA",
    "type": "SAP S/4HANA (CDS views)",
-   "host": "s4prd.nahdetmisr.local",
+   "host": "s4prd.example.com",
    "auth": "Basic (RFC user)",
    "schedule": "يومياً 01:30",
    "owner": "كريم فوزي",
@@ -2431,7 +2431,7 @@
    "lastSync": "2026-10-30 03:00",
    "syncState": "None",
    "props": {
-    "server": "sql-sales01.nahdetmisr.local",
+    "server": "sql-sales01.example.com",
     "port": "1433",
     "database": "SalesLegacy",
     "version": "2016",
@@ -2767,8 +2767,8 @@
     "parent": [
      "MasterEntity"
     ],
-    "descEn": "A party that buys from Nahdet Misr: schools, bookstores and distributors.",
-    "descAr": "جهة تشتري من نهضة مصر: مدارس ومكتبات وموزعون.",
+    "descEn": "A party that buys from the company: schools, bookstores and distributors.",
+    "descAr": "جهة تشتري من الشركة: مدارس ومكتبات وموزعون.",
     "props": [
      {
       "name": "customer_id",

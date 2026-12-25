@@ -15,7 +15,7 @@ right teams. The console screens exist as approved prototypes
 
 ## Why
 
-1. Most rules at Nahdet Misr are simple (not empty, in a reference list, phone
+1. Most rules are simple (not empty, in a reference list, phone
    format, length). Stewards should make them without waiting for an engineer.
 2. A test on the repository gate can hold records in quarantine. A wrong
    threshold or a wrong rule stops good data from reaching matching, so changes

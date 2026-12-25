@@ -39,7 +39,7 @@ const seed: Fire[] = [
     severity: 'critical',
     message: 'sqlserver-products run r-11020600 failed · JDBC timeout',
     channels: ['Slack #data-ops', 'Email · data-ops'],
-    acked_by: 'mohamed@nahdetmisr.com',
+    acked_by: 'mohamed@example.com',
     resolved_at: '2026-11-02 15:02:11',
   },
   {
@@ -65,7 +65,7 @@ const seed: Fire[] = [
     severity: 'warn',
     message: 'CR-00118 open 48h',
     channels: ['Email · requester'],
-    acked_by: 'ahmed@nahdetmisr.com',
+    acked_by: 'ahmed@example.com',
     resolved_at: '2026-11-01 09:20:11',
   },
 ];

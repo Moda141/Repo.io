@@ -195,7 +195,7 @@ system's code. A value is offered only for the systems it is valid in.
 
 ## Open questions
 
-1. Nahdet Misr's real hierarchies: the sales organisation, channel and
+1. The customer's real hierarchies: the sales organisation, channel and
    division matrix, and the territories under each governorate.
 2. Who approves which lists: the domain steward, or a reference-data owner
    per list.

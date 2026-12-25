@@ -74,8 +74,8 @@ def test_first_batch_without_golden_records_dedupes_itself():
      {"name": "مطبعة النصر", "taxNumber": "987654321"}),
     ("product", {"title": "الرياضيات للصف الأول", "isbn": "9789771234567"}, {"title": "الرياضيات للصف الاول", "isbn": "978-977-123-456-7"},
      {"title": "العلوم للصف الأول", "isbn": "9789779999999"}),
-    ("employee", {"employeeId": "E-1001", "name": "سارة عادل", "email": "sara@nahdetmisr.com"},
-     {"employeeId": "E-1001", "name": "ساره عادل", "email": "SARA@nahdetmisr.com"}, {"employeeId": "E-2002", "name": "كريم حسن"}),
+    ("employee", {"employeeId": "E-1001", "name": "سارة عادل", "email": "sara@example.com"},
+     {"employeeId": "E-1001", "name": "ساره عادل", "email": "SARA@example.com"}, {"employeeId": "E-2002", "name": "كريم حسن"}),
 ])
 def test_every_domain_matches_its_duplicates(name, a, b, c):
     from repoio_stream.match import cluster, score

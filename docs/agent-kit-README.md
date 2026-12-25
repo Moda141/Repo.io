@@ -1,7 +1,7 @@
 # Repo.io Agent Kit — for Claude Code
 
 This kit contains everything an AI agent (Claude Code) needs to implement
-Repo.io, the lakehouse-native MDM platform for Nahdet Misr Publishing Group,
+Repo.io, the lakehouse-native MDM platform,
 following the architecture in ARCHITECTURE.md (`README_repoio_openui5.md`).
 
 ## What's inside

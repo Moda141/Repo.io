@@ -16,7 +16,7 @@
 Matching is the core of Repo.io: every golden record, every merge
 candidate a steward reviews and every duplicate warning on a request form
 comes from it. The owner's requirement is that matching runs smoothly,
-with no visible delay, at Nahdet Misr volume (about 950 K customer
+with no visible delay, at the first customer's volume (about 950 K customer
 records today) and as records arrive.
 
 Splink's run time is driven first by the number of record pairs it has to

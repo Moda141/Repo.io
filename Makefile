@@ -2,7 +2,7 @@
         build-service build-ui build-ingestion deploy-staging deploy-prod \
         clean help
 VERSION := 1.0.0-SNAPSHOT
-IMAGE := nahdetmisr/repoio
+IMAGE := repoio/repoio
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
