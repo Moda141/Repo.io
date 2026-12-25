@@ -116,6 +116,9 @@ connection's maximum (default 24 hours), end as **Failed**.
 - The **requester is notified** in the console's notification tray (e-mail later) with the system and the ID, and the
   ID shows on the request and on the golden record. This is part of the Write-back step itself, not left to the
   workflow designer.
+- **C4C has two identifiers, both kept** (added 2026-12-25, Mohamed): the `ObjectID`, which the pull already uses as
+  the source key, goes to the cross-reference; the account ID people use in C4C is the one shown to the requester (the
+  notification, the request, the golden record). The account ID is never used to join records.
 
 ### 5. Ordering and partial writes
 
