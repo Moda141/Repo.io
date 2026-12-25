@@ -66,22 +66,38 @@ sap.ui.define([
 		},
 
 		onAfterRendering: function () {
-			var oDom = this.getDomRef(); if (!oDom) { return; }
-			oDom.addEventListener("mouseenter", function () { clearTimeout(this._t); this._t = setTimeout(this._open.bind(this, false), 350); }.bind(this));
-			oDom.addEventListener("mouseleave", function () { clearTimeout(this._t); this._t = setTimeout(this._closeIfAway.bind(this), 300); }.bind(this));
+			var oDom = this.getDomRef(); if (!oDom || oDom === this._dom) { return; }
+			this._dom = oDom;
+			oDom.addEventListener("mouseenter", this._onPointer.bind(this));
+			oDom.addEventListener("mousemove", this._onPointer.bind(this));
+			oDom.addEventListener("mouseleave", function (e) { this._at = [e.screenX, e.screenY]; clearTimeout(this._t); this._t = setTimeout(this._closeIfAway.bind(this), 300); }.bind(this));
+		},
+
+		/* Hover opens the card. When a card closes, the browser reports that the pointer entered the name again although it
+		   never moved: that is not a hover, so a closed card stays closed until the pointer moves.
+		   A card that closed because the pointer left opens on the next hover. */
+		_onPointer: function (e) {
+			var moved = !this._at || this._at[0] !== e.screenX || this._at[1] !== e.screenY, again = this._closed && moved;
+			this._at = [e.screenX, e.screenY];
+			if (this._closed && !moved || e.type === "mousemove" && !again) { return; }
+			this._closed = false;
+			clearTimeout(this._t);
+			this._t = setTimeout(this._open.bind(this, false), 350);
 		},
 
 		_closeIfAway: function () {
 			var q = this._qv, d = q && q.getDomRef();
-			if (q && !this._pinned && !(d && d.matches(":hover"))) { q.close(); }
+			if (q && !this._pinned && !(d && d.matches(":hover"))) { this._away = true; q.close(); }
 		},
 
 		_open: function (bPinned) {
 			var n = this.getName(); if (!people.get(n)) { return; }
+			clearTimeout(this._t);
 			this._pinned = bPinned;
+			this._away = false;
 			if (this._qv && this._qv.isOpen()) { return; }
 			if (this._qv) { this._qv.destroy(); this._qv = null; }
-			this._qv = PersonCard.create(n, this, { onClose: function () { this._pinned = false; }.bind(this) });
+			this._qv = PersonCard.create(n, this, { onClose: function () { this._pinned = false; this._closed = !this._away; }.bind(this) });
 			if (!this._qv) { return; }
 			this.addDependent(this._qv);
 			this._qv.openBy(this.getAggregation("_avatar").getVisible() ? this.getAggregation("_avatar") : this);

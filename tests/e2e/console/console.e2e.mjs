@@ -155,6 +155,9 @@ async function run(lang) {
     await card.first().waitFor({ timeout: 10000 });
     await page.keyboard.press("Escape");
     await card.first().waitFor({ state: "hidden", timeout: 10000 });
+    // the pointer still rests on the name: the card stays closed
+    await page.waitForTimeout(1200);
+    if (await card.count()) throw new Error(`the quick view opened again on its own on ${h}`);
   }
   ok("an owner and an actor of the audit log open the same quick view");
   await go("jobs/runs");
