@@ -1,5 +1,6 @@
 name: ci
-on: [push, pull_request]
+# on every push of every branch: a pull request shows the runs of its last commit, and the deploy gate looks for one
+on: push
 jobs:
   backend:
     runs-on: ubuntu-latest

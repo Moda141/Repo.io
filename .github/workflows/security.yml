@@ -14,8 +14,10 @@ jobs:
   dependencies:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run: {shell: bash}   # with pipefail: a failing report is not hidden by tee
     env:
-      SCANNER: ghcr.io/google/osv-scanner:v2.2.2
+      SCANNER: ghcr.io/google/osv-scanner@sha256:fd62daecbaaed24442031574540e8af6dbaf0ab0a3e28c626bec0dd235a28346  # v2.2.2
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,7 +27,6 @@ jobs:
           python -m venv /tmp/ingest && /tmp/ingest/bin/pip install -q ./ingestion/fastapi
           mkdir -p /tmp/scan/ingest && /tmp/ingest/bin/pip freeze --exclude repoio-ingest > /tmp/scan/ingest/requirements.txt
       - run: |
-          docker pull -q "$SCANNER"; docker image inspect --format '{{index .RepoDigests 0}}' "$SCANNER"
           docker run --rm -v "$PWD:/src:ro" -v /tmp/scan:/scan:ro "$SCANNER" scan source --format json \
             -L /src/repoio-service/pom.xml -L /src/repoio-spec/pom.xml -L /src/repoio-stream/jars/pom.xml \
             -L requirements.txt:/src/repoio-stream/requirements.lock -L requirements.txt:/scan/ingest/requirements.txt \
