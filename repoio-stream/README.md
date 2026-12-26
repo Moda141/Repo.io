@@ -8,7 +8,7 @@
 
 ## Purpose
 
-PySpark Structured Streaming (Spark 4.0.1, Iceberg 1.10, Lakekeeper REST catalog) that masters customers:
+PySpark Structured Streaming (Spark 4.0.5, Iceberg 1.10, Lakekeeper REST catalog) that masters customers:
 `raw.customer` topic → Iceberg `raw.customer` → standardise + Great Expectations gate → `staged.customer` (or
 `quarantine.customer`) → Splink scoring → `matched.customer_pairs` → survivorship → `golden.customer`,
 `golden.customer_xref`, `golden.customer_change_log`, topic `changes.customer`. Approved change requests (M1) are

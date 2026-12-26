@@ -18,5 +18,5 @@
 
 - One Postgres holds the Repo.io control plane, the Lakekeeper catalog and the Airflow metadata, in separate
   databases.
-- The engine matrix (Spark 4.0.1 + Iceberg 1.10 writing, Trino 483 reading, Lakekeeper serving) runs in CI on every
+- The engine matrix (Spark 4.0.5 + Iceberg 1.10 writing, Trino 483 reading, Lakekeeper serving) runs in CI on every
   change to the lakehouse files.

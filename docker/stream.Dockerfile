@@ -1,4 +1,4 @@
-# repoio-stream: the mastering job (Spark 4.0.1 local mode, PySpark, Iceberg 1.10, GE, Splink). Pinned (rule 7).
+# repoio-stream: the mastering job (Spark 4.0.5 local mode, PySpark, Iceberg 1.10, GE, Splink). Pinned (rule 7).
 FROM maven:3.9.9-eclipse-temurin-17 AS jars
 WORKDIR /jars
 COPY repoio-stream/jars/pom.xml pom.xml
