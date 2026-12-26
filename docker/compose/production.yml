@@ -662,13 +662,15 @@ services:
       # Written into production.yml by scripts/make-production.py. The setting comes from the database's backup service.\n\
       B=$${BACKUPS:-/backups}\nmkdir -p \"$$B/lakehouse\"\nprintf '[default]\\ns3 =\\n    addressing_style = path\\n' > /tmp/aws-config\n\
       export AWS_CONFIG_FILE=/tmp/aws-config\nwhile true; do\n  state=off; keep=14\n  read -r state keep < \"$$B/policy\"\
-      \ 2>/dev/null || true\n  if [ \"$$state\" = on ] && [ -z \"$$(find \"$$B/lakehouse\" -mindepth 2 -maxdepth 2 -type f\
-      \ -name .complete -mmin -1380)\" ]; then\n    dest=$$B/lakehouse/$$(date -u +%Y%m%d-%H%M%S)\n    mkdir \"$$dest\"\n\
-      \    if aws s3 sync s3://repoio \"$$dest\" --endpoint-url \"$$REPOIO_S3_ENDPOINT\" --no-progress --only-show-errors;\
-      \ then\n      touch \"$$dest/.complete\"\n      echo \"Lakehouse backup completed: $$dest\"\n      ls -1d \"$$B\"/lakehouse/*/.complete\
-      \ | sort -r | tail -n +$$((keep + 1)) | while read -r old; do rm -rf -- \"$${old%/.complete}\"; done\n    else\n   \
-      \   echo \"Lakehouse backup failed: $$dest\" >&2\n      rm -rf -- \"$$dest\"\n    fi\n  fi\n  sleep \"$${EVERY:-3600}\"\
-      \ndone\n"
+      \ 2>/dev/null || true\n  # The database's dump comes first: the catalog in it names lake files, and only a copy started\
+      \ after the dump is sure\n  # to hold them (scripts/oci/repoio-restore.sh pairs the two). No dump of the last 3 hours:\
+      \ wait for the next one.\n  if [ \"$$state\" = on ] && [ -z \"$$(find \"$$B/lakehouse\" -mindepth 2 -maxdepth 2 -type\
+      \ f -name .complete -mmin -1380)\" ] \\\n     && [ -n \"$$(find \"$$B\" -maxdepth 1 -name 'repoio-*.sql.gz' -mmin -180)\"\
+      \ ]; then\n    dest=$$B/lakehouse/$$(date -u +%Y%m%d-%H%M%S)\n    mkdir \"$$dest\"\n    if aws s3 sync s3://repoio \"\
+      $$dest\" --endpoint-url \"$$REPOIO_S3_ENDPOINT\" --no-progress --only-show-errors; then\n      touch \"$$dest/.complete\"\
+      \n      echo \"Lakehouse backup completed: $$dest\"\n      ls -1d \"$$B\"/lakehouse/*/.complete | sort -r | tail -n\
+      \ +$$((keep + 1)) | while read -r old; do rm -rf -- \"$${old%/.complete}\"; done\n    else\n      echo \"Lakehouse backup\
+      \ failed: $$dest\" >&2\n      rm -rf -- \"$$dest\"\n    fi\n  fi\n  sleep \"$${EVERY:-3600}\"\ndone\n"
     volumes:
     - backups:/backups
 volumes:
