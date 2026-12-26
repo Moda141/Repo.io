@@ -1,6 +1,7 @@
 """Table maintenance (compaction, snapshot expiry, lookup layout) and the domain summary the console reads."""
 from __future__ import annotations
 
+from contextlib import nullcontext
 import time
 
 from pyspark.sql import DataFrame
@@ -12,7 +13,7 @@ from .maintenance import layout_calls
 from .maintenance import retain_until
 from .maintenance import tables as maintained_tables
 from .settings import ENV, now
-from .state import D, GOLDEN_LOCK, RAW_LOCK
+from .state import D, GOLDEN_LOCK, RAW_LOCK, SUMMARY_LOCK
 from .summary import counted as summary_counted
 from .summary import map_columns, summary_sql
 
@@ -25,6 +26,26 @@ def _prop(s: SparkSession, table: str, key: str) -> str | None:
     return rows[0][1] if rows else None
 
 
+def _maintain_table(s: SparkSession, t: str, min_files: int, until: str) -> None:
+    try:
+        f0, s0 = _count(s, t, "files"), _count(s, t, "snapshots")
+        laid = layout_calls(t, _prop(s, t, "repoio.layout"))
+        if laid:  # once per table: sorted for its lookups, small files, bloom filters (console-read-path)
+            t1 = time.monotonic()
+            for sql in laid:
+                s.sql(sql).collect()
+            print(f"repoio: maintenance {t} laid out for lookups in {time.monotonic() - t1:.0f}s", flush=True)
+            f0 = _count(s, t, "files")
+        for sql in maintenance_calls(t, f0, min_files, until):
+            s.sql(sql).collect()
+        f1, s1 = _count(s, t, "files"), _count(s, t, "snapshots")
+        print(f"repoio: maintenance {t} files {f0}->{f1} snapshots {s0}->{s1}", flush=True)
+    except Exception as e:  # noqa: BLE001 - a table that fails is skipped; the next run tries again
+        lines = [x.strip() for x in str(e).splitlines() if x.strip()]
+        why = next((x for x in lines if "Exception" in x), lines[0] if lines else type(e).__name__)
+        print(f"repoio: maintenance {t} skipped: {why[:300]}", flush=True)
+
+
 def maintain(s: SparkSession, name: str) -> None:
     """Compacts the domain's tables and expires old snapshots (openspec/changes/table-maintenance), holding both locks
     so no micro-batch commits meanwhile (the same order as a reprocess: raw, then golden)."""
@@ -32,23 +53,8 @@ def maintain(s: SparkSession, name: str) -> None:
     until = retain_until(now(), float(ENV("REPOIO_SNAPSHOT_RETAIN_HOURS", "24")))
     with RAW_LOCK, GOLDEN_LOCK:
         for t in maintained_tables(name):
-            try:
-                f0, s0 = _count(s, t, "files"), _count(s, t, "snapshots")
-                laid = layout_calls(t, _prop(s, t, "repoio.layout"))
-                if laid:  # once per table: sorted for its lookups, small files, bloom filters (console-read-path)
-                    t1 = time.monotonic()
-                    for sql in laid:
-                        s.sql(sql).collect()
-                    print(f"repoio: maintenance {t} laid out for lookups in {time.monotonic() - t1:.0f}s", flush=True)
-                    f0 = _count(s, t, "files")
-                for sql in maintenance_calls(t, f0, min_files, until):
-                    s.sql(sql).collect()
-                f1, s1 = _count(s, t, "files"), _count(s, t, "snapshots")
-                print(f"repoio: maintenance {t} files {f0}->{f1} snapshots {s0}->{s1}", flush=True)
-            except Exception as e:  # noqa: BLE001 - a table that fails is skipped; the next run tries again
-                lines = [x.strip() for x in str(e).splitlines() if x.strip()]
-                why = next((x for x in lines if "Exception" in x), lines[0] if lines else type(e).__name__)
-                print(f"repoio: maintenance {t} skipped: {why[:300]}", flush=True)
+            with SUMMARY_LOCK if t.endswith("_summary") else nullcontext():
+                _maintain_table(s, t, min_files, until)
 
 
 SUMMARY_SEEN: dict[str, tuple] = {}
@@ -73,7 +79,8 @@ def summarize(s: SparkSession, name: str) -> bool:
     try:
         golden.createOrReplaceTempView(f"summary_golden_{name}")
         rows = s.sql(summary_sql(name, f"summary_golden_{name}", **mc)).withColumn("built_at", F.current_timestamp())
-        rows.writeTo(f"lake.golden.{name}_summary").overwritePartitions()
+        with SUMMARY_LOCK:
+            rows.writeTo(f"lake.golden.{name}_summary").overwritePartitions()
     finally:
         golden.unpersist()
     SUMMARY_SEEN[name] = seen

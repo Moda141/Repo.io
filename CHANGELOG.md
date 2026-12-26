@@ -10,6 +10,7 @@ What changed for the people who use Repo.io, newest first. One line per change, 
 - Safer sign-in, sessions, masking, uploads and connections. After a C4C address is changed, its user name and password are
   entered again; changing a password signs the user out on other devices.
 - Newer versions of the libraries on the server.
+- The table behind the pages' counts is tidied in every maintenance run.
 - The libraries are checked for known vulnerabilities every week.
 
 ## 2026-12-25

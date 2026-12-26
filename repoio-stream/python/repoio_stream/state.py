@@ -12,6 +12,7 @@ GOLDEN_LOCK = threading.Lock()  # the match queries and the request timer never 
 # A raw batch and a publish never interleave: either the batch is in raw before the re-merge reads raw, or it sees the
 # published model and stages itself (otherwise records landing during a publish would wait in raw until the next one)
 RAW_LOCK = threading.RLock()
+SUMMARY_LOCK = threading.Lock()  # a summary is never rewritten while maintenance works on it; taken last, after the others
 D: dict[str, Domain] = {}
 # Per active domain, from the control plane (openspec/changes/model-driven-mastering): the published model's effective
 # configuration, the deployed flows by source system, and a stamp that changes on every publish or deploy.
