@@ -168,6 +168,7 @@ skill matches, work from ARCHITECTURE.md and say so in your report.
 | **M8** | Python runtime for workflow Script steps (no workspace screen, ADR-0004) | `repoio-workflow-python` (§ M8 part) | §M8 |
 | **M9** | Connections hub (admin-managed integrations, tokens) + workflow-driven write-back to C4C/ERP + data-platform federation | `repoio-integrations` | §M9 |
 | any | Request templates / reference data / domain scoping / role→domain visibility | `repoio-templates-refdata` | §M1/M4/M5 items |
+| any | Code review: a change before it is pushed, a module, or the whole codebase | `repoio-code-review`, plus the skill of each module read | the skill's §4 report |
 | any | Console screens / UX flows / persona journeys (any area) | read `docs/user-journey.md`, then the matching domain skill | journey file |
 | any | Ontology / semantics / SPARQL / SHACL work (`repoio-ontology`) | `repoio-ontology` | § Ontology |
 
