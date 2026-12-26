@@ -30,7 +30,8 @@ users without a directory sync. Users are kept in Excel today.
    password as an **Argon2id hash**, never the password. Rules:
    - at least 12 characters with letters and numbers, different from the
      current one;
-   - **five failed attempts lock the account for 15 minutes**; the error
+   - **five failed attempts lock the account for 15 minutes** (since 2026-12-26 for the address they came from, see the
+     amendment); the error
      never says whether the user name or the password was wrong;
    - every attempt is audited (user name, time, client address, result),
      never the password;
@@ -68,3 +69,11 @@ users without a directory sync. Users are kept in Excel today.
   password in any log or audit row, first-sign-in change, refused start
   with a weak bootstrap password outside dev, import validation per row.
 - M5 adds Entra ID to the same page and the account linking.
+
+## Amendment 2026-12-26 — limits per address, and sessions end with a password change
+
+- Five failures lock a user name **for the address they came from**. A name with 50 failures from everywhere in 15 minutes
+  is refused too, except from an address that user signed in from in the last 30 days. An address with 100 failures over
+  all names is refused. An administrator's reset or unlock starts the count again.
+- The address recorded with each sign-in is the caller's, as the platform's own proxies pass it on.
+- Changing a password ends the user's other sessions.

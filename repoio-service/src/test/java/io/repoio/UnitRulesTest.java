@@ -87,6 +87,12 @@ class UnitRulesTest {
     assertThat(GoldenRecordResourceAccess.mask("+201001234567", "personal", false)).isEqualTo("+20•••••••567");
     assertThat(GoldenRecordResourceAccess.mask("+201001234567", "personal", true)).isEqualTo("+201001234567");
     assertThat(GoldenRecordResourceAccess.mask("Cairo", null, false)).isEqualTo("Cairo");
+    // a short value never shows itself through its mask
+    for (String s : new String[] {"7", "1234", "1234567"}) {
+      assertThat(GoldenRecordResourceAccess.mask(s, "restricted", true)).isEqualTo("••••");
+      assertThat(GoldenRecordResourceAccess.mask(s, "confidential", false)).isEqualTo("••••");
+    }
+    assertThat(GoldenRecordResourceAccess.mask("12345678", "restricted", true)).isEqualTo("••••5678");
     // the repository owner's masking rule (ADR-0028)
     assertThat(GoldenRecordResourceAccess.mask("a.hassan@example.com", "confidential", "email", false)).isEqualTo("a•••@example.com");
     assertThat(GoldenRecordResourceAccess.mask("a.hassan@example.com", "confidential", "email", true)).isEqualTo("a.hassan@example.com");

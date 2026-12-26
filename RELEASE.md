@@ -8,7 +8,7 @@ Every commit on `main` is a version, named `sha-<commit>`: the images carry that
 
 ## Deploy
 
-1. The tested commit reaches `main` ([CONTRIBUTING.md](CONTRIBUTING.md), step 8).
+1. The tested commit reaches `main` ([CONTRIBUTING.md](CONTRIBUTING.md), step 9).
 2. The gate (`scripts/require-green-ci.sh`) looks for a successful full CI run **on this very commit**. None, or a failed
    one: nothing is built and nothing is deployed.
 3. The five images are built, and the server takes them (`scripts/oci/repoio-deploy.sh`); it waits until every service is

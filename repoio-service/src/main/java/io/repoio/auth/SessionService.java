@@ -78,6 +78,12 @@ public class SessionService {
     jdbi.useHandle(h -> h.createUpdate("DELETE FROM app_session WHERE user_id = :u").bind("u", userId).execute());
   }
 
+  /** Ends a user's other sessions, e.g. on other devices when they change their password; the one with this token stays. */
+  public void endOthers(UUID userId, String token) {
+    jdbi.useHandle(h -> h.createUpdate("DELETE FROM app_session WHERE user_id = :u AND token_hash <> :t")
+        .bind("u", userId).bind("t", token == null ? "" : sha256(token)).execute());
+  }
+
   /** The Set-Cookie value. Secure everywhere except local Docker over plain http. */
   public static String cookie(String token, boolean dev) {
     return COOKIE + "=" + token + "; Path=/; HttpOnly; SameSite=Strict" + (dev ? "" : "; Secure");

@@ -25,6 +25,15 @@ class ConnectionRulesTest {
   }
 
   @Test
+  void anotherAddressTakesTheCredentialsAnew() {
+    String was = "https://my1.crm.ondemand.com/x", now = "https://other.example.com/x";
+    ConnectionResource.checkCredentials(was, was, "", "");
+    ConnectionResource.checkCredentials(was, now, "user", "secret");
+    assertThatThrownBy(() -> ConnectionResource.checkCredentials(was, now, "", "")).isInstanceOf(ProblemException.class);
+    assertThatThrownBy(() -> ConnectionResource.checkCredentials(was, now, "user", "")).isInstanceOf(ProblemException.class);
+  }
+
+  @Test
   void withoutAStoreNothingIsSavedOrRead() {
     OpenBaoSecretStore none = new OpenBaoSecretStore("", "repoio", "");
     assertThat(none.available()).isFalse();

@@ -417,7 +417,7 @@ sap.ui.define([
 		_openDialog: function (entry) {
 			var that = this, ar = this.lang() === "ar";
 			var wiz = {
-				edit: !!entry, step: 1, q: "", sortDesc: false, type: entry ? entry.type : "", typeObj: entry ? this._type(entry.type) : {},
+				edit: !!entry, savedUrl: entry ? entry.props.url : "", step: 1, q: "", sortDesc: false, type: entry ? entry.type : "", typeObj: entry ? this._type(entry.type) : {},
 				props: entry ? { url: entry.props.url, pageSize: entry.props.pageSize, user: "", password: "" } : {}, propsValid: false,
 				domainText: this.domainName((this.data().getProperty("/domains") || []).filter(function (d) { return d.key === "customer"; })[0]) || "customer",
 				bizName: entry ? (ar ? entry.name : entry.nameEn) : "", techName: entry ? entry.id : "", techTouched: !!entry,
@@ -605,7 +605,21 @@ sap.ui.define([
 				if (!rs.length || rs.some(function (r) { return !r.name || !/^\//.test(r.path || "") || !/^\$/.test(r.records || "") || !r.key || !r.entity || (v.writeback && r.wbMethod && !/^\//.test(r.wbPath || "")); })) { ok = false; }
 			}
 			if (V.getProperty("/wiz/type") === "c4c" && V.getProperty("/wiz/edit") && !v.user !== !v.password) { ok = false; }  // both or neither
+			this._askForNewAddress(v, function () { ok = false; });
 			V.setProperty("/wiz/propsValid", ok);
+		},
+
+		/* The saved credentials belong to the saved address: another address needs them again, and the fields say so. */
+		_askForNewAddress: function (v, refuse) {
+			var V = this.viewModel(), that = this;
+			if (V.getProperty("/wiz/type") !== "c4c" || !V.getProperty("/wiz/edit")) { return; }
+			var moved = (v.url || "").trim() !== V.getProperty("/wiz/savedUrl");
+			this._fields.forEach(function (x) {
+				if (x.def.k !== "user" && x.def.k !== "password") { return; }
+				x.label.setRequired(moved);
+				x.ctl.setPlaceholder(that.text(moved ? "cp.newAddress" : "cp.keepSecret"));
+			});
+			if (moved && !(v.user && v.password)) { refuse(); }
 		},
 
 		/* Step 3: business name drives the technical name until the user edits it. */

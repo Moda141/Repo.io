@@ -1,7 +1,7 @@
 # Review guide
 
-A review answers one question: what in this change can hurt users, data or the next change? The reviewer did not write
-the change. The full checklist is [`.claude/skills/repoio-code-review/SKILL.md`](.claude/skills/repoio-code-review/SKILL.md);
+A review answers one question: what in this change can hurt users, data or the next change? The reviewer is
+somebody else when there is one; an author reviewing their own change says so on the pull request. The full checklist is [`.claude/skills/repoio-code-review/SKILL.md`](.claude/skills/repoio-code-review/SKILL.md);
 people use it as well as agents.
 
 ## The reviewer

@@ -23,7 +23,6 @@ import java.util.Optional;
 @Path("/api/v1/auth")
 @Produces(MediaType.APPLICATION_JSON)
 public class AuthResource {
-  static final int MAX_FAILURES = 5;
   private static final String SIGNIN_FAILED = "The user name or password is not correct.";
   private static final String LOCKED =
       "Too many failed attempts. Try again in 15 minutes, or ask an administrator to reset your password.";
@@ -31,14 +30,16 @@ public class AuthResource {
   private final UserStore users;
   private final SessionService sessions;
   private final PasswordHasher hasher;
+  private final SignInLimits limits;
   private final boolean dev;
   /** Verified when the user name is unknown, so both cases take the same time. */
   private final String dummyHash;
 
-  public AuthResource(UserStore users, SessionService sessions, PasswordHasher hasher, boolean dev) {
+  public AuthResource(UserStore users, SessionService sessions, PasswordHasher hasher, SignInLimits limits, boolean dev) {
     this.users = users;
     this.sessions = sessions;
     this.hasher = hasher;
+    this.limits = limits;
     this.dev = dev;
     this.dummyHash = hasher.hash(hasher.temporaryPassword());
   }
@@ -57,9 +58,8 @@ public class AuthResource {
     if (username.isEmpty() || password.isEmpty()) {
       throw new ProblemException(400, "missing_credentials", "Enter your user name and password.");
     }
-    String client = http == null ? null : http.getRemoteAddr();
-    int failures = users.recentFailures(username).size();
-    if (failures >= MAX_FAILURES) {
+    String client = ClientAddress.of(http);
+    if (limits.reached(username, client)) {
       users.audit(username, null, "signin", false, "locked", client);
       throw new ProblemException(401, "locked", LOCKED);
     }
@@ -67,7 +67,7 @@ public class AuthResource {
     boolean ok = hasher.verify(password, user.map(User::passwordHash).orElse(dummyHash)) && user.isPresent();
     if (!ok) {
       users.audit(username, user.map(User::id).orElse(null), "signin", false, null, client);
-      if (failures + 1 >= MAX_FAILURES) {
+      if (limits.reached(username, client)) {  // this failure is counted already
         throw new ProblemException(401, "locked", LOCKED);
       }
       throw new ProblemException(401, "signin_failed", SIGNIN_FAILED);
@@ -85,17 +85,17 @@ public class AuthResource {
       @Context HttpServletRequest http) {
     UserPrincipal p = (UserPrincipal) sc.getUserPrincipal();
     sessions.end(token);
-    users.audit(p.username(), p.id(), "signout", true, null, http == null ? null : http.getRemoteAddr());
+    users.audit(p.username(), p.id(), "signout", true, null, ClientAddress.of(http));
     return Response.noContent().header(HttpHeaders.SET_COOKIE, SessionService.clearCookie(dev)).build();
   }
 
   @POST
   @Path("/password")
-  public Response changePassword(ChangePasswordRequest req, @Context SecurityContext sc,
+  public Response changePassword(ChangePasswordRequest req, @CookieParam(SessionService.COOKIE) String token, @Context SecurityContext sc,
       @Context HttpServletRequest http) {
     UserPrincipal p = (UserPrincipal) sc.getUserPrincipal();
     User u = users.byId(p.id()).orElseThrow(() -> new ProblemException(401, "not_signed_in", "Sign in first."));
-    String client = http == null ? null : http.getRemoteAddr();
+    String client = ClientAddress.of(http);
     if (req == null || req.currentPassword() == null || !hasher.verify(req.currentPassword(), u.passwordHash())) {
       users.audit(u.username(), u.id(), "password_change", false, "wrong current password", client);
       throw new ProblemException(401, "wrong_password", "The current password is not correct.");
@@ -105,6 +105,7 @@ public class AuthResource {
       throw new ProblemException(400, "password_policy", e.get().message(), List.of(e.get()));
     }
     users.setPassword(u.id(), hasher.hash(req.newPassword()), false);
+    sessions.endOthers(u.id(), token);
     users.audit(u.username(), u.id(), "password_change", true, null, client);
     return Response.noContent().build();
   }

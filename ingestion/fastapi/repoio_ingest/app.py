@@ -83,6 +83,8 @@ async def current_user(request: Request) -> dict:
     if r.status_code != 200:
         raise Problem(401, "not_signed_in", "Sign in first.")
     me = r.json()
+    if me.get("mustChangePassword") and not me.get("changeLaterAllowed"):
+        raise Problem(403, "password_change_required", "Change your password before you continue.")
     if not UPLOAD_ROLES.intersection(me.get("roles", [])):
         raise Problem(403, "not_allowed", "Uploading source data needs the STEWARD or ADMIN role.")
     return me

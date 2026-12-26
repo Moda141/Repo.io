@@ -162,19 +162,6 @@ public class UserStore {
         .bind("s", success).bind("d", detail).bind("c", client).execute();
   }
 
-  /**
-   * Failed sign-ins for a user name in the last 15 minutes after its last success. Counted for any user name,
-   * existing or not, so a lock never tells whether an account exists.
-   */
-  public List<OffsetDateTime> recentFailures(String username) {
-    return jdbi.withHandle(h -> h.createQuery(
-            "SELECT at FROM auth_event WHERE event = 'signin' AND username = :u AND NOT success "
-                + "AND at > now() - interval '15 minutes' "
-                + "AND at > coalesce((SELECT max(at) FROM auth_event WHERE event = 'signin' AND username = :u "
-                + "AND success), '-infinity'::timestamptz) ORDER BY at")
-        .bind("u", username.toLowerCase()).map((rs, ctx) -> rs.getObject("at", OffsetDateTime.class)).list());
-  }
-
   private static User row(ResultSet rs) throws SQLException {
     return new User(rs.getObject("id", UUID.class), rs.getString("username"), rs.getString("email"),
         rs.getString("display_name"), rs.getString("display_name_ar"), rs.getString("employee_id"),
