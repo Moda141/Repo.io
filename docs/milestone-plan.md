@@ -159,6 +159,10 @@ Relationships list and builder, and the Favorites pages.
 
 ---
 
+**How the boxes are ticked (2026-12-26):** only when a check in CI proves the whole item, with the check named next to it.
+An open box can hold work that is partly built and in use; what each page does today is in `docs/feature-coverage.md`.
+Going through the open boxes of M1 to M4 one by one is part of closing M4.
+
 ## M1 — Entity model + REST
 
 **Scope:** Customer, Vendor, Product, GoldenRecord, ChangeRequest entity
@@ -241,8 +245,9 @@ request templates + reference data registry.
       `REPOIO_BOOTSTRAP_ADMIN_PASSWORD` (`admin` / `admin` on local
       Docker, change prompted at first sign-in), users imported from
       Excel by an Admin with per-row validation.
-- [ ] Integration tests run against real Postgres (testcontainers), not
+- [x] Integration tests run against real Postgres (testcontainers), not
       mocks; `mvn -q verify` green.
+      *(CI, 2026-12-26: CI job `backend`)*
 - [ ] Spec under `openspec/changes/` reviewed and approved.
 - [ ] Module READMEs updated (see `docs/module-readme-template.md`).
 
@@ -296,11 +301,14 @@ ingest for SAP C4C.
       in the milestone report. If the sub-100 ms target is missed, a
       written fallback proposal (serving cache) accompanies the report.
       M4 must not be planned on an unmeasured read path.
-- [ ] End-to-end dev test: `docker compose up` → post a C4C event to the
+- [x] End-to-end dev test: `docker compose up` → post a C4C event to the
       push endpoint → it lands in the `raw.customer` topic and the
       `raw_customer` table.
-- [ ] Replay of the same event creates no duplicate logical record.
-- [ ] No connector credentials committed; secrets via environment.
+      *(CI, 2026-12-26: trial step 3)*
+- [x] Replay of the same event creates no duplicate logical record.
+      *(CI, 2026-12-26: trial step 7)*
+- [x] No connector credentials committed; secrets via environment.
+      *(CI, 2026-12-26: trial step 15: the C4C password is only in OpenBao; secret scanning is on)*
 - [ ] **Search (ADR-0014):** OpenSearch pinned and in compose; metadata
       (domains, repositories, sources, tables, columns, tests, workflows,
       reports, ontology concepts and definitions, people) indexed from the control plane; the
@@ -320,17 +328,21 @@ Expectations), Splink match, survivorship.
 
 - [ ] Four separate streaming jobs (standardise, DQ, match, survivorship)
       each with its own checkpoint location; state is bounded and sized.
-- [ ] `staged_customer` populated by standardise from `raw.customer`.
+- [x] `staged_customer` populated by standardise from `raw.customer`.
+      *(CI, 2026-12-26: trial step 6)*
 - [ ] Great Expectations suite runs between standardise and match;
       failures route to a review/dead-letter path — never dropped, never
       blocking.
-- [ ] Splink configured for Customer matching; `matched_pairs` stores
+- [x] Splink configured for Customer matching; `matched_pairs` stores
       scored candidates with `pair_id`.
-- [ ] Survivorship rules are versioned configuration, not code; per-field
+      *(CI, 2026-12-26: trial steps 6 and 21; the table is `matched.customer_pairs`)*
+- [x] Survivorship rules are versioned configuration, not code; per-field
       decisions write to `change_log` with provenance (source, timestamp,
       rule version).
-- [ ] `golden_customer` rows written to Iceberg; `changes.customer`
+      *(CI, 2026-12-26: trial steps 6 and 11b)*
+- [x] `golden_customer` rows written to Iceberg; `changes.customer`
       emitted to Kafka as the outbox/audit contract.
+      *(CI, 2026-12-26: trial steps 6 and 30: the search follows `changes.customer`)*
 - [ ] **Match quality report on labelled pairs: precision/recall
       measured and recorded** — with the pair set and thresholds
       documented. Acceptance thresholds agreed with the business owner,
@@ -370,10 +382,13 @@ Expectations), Splink match, survivorship.
       clear national ID, address or email); a rebuild job from Iceberg
       reconciles by count and checksum; change-to-searchable lag measured
       against 10 s; role→domain grants applied inside the query.
-- [ ] Known-duplicate test pair merges; known-distinct pair does not.
-- [ ] Job restart from checkpoint produces no duplicate golden rows.
-- [ ] End-to-end dev run: event → raw → staged → matched → golden with
+- [x] Known-duplicate test pair merges; known-distinct pair does not.
+      *(CI, 2026-12-26: trial step 6)*
+- [x] Job restart from checkpoint produces no duplicate golden rows.
+      *(CI, 2026-12-26: trial step 17)*
+- [x] End-to-end dev run: event → raw → staged → matched → golden with
       visible `change_log` entries.
+      *(CI, 2026-12-26: trial step 6)*
 
 **Exit gate:** "Golden Customer records written to Iceberg, change_log
 populated" — demonstrated, plus the match-quality report.
@@ -482,8 +497,9 @@ pages, Golden Record, Change Requests, Pipeline runs, Templates catalog.
 - [ ] No business rules or entity definitions introduced in the UI.
 - [ ] No React islands inside OpenUI5 screens; no SAPUI5-only controls
       used without a documented exception decision.
-- [ ] OpenUI5 console served at `/` from the static-assets Nginx
+- [x] OpenUI5 console served at `/` from the static-assets Nginx
       container.
+      *(CI, 2026-12-26: trial: the console tests open it there)*
 
 **Exit gate:** "SAPUI5 console at `/`" (now OpenUI5), existing features
 and API contracts preserved — demonstrated via the parity checklist.

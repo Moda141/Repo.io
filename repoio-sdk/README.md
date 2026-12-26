@@ -1,3 +1,8 @@
 # repoio-sdk
 
-See the [ARCHITECTURE.md](../ARCHITECTURE.md) and [ARCHITECTURE.md](../ARCHITECTURE.md).
+> Status: **planned**, there is no code here yet
+> Milestone: M1
+
+The Java client generated from `repoio-spec`.
+
+When the first code lands, this file follows `docs/module-readme-template.md`.

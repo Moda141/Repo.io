@@ -1,3 +1,5 @@
 # repoio-ui-core-components
 
-See the [ARCHITECTURE.md](../ARCHITECTURE.md) and [ARCHITECTURE.md](../ARCHITECTURE.md).
+> Status: **frozen**: the React components of the earlier console, kept to compare with. No new work.
+
+The console's own controls are in `repoio-ui/console/webapp/control/`.

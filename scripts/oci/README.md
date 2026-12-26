@@ -6,7 +6,7 @@ credentials kept in OpenBao. See `openspec/changes/p1-trial/README.md`.
 
 ## How a version reaches the VM
 
-1. A push to `main` runs `.github/workflows/deploy.yml`: it builds the five images and tags them
+1. A push to `main` runs `.github/workflows/deploy.yml`: it checks that the full CI passed on this commit (ADR-0036), builds the five images and tags them
    `ghcr.io/moda141/repoio-<image>:sha-<commit>`.
 2. It then connects over SSH and runs `~/bin/repoio-deploy.sh sha-<commit>` on the VM.
 3. That script (this folder) checks out the same commit in `~/repoio`, so `docker/compose/production.yml` matches
@@ -36,6 +36,10 @@ fails if it is out of date.
     and keeps 14 days.
   - Lakehouse: the `lakehouse-backup` service copies the `repoio` S3 bucket from SeaweedFS to
     `backups/lakehouse/` every 24 hours and keeps 14 days of completed copies.
+  - The lake's copy starts only after a fresh dump, so every copy has a dump that fits it.
+  - Restore, into an empty installation only: `scripts/oci/repoio-restore.sh <backup directory>`, with the
+    `REPOIO_VERSION` that made the backup and the same `~/repoio.env`. CI rehearses it on every change
+    (`scripts/restore-drill.sh`); it has not been done on the VM. The connections' passwords are entered again after it.
   - Both backup types are stored on the same VM. They are not a substitute for off-VM backups.
     Configure OCI block-volume backups to protect the `backups`, `s3data`, `pgdata`, `baokeys`,
     and other required persistent volumes.

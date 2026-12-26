@@ -652,12 +652,12 @@ anywhere.
 | M   | Scope                                                                                                | Deliverable                                                       | Status  |
 |-----|------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------|---------|
 | M0  | Scaffold (12 modules, folder tree, pom.xml, Makefile, CI)                                            | module layout in place, `make bootstrap` works                     | ✅ done |
-| M1  | Entity model + REST — Customer, Vendor, Product, GoldenRecord, ChangeRequest · domain-scoped request templates + reference data registry | Dropwizard app runs locally against Postgres, OpenAPI generated   | in progress (slice 1: Customer) |
+| M1  | Entity model + REST — Customer, Vendor, Product, GoldenRecord, ChangeRequest · domain-scoped request templates + reference data registry | Dropwizard app runs locally against Postgres, OpenAPI generated   | in progress (four domains, requests, templates and reference data run; SDK and OpenAPI artifact open) |
 | M2  | **Iceberg catalog + raw + staged tables** · **Kafka** · **FastAPI push ingest** for SAP C4C          | `docker-compose up` brings up Kafka+Iceberg; C4C events land raw  | in progress (upload → raw verified in CI) |
 | M3  | **Spark Structured Streaming** — standardise, DQ (Great Expectations), **Splink match**, survivorship | Golden Customer records written to Iceberg, change_log populated  | in progress (verified end to end in CI) |
-| M4  | UI foundation — incremental migration from React to **OpenUI5**; Dashboard, Entity pages, Golden Record, Change Requests, Pipeline runs, Templates catalog (role-filtered, grouped by domain) + request form with reference lists and duplicate check | OpenUI5 console at `/`; existing features and API contracts preserved | planned |
-| M5  | **MCP server** + Entra ID auth + role-based access                                                   | AI agents can read/write golden records with per-user scopes      |         |
-| M6  | Production hardening — k8s operator, monitoring (OTel), backup, DR                                   | Helm chart deployed to staging on AKS                             |         |
+| M4  | UI foundation — incremental migration from React to **OpenUI5**; Dashboard, Entity pages, Golden Record, Change Requests, Pipeline runs, Templates catalog (role-filtered, grouped by domain) + request form with reference lists and duplicate check | OpenUI5 console at `/`; existing features and API contracts preserved | in progress (the console is OpenUI5 on the APIs; open rows in `docs/feature-coverage.md`) |
+| M5  | **MCP server** + Entra ID auth + role-based access                                                   | AI agents can read/write golden records with per-user scopes      | planned |
+| M6  | Production hardening — k8s operator, monitoring (OTel), backup, DR                                   | Helm chart deployed to staging on AKS                             | planned |
 | M7  | Workflow Designer — BPMN editor, workflow definitions, validation, versioning and service integration | Users can design and publish governed workflows; execution delegated to a workflow runtime | planned |
 | M8  | Python runtime for workflow Script steps — isolated workers, approved pinned image, RBAC, audit (no workspace screen, ADR-0004) | Script steps of published workflows run in isolated workers as the requesting user, never in API processes | planned |
 | M9  | **Connections hub + workflow-driven write-back** — connections registry & admin UI, secret-store integration, C4C/ERP write-back adapters, Write-back Task in the Workflow Designer, data-platform federation | Admins manage connections with tokens in the secret store; approved ChangeRequests write back to C4C/ERP only via workflows containing a Write-back Task | planned |
@@ -1069,7 +1069,7 @@ The platform is measured against the KPIs in `docs/architecture/kpis.md`
   removed as domains (ADR-0029).
 
 Each milestone should live in a dedicated spec under
-[`openspec/changes/`](../../openspec/changes/) before implementation. Keep
+[`openspec/changes/`](openspec/changes/) before implementation. Keep
 the architecture document aligned with actual delivery status; mark planned
 components as planned until they are implemented and tested.
 

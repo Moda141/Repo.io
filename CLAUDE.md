@@ -41,8 +41,8 @@ spreadsheets into governed golden records served to applications, BI and AI
 agents. The repository layout is fixed by module (§3); the runtime adds Iceberg, Kafka,
 Spark Structured Streaming, FastAPI and a Jena ontology service.
 
-- **Repo state:** M0 (scaffold, 12 modules, pom, Makefile, CI) is complete.
-  M1–M9 are pending. Work milestone by milestone, in order.
+- **Repo state:** M0 is complete, M1–M4 are in progress and run on the trial server, M5–M9 are planned. The status
+  table is in ARCHITECTURE.md §4, each feature's in `docs/feature-coverage.md`. Work milestone by milestone, in order.
 - **Phase 1 entities:** Customer, Vendor, Product (all sold items: books,
   e-books, educational kits, stationery…), Employee (ADR-0029 removed
   Author and Store). `repoio-spec` owns their JSON Schemas.
@@ -288,9 +288,9 @@ rule has a reason — understand it, then follow it.
     fetches on its own uses `loading()`). A new read path gets a timing in `scripts/e2e-trial.sh` on 500,000 records.
 18. **SOLID when you touch a class.** One responsibility per class: a resource does HTTP (parameters, authorization,
     response), its SQL and mapping live in a query or service class it calls; data access goes through an interface
-    (as `SecretStore` does) so it can be tested and replaced. Files already too large (`ModelingResource`,
-    `GoldenRecordResource`, `job.py`, `ModelsRules.controller.js`, `live.js`) are split in the change that next
-    works in them, not rewritten in one go, and never grown further.
+    (as `SecretStore` does) so it can be tested and replaced. A file already too large (the largest today:
+    `WorkflowDesigner.controller.js`, `TemplateStudio.controller.js`, `live.js`) is split in the change that next
+    works in it, not rewritten in one go, and never grown further.
 
 ## 7. Verification protocol
 
@@ -318,6 +318,9 @@ an honest "not verified" is acceptable; an unverified "done" is not.
 
 ## 8. Working conventions
 
+- **Process:** [CONTRIBUTING.md](CONTRIBUTING.md) is the way every change goes (ADR-0036): ready → branch → code and
+  tests → pull request → independent review ([REVIEW.md](REVIEW.md)) and full CI → the owner accepts → the tested commit
+  to `main` → deployed by the gate → checked. Its definition of done is what "done" means here.
 - **Commits:** conventional style, module-scoped —
   `feat(repoio-service): add golden record review endpoint`.
   One module boundary per change; cross-module work is split into
@@ -375,8 +378,8 @@ an honest "not verified" is acceptable; an unverified "done" is not.
   secrets in OpenBao (trial VM, Local Docker) or Azure Key Vault (production); ADR-0031: console theme Quartz Light,
   `sap_fiori_3`, superseding ADR-0010 (itself superseded by ADR-0035); ADR-0032: opaque console links; ADR-0033: the Repo.io brand layer over Quartz
   Light (brand colours as theme parameters, generated; now over Horizon); ADR-0035: console theme Morning Horizon again,
-  `sap_horizon`, with the brand layer. Platform KPIs and their targets:
-  `docs/architecture/kpis.md`.
+  `sap_horizon`, with the brand layer. ADR-0036: the engineering workflow, the deploy
+  gate, the restore drill and the library scan. Platform KPIs and their targets: `docs/architecture/kpis.md`.
 - **Feature coverage:** every page and feature of the approved prototype
   has a row in `docs/feature-coverage.md` with its milestone; a
   milestone is not done while one of its rows is open, and nothing is

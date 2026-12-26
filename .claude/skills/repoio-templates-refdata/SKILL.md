@@ -41,8 +41,8 @@ description: Use when working on Repo.io request templates or reference data —
 
 ## Non-negotiables
 
-1. **The domain enum is closed:** customer, vendor, product, author,
-   employee, store — exactly the Entity list in ARCHITECTURE.md §3. A domain is
+1. **The domain enum is closed:** customer, vendor, product,
+   employee (ADR-0029) — exactly the Entity list in ARCHITECTURE.md §3. A domain is
    the master-data entity type. A domain holds one or more repositories
    of golden records (ADR-0001), fed by every business line's sources (SAP C4C, Pharma ERP,
    Retail POS, …). Never invent a second domain list anywhere (UI
@@ -114,7 +114,7 @@ description: Use when working on Repo.io request templates or reference data —
 ```
 request_template {
   id, name, description
-  domain            → customer | vendor | product | author | employee | store
+  domain            → customer | vendor | product | employee   // ADR-0029
                       // domain IS the entity type (ARCHITECTURE.md §3); one or more repos per domain (ADR-0001)
   request_type      → create | change | status | sensitive | link   (ADR-0015)
   target_system     → sap_c4c | sap_erp        // set by the author, not the requester

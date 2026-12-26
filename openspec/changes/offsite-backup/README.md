@@ -1,6 +1,6 @@
 # Change: offsite-backup
 
-Author: Mohamed · Status: **proposed 2026-12-22, waiting for approval** · Working order step 3.1 · Skill: `repoio-platform-ops`
+Author: Mohamed · Status: **partly built 2026-12-26**: the order of the two copies, the restore script and its drill in CI. The copy outside the VM, `restic` and the secrets still wait for the decisions below · Working order step 3.1 · Skill: `repoio-platform-ops`
 
 ## Why
 
@@ -14,7 +14,7 @@ What runs now (`docker/compose/production.yml`):
 | Lake | `lakehouse-backup`: a **full copy** of the bucket every 24 h, 14 kept | same VM, and 14 whole copies: with the live data, up to 15 times the lake's size on the disk that filled on 2026-12-10 |
 | Connection secrets (OpenBao) and its unseal key | not backed up | after a restore no connection would work |
 | Settings file (`~/repoio.env`) | not backed up | without its catalog key the lake's catalog cannot be opened |
-| Restore | never tried | an untested backup is a hope |
+| Restore | rehearsed in CI since 2026-12-26 | not yet done from the VM's own backup |
 
 The targets are already set in `docs/architecture/kpis.md`: RPO ≤ 15 min, RTO ≤ 4 h, a restore test every quarter. **A daily
 backup gives an RPO of 24 h, not 15 minutes**; closing that needs continuous Postgres log shipping, which stays with M6.

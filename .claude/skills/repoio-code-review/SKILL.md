@@ -127,5 +127,5 @@ result; say what was read to reach it. Then wait for the approval.
 
 Fix one finding per commit, with its test. Then the normal path: push the
 branch, wait for the full CI to be green, and publish only when Mohamed
-says so. Pushing to `main` deploys at once, and the deploy workflow does
-not wait for CI.
+says so (CONTRIBUTING.md). The deploy gate refuses a commit whose full CI
+did not pass (ADR-0036).
