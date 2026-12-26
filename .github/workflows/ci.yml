@@ -9,6 +9,8 @@ jobs:
         with: {java-version: '17', distribution: temurin, cache: maven}
       # Unit and integration tests; Testcontainers starts a real Postgres 15 (no mocks).
       - run: mvn -B verify
+      - name: how much of the Java code the tests run
+        run: python3 scripts/coverage.py
   ui:
     runs-on: ubuntu-latest
     defaults:
@@ -41,14 +43,14 @@ jobs:
       # Ingestion code and tests arrive in M2; until then CI checks that the package installs and compiles.
       - run: cd ingestion && pip install -e . && python -m compileall -q src
       - name: push ingest tests
-        run: cd ingestion/fastapi && pip install -e ".[dev]" && python -m pytest -q tests
+        run: cd ingestion/fastapi && pip install -e ".[dev]" pytest-cov==6.0.0 && python -m pytest -q --cov=repoio_ingest --cov-report=term tests
       # Spark 4 in the mastering tests: Java 17 as in the stream image (newer runners default to a JDK Hadoop refuses)
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - name: mastering pipeline tests (GE, Splink, Spark)
         run: |
-          python -m venv /tmp/stream && /tmp/stream/bin/pip install -q -r repoio-stream/requirements.lock pytest==8.3.5
-          cd repoio-stream && PYTHONPATH=python /tmp/stream/bin/python -m pytest -q python/tests
+          python -m venv /tmp/stream && /tmp/stream/bin/pip install -q -r repoio-stream/requirements.lock pytest==8.3.5 pytest-cov==6.0.0
+          cd repoio-stream && PYTHONPATH=python /tmp/stream/bin/python -m pytest -q --cov=repoio_stream --cov-report=term python/tests
   docker-smoke:
     runs-on: ubuntu-latest
     needs: backend
@@ -134,3 +136,19 @@ jobs:
             echo "===== $s"; docker compose -f docker/compose/dev.yml logs --no-color --tail 200 $s; done
       - if: always()
         run: docker compose -f docker/compose/dev.yml down -v
+  # A backup nobody has restored is a hope (openspec/changes/offsite-backup): back up, lose everything, restore, compare
+  restore-drill:
+    runs-on: ubuntu-latest
+    needs: backend
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f docker/compose/dev.yml build
+      - run: scripts/restore-drill.sh
+        env: {DRILL_DELETES_LOCAL_DATA: "yes"}
+      - if: failure()
+        run: |
+          D="docker compose -p repoio-drill -f docker/compose/dev.yml -f tests/e2e/restore/backup.override.yml"
+          $D ps -a
+          for s in backup lakehouse-backup postgres seaweedfs lakekeeper catalog-init trino repoio-service repoio-stream; do
+            echo "===== $s"; $D logs --no-color --tail 80 $s; done
