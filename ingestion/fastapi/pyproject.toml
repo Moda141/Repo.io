@@ -4,9 +4,10 @@ version = "0.3.0"
 description = "Repo.io push ingest: source records as they are to Kafka raw.<entity> (M2)."
 requires-python = ">=3.11,<3.12"
 dependencies = [
-  "fastapi==0.115.12",
+  "fastapi==0.165.0",
+  "starlette==1.10.0",
   "uvicorn==0.34.2",
-  "python-multipart==0.0.20",
+  "python-multipart==0.0.34",
   "confluent-kafka==2.10.0",
   "openpyxl==3.1.5",
   "psycopg[binary]==3.2.9",

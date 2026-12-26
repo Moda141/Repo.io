@@ -120,7 +120,7 @@ wait_for "the account is back in the file and Active again" 300 back
 check_golden
 echo "   ok: left out = Absent (raw kept), back in the file = Active, still 3 golden records"
 
-echo "8. engine matrix: every table is Iceberg format v3 (Spark 4.0.1 + Iceberg 1.10 write, Trino 483 reads)"
+echo "8. engine matrix: every table is Iceberg format v3 (Spark 4.0.5 + Iceberg 1.10 write, Trino 483 reads)"
 for t in raw.customer staged.customer quarantine.customer matched.customer_pairs golden.customer golden.customer_xref golden.customer_change_log; do
   $COMPOSE exec -T trino trino --execute "SHOW CREATE TABLE lake.$t" 2>/dev/null | grep -q "format_version = 3" \
     || { echo "FAILED: lake.$t is not format version 3"; exit 1; }

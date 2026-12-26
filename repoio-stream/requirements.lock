@@ -28,12 +28,12 @@ protobuf==6.33.6
 psycopg-binary==3.2.9
 psycopg==3.2.9
 py4j==0.10.9.9
-pyarrow==21.0.0
+pyarrow==23.0.1
 pycparser==3.12
 pydantic==2.14.4
 pydantic_core==2.50.5
 pyparsing==3.3.3
-pyspark==4.0.1
+pyspark==4.0.5
 python-dateutil==4.0.0
 pytz==2026.6
 PyYAML==6.0.2
