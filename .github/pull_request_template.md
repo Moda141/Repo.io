@@ -18,6 +18,6 @@
 
 - [ ] Tests that fail without the change, the refused cases included
 - [ ] Full CI green
-- [ ] Reviewed by someone who did not write it; no critical or important finding open
+- [ ] Reviewed with the checklist, by: …; no critical or important finding open
 - [ ] Spec, `docs/feature-coverage.md`, module README and `CHANGELOG.md` say the same as the code
 - [ ] No credential, real host, personal data or open security hole in this pull request

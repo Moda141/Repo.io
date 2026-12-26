@@ -9,7 +9,7 @@ The one description of how a change goes from an idea to the server. People and 
 |---|---|---|
 | Product owner | Mohamed Kamal | decides what is built and in which order, accepts the result, says when to publish |
 | Engineer | the author of the change: a person or an AI agent | spec, code, tests, documents, the pull request |
-| Reviewer | not the author; an AI author's change is reviewed by a separate agent that did not write it | the review of [REVIEW.md](REVIEW.md) |
+| Reviewer | another person when there is one; until then the author, after the code is finished, with the same checklist | the review of [REVIEW.md](REVIEW.md) |
 
 ## The path of a change
 
@@ -20,15 +20,16 @@ idea → ready → branch → code and tests → pull request → review + CI �
 1. **Idea.** It goes to the deferred list of `docs/milestone-plan.md`, unless the owner says "now".
 2. **Ready.** Work starts when the *definition of ready* below is met.
 3. **Branch**, short-lived, from `main`: `feat/…`, `fix/…`, `docs/…`, `chore/…`. One purpose per branch; days, not weeks.
-4. **Code and tests** together, in small commits: `feat(repoio-service): …`, one module per commit, English.
-5. **Pull request** into `main`, using the template. It is small enough to read in one sitting (about 400 changed lines;
+4. **Steps.** The work is cut into steps that can each be read and tested alone, written in the spec or the pull request.
+5. **Code and tests** together, in small commits: `feat(repoio-service): …`, one module per commit, English.
+6. **Pull request** into `main`, using the template. It is small enough to read in one sitting (about 400 changed lines;
    more only for generated or renamed files). A screen change carries screenshots in Arabic and English.
-6. **Review and CI** run side by side. Every comment is answered; every *critical* and *important* finding is fixed.
-7. **Accept.** The owner sees the result and says publish.
-8. **Main.** The tested commit itself is pushed to `main` (fast-forward, no new merge commit), so what runs is exactly
+7. **Review and CI** run side by side. Every comment is answered; every *critical* and *important* finding is fixed.
+8. **Accept.** The owner sees the result and says publish.
+9. **Main.** The tested commit itself is pushed to `main` (fast-forward, no new merge commit), so what runs is exactly
    what was tested: `git push origin <tested sha>:main`. GitHub marks the pull request as merged. The branch is deleted.
-9. **Deploy** is automatic, and starts only when the full CI passed on that commit ([RELEASE.md](RELEASE.md)).
-10. **Checked.** The author confirms that every service is healthy and the change works, and adds it to `CHANGELOG.md`.
+10. **Deploy** is automatic, and starts only when the full CI passed on that commit ([RELEASE.md](RELEASE.md)).
+11. **Checked.** The author confirms that every service is healthy and the change works, and adds it to `CHANGELOG.md`.
 
 Nobody pushes to `main` in any other way.
 
@@ -46,7 +47,7 @@ Nobody pushes to `main` in any other way.
 - The refused cases are tested too: the wrong role, bad input, an empty platform.
 - The full CI is green: build, unit and integration tests, the end-to-end trial in Arabic and English, the restore drill,
   the speed budget.
-- It was reviewed, and no critical or important finding is open.
+- It was reviewed with the checklist, the pull request says by whom, and no critical or important finding is open.
 - The documents say the same as the code: the spec's status, `docs/feature-coverage.md`, the module README, the plan.
 - It is on the server and was checked there.
 

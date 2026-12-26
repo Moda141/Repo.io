@@ -7,6 +7,8 @@ What changed for the people who use Repo.io, newest first. One line per change, 
 - A version is deployed only after the full test passed on that very version.
 - The nightly copy of the records starts only after a fresh copy of the database, so the two always fit together.
 - Restore from a backup with one script, rehearsed by every build.
+- Safer sign-in, sessions, masking, uploads and connections. After a C4C address is changed, its user name and password are
+  entered again; changing a password signs the user out on other devices.
 - The libraries are checked for known vulnerabilities every week.
 
 ## 2026-12-25

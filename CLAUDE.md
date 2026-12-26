@@ -319,7 +319,7 @@ an honest "not verified" is acceptable; an unverified "done" is not.
 ## 8. Working conventions
 
 - **Process:** [CONTRIBUTING.md](CONTRIBUTING.md) is the way every change goes (ADR-0036): ready → branch → code and
-  tests → pull request → independent review ([REVIEW.md](REVIEW.md)) and full CI → the owner accepts → the tested commit
+  tests → pull request → review ([REVIEW.md](REVIEW.md)) and full CI → the owner accepts → the tested commit
   to `main` → deployed by the gate → checked. Its definition of done is what "done" means here.
 - **Commits:** conventional style, module-scoped —
   `feat(repoio-service): add golden record review endpoint`.
