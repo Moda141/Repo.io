@@ -1,0 +1,23 @@
+# The two backup services of production (scripts/make-production.py) on the dev stack, for scripts/restore-drill.sh:
+# the same scripts and images, looking every 5 seconds instead of every hour.
+services:
+  backup:
+    image: postgres:15.10
+    depends_on: {postgres: {condition: service_healthy}}
+    environment: {PGHOST: postgres, PGUSER: repoio, PGDATABASE: repoio, PGPASSWORD: repoio-local, EVERY: "5"}
+    entrypoint: ["/bin/sh", "/backup/database.sh"]
+    volumes: [backups:/backups, ../../docker/backup:/backup:ro]
+  lakehouse-backup:
+    image: amazon/aws-cli:2.32.15
+    depends_on: {seaweedfs: {condition: service_healthy}}
+    environment:
+      REPOIO_S3_ENDPOINT: http://seaweedfs:8333
+      AWS_ACCESS_KEY_ID: repoio-local
+      AWS_SECRET_ACCESS_KEY: repoio-local-secret
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: "true"
+      EVERY: "5"
+    entrypoint: ["/bin/sh", "/backup/lakehouse.sh"]
+    volumes: [backups:/backups, ../../docker/backup:/backup:ro]
+volumes:
+  backups:

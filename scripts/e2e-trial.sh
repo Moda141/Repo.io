@@ -165,6 +165,7 @@ wait_for "request Deployed" 240 deployed
 [ "$(sql "SELECT email FROM lake.golden.customer WHERE master_id = '$MID'")" = "steward@shorouk.com.eg" ]
 echo "   ok: steward value won"
 
+[ "${UNTIL:-}" = 10 ] && { echo "stopped after step 10 (UNTIL)"; exit 0; }  # enough data for scripts/restore-drill.sh
 echo "11. the same journey for Excel sheets: vendors and products"
 VREPO=$(repository vendor vendor-master); PREPO=$(repository product product-master)
 upload() { call -b "$JAR/c" -F "file=@tests/e2e/fixtures/$2;type=text/csv" "$INGEST/ingest/v1/$1/files?source=excel&key=sourceId"; }
