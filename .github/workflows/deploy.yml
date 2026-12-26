@@ -9,10 +9,28 @@ on:
 permissions:
   contents: read
   packages: write
+  actions: read
+
+# one deployment at a time, never cut in the middle; of several waiting, the newest runs
+concurrency:
+  group: deploy-oracle
+  cancel-in-progress: false
 
 jobs:
+  # Nothing is built or deployed before the full CI passed on this very commit (ADR-0036)
+  gate:
+    name: CI is green on this commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/require-green-ci.sh "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   build:
     name: Build ${{ matrix.image }}
+    needs: gate
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
