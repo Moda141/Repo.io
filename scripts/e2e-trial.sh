@@ -291,6 +291,8 @@ $COMPOSE exec -T openbao-init sh -c "BAO_ADDR=http://openbao:8200 BAO_TOKEN=\$(c
 call -b "$JAR/c" "$BASE/api/v1/connections/$CONN" | grep -q "$PW" && { echo "FAILED: the API returned the password"; exit 1; }
 json -X POST "$BASE/api/v1/connections/$CONN/test" | py 'str(d["lastCheckOk"]) + "|" + d["lastCheckDetail"]' | tee "$JAR/test.txt"; echo
 grep -q '^False|' "$JAR/test.txt" || { echo "FAILED: a check of an unreachable host did not fail"; exit 1; }
+code=$(curl -s -o "$JAR/moved" -w '%{http_code}' -b "$JAR/c" -X PUT -H 'Content-Type: application/json' -d '{"baseUrl":"https://other.e2e.invalid"}' "$BASE/api/v1/connections/$CONN")
+[ "$code" = "400" ] && grep -q credentials_required "$JAR/moved" || { echo "FAILED: a new address kept the old credentials ($code)"; exit 1; }
 RUN2=$(json -d '{"maxRecords":5}' "$BASE/api/v1/jobs/$DAG/runs" | py 'd["dagRunId"]')
 conn_used() { call -b "$JAR/c" "$INGEST/ingest/v1/batches" | py '[b["status"] + "|" + (b["error"] or "") for b in d if (b["run_url"] or "").endswith(sys.argv[2])][0]' "$RUN2" | grep '^failed|' | grep -vq 'Create the SAP C4C connection'; }
 wait_for "the pull used the connection (and failed on the unreachable test host)" 300 conn_used
