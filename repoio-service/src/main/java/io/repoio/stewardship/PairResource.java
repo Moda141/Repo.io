@@ -90,7 +90,7 @@ public class PairResource {
     ArrayNode rows = GoldenStore.get(rowsF);
     List<String> uids = new ArrayList<>();
     rows.forEach(r -> uids.addAll(List.of(r.path("left_uid").asText(), r.path("right_uid").asText())));
-    PairSides side = PairSides.read(store, d, uids);
+    PairSides side = PairSides.read(store, d, attributes.published(d.name()), uids);
     Map<String, PairAssignments.Assignment> given = assignments.of(d.name(), ids(rows));
     ObjectNode out = M.createObjectNode();
     ArrayNode items = out.putArray("items");
