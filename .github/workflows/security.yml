@@ -22,8 +22,8 @@ jobs:
         with: {python-version: '3.11'}
       # the push ingest pins its direct dependencies only: scan what they bring too
       - run: |
-          mkdir -p /tmp/scan/ingest && pip install -q pip-tools==7.4.1
-          pip-compile -q --strip-extras -o /tmp/scan/ingest/requirements.txt ingestion/fastapi/pyproject.toml
+          python -m venv /tmp/ingest && /tmp/ingest/bin/pip install -q ./ingestion/fastapi
+          mkdir -p /tmp/scan/ingest && /tmp/ingest/bin/pip freeze --exclude repoio-ingest > /tmp/scan/ingest/requirements.txt
       - run: |
           docker pull -q "$SCANNER"; docker image inspect --format '{{index .RepoDigests 0}}' "$SCANNER"
           docker run --rm -v "$PWD:/src:ro" -v /tmp/scan:/scan:ro "$SCANNER" scan source --format json \
