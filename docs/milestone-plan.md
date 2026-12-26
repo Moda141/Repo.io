@@ -611,6 +611,8 @@ scopes" — demonstrated with both the happy path and the denials.
 - [ ] Images pinned by digest, scanned in CI; no secrets in images or
       manifests.
 - [ ] Helm chart deployed to staging on AKS.
+- [ ] Kafka client 4 in the stream, with a Spark version that supports it
+      (Mohamed, 2026-12-26).
 
 **Exit gate:** "Helm chart deployed to staging on AKS" — with the restore
 drill's evidence attached.

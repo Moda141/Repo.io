@@ -81,7 +81,8 @@ public class QuarantineResource {
     // One page, filtered on the server; the counts per rule and per source apply the other filters (each card counts
     // what the other filters leave), and total applies all of them.
     QuarantineGroups groups = new QuarantineGroups(d, by, eq);  // the ontology's groups, when it asks for them
-    Filter all = filter(d, status, rules, sources, q).and(groups.where(), groups.values());
+    HeldName name = HeldName.of(d);
+    Filter all = filter(name, status, rules, sources, q).and(groups.where(), groups.values());
     // the page, its total and the two filter cards are independent reads: run side by side (performance-baseline)
     var rowsF = store.async("SELECT source_key, source_system, source_id, batch_id, CAST(received_at AS varchar) AS received_at, "
         + d.nameColumn() + " AS name, json_format(CAST(dq_failures AS JSON)) AS dq_failures, quality_score, status, "
@@ -95,10 +96,9 @@ public class QuarantineResource {
     StringBuilder w = new StringBuilder(" WHERE status = ?");
     List<Object> wp = new ArrayList<>(List.of(status));
     if (q != null && !q.isBlank()) {
-      String like = "%" + q.trim().toLowerCase() + "%";
-      w.append(" AND (lower(coalesce(").append(d.nameColumn()).append(", '')) LIKE ? OR lower(source_key) LIKE ?)");
-      wp.add(like);
-      wp.add(like);
+      Filter found = name.search(q);
+      w.append(found.where());
+      wp.addAll(found.params());
     }
     w.append(groups.where());
     wp.addAll(groups.values());
@@ -134,7 +134,7 @@ public class QuarantineResource {
       it.put("sourceId", r.path("source_id").asText(null));
       it.put("batchId", r.path("batch_id").asText(null));
       it.put("receivedAt", r.path("received_at").asText(null));
-      it.put("name", r.path("name").asText(null));
+      it.set("name", name.shown(r.path("name")));
       it.set("dqFailures", r.path("dq_failures"));
       it.set("quality", r.path("quality_score"));
       it.put("status", r.path("status").asText());
@@ -161,7 +161,7 @@ public class QuarantineResource {
     return out;
   }
 
-  private static Filter filter(Domains.Domain d, String status, List<String> rules, List<String> sources, String q) {
+  private static Filter filter(HeldName name, String status, List<String> rules, List<String> sources, String q) {
     StringBuilder w = new StringBuilder(" WHERE status = ?");
     List<Object> p = new ArrayList<>(List.of(status));
     List<String> rs = rules == null ? List.of() : rules.stream().filter(x -> x != null && !x.isBlank()).toList();
@@ -175,10 +175,9 @@ public class QuarantineResource {
       p.addAll(ss);
     }
     if (q != null && !q.isBlank()) {
-      String like = "%" + q.trim().toLowerCase() + "%";
-      w.append(" AND (lower(coalesce(").append(d.nameColumn()).append(", '')) LIKE ? OR lower(source_key) LIKE ?)");
-      p.add(like);
-      p.add(like);
+      Filter found = name.search(q);
+      w.append(found.where());
+      p.addAll(found.params());
     }
     return new Filter(w.toString(), p);
   }

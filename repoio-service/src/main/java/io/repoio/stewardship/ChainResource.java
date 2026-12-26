@@ -67,7 +67,7 @@ public class ChainResource {
     }
     var pairsF = pairIds.isEmpty() ? null : store.async("SELECT pair_id, left_uid, right_uid, status FROM " + table
         + "_pairs WHERE pair_id IN (" + Filter.placeholders(pairIds.size()) + ")", pairIds.toArray());
-    PairSides sides = PairSides.read(store, d, uids);
+    PairSides sides = PairSides.read(store, d, attributes.published(d.name()), uids);
     Map<String, JsonNode> pairs = new HashMap<>();
     if (pairsF != null) {
       GoldenStore.get(pairsF).forEach(p -> pairs.put(p.path("pair_id").asText(), p));
