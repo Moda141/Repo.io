@@ -38,9 +38,23 @@ final class GoldenListQuery {
   final List<String> like;
   final String tab;
   final List<String> open;
+  final Searchable may;
+
+  /** What this caller may search by: the values they are shown unmasked. */
+  record Searchable(boolean name, boolean phone) {
+    static final Searchable ALL = new Searchable(true, true);
+
+    /** Phones are found through one key made of every phone attribute, so all of them must be readable. */
+    static Searchable of(Domains.Domain d, List<io.repoio.modeling.Catalogue.AttributeDef> model, boolean privileged) {
+      Domains.Field name = d.byColumn(d.nameColumn());
+      List<io.repoio.modeling.Catalogue.AttributeDef> phones = model.stream().filter(a -> "phone".equals(a.type())).toList();
+      return new Searchable(name == null || GoldenMasking.readable(name.classification(), privileged),
+          phones.isEmpty() ? privileged : phones.stream().allMatch(a -> GoldenMasking.readable(a.sensitivity(), privileged)));
+    }
+  }
 
   GoldenListQuery(Domains.Domain d, String q, String status, List<String> source, String quality, List<String> eq, List<String> like,
-      String tab, List<String> open) {
+      String tab, List<String> open, Searchable may) {
     this.d = d;
     this.q = q;
     this.status = status;
@@ -50,6 +64,7 @@ final class GoldenListQuery {
     this.like = like;
     this.tab = tab;
     this.open = open;
+    this.may = may;
     eq.forEach(e -> field(e.substring(0, Math.max(0, e.indexOf('=')))));
   }
 
@@ -81,15 +96,18 @@ final class GoldenListQuery {
       List<Object> p = new ArrayList<>();
       String term = q.trim();
       String lk = "%" + term.toLowerCase() + "%";
-      StringBuilder c = new StringBuilder("(lower(" + d.nameColumn() + ") LIKE ? OR master_id = ?");
-      p.add(lk);
+      StringBuilder c = new StringBuilder("(master_id = ?");
       p.add(term);
-      if (d.byColumn(d.nameColumn() + "_en") != null) {
+      if (may.name()) {
+        c.append(" OR lower(").append(d.nameColumn()).append(") LIKE ?");
+        p.add(lk);
+      }
+      if (may.name() && d.byColumn(d.nameColumn() + "_en") != null) {
         c.append(" OR lower(coalesce(").append(d.nameColumn()).append("_en, '')) LIKE ?");
         p.add(lk);
       }
       String digits = term.replaceAll("[^0-9]", "");
-      if (!digits.isEmpty()) {
+      if (may.phone() && !digits.isEmpty()) {
         c.append(" OR phone_key LIKE ?");
         p.add("%" + (digits.startsWith("0") ? digits.substring(1) : digits));
       }
@@ -116,6 +134,9 @@ final class GoldenListQuery {
       int i = l.indexOf('~');
       String name = i < 0 ? "" : l.substring(0, i);
       String col = "masterId".equals(name) ? "master_id" : "name".equals(name) ? d.nameColumn() : null;
+      if ("name".equals(name) && !may.name()) {
+        throw ProblemException.badRequest("unknown_filter", "The names of this domain are sensitive: you cannot search by them.");
+      }
       if (col == null) {
         throw ProblemException.badRequest("unknown_filter", "like takes masterId~text or name~text.");
       }

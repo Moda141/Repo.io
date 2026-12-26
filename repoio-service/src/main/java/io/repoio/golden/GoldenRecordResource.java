@@ -64,7 +64,8 @@ public class GoldenRecordResource {
     Domains.Domain d = attributes.golden(domain);
     int lim = Math.max(1, Math.min(limit, 500));
     int off = Math.max(0, offset);
-    GoldenListQuery query = new GoldenListQuery(d, q, status, clean(source), quality, clean(eq), clean(like), tab, clean(open));
+    GoldenListQuery query = new GoldenListQuery(d, q, status, clean(source), quality, clean(eq), clean(like), tab, clean(open),
+        GoldenListQuery.Searchable.of(d, attributes.published(d.name()), privileged(me(sc))));
     GoldenListQuery.Where all = query.where(null);
     // without filters, the totals and cards come from the stream's summary and the page from the newest records
     // (console-read-path §3), not from reading every record; a page past the newest it lists reads the table
@@ -277,6 +278,10 @@ public class GoldenRecordResource {
     s.add("source_keys");
     s.add("dq_failures");
     return s;
+  }
+
+  private static boolean privileged(UserPrincipal me) {
+    return me.has(io.repoio.auth.Role.STEWARD) || me.has(io.repoio.auth.Role.ADMIN);
   }
 
   private static UserPrincipal me(SecurityContext sc) {

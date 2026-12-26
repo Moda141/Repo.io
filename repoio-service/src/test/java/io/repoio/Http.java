@@ -46,6 +46,13 @@ public class Http {
     return r;
   }
 
+  /** A sign-in as the platform's proxies pass it on, from this address. */
+  public Res signInFrom(String address, String user, String password) {
+    Res r = post("/api/v1/auth/signin", Map.of("username", user, "password", password), Map.of("X-Forwarded-For", address + ", 172.18.0.9"));
+    r.header("Set-Cookie").ifPresent(c -> cookie = c.split(";", 2)[0]);
+    return r;
+  }
+
   public Res get(String path) {
     return send(HttpRequest.newBuilder(URI.create(base + path)).GET(), Map.of());
   }

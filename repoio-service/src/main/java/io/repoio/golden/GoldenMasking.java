@@ -52,19 +52,21 @@ public final class GoldenMasking {
     return c;
   }
 
+  /** Whether a caller sees the values of this classification as they are: only then may they also search by them. */
+  static boolean readable(String classification, boolean privileged) {
+    return classification == null || "none".equals(classification) || privileged && !"restricted".equals(classification);
+  }
+
   static JsonNode mask(JsonNode v, String classification, boolean privileged) {
     return mask(v, classification, null, privileged);
   }
 
   /** rule: full, phone, email or last4; null is the classification's default (restricted: last4, otherwise phone). */
   static JsonNode mask(JsonNode v, String classification, String rule, boolean privileged) {
-    if (v == null || v.isNull() || classification == null || "none".equals(classification)) {
+    if (v == null || v.isNull() || readable(classification, privileged)) {
       return v;
     }
     boolean restricted = "restricted".equals(classification);
-    if (!restricted && privileged) {
-      return v;
-    }
     if (v.isTextual()) {
       return M.getNodeFactory().textNode(maskText(v.asText(), rule != null ? rule : restricted ? "last4" : "phone"));
     }
@@ -88,10 +90,11 @@ public final class GoldenMasking {
 
   public static String maskText(String s, String rule) {
     switch (rule) {
+      // a short value would be shown whole or nearly so: at least four characters stay hidden, or all of it is
       case "last4":
-        return "•".repeat(Math.max(0, s.length() - 4)) + s.substring(Math.max(0, s.length() - 4));
+        return s.length() < 8 ? "••••" : "•".repeat(s.length() - 4) + s.substring(s.length() - 4);
       case "phone":
-        return s.length() <= 6 ? "••••" : s.substring(0, 3) + "•".repeat(s.length() - 6) + s.substring(s.length() - 3);
+        return s.length() < 10 ? "••••" : s.substring(0, 3) + "•".repeat(s.length() - 6) + s.substring(s.length() - 3);
       case "email":
         int at = s.indexOf('@');
         return at > 0 ? s.charAt(0) + "•••" + s.substring(at) : "••••••";

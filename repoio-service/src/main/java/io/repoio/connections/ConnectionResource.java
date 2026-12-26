@@ -181,6 +181,7 @@ public class ConnectionResource {
     String user = in.username() == null ? "" : in.username().trim();
     String pass = in.password() == null ? "" : in.password();
     boolean newSecret = !user.isEmpty() || !pass.isEmpty();
+    checkCredentials(c.baseUrl(), url, user, pass);
     if (newSecret) {
       Map<String, String> now = new LinkedHashMap<>(secrets.get(ref(id)));
       if (!user.isEmpty()) {
@@ -303,6 +304,13 @@ public class ConnectionResource {
     }
     String path = segs.isEmpty() ? DEFAULT_SERVICE : "/" + String.join("/", segs);
     return "https://" + u.getHost() + (u.getPort() > 0 ? ":" + u.getPort() : "") + path;
+  }
+
+  /** The stored credentials belong to the address they were entered for: another address takes them anew. */
+  static void checkCredentials(String oldUrl, String newUrl, String user, String password) {
+    if (!oldUrl.equals(newUrl) && (user.isEmpty() || password.isEmpty())) {
+      throw ProblemException.badRequest("credentials_required", "The address changed: enter the user name and password for it.");
+    }
   }
 
   private static int pageSize(Integer p) {

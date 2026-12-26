@@ -81,7 +81,7 @@ public class RepoioApplication extends Application<RepoioConfiguration> {
     env.jersey().register(RolesAllowedDynamicFeature.class);
     env.jersey().register(new ProblemExceptionMapper());
 
-    env.jersey().register(new AuthResource(users, sessions, hasher, config.isDev()));
+    env.jersey().register(new AuthResource(users, sessions, hasher, new io.repoio.auth.SignInLimits(jdbi), config.isDev()));
     env.jersey().register(new UserResource(users, new UserImporter(users, hasher), hasher, sessions));
     env.jersey().register(new io.repoio.system.SystemSettingsResource(jdbi, settings));
     env.jersey().register(new io.repoio.refdata.RefDataResource(refdata));
