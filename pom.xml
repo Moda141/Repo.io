@@ -45,6 +45,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- Pinned (CLAUDE.md rule 7). Dropwizard stays on 4.x (CLAUDE.md §4). -->
     <dropwizard.version>4.0.17</dropwizard.version>
+    <jackson.version>2.21.7</jackson.version>
     <junit.version>5.11.3</junit.version>
     <testcontainers.version>1.20.4</testcontainers.version>
     <flyway.version>10.20.1</flyway.version>
@@ -59,6 +60,13 @@
   <dependencyManagement>
     <dependencies>
       <!-- Listed first so these versions win over the Dropwizard BOM's. -->
+      <dependency>
+        <groupId>com.fasterxml.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>org.junit</groupId>
         <artifactId>junit-bom</artifactId>
