@@ -9,7 +9,7 @@ What changed for the people who use Repo.io, newest first. One line per change, 
 - Restore from a backup with one script, rehearsed by every build.
 - Safer sign-in, sessions, masking, uploads and connections. After a C4C address is changed, its user name and password are
   entered again; changing a password signs the user out on other devices.
-- Libraries moved to versions without known serious vulnerabilities.
+- Newer versions of the libraries on the server.
 - The libraries are checked for known vulnerabilities every week.
 
 ## 2026-12-25
