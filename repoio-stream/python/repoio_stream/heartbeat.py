@@ -45,8 +45,9 @@ def reading(progress: dict | None) -> dict:
 
 
 def _dict(progress) -> dict | None:
-    """lastProgress is a dict, or an object with the same JSON, by Spark version."""
-    return progress if progress is None or isinstance(progress, dict) else json.loads(progress.json)
+    """The progress as Spark's own JSON. Its fields differ by Spark version: 4.0.5 gives the offsets as Python text."""
+    raw = getattr(progress, "json", None)
+    return json.loads(raw) if raw else progress
 
 
 def beat(s: SparkSession, conn, started: dict[str, datetime]) -> None:
